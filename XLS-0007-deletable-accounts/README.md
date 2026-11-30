@@ -101,20 +101,32 @@ There are likely to be some number of `tef` and `tec` error codes added as a res
 
 Although this change does not show in the structure of the `AccountRoot` an `AccountRoot` can now be deleted from the ledger, which has never before been possible.
 
-#### 3.1.1. Fields
+#### 3.1.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.1.2. Fields
 
 | Field Name | Constant | Required | Internal Type | Default Value | Description                                                                      |
 | ---------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------------- |
 | Sequence   | No       | Yes      | UINT32        | N/A           | The account's `Sequence` number. Its starting value changes with this amendment. |
 
-##### 3.1.1.1. `Sequence`
+##### 3.1.2.1. `Sequence`
 
 An `AccountRoot` carries a 32-bit integral `Sequence` value. Once the amendment passes, the starting value of the `Sequence` number of the `AccountRoot` is affected.
 
 - Prior to the amendment, the `Sequence` field starts at `1`.
 - After the amendment passes the `Sequence` field inherits the value of the current `LedgerSequence` of the ledger the transaction is applied to as the starting value. That will be much greater than 1.
 
-#### 3.1.2. Deletion
+#### 3.1.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.1.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.1.5. Deletion
 
 **Deletion Transactions:** `AccountDelete`
 
@@ -130,14 +142,18 @@ An `AccountRoot` carries a 32-bit integral `Sequence` value. Once the amendment 
 
 A _legacy obligation_ is an obligation ledger type that does not have a back link from its destination account to the obligation. An account that is the destination of a legacy obligation _can_ be deleted. There is not enough information available to prevent it.
 
-#### 3.1.3. Invariants
+#### 3.1.6. Invariants
 
 1. The preexisting **AccountRootsNotDeleted** check will be modified so it does not fire when the transaction is an `AccountDelete`. It also will verify that exactly one account root is deleted by a successful `AccountDelete` transaction. Otherwise an account root is never deleted.
 2. A new invariant check will verify that at most one account root is created in one transaction. If an account root is created then the transaction must be a Payment. It also verifies that the newly created account root has the correct Sequence value.
 
-#### 3.1.4. Example JSON
+#### 3.1.7. RPC Name
 
-TODO: content pass.
+The RPC name of this ledger entry does not change.
+
+#### 3.1.8. Example JSON
+
+The JSON format of this ledger entry does not change.
 
 ### 3.2. Transaction: `AccountDelete`
 
@@ -218,21 +234,25 @@ There are three transactions that affect `Escrow` objects. **`EscrowCreate`** is
 
 #### 3.3.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
-#### 3.3.2. Failure Conditions
+#### 3.3.2. Transaction Fee
 
-##### 3.3.2.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 3.3.3. Failure Conditions
+
+##### 3.3.3.1. Protocol-Level Failures
 
 1. The destination account is missing from the ledger. (TODO: content pass — result code.) An `EscrowFinish` cannot be used to create (or resurrect) an account. However the `Escrow` object itself is otherwise unaffected and remains in the ledger.
 
-#### 3.3.3. State Changes
+#### 3.3.4. State Changes
 
-TODO: content pass.
+The state changes of this transaction do not change.
 
-#### 3.3.4. Example JSON
+#### 3.3.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.4. Transaction: `PaymentChannelClaim`
 
@@ -240,15 +260,19 @@ There are three transactions that affect `PayChannel` objects. **`PaymentChannel
 
 #### 3.4.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
-#### 3.4.2. Failure Conditions
+#### 3.4.2. Transaction Fee
 
-##### 3.4.2.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 3.4.3. Failure Conditions
+
+##### 3.4.3.1. Protocol-Level Failures
 
 1. The **source** address of a channel sends XRP from the channel to the destination, and the destination account is missing from the ledger. (TODO: content pass — result code.) This should fail and leave the channel otherwise unaffected.
 
-#### 3.4.3. State Changes
+#### 3.4.4. State Changes
 
 If the destination account is missing from the ledger:
 
@@ -259,29 +283,33 @@ If the destination account is missing from the ledger:
 
 The **destination** address of a channel can do nothing in any of these cases; the destination account is missing from the ledger.
 
-#### 3.4.4. Example JSON
+#### 3.4.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.5. Transaction: `PaymentChannelFund`
 
 #### 3.5.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
-#### 3.5.2. Failure Conditions
+#### 3.5.2. Transaction Fee
 
-##### 3.5.2.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 3.5.3. Failure Conditions
+
+##### 3.5.3.1. Protocol-Level Failures
 
 1. The destination is not in the ledger. (TODO: content pass — result code.) However the `PayChannel` itself should be otherwise unaffected.
 
-#### 3.5.3. State Changes
+#### 3.5.4. State Changes
 
-TODO: content pass.
+The state changes of this transaction do not change.
 
-#### 3.5.4. Example JSON
+#### 3.5.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.6. RPC: `account_objects`
 
@@ -433,14 +461,14 @@ Once the transaction succeeds (or fails with a `tec`) the `AccountRoot`'s `Seque
 
 We can leverage this behavior to make resurrected accounts never accept old transactions. Here's how:
 
-1. Only allow an account to be deleted if its `AccountRoot`'s `Sequence` number is at least 256 less than the current `LedgerSequence` number (see [Deletion](#312-deletion)). This should be an easy requirement for most accounts to meet. There are two ways to fail to meet the requirement.
+1. Only allow an account to be deleted if its `AccountRoot`'s `Sequence` number is at least 256 less than the current `LedgerSequence` number (see [Deletion](#315-deletion)). This should be an easy requirement for most accounts to meet. There are two ways to fail to meet the requirement.
    1. In order to fail that requirement an account would need to, on average, put one or more transactions into every validated ledger. Such accounts do, indeed, exist. But they are rare. See Appendix B.
 
    1. Another way to fail that requirement is for the account in question to have been created within the last 20 minutes or so.
 
    In either case, simply letting an account (that hasn't been extraordinarily busy) sit quietly for a little while will let the `LedgerSequence` get far enough past the `AccountRoot`'s `Sequence` that the account can be deleted.
 
-1. Change the rule for the starting value of the `AccountRoot`'s `Sequence` number on a new account (see [`Sequence`](#3111-sequence)). Historically the `Sequence` number has always started at 1.
+1. Change the rule for the starting value of the `AccountRoot`'s `Sequence` number on a new account (see [`Sequence`](#3121-sequence)). Historically the `Sequence` number has always started at 1.
 
 Now, when a new account is created, any valid transactions from a previously existing account with the same account ID cannot be replayed on the resurrected account. The sequence numbers of any old transactions are in the past. Every one of those old transactions will fail with a `tefPAST_SEQ` error code.
 
