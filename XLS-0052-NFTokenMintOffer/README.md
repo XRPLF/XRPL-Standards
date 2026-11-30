@@ -43,17 +43,21 @@ Add 3 new fields to the `NFTokenMint` transaction.
 
 If the `Amount` field (and the other 2 fields) are not specified, `NFTokenMint` transaction behaves exactly like a previous `NFTokenMint` transaction.
 
-#### 3.1.2. Failure Conditions
+#### 3.1.2. Transaction Fee
 
-##### 3.1.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.1.3. Failure Conditions
+
+##### 3.1.3.1. Data Verification
 
 1. One or both of `Destination` and `Expiration` fields are specified, but the `Amount` field is not. (TODO: content pass — result code.)
 
-##### 3.1.2.2. Protocol-Level Failures
+##### 3.1.3.2. Protocol-Level Failures
 
 TODO: content pass.
 
-#### 3.1.3. State Changes
+#### 3.1.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
@@ -61,7 +65,7 @@ TODO: content pass.
 2. In an extended `NFTokenMint` transaction, an `NFTokenOffer` is created when `Amount` field is specified.
 3. The `NFTokenPage` and `NFTokenOffer` reserves will not change, but will create the possibility of up to 2 incremental reserves (NFTokenPage, NFTokenOffer) in an `NFTokenMint` transaction.
 
-#### 3.1.4. Example JSON
+#### 3.1.5. Example JSON
 
 TODO: content pass.
 
