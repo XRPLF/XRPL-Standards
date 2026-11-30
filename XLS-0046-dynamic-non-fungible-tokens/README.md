@@ -37,7 +37,7 @@ This specification adds a new transaction, `NFTokenModify`, and a new flag for `
 
 #### 3.1.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
 #### 3.1.2. Flags
 
@@ -47,17 +47,21 @@ New flags for `NFTokenMint`:
 | ----------- | ------------ | --------------------------------------------------------------------- |
 | `tfMutable` | `0x00000010` | Allow issuer (or an entity authorized by the issuer) to modify `URI`. |
 
-#### 3.1.3. Failure Conditions
+#### 3.1.3. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.1.4. Failure Conditions
 
 TODO: content pass.
 
-#### 3.1.4. State Changes
+#### 3.1.5. State Changes
 
 TODO: content pass.
 
-#### 3.1.5. Example JSON
+#### 3.1.6. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.2. Transaction: `NFTokenModify`
 
