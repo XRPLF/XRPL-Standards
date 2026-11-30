@@ -3,11 +3,11 @@
   title: Lending Protocol Cleanup 3.2.0
   description: Lending Protocol changes of the fixCleanup3_2_0 amendment to first-loss capital precision, minimum cover rounding, cover transfers and amortization rounding
   author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-11-25
+  updated: 2026-11-30
 </pre>
 
 # 66.2 Lending Protocol Cleanup 3.2.0
@@ -28,19 +28,19 @@ Before `fixCleanup3_2_0`, an amount finer than `LoanBroker.CoverAvailable` could
 
 ## 3. Specification
 
-### 3.1 Transaction: `LoanBrokerCoverDeposit`
+### 3.1. Transaction: `LoanBrokerCoverDeposit`
 
-#### 3.1.1 Failure Conditions
+#### 3.1.1. Failure Conditions
 
 Parent §3.5.3.2 check 8: when `fixCleanup3_2_0` is enabled, `Amount` rounded down to the precision of `LoanBroker.CoverAvailable` is zero or less. (`tecPRECISION_LOSS`) The funds check (parent check 9) uses the rounded amount. When `fixCleanup3_2_0` is not enabled, the check does not apply.
 
-#### 3.1.2 State Changes
+#### 3.1.2. State Changes
 
 When `fixCleanup3_2_0` is enabled, the amount transferred and added to `LoanBroker.CoverAvailable` in parent §3.5.4 is `Amount` rounded down to the precision of `LoanBroker.CoverAvailable`. When `fixCleanup3_2_0` is not enabled, it is `Amount`.
 
-### 3.2 Transaction: `LoanBrokerCoverWithdraw`
+### 3.2. Transaction: `LoanBrokerCoverWithdraw`
 
-#### 3.2.1 Failure Conditions
+#### 3.2.1. Failure Conditions
 
 When `fixCleanup3_2_0` is enabled:
 
@@ -50,9 +50,9 @@ When `fixCleanup3_2_0` is enabled:
 
 When `fixCleanup3_2_0` is not enabled, an MPT without `lsfMPTCanTransfer` fails check 5 unless the destination is the issuer, check 13 rounds the minimum cover up to the precision of `LoanBroker.DebtTotal`, and check 15 does not apply.
 
-### 3.3 Transaction: `LoanBrokerCoverClawback`
+### 3.3. Transaction: `LoanBrokerCoverClawback`
 
-#### 3.3.1 Failure Conditions
+#### 3.3.1. Failure Conditions
 
 When `fixCleanup3_2_0` is enabled:
 
@@ -61,27 +61,27 @@ When `fixCleanup3_2_0` is enabled:
 
 When `fixCleanup3_2_0` is not enabled, check 8 rounds the minimum cover up without rounding it to the asset precision, and check 9 does not apply.
 
-### 3.4 Transaction: `LoanBrokerDelete`
+### 3.4. Transaction: `LoanBrokerDelete`
 
-#### 3.4.1 Failure Conditions
+#### 3.4.1. Failure Conditions
 
 Parent §3.4.3.2 check 6: when `fixCleanup3_2_0` is enabled, `LoanBroker.CoverAvailable > 0` and the broker _pseudo-account_ is frozen for the `Vault.Asset`. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs) When `fixCleanup3_2_0` is not enabled, the check does not apply.
 
-### 3.5 Transaction: `LoanSet`
+### 3.5. Transaction: `LoanSet`
 
-#### 3.5.1 Failure Conditions
+#### 3.5.1. Failure Conditions
 
 Parent §3.8.5.2 check 20: when `fixCleanup3_2_0` is enabled, the minimum cover is rounded up to the precision of the Vault (§3.6). When `fixCleanup3_2_0` is not enabled, it is rounded up without rounding it to the asset precision.
 
-### 3.6 Transactions: `LoanSet`, `LoanPay`, `LoanBrokerCoverWithdraw` and `LoanBrokerCoverClawback`
+### 3.6. Transactions: `LoanSet`, `LoanPay`, `LoanBrokerCoverWithdraw` and `LoanBrokerCoverClawback`
 
-#### 3.6.1 Minimum Cover
+#### 3.6.1. Minimum Cover
 
 `LoanSet`, `LoanPay`, `LoanBrokerCoverWithdraw` and `LoanBrokerCoverClawback` compute the minimum cover as `LoanBroker.DebtTotal × LoanBroker.CoverRateMinimum`. When `fixCleanup3_2_0` is enabled, every one of them rounds this product up to the precision of the Vault: the precision of `Vault.AssetsTotal`, or the base scale for a Vault with `LEVersion` 2.
 
 When `fixCleanup3_2_0` is enabled, the fee destination test in parent §3.11.5 step 1 uses that rounding. When `fixCleanup3_2_0` is not enabled, it rounds the product up to `Loan.LoanScale`.
 
-#### 3.6.2 Amortization
+#### 3.6.2. Amortization
 
 When `fixCleanup3_2_0` is enabled, the following change Appendix A-2 and A-3.3 of the parent. When it is not enabled, the parent text applies.
 
@@ -90,9 +90,9 @@ When `fixCleanup3_2_0` is enabled, the following change Appendix A-2 and A-3.3 o
 3. **Overpayment amount.** In `make_payment` STEP 4, the overpayment amount is rounded down to `Loan.LoanScale`. If the result is zero, no overpayment is made.
 4. **Overpayment principal.** In `try_overpayment`, after the preserved rounding errors are added, the principal of `newTheoreticalState` is set to `loan.principalOutstanding - overpaymentComponents.trackedPrincipalDelta`, and its management fee is set to `(valueOutstanding - principalOutstanding) × managementFeeRate`, where `valueOutstanding` is the value of `newTheoreticalState`. The interest is derived from these values.
 
-### 3.7 Transactions: `LoanBrokerCoverWithdraw` and `LoanPay`
+### 3.7. Transactions: `LoanBrokerCoverWithdraw` and `LoanPay`
 
-#### 3.7.1 Invariants
+#### 3.7.1. Invariants
 
 When `fixCleanup3_2_0` is enabled, the MPT transfer invariant does not require `lsfMPTCanTransfer` for an MPT moved between holders by `LoanBrokerCoverWithdraw` or `LoanPay`. When `fixCleanup3_2_0` is not enabled, these transactions get no such waiver.
 

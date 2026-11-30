@@ -4,12 +4,12 @@
   description: XRP Ledger-native protocol for issuing uncollateralized, fixed-term loans using pooled funds, enabling on-chain credit origination.
   implementation: https://github.com/XRPLF/rippled/pull/5270
   author: Vytautas Vito Tumas <vtumas@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   requires: XLS-65, XLS-64
   created: 2024-10-18
-  updated: 2026-11-25
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
+  updated: 2026-11-30
 </pre>
 
 # Lending Protocol
@@ -22,7 +22,7 @@ This proposal introduces fundamental primitives for an XRP Ledger-native Lending
 
 This version intentionally skips the complex mechanisms of automated on-chain collateral and liquidation management. Instead, it focuses on the primitives and the essential components for on-chain credit origination. Therefore, the primary design principle is flexibility and reusability to enable the introduction of additional complex features in the future.
 
-## 2. Introduction
+## 2. Motivation
 
 The Lending Protocol uses the [Vault](../XLS-0065-single-asset-vault/README.md) on-chain object to provision assets from one or more depositors. A Loan Broker is responsible for managing the Lending Protocol and the associated Vault. The Vault Owner and Loan Broker must be on the same account, but this may change in the future.
 
@@ -53,15 +53,15 @@ The flow of the lending protocol is as follows. `VaultCreate` in step 1 is unres
 9. When all `Loan` objects are deleted, the Loan Broker can delete the `LoanBroker` object with a `LoanBrokerDelete` transaction.
 10. When all `LoanBroker` objects are deleted, the Loan Broker can delete the `Vault` object.
 
-### 2.1 Compliance Features
+### 2.1. Compliance Features
 
 The Lending Protocol supports the Clawback and Freeze controls of the Vault asset's Issuer.
 
-#### 2.1.1 Clawback
+#### 2.1.1. Clawback
 
 Clawback is a mechanism by which an asset Issuer (IOU or MPT, not XRP) claws back the funds. The Issuer may clawback funds from the First-Loss Capital.
 
-#### 2.1.2 Freeze
+#### 2.1.2. Freeze
 
 Freeze is a mechanism by which an asset Issuer (IOU or MPT, not XRP) freezes an `Account`, preventing that account from sending the Asset. Deep Freeze is a mechanism by which an asset Issuer prevents an `Account` from both sending and receiving an Asset. Finally, an Issuer may enact a global freeze, which prevents everyone from sending or receiving the Asset. Note that in both single-account and global freezes, the Asset can be sent to the Issuer.
 
@@ -71,11 +71,11 @@ A Deep Freeze does not affect the Loan Broker's functions. However, a Deep Freez
 
 The Issuer may also Freeze or Deep Freeze the `_pseudo-account_` of the Loan Broker. A Freeze on the `_pseudo-account_` will prevent the Loan Broker from creating new Loans. However existing Loans will not be affected. In contrast, a Deep Freeze, will also prevent the Loans from being paid.
 
-### 2.2 Risk Management
+### 2.2. Risk Management
 
 Risk management involves mechanisms that mitigate the risks associated with lending. To protect investors' assets, we have introduced an optional first-loss capital protection scheme. This scheme requires the Loan Broker to deposit a fund that can be partially liquidated to cover losses in the event of a loan default. The amount of first-loss capital required is a percentage of the total debt owed to the Vault. In case of a default, a portion of the first-loss capital will be liquidated based on the minimum required cover. The liquidated capital is placed back into the Vault to cover some of the loss.
 
-### 2.3 Interest Rates
+### 2.3. Interest Rates
 
 There are three basic interest rates associated with a Loan:
 
@@ -85,7 +85,7 @@ There are three basic interest rates associated with a Loan:
 
 See [Appendix A-3](#a-3-loanpay-implementation-reference) for detailed formulas on how these rates are applied during payment processing.
 
-### 2.4 Fees
+### 2.4. Fees
 
 The lending protocol charges a number of fees that the Loan Broker can configure. The protocol will not charge the fees if the Loan Broker has not deposited enough First-Loss Capital.
 
@@ -95,9 +95,9 @@ The lending protocol charges a number of fees that the Loan Broker can configure
 - **`Late Payment Fee`**: A nominal fee paid on top of a late payment.
 - **`Early Payment Fee`**: A nominal fee paid on top of an early payment.
 
-### 2.5 Terminology
+### 2.5. Terminology
 
-#### 2.5.1 Terms
+#### 2.5.1. Terms
 
 - **`Fixed-Term Loan`**: A type of Loan with a known end date and a constant periodic payment schedule.
 - **`Principal`**: The original sum of money borrowed that must be repaid, excluding interest or other fees.
@@ -109,16 +109,16 @@ The lending protocol charges a number of fees that the Loan Broker can configure
 - **`Repayment Schedule`**: A detailed plan that outlines when and how much a borrower must pay to repay the Loan funds.
 - **`Grace Period`**: A set period after the Loan's due date after which the Loan Broker can default the Loan
 
-#### 2.5.2 Actors
+#### 2.5.2. Actors
 
 - **`LoanBroker`**: The entity issuing the Loan.
 - **`Borrower`**: The account that is borrowing funds.
 
-### 2.6 System Diagram
+### 2.6. System Diagram
 
 ![Architecture Graph](./architecture.svg)
 
-### 2.7 Amendments
+### 2.7. Amendments
 
 The parent protocol is `LendingProtocol` (`featureLendingProtocol`). Amendment comparisons use distinct labels for distinct axes:
 
@@ -152,7 +152,7 @@ The parent protocol is `LendingProtocol` (`featureLendingProtocol`). Amendment c
 
 The `LoanBroker` object captures attributes of the Lending Protocol.
 
-#### 3.1.1 Object Identifier
+#### 3.1.1. Object Identifier
 
 The key of the `LoanBroker` object is the result of [`SHA512-Half`](https://xrpl.org/docs/references/protocol/data-types/basic-data-types/#hashes) of the following values concatenated in order:
 
@@ -160,7 +160,7 @@ The key of the `LoanBroker` object is the result of [`SHA512-Half`](https://xrpl
 - The `AccountID`(<https://xrpl.org/docs/references/protocol/binary-format/#accountid-fields>) of the account submitting the `LoanBrokerSet` transaction, i.e. `Lender`.
 - The transaction `Sequence` number. If the transaction used a [Ticket](https://xrpl.org/docs/concepts/accounts/tickets/), use the `TicketSequence` value.
 
-#### 3.1.2 Fields
+#### 3.1.2. Fields
 
 The `LoanBroker` object has the following fields:
 
@@ -189,7 +189,7 @@ The `LoanBroker` object has the following fields:
 
 `LendingProtocolV1_2` adds the `lsfLoanBrokerPrivate` flag and the optional `DomainID` field; see [XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md).
 
-#### 3.1.3 Ownership
+#### 3.1.3. Ownership
 
 The lending protocol object is stored in the ledger and tracked in an [Owner Directory](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/directorynode) owned by the account submitting the `LoanBrokerSet` transaction. Furthermore, the object is also tracked in the `OwnerDirectory` of the `Vault` _`pseudo-account`_. The `_pseudo_account_` `OwnerDirectory` page is captured by the `VaultNode` field.
 
@@ -198,11 +198,11 @@ The `RootIndex` of the `DirectoryNode` object is the result of [`SHA512-Half`](h
 - The `OwnerDirectory` space key `0x004F`
 - The `LoanBrokerID`
 
-#### 3.1.4 Reserves
+#### 3.1.4. Reserves
 
 The `LoanBroker` object costs two owner reserve for the account creating it.
 
-#### 3.1.5 Deletion
+#### 3.1.5. Deletion
 
 - All Loans associated with the LoanBroker must be deleted first.
 - The LoanBroker must have no outstanding debt owed to the Vault.
@@ -210,14 +210,14 @@ The `LoanBroker` object costs two owner reserve for the account creating it.
 
 **Account Deletion Blocker:** Yes. This object must be deleted before its owner account can be deleted.
 
-#### 3.1.6 Pseudo-Account
+#### 3.1.6. Pseudo-Account
 
 The `LoanBroker` object _pseudo-account_ holds the First-Loss Capital deposited by the LoanBroker. The _pseudo-account_ follows the [XLS-64](../XLS-0064-pseudo-account/README.md) specification for pseudo accounts. The `AccountRoot` object is created by the `LoanBrokerSet` transaction that creates the `LoanBroker`.
 
 - `LendingProtocol (parent)`: What the _pseudo-account_ owns is not checked.
 - `fixCleanup3_5_0`: The _pseudo-account_ may own only the `Loan` entries of this `LoanBroker` and its holding of `Vault.Asset` ([XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md)).
 
-#### 3.1.7 Freeze/Lock
+#### 3.1.7. Freeze/Lock
 
 The `LoanBroker` _pseudo-account_ can be frozen or locked by the asset Issuer. The effects depend on the freeze level:
 
@@ -245,7 +245,7 @@ The `LoanBroker` _pseudo-account_ can be frozen or locked by the asset Issuer. T
 
 - Prevents all Loan creation, Loan payments, and First-Loss Capital deposits/withdrawals for the affected asset.
 
-#### 3.1.8 Invariants
+#### 3.1.8. Invariants
 
 After every transaction, each `LoanBroker` that the transaction modified, or whose _pseudo-account_ holding of the `Vault.Asset` it modified, satisfies:
 
@@ -260,7 +260,7 @@ After every transaction, each `LoanBroker` that the transaction modified, or who
 
 `LendingProtocolV1_1` adds deletion invariants ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)). `LendingProtocolV1_2` adds flag and `DomainID` invariants ([XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md)).
 
-#### 3.1.9 Example JSON
+#### 3.1.9. Example JSON
 
 ```json
 {
@@ -282,7 +282,7 @@ After every transaction, each `LoanBroker` that the transaction modified, or who
 }
 ```
 
-#### 3.1.10 Accounting
+#### 3.1.10. Accounting
 
 This section describes Legacy Vaults (no `LEVersion`). For Vaults with `LEVersion` 1 or later, `DebtTotal` holds principal only and interest is recognized when paid; see [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md).
 
@@ -370,7 +370,7 @@ Lending Protocol:
 - DebtTotal = DebtTotal − PaymentPrincipalPortion − (PaymentInterestPortion − (PaymentInterestPortion × ManagementFeeRate))
   = 1,090 − 500 − (50 − (50 × 0.1)) = **545 Tokens**
 
-#### 3.1.11 First-Loss Capital
+#### 3.1.11. First-Loss Capital
 
 The First-Loss Capital is an optional mechanism to protect the Vault depositors from incurring a loss in case of a Loan default by absorbing some of the loss. The following parameters control this mechanism:
 
@@ -440,7 +440,7 @@ Lending Protocol:
 
 A Loan ledger entry captures various Loan terms on-chain. It is an agreement between the Borrower and the loan issuer.
 
-#### 3.2.1 Object Identifier
+#### 3.2.1. Object Identifier
 
 The `LoanID` is calculated as follows:
 
@@ -449,7 +449,7 @@ The `LoanID` is calculated as follows:
   - The `LoanBrokerID` of the associated `LoanBroker` object.
   - The `LoanSequence` of the `LoanBroker` object.
 
-#### 3.2.2 Fields
+#### 3.2.2. Fields
 
 | Field Name                 | Constant | Required | JSON Type | Internal Type |                                   Default Value                                   | Description                                                                                                                                                                                                                                                                                                                         |
 | -------------------------- | :------: | :------: | :-------: | :-----------: | :-------------------------------------------------------------------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -484,27 +484,27 @@ The `LoanID` is calculated as follows:
 | `PeriodicPayment`          |    No    |   Yes    | `string`  |   `NUMBER`    |                              `LoanPeriodicPayment()`                              | The calculated periodic payment amount for each payment interval.                                                                                                                                                                                                                                                                   |
 | `LoanScale`                |   Yes    |    No    | `number`  |    `INT32`    |                                `LoanTotalValue()`                                 | The scale factor that ensures all computed amounts are rounded to the same number of decimal places. It is determined based on the total loan value at creation time.                                                                                                                                                               |
 
-##### 3.2.2.1 `TotalValueOutstanding`
+##### 3.2.2.1. `TotalValueOutstanding`
 
 The total outstanding value of the Loan, including management fee charged against the interest.
 
-##### 3.2.2.2 `PrincipalOutstanding`
+##### 3.2.2.2. `PrincipalOutstanding`
 
 The principal amount that the Borrower still owes. This amount decreases each time the borrower makes a successful loan payment. This field ensures that the loan is fully settled on the final payment.
 
-##### 3.2.2.3 `ManagementFeeOutstanding`
+##### 3.2.2.3. `ManagementFeeOutstanding`
 
 The remaining Management Fee owed to the LoanBroker. This amount decreases each time the borrower makes a successful loan payment. This field ensures that the loan is fully settled on the final payment.
 
-##### 3.2.2.4 `TotalInterestOutstanding`
+##### 3.2.2.4. `TotalInterestOutstanding`
 
 TotalInterestOutstanding represents the interest amount due from the Borrower. This value is not stored explicitly but is derived using the following formula: `TotalInterestOutstanding = TotalValueOutstanding - PrincipalOutstanding - ManagementFeeOutstanding`.
 
-##### 3.2.2.5 `PeriodicPayment`
+##### 3.2.2.5. `PeriodicPayment`
 
 The periodic payment amount represents the precise sum the Borrower must pay during each payment cycle. For practical implementation, this value should be rounded UP when processing payments. The system automatically recalculates the PeriodicPayment following any overpayment by the borrower. For instance, when dealing with MPT loans, the calculated `PeriodicPayment` may be `10.251`. However, since MPTs only support whole number representations, the borrower would need to pay `11` units. The system maintains the precise periodic payment value at maximum accuracy since it is frequently referenced throughout loan payment computations.
 
-#### 3.2.3 Flags
+#### 3.2.3. Flags
 
 The `Loan` object supports the following flags:
 
@@ -514,25 +514,25 @@ The `Loan` object supports the following flags:
 | `lsfLoanImpaired`    | `0x00020000` |    `Yes`    |      If set, indicates that the Loan is impaired.      |
 | `lsfLoanOverpayment` | `0x00040000` |    `No`     | If set, indicates that the Loan supports overpayments. |
 
-#### 3.2.4 Ownership
+#### 3.2.4. Ownership
 
 The `Loan` objects are stored in the ledger and tracked in two [Owner Directories](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/directorynode).
 
 - The `OwnerNode` is the `Owner Directory` of the `Borrower` who is the main `Owner` of the `Loan` object, and therefore is responsible for the owner reserve.
 - The `LoanBrokerNode` is the `Owner Directory` for the `LoanBroker` _pseudo-account_ to track all loans associated with the same `LoanBroker` object.
 
-#### 3.2.5 Reserves
+#### 3.2.5. Reserves
 
 The `Loan` object costs one owner reserve for the `Borrower`.
 
-#### 3.2.6 Deletion
+#### 3.2.6. Deletion
 
 - The Loan must be fully paid or defaulted. A Loan with remaining payments cannot be deleted.
 - Either the Borrower or the LoanBroker owner may submit the deletion.
 
 **Account Deletion Blocker:** Yes. This object must be deleted before the Borrower's account can be deleted.
 
-#### 3.2.7 Invariants
+#### 3.2.7. Invariants
 
 After every transaction, each `Loan` that the transaction created or modified satisfies:
 
@@ -544,7 +544,7 @@ After every transaction, each `Loan` that the transaction created or modified sa
 
 Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
 
-#### 3.2.8 Example JSON
+#### 3.2.8. Example JSON
 
 ```json
 {
@@ -571,7 +571,7 @@ Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the tr
 }
 ```
 
-#### 3.2.9 Loan Total Value
+#### 3.2.9. Loan Total Value
 
 The loan's financial state is tracked through three key components:
 
@@ -597,7 +597,7 @@ For loans denominated in discrete asset types (XRP drops and MPTs), all monetary
 
 **Late Payment Interest Treatment**: Late payment penalties and additional interest charges are calculated and collected separately from the core loan value. These charges do not modify the `TotalValueOutstanding` calculation, which remains anchored to the original scheduled payment terms.
 
-#### 3.2.10 Impairment
+#### 3.2.10. Impairment
 
 Impairment allows the Loan Broker to register a "paper loss" with the Vault by increasing `Vault.LossUnrealized`. If the Borrower makes a payment, the impairment status is automatically cleared.
 
@@ -608,7 +608,7 @@ Impairment allows the Loan Broker to register a "paper loss" with the Vault by i
 
 The transaction creates a new `LoanBroker` object or updates an existing one.
 
-#### 3.3.1 Fields
+#### 3.3.1. Fields
 
 | Field Name             | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                        |
 | ---------------------- | :------: | :-------: | :-----------: | :-----------: | :------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -624,13 +624,13 @@ The transaction creates a new `LoanBroker` object or updates an existing one.
 
 `LendingProtocolV1_2` adds the `tfLoanBrokerPrivate` flag and the optional `DomainID` field; see [XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md). Before `LendingProtocolV1_2`, any flag other than the universal flags fails with `temINVALID_FLAG`, and a transaction with `DomainID` fails with `temDISABLED`.
 
-#### 3.3.2 Transaction Fee
+#### 3.3.2. Transaction Fee
 
 This transaction uses the standard transaction fee.
 
-#### 3.3.3 Failure Conditions
+#### 3.3.3. Failure Conditions
 
-##### 3.3.3.1 Data Verification
+##### 3.3.3.1. Data Verification
 
 1. `VaultID` is zero. (`temINVALID`)
 2. `Data` field is present, non-empty, and exceeds 256 bytes. (`temINVALID`)
@@ -642,7 +642,7 @@ This transaction uses the standard transaction fee.
 8. `LoanBrokerID` is specified and is zero. (`temINVALID`)
 9. `LoanBrokerID` is specified and the submitter is attempting to modify fixed fields (`ManagementFeeRate`, `CoverRateMinimum`, `CoverRateLiquidation`). (`temINVALID`)
 
-##### 3.3.3.2 Protocol-Level Failures
+##### 3.3.3.2. Protocol-Level Failures
 
 **If `LoanBrokerID` is not specified (creating new):**
 
@@ -668,7 +668,7 @@ This transaction uses the standard transaction fee.
     - `fixCleanup3_5_0`: A value outside the range of the `Vault.Asset` type also fails this check. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
     - `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, a value that is not a multiple of the Vault's base unit also fails this check. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 
-#### 3.3.4 State Changes
+#### 3.3.4. State Changes
 
 **If `LoanBrokerID` is not specified (creating new):**
 
@@ -695,11 +695,11 @@ This transaction uses the standard transaction fee.
 6. Update `LoanBroker.Data` if provided in the transaction.
 7. Update `LoanBroker.DebtMaximum` if provided in the transaction.
 
-#### 3.3.5 Invariants
+#### 3.3.5. Invariants
 
 Under `LendingProtocolV1_1`, no new `LoanBroker` is created against a Vault whose `VaultKind` is not `ClosedEnded`. Updating an existing broker is unaffected.
 
-#### 3.3.6 Example JSON
+#### 3.3.6. Example JSON
 
 ```json
 {
@@ -719,24 +719,24 @@ Under `LendingProtocolV1_1`, no new `LoanBroker` is created against a Vault whos
 
 ### 3.4. Transaction: `LoanBrokerDelete`
 
-#### 3.4.1 Fields
+#### 3.4.1. Fields
 
 | Field Name        | Required | JSON Type | Internal Type | Default Value | Description                                          |
 | ----------------- | :------: | :-------: | :-----------: | :-----------: | :--------------------------------------------------- |
 | `TransactionType` |   Yes    | `string`  |   `UINT16`    |     `75`      | The transaction type.                                |
 | `LoanBrokerID`    |   Yes    | `string`  |   `HASH256`   |     `N/A`     | The Loan Broker ID that the transaction is deleting. |
 
-#### 3.4.2 Transaction Fee
+#### 3.4.2. Transaction Fee
 
 This transaction uses the standard transaction fee.
 
-#### 3.4.3 Failure Conditions
+#### 3.4.3. Failure Conditions
 
-##### 3.4.3.1 Data Verification
+##### 3.4.3.1. Data Verification
 
 1. `LoanBrokerID` is zero. (`temINVALID`)
 
-##### 3.4.3.2 Protocol-Level Failures
+##### 3.4.3.2. Protocol-Level Failures
 
 1. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
@@ -748,7 +748,7 @@ This transaction uses the standard transaction fee.
 7. - Before `fixCleanup3_5_0`: The check does not apply.
    - `fixCleanup3_5_0`: `LoanBroker.CoverAvailable > 0` and the cover cannot be paid to the broker owner: the transfer check fails, the owner is not authorized for the asset, or the owner has no holding and one cannot be added. These checks run before check 5. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
-#### 3.4.4 State Changes
+#### 3.4.4. State Changes
 
 1. Remove `LoanBrokerID` from the `OwnerDirectory` of the submitting account (using `OwnerNode`).
 2. Remove `LoanBrokerID` from the `OwnerDirectory` of the Vault's _pseudo-account_ (using `VaultNode`).
@@ -769,11 +769,11 @@ This transaction uses the standard transaction fee.
 6. Delete the `LoanBroker` ledger object.
 7. Decrement the submitting account's `OwnerCount` by 2 (one for the `LoanBroker` object, one for the _pseudo-account_).
 
-#### 3.4.5 Invariants
+#### 3.4.5. Invariants
 
 - If `LoanBroker.OwnerCount = 0` the `DirectoryNode` will have at most one node (the root), which will hold at most one entry, a `RippleState` or an `MPToken`.
 
-#### 3.4.6 Example JSON
+#### 3.4.6. Example JSON
 
 ```json
 {
@@ -789,7 +789,7 @@ This transaction uses the standard transaction fee.
 
 The transaction deposits First-Loss Capital into the `LoanBroker` object.
 
-#### 3.5.1 Fields
+#### 3.5.1. Fields
 
 | Field Name        | Required |      JSON Type       | Internal Type | Default Value | Description                                                |
 | ----------------- | :------: | :------------------: | :-----------: | :-----------: | :--------------------------------------------------------- |
@@ -797,19 +797,19 @@ The transaction deposits First-Loss Capital into the `LoanBroker` object.
 | `LoanBrokerID`    |   Yes    |       `string`       |   `HASH256`   |     `N/A`     | The Loan Broker ID to which to deposit First-Loss Capital. |
 | `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The Fist-Loss Capital amount to deposit.                   |
 
-#### 3.5.2 Transaction Fee
+#### 3.5.2. Transaction Fee
 
 This transaction uses the standard transaction fee.
 
-#### 3.5.3 Failure Conditions
+#### 3.5.3. Failure Conditions
 
-##### 3.5.3.1 Data Verification
+##### 3.5.3.1. Data Verification
 
 1. `LoanBrokerID` is zero. (`temINVALID`)
 2. `Amount <= 0`. (`temBAD_AMOUNT`)
 3. `Amount` is not a legal net amount. (`temBAD_AMOUNT`)
 
-##### 3.5.3.2 Protocol-Level Failures
+##### 3.5.3.2. Protocol-Level Failures
 
 1. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
@@ -824,7 +824,7 @@ This transaction uses the standard transaction fee.
    - `fixCleanup3_2_0`: `Amount`, rounded down to the precision of `LoanBroker.CoverAvailable`, is zero. (`tecPRECISION_LOSS`) See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 9. The submitting account has insufficient funds to deposit the `Amount`. (`tecINSUFFICIENT_FUNDS`)
 
-#### 3.5.4 State Changes
+#### 3.5.4. State Changes
 
 1. Transfer `Amount` from the submitting account to the broker _pseudo-account_ (transfer fee waived):
    - If `Vault.Asset` is `XRP`:
@@ -840,11 +840,11 @@ This transaction uses the standard transaction fee.
 
 Under `fixCleanup3_2_0`, the amount transferred and added to `LoanBroker.CoverAvailable` is `Amount` rounded down to the precision of `LoanBroker.CoverAvailable`; see [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 
-#### 3.5.5 Invariants
+#### 3.5.5. Invariants
 
 No transaction-specific invariant. The `LoanBroker` invariants of [§3.1.8](#318-invariants) apply, including, under `fixCleanup3_1_3`, that `LoanBroker.CoverAvailable` equals the broker _pseudo-account_ balance after the deposit.
 
-#### 3.5.6 Example JSON
+#### 3.5.6. Example JSON
 
 ```json
 {
@@ -865,7 +865,7 @@ No transaction-specific invariant. The `LoanBroker` invariants of [§3.1.8](#318
 
 The `LoanBrokerCoverWithdraw` transaction withdraws the First-Loss Capital from the `LoanBroker`.
 
-#### 3.6.1 Fields
+#### 3.6.1. Fields
 
 | Field Name        | Required |      JSON Type       | Internal Type | Default Value | Description                                                                  |
 | ----------------- | :------: | :------------------: | :-----------: | :-----------: | :--------------------------------------------------------------------------- |
@@ -875,19 +875,19 @@ The `LoanBrokerCoverWithdraw` transaction withdraws the First-Loss Capital from 
 | `Destination`     |    No    |       `string`       |  `ACCOUNTID`  |     Empty     | An account to receive the assets. It must be able to receive the asset.      |
 | `DestinationTag`  |    No    |       `number`       |   `UINT32`    |     Empty     | Arbitrary tag identifying the reason for the transaction to the destination. |
 
-#### 3.6.2 Transaction Fee
+#### 3.6.2. Transaction Fee
 
 This transaction uses the standard transaction fee.
 
-#### 3.6.3 Failure Conditions
+#### 3.6.3. Failure Conditions
 
-##### 3.6.3.1 Data Verification
+##### 3.6.3.1. Data Verification
 
 1. `LoanBrokerID` is zero. (`temINVALID`)
 2. `Amount <= 0` or is not a legal net amount. (`temBAD_AMOUNT`)
 3. `Destination` is specified and is zero. (`temMALFORMED`)
 
-##### 3.6.3.2 Protocol-Level Failures
+##### 3.6.3.2. Protocol-Level Failures
 
 1. `Destination` (or submitter if not specified) is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
 2. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
@@ -913,7 +913,7 @@ This transaction uses the standard transaction fee.
 
 `fixCleanup3_4_0` adds checks for `CredentialIDs` and for a withdrawal to the submitter without a holding; see [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 
-#### 3.6.4 State Changes
+#### 3.6.4. State Changes
 
 1. Decrease `LoanBroker.CoverAvailable` by `Amount`.
 2. Transfer `Amount` from the broker _pseudo-account_ to the submitting account (transfer fee waived):
@@ -936,14 +936,14 @@ This transaction uses the standard transaction fee.
      - If `Destination` field is specified:
        - Increase the `MPToken.MPTAmount` by `Amount` of the `Destination` `MPToken` object for the `Vault.Asset`.
 
-#### 3.6.5 Invariants
+#### 3.6.5. Invariants
 
 No transaction-specific invariant. The `LoanBroker` invariants of [§3.1.8](#318-invariants) apply.
 
 - Before `fixCleanup3_2_0`: The MPT transfer invariant applies its `lsfMPTCanTransfer` rule to this transaction without a waiver.
 - `fixCleanup3_2_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for this transaction, matching the waiver in check 5. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 
-#### 3.6.6 Example JSON
+#### 3.6.6. Example JSON
 
 ```json
 {
@@ -964,7 +964,7 @@ No transaction-specific invariant. The `LoanBroker` invariants of [§3.1.8](#318
 
 The `LoanBrokerCoverClawback` transaction claws back the First-Loss Capital from the `LoanBroker`. The transaction can only be submitted by the Issuer of the Loan asset. Furthermore, the transaction can only clawback funds up to the minimum cover required for the current loans.
 
-#### 3.7.1 Fields
+#### 3.7.1. Fields
 
 | Field Name        | Required |      JSON Type       | Internal Type | Default Value | Description                                                                                                                                                 |
 | ----------------- | :------: | :------------------: | :-----------: | :-----------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -972,17 +972,17 @@ The `LoanBrokerCoverClawback` transaction claws back the First-Loss Capital from
 | `LoanBrokerID`    |    No    |       `string`       |   `HASH256`   |     `N/A`     | The Loan Broker ID from which to clawback First-Loss Capital.                                                                                               |
 | `Amount`          |    No    | `string` or `object` |   `AMOUNT`    |       0       | The First-Loss Capital amount to clawback. If the amount is `0` or not provided, clawback funds up to `LoanBroker.DebtTotal * LoanBroker.CoverRateMinimum`. |
 
-##### 3.7.1.1 `LoanBrokerID`
+##### 3.7.1.1. `LoanBrokerID`
 
 The `LoanBrokerID` field identifies the `LoanBroker` from which to clawback First-Loss Capital. It must be provided if the `Amount` is an MPT, or if `Amount` is an IOU and the `issuer` is specified as the `Account` submitting the transaction. If `LoanBrokerID` is not provided, it is derived from the `Amount.issuer` field by looking up the corresponding _pseudo-account_ and reading its `LoanBrokerID`.
 
-#### 3.7.2 Transaction Fee
+#### 3.7.2. Transaction Fee
 
 This transaction uses the standard transaction fee.
 
-#### 3.7.3 Failure Conditions
+#### 3.7.3. Failure Conditions
 
-##### 3.7.3.1 Data Verification
+##### 3.7.3.1. Data Verification
 
 1. Neither `LoanBrokerID` nor `Amount` are specified. (`temINVALID`)
 2. `LoanBrokerID` is specified and is zero. (`temINVALID`)
@@ -992,7 +992,7 @@ This transaction uses the standard transaction fee.
 6. `LoanBrokerID` is not specified and `Amount` specifies an MPT. (`temINVALID`)
 7. `LoanBrokerID` is not specified, `Amount` specifies an IOU, and `Amount.issuer` is the submitter `Account` or zero. (`temINVALID`)
 
-##### 3.7.3.2 Protocol-Level Failures
+##### 3.7.3.2. Protocol-Level Failures
 
 1. If `LoanBrokerID` is not specified:
    - The `Account(Amount.issuer)` does not exist. (`tecNO_ENTRY`)
@@ -1015,7 +1015,7 @@ This transaction uses the standard transaction fee.
 
 Checks 8 and 9 run after check 5 and before checks 6 and 7.
 
-#### 3.7.4 State Changes
+#### 3.7.4. State Changes
 
 1. Compute `LoanBrokerID`:
    - If `LoanBrokerID` is specified, use that.
@@ -1030,11 +1030,11 @@ Checks 8 and 9 run after check 5 and before checks 6 and 7.
    - If `Vault.Asset` is an `MPT`:
      - Decrease the `MPToken.MPTAmount` of the `LoanBroker` _pseudo-account_ `MPToken` object by `ClawAmount`.
 
-#### 3.7.5 Invariants
+#### 3.7.5. Invariants
 
 No transaction-specific invariant. The `LoanBroker` invariants of [§3.1.8](#318-invariants) apply.
 
-#### 3.7.6 Example JSON
+#### 3.7.6. Example JSON
 
 ```json
 {
@@ -1055,7 +1055,7 @@ No transaction-specific invariant. The `LoanBroker` invariants of [§3.1.8](#318
 
 The transaction creates a new `Loan` object.
 
-#### 3.8.1 Fields
+#### 3.8.1. Fields
 
 | Field Name                | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                                                                                                                                         |
 | ------------------------- | :------: | :-------: | :-----------: | :-----------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1079,7 +1079,7 @@ The transaction creates a new `Loan` object.
 | `PaymentInterval`         |    No    | `number`  |   `UINT32`    |      60       | Number of seconds between Loan payments.                                                                                                                                                                                                                                                                                            |
 | `GracePeriod`             |    No    | `number`  |   `UINT32`    |      60       | The number of seconds after the Loan's Payment Due Date can be Defaulted.                                                                                                                                                                                                                                                           |
 
-##### 3.8.1.1 `CounterpartySignature`
+##### 3.8.1.1. `CounterpartySignature`
 
 An inner object that contains the signature of the Lender over the transaction. The fields contained in this object are:
 
@@ -1103,13 +1103,13 @@ If the `LoanSet` transaction is **not** part of a [`Batch` transaction](../XLS-0
 
 This field is not a signing field (it will not be included in transaction signatures, though the `TxnSignature` or `Signers` field will be included in the stored transaction).
 
-#### 3.8.2 `Flags`
+#### 3.8.2. Flags
 
 | Flag Name           |  Flag Value  | Description                                    |
 | ------------------- | :----------: | :--------------------------------------------- |
 | `tfLoanOverpayment` | `0x00010000` | Indicates that the loan supports overpayments. |
 
-#### 3.8.3 Multi-Signing
+#### 3.8.3. Multi-Signing
 
 The `LoanSet` transaction is a mutual agreement between the `Borrower` and the `LoanBroke.Owner` to create a Loan. Therefore, the `LoanSet` transaction must be signed by both parties.
 
@@ -1135,13 +1135,13 @@ Either of the parties (Borrower or Loan Issuer) may initiate the transaction. Th
   5. The `Borrower` signs the transaction, filling the `CounterpartySignature` field.
   6. The `Borrower` submits the transaction.
 
-#### 3.8.4 Transaction Fee
+#### 3.8.4. Transaction Fee
 
 The account specified in the `Account` field pays the transaction fee.
 
-#### 3.8.5 Failure Conditions
+#### 3.8.5. Failure Conditions
 
-##### 3.8.5.1 Data Verification
+##### 3.8.5.1. Data Verification
 
 1. `LoanBrokerID` is specified and is zero. (`temINVALID`)
 2. `CounterpartySignature` is not present and the transaction is not part of a `Batch` inner transaction. (`temBAD_SIGNER`) The `Batch` inner exception applies only under `LendingProtocolV1_2`, because before it a `LoanSet` cannot be a `Batch` inner transaction.
@@ -1161,7 +1161,7 @@ The account specified in the `Account` field pays the transaction fee.
 15. `PaymentInterval` is less than `60` seconds. (`temINVALID`)
 16. `GracePeriod` is less than `60` seconds or greater than the `PaymentInterval`. (`temINVALID`)
 
-##### 3.8.5.2 Protocol-Level Failures
+##### 3.8.5.2. Protocol-Level Failures
 
 1. The `Counterparty` field is not specified and the `CounterpartySignature` is not from the `LoanBroker.Owner`. (`temBAD_SIGNER`)
 2. The loan schedule (`PaymentInterval × PaymentTotal + GracePeriod`) would overflow protocol time limits. (`tecKILLED`)
@@ -1207,7 +1207,7 @@ The account specified in the `Account` field pays the transaction fee.
 
 `LendingProtocolV1_2` adds capacity and precision checks for Vaults with `LEVersion` 2; see [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 
-#### 3.8.6 State Changes
+#### 3.8.6. State Changes
 
 1. Create the `Loan` object with computed fields (`TotalValueOutstanding`, `PeriodicPayment`, `ManagementFeeOutstanding`, `LoanScale`, etc.).
 2. Increment `AccountRoot(Borrower).OwnerCount` by `1`.
@@ -1243,11 +1243,11 @@ The account specified in the `Account` field pays the transaction fee.
    - Add `LoanID` to the `OwnerDirectory` of the `LoanBroker` _pseudo-account_ (sets `LoanBrokerNode`).
    - Add `LoanID` to the `OwnerDirectory` of the `Borrower` (sets `OwnerNode`).
 
-#### 3.8.7 Invariants
+#### 3.8.7. Invariants
 
 Under `LendingProtocolV1_1`, no closed-ended `LoanSet` succeeds outside the Investment phase or with `StartDate + (PaymentInterval × PaymentTotal) + LOAN_REDEMPTION_BUFFER > Vault.RedemptionDate`. This maturity bound is checked at origination only.
 
-#### 3.8.8 Example JSON
+#### 3.8.8. Example JSON
 
 ```json
 {
@@ -1282,30 +1282,30 @@ Under `LendingProtocolV1_1`, no closed-ended `LoanSet` succeeds outside the Inve
 
 The transaction deletes an existing `Loan` object.
 
-#### 3.9.1 Fields
+#### 3.9.1. Fields
 
 | Field Name        | Required | JSON Type | Internal Type | Default Value | Description                              |
 | ----------------- | :------: | :-------: | :-----------: | :-----------: | :--------------------------------------- |
 | `TransactionType` |   Yes    | `string`  |   `UINT16`    |     `81`      | The transaction type.                    |
 | `LoanID`          |   Yes    | `string`  |   `HASH256`   |     `N/A`     | The ID of the Loan object to be deleted. |
 
-#### 3.9.2 Transaction Fee
+#### 3.9.2. Transaction Fee
 
 This transaction uses the standard transaction fee.
 
-#### 3.9.3 Failure Conditions
+#### 3.9.3. Failure Conditions
 
-##### 3.9.3.1 Data Verification
+##### 3.9.3.1. Data Verification
 
 1. `LoanID` is zero. (`temINVALID`)
 
-##### 3.9.3.2 Protocol-Level Failures
+##### 3.9.3.2. Protocol-Level Failures
 
 1. `Loan` object with the specified `LoanID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. `Loan.PaymentRemaining > 0` (loan is still active). (`tecHAS_OBLIGATIONS`)
 3. The submitter is not the `LoanBroker.Owner` or the `Loan.Borrower`. (`tecNO_PERMISSION`)
 
-#### 3.9.4 State Changes
+#### 3.9.4. State Changes
 
 1. Remove `LoanID` from the `OwnerDirectory` of the `LoanBroker` _pseudo-account_ (using `LoanBrokerNode`).
 2. Remove `LoanID` from the `OwnerDirectory` of the `Borrower` (using `OwnerNode`).
@@ -1315,11 +1315,11 @@ This transaction uses the standard transaction fee.
    - Set `LoanBroker.DebtTotal = 0` (forgive any remaining rounding dust).
 6. Decrement `AccountRoot(Borrower).OwnerCount` by `1`.
 
-#### 3.9.5 Invariants
+#### 3.9.5. Invariants
 
 - If `Loan.PaymentRemaining = 0` then `Loan.PrincipalOutstanding = 0 && Loan.TotalValueOutstanding = 0`
 
-#### 3.9.6 Example JSON
+#### 3.9.6. Example JSON
 
 ```json
 {
@@ -1333,7 +1333,7 @@ This transaction uses the standard transaction fee.
 
 ### 3.10. Transaction: `LoanManage`
 
-#### 3.10.1 Fields
+#### 3.10.1. Fields
 
 | Field Name        | Required | JSON Type | Internal Type | Default Value | Description                              |
 | ----------------- | :------: | :-------: | :-----------: | :-----------: | :--------------------------------------- |
@@ -1341,7 +1341,7 @@ This transaction uses the standard transaction fee.
 | `LoanID`          |   Yes    | `string`  |   `HASH256`   |     `N/A`     | The ID of the Loan object to be updated. |
 | `Flags`           |    No    | `number`  |   `UINT32`    |       0       | Specifies the flags for the Loan.        |
 
-#### 3.10.2 `Flags`
+#### 3.10.2. Flags
 
 `LoanManage` transaction `Flags` are mutually exclusive.
 
@@ -1351,18 +1351,18 @@ This transaction uses the standard transaction fee.
 | `tfLoanImpair`   | `0x00020000` | Indicates that the Loan should be impaired.    |
 | `tfLoanUnimpair` | `0x00040000` | Indicates that the Loan should be un-impaired. |
 
-#### 3.10.3 Transaction Fee
+#### 3.10.3. Transaction Fee
 
 This transaction uses the standard transaction fee.
 
-#### 3.10.4 Failure Conditions
+#### 3.10.4. Failure Conditions
 
-##### 3.10.4.1 Data Verification
+##### 3.10.4.1. Data Verification
 
 1. `LoanID` is zero. (`temINVALID`)
 2. More than one of `tfLoanDefault`, `tfLoanImpair`, or `tfLoanUnimpair` flags are set (flags are mutually exclusive). (`temINVALID_FLAG`)
 
-##### 3.10.4.2 Protocol-Level Failures
+##### 3.10.4.2. Protocol-Level Failures
 
 1. `Loan` object with the specified `LoanID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. `Loan.Flags` has `lsfLoanDefault` set (a defaulted loan cannot be modified). (`tecNO_PERMISSION`)
@@ -1381,7 +1381,7 @@ This transaction uses the standard transaction fee.
    - `Before fixCleanup3_4_0`: The check does not apply.
    - `fixCleanup3_4_0`: `tfLoanImpair` is specified and `currentTime <= Loan.NextPaymentDueDate` (can only impair a loan whose payment is already overdue). This check runs before check 8.
 
-#### 3.10.5 State Changes
+#### 3.10.5. State Changes
 
 1. If the `tfLoanDefault` flag is specified:
    - Compute `DefaultAmount`:
@@ -1438,7 +1438,7 @@ This transaction uses the standard transaction fee.
        - `Before fixCleanup3_4_0`: Rewrite `Loan.NextPaymentDueDate` to `max(Loan.PreviousPaymentDueDate, Loan.StartDate) + Loan.PaymentInterval` when that value is still greater than the current ledger close time; otherwise to the current ledger close time plus `Loan.PaymentInterval`.
        - `fixCleanup3_4_0`: `Loan.NextPaymentDueDate` is unchanged.
 
-#### 3.10.6 Invariants
+#### 3.10.6. Invariants
 
 The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invariants of [§3.1.8](#318-invariants) apply. In addition:
 
@@ -1447,7 +1447,7 @@ The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invaria
 - `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 - `fixCleanup3_4_0`: The freeze and lock invariants exempt the First-Loss Capital transfer of a default. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 
-#### 3.10.7 Example JSON
+#### 3.10.7. Example JSON
 
 ```json
 {
@@ -1464,7 +1464,7 @@ The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invaria
 
 The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For complete payment processing logic, formulas, and implementation pseudo-code, see [Appendix A-3](#a-3-loanpay-implementation-reference).
 
-#### 3.11.1 Fields
+#### 3.11.1. Fields
 
 | Field Name        | Required |      JSON Type       | Internal Type | Default Value | Description                                                                                                                                          |
 | ----------------- | :------: | :------------------: | :-----------: | :-----------: | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1473,7 +1473,7 @@ The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For 
 | `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The maximum amount the borrower can be charged. The amount actually charged can be lower; see [Appendix A-3](#a-3-loanpay-implementation-reference). |
 | `Flags`           |    No    |       `number`       |   `UINT32`    |       0       | Specifies the flags for the Loan Payment.                                                                                                            |
 
-#### 3.11.2 `Flags`
+#### 3.11.2. Flags
 
 | Flag Name           |  Flag Value  | Description                                                                  |
 | ------------------- | :----------: | :--------------------------------------------------------------------------- |
@@ -1483,7 +1483,7 @@ The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For 
 
 For detailed processing logic for each flag, see: [Late Payment](#a-322-late-payment), [Full Payment](#a-324-early-full-repayment), and [Overpayment](#a-323-loan-overpayment).
 
-#### 3.11.3 Transaction Fee
+#### 3.11.3. Transaction Fee
 
 The transaction fee depends on the number of periodic payments the `Amount` can cover. Let `baseFee` be the standard transaction fee.
 
@@ -1496,15 +1496,15 @@ The transaction fee depends on the number of periodic payments the `Amount` can 
 
 `fixCleanup3_1_3` caps the fee at `20 × baseFee`; see [XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md).
 
-#### 3.11.4 Failure Conditions
+#### 3.11.4. Failure Conditions
 
-##### 3.11.4.1 Data Verification
+##### 3.11.4.1. Data Verification
 
 1. `LoanID` is zero. (`temINVALID`)
 2. `Amount <= 0`. (`temBAD_AMOUNT`)
 3. More than one of `tfLoanLatePayment`, `tfLoanFullPayment`, or `tfLoanOverpayment` flags are set (flags are mutually exclusive). (`temINVALID_FLAG`)
 
-##### 3.11.4.2 Protocol-Level Failures
+##### 3.11.4.2. Protocol-Level Failures
 
 1. `Loan` object with the specified `LoanID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. The submitter is not the `Loan.Borrower`. (`tecNO_PERMISSION`)
@@ -1533,7 +1533,7 @@ The transaction fee depends on the number of periodic payments the `Amount` can 
 
 Before `fixCleanup3_4_0`, the payment also fails if the Vault _pseudo-account_ (when it receives a non-zero amount) or the account receiving a non-zero fee fails the asset authorization check. `fixCleanup3_4_0` removes these checks; see [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 
-#### 3.11.5 State Changes
+#### 3.11.5. State Changes
 
 Upon successful validation, the `LoanPay` transaction is processed according to the logic defined in [Appendix A-3](#a-3-loanpay-implementation-reference). This process yields four key results: `principalPaid`, `interestPaid`, `feePaid`, and `valueChange`. These values are then used to apply the following state changes.
 
@@ -1610,7 +1610,7 @@ These transfers are performed according to the asset type:
   - The `MPTAmount` in the `Vault` pseudo-account's `MPToken` object is increased.
   - The `MPTAmount` in the destination account for fees' `MPToken` object is increased.
 
-#### 3.11.6 Invariants
+#### 3.11.6. Invariants
 
 The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invariants of [§3.1.8](#318-invariants) apply. In addition:
 
@@ -1619,7 +1619,7 @@ The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invaria
 - `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 - `fixCleanup3_2_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for this transaction. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 
-#### 3.11.7 Example JSON
+#### 3.11.7. Example JSON
 
 ```json
 {
@@ -1639,39 +1639,39 @@ The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invaria
 
 ## 4. Rationale
 
-### 4.1 Uncollateralized Lending
+### 4.1. Uncollateralized Lending
 
 Most DeFi lending protocols (e.g., Aave, Compound) require on-chain collateral and automated liquidation mechanisms. This protocol deliberately omits these in favor of uncollateralized loans with off-chain underwriting. The rationale is as follows: the real-world lending market is predominantly uncollateralized, and providing on-chain primitives for this use case enables a much broader set of financial applications. Off-chain credit assessment allows loan brokers to leverage existing credit infrastructure while benefiting from on-chain settlement and transparency.
 
-### 4.2 Fixed-Term Amortized Loans
+### 4.2. Fixed-Term Amortized Loans
 
 Fixed-term loans are simpler to reason about on-chain, provide predictable cash flows for vault depositors, and have well-understood amortization mathematics. This design also avoids the complexity of variable-rate adjustments and utilization-based pricing, keeping the on-chain logic minimal while still supporting the most common loan structure in traditional finance.
 
-### 4.3 LoanBroker as Intermediary
+### 4.3. LoanBroker as Intermediary
 
 The `LoanBroker` object serves as an intermediary between the `Vault` (liquidity source) and the `Loan` (borrower agreement). An alternative design would have loans reference the Vault directly. The LoanBroker was introduced to separate protocol management concerns (fees, first-loss capital, debt tracking) from the Vault's asset custody role. This separation allows a single Vault to serve multiple lending protocols with different terms, and enables the LoanBroker to maintain its own accounting independent of the Vault's share-based accounting.
 
-### 4.4 First-Loss Capital Design
+### 4.4. First-Loss Capital Design
 
 The First-Loss Capital mechanism is optional rather than mandatory. This allows loan brokers to choose whether to provide additional depositor protection based on their market and risk profile.
 
-### 4.5 Dual-Signature Loan Creation
+### 4.5. Dual-Signature Loan Creation
 
 The `LoanSet` transaction requires signatures from both parties (borrower and loan broker) via the `CounterpartySignature` field, rather than using a two-step propose/accept flow. This design was chosen because a two-transaction approach would require an intermediate on-chain state (a pending loan offer), adding ledger bloat and reserve costs. The dual-signature approach settles the loan atomically in a single transaction, ensuring both parties have agreed to the exact same terms before any funds are transferred.
 
-### 4.6 Fee Redirection When Cover is Insufficient
+### 4.6. Fee Redirection When Cover is Insufficient
 
 When the First-Loss Capital falls below the required minimum, broker fees are redirected to the cover pool rather than blocking loan payments entirely. This ensures that borrowers can always make payments regardless of the broker's capital position, while simultaneously rebuilding the cover pool. Blocking payments would harm borrowers who have no control over the broker's capital management, and could cascade into unnecessary defaults.
 
-### 4.7 Pseudo-Accounts for Asset Custody
+### 4.7. Pseudo-Accounts for Asset Custody
 
 The LoanBroker uses a pseudo-account to hold First-Loss Capital to separate Single Asset Vault funds and LoanBroker funds.
 
-### 4.8 Precision Handling and Rounding
+### 4.8. Precision Handling and Rounding
 
 The protocol mandates specific rounding strategies: `TotalValueOutstanding` is rounded up (ensuring borrowers never underpay), while `PrincipalOutstanding` and `ManagementFeeOutstanding` are rounded to the nearest even number (minimizing cumulative bias). Stored ledger values are authoritative over theoretical formulas because rounding errors accumulate differently in practice than in theory. Recalculating from formulas mid-loan could cause discrepancies that prevent the loan from settling cleanly on the final payment.
 
-### 4.9 Management Fee as Interest Percentage
+### 4.9. Management Fee as Interest Percentage
 
 The management fee is calculated as a percentage of interest earned rather than as a flat fee or percentage of principal. This aligns the broker's incentives with the depositors' returns — the broker only earns when the depositors earn. A flat fee would not scale with loan size or duration, while a principal-based fee would incentivize brokers to issue larger loans regardless of interest terms. The interest-percentage model ensures that the broker's compensation is proportional to the value they generate for the liquidity pool.
 
@@ -1687,7 +1687,7 @@ The protocol makes strong trust assumptions between Vault Depositors, LoanBroker
 
 A sequential identifier for Loans associated with a LoanBroker object. This value increments with each new Loan created by the broker. Unlike `LoanBroker.OwnerCount`, which tracks the number of currently active Loans, `LoanBroker.LoanSequence` reflects the total number of Loans ever created. It guarantees that every `Loan` has a unique identifier.
 
-### A-1-2. Why can't the `LoanBrokerCoverClawback` clawback the full LoanBroker.CoverAvailable amount?
+### A-1.2. Why can't the `LoanBrokerCoverClawback` clawback the full LoanBroker.CoverAvailable amount?
 
 The `LoanBrokerCoverClawback` transaction allows the Issuer to clawback the `LoanBroker` First-Loss Capital, specifically the `LoanBroker.CoverAvailable` amount. The transaction cannot claw back the full CoverAvailable amount because the LoanBroker must maintain a minimum level of first-loss capital to protect depositors. This minimum is calculated as `LoanBroker.DebtTotal * LoanBroker.CoverRateMinimum`. When a `LoanBroker` has active loans, a complete clawback would leave depositors vulnerable to unexpected losses. Therefore, the system ensures that a minimum amount of first-loss capital is always maintained.
 
