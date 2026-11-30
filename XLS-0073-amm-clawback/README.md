@@ -44,79 +44,42 @@ Currently, accounts that have enabled clawback cannot create AMM pools. This pro
 
 ### 3.1. Transaction: `AMMDeposit`
 
-This proposal introduces changes to the behavior of the `AMMDeposit` transaction when tokens in trustlines interact with Automated Market Maker (AMM) pools.
+This proposal introduces changes to the behavior of the `AMMDeposit` transaction when tokens in trustlines interact with Automated Market Maker (AMM) pools. Assume we have created an Automated Market Maker (AMM) pool with two assets: A and B. Double-asset deposits and single-asset deposits of either asset are prohibited in the cases below.
 
-#### 3.1.1. AMMDeposit for Frozen Asset
-
-Assume we have created an Automated Market Maker (AMM) pool with two assets: A and B. Currently, asset A is frozen (either individually or globally). The following table outlines whether specific scenarios are allowed or prohibited for the current behavior and proposed behavior:
-
-| Scenario                | Current Behavior | Proposed Behavior |
-| ----------------------- | ---------------- | ----------------- |
-| Double-Asset Deposit    | Prohibited       | Prohibited        |
-| Only Deposit A (frozen) | Prohibited       | Prohibited        |
-| Only Deposit B          | Allowed          | Prohibited        |
-
-As illustrated in the table above, the primary change is that when one asset in the AMM pool is frozen, depositing the other asset is no longer allowed. This means that deposits are prohibited for the non-frozen asset when its paired asset is frozen.
-
-#### 3.1.2. AMMDeposit for Unauthorized Asset
-
-Assume we have created an Automated Market Maker (AMM) pool with two assets: A and B. The issuer of A has set `lsfRequireAuth` and the holder is not authorized to hold A.
-The table below summarizes the allowed and prohibited scenarios under the current and proposed behavior:
-
-| Scenario                      | Current Behavior | Proposed Behavior |
-| ----------------------------- | ---------------- | ----------------- |
-| Double-Asset Deposit          | Prohibited       | Prohibited        |
-| Only Deposit A (Unauthorized) | Prohibited       | Prohibited        |
-| Only Deposit B                | Allowed          | Prohibited        |
-
-The primary change is that when the holder is not allowed to hold one of the token in the AMM pool, depositing the other asset is no longer allowed.
-
-#### 3.1.3. Fields
+#### 3.1.1. Fields
 
 TODO: content pass.
 
-#### 3.1.4. Failure Conditions
+#### 3.1.2. Failure Conditions
+
+##### 3.1.2.1. Protocol-Level Failures
+
+1. Asset A is frozen (either individually or globally). Deposits are prohibited for the non-frozen asset B when its paired asset A is frozen. (TODO: content pass — result code.)
+2. The issuer of A has set `lsfRequireAuth` and the holder is not authorized to hold A. When the holder is not allowed to hold one of the tokens in the AMM pool, depositing the other asset is prohibited. (TODO: content pass — result code.)
+
+#### 3.1.3. State Changes
 
 TODO: content pass.
 
-#### 3.1.5. State Changes
-
-TODO: content pass.
-
-#### 3.1.6. Example JSON
+#### 3.1.4. Example JSON
 
 TODO: content pass.
 
 ### 3.2. Transaction: `AMMCreate`
 
-Currently, when clawback is enabled for the issuer account by setting `lsfAllowTrustLineClawback` flag, `AMMCreate` is prohibited against this issuer. After the AMMClawback amendment, `AMMCreate` is allowed for clawback-enabled issuer. But the issuer can not clawback from the AMM account using `Clawback` transaction. `AMMClawback` transaction is needed for the issuer to clawback from an AMM account.
-
-#### 3.2.1. Example: Illustrating the AMMClawback Amendment
-
-Suppose an issuer has enabled clawback by setting the `lsfAllowTrustLineClawback` flag through an `AccountSet` transaction. Additionally, two trustlines have been established between the holder and the issuer for currencies A and B
-
-- **Pre-Amendment Behavior:**
-  - If the holder attempts to create an AMM pool (`AMMCreate`) using the pair of trustline assets A and B associated with the issuer, the transaction will fail with a `tecNO_PERMISSION` error.
-
-- **Post-Amendment Behavior:**
-  - After the AMMClawback amendment, if the holder submits an `AMMCreate` transaction to create an AMM pool with assets A and B, the transaction will be successful.
-  - However, if the issuer wants to clawback assets from the AMM account, they must use the `AMMClawback` transaction instead of the regular `Clawback` transaction.
-
-This change allows for the creation of AMM pools with clawback-enabled issuers while introducing a new transaction type (`AMMClawback`) for issuers to clawback assets from AMM accounts.
-
-#### 3.2.2. Fields
+#### 3.2.1. Fields
 
 TODO: content pass.
 
-#### 3.2.3. Failure Conditions
+#### 3.2.2. Failure Conditions
+
+After the AMMClawback amendment, `AMMCreate` is allowed for a clawback-enabled issuer, one that has set the `lsfAllowTrustLineClawback` flag. Before it, `AMMCreate` is prohibited against this issuer.
+
+#### 3.2.3. State Changes
 
 TODO: content pass.
 
-#### 3.2.4. State Changes
-
-TODO: content pass.
-
-#### 3.2.5. Example JSON
+#### 3.2.4. Example JSON
 
 TODO: content pass.
 
@@ -124,108 +87,50 @@ TODO: content pass.
 
 This proposal introduces a new transaction type `AMMClawback` to allow asset issuers to claw back their assets from the AMM pool.
 
-Issuers can only claw back issued tokens in the AMM pool only if the `lsfAllowTrustLineClawback` flag is enabled. Attempting to do so without this flag set will result in an error code `tecNO_PERMISSION`.
-
-By designating the holder account, asset, asset2 and amount, this transaction will:
-
-- Claw back the specified amount of asset held by the specified holder account that are in the specified AMM account.
-- This transaction will initiate a two-asset withdrawal of the specified amount of tokens on the current proportion from the AMM pool.
-- Provided `Asset`'s issuer should match `Account`. Otherwise, `temMALFORMED` will be returned.
-- If the issuer only issues one token in the AMM pool:
-  - The issuer's `asset` will return to the issuer's account.
-  - The paired `asset2` which is not issued by the issuer will be transferred back to the holder's account.
-- If the two assets in the AMM pool are both issued by the issuer, this transaction will:
-  - The issuer's `asset` will return to the issuer's account.
-  - If `tfClawTwoAssets` flag is set, the paired `asset2` which is also issued by the issuer, will return to issuer as well.
-  - If `tfClawTwoAssets` flag is not set, the paired `asset2` will go back to the holder.
-- `tfClawTwoAssets` flag can only be set if the issuer issues both assets in the AMM pool. Otherwise, `tecNO_PERMISSION` will be returned.
-- If the requested amount of tokens exceeds the holder's available balance in the AMM pool, all the tokens owned by the specified holder will be clawed back.
-- If amount is not given in the request, all the tokens owned by the specified holder will be clawed back from the pool.
-
 #### 3.3.1. Fields
 
-| Field Name        |     Required?      | JSON Type | Internal Type |
-| ----------------- | :----------------: | :-------: | :-----------: |
-| `TransactionType` | :heavy_check_mark: | `string`  |   `UINT16`    |
+| Field Name      | Required | JSON Type | Internal Type | Default Value | Description                                                                                                  |
+| --------------- | -------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
+| TransactionType | Yes      | string    | UINT16        | `AMMClawback` | Specifies the new transaction type `AMMClawback`. The integer value is 31.                                   |
+| Account         | Yes      | string    | ACCOUNT       | N/A           | Designates the issuer of the asset being clawed back, and must match the account submitting the transaction. |
+| Holder          | Yes      | string    | ACCOUNT       | N/A           | Specifies the holder account of the asset to be clawed back.                                                 |
+| Asset           | Yes      | object    | ISSUE         | N/A           | Specifies the token that the issuer wants to claw back from the AMM pool.                                    |
+| Asset2          | Yes      | object    | ISSUE         | N/A           | Specifies the other asset in the AMM pool.                                                                   |
+| Amount          | No       | object    | AMOUNT        | N/A           | Specifies the amount of token to be clawed back from the AMM account. It should match the `Asset` field.     |
 
-`TransactionType` specifies the new transaction type `AMMClawback`. The integer value is 31. The recommended name is `ttAMM_CLAWBACK`.
+##### 3.3.1.1. `Asset`
 
----
+Always put the token to be clawed back in `Asset` instead of `Asset2`. It has the following subfields:
 
-| Field Name |     Required?      | JSON Type | Internal Type |
-| ---------- | :----------------: | :-------: | :-----------: |
-| `Account`  | :heavy_check_mark: | `string`  | `ACCOUNT ID`  |
+| Field Name | Required | Description                                                                                          |
+| ---------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `issuer`   | Yes      | Specifies the issuer of the token being clawed back. This should be the same as the `Account` field. |
+| `currency` | Yes      | Specifies the currency to be clawed back.                                                            |
 
-`Account` designates the issuer of the asset being clawed back, and must match the account submitting the transaction.
-
----
-
-| Field Name |     Required?      | JSON Type | Internal Type |
-| ---------- | :----------------: | :-------: | :-----------: |
-| `Holder`   | :heavy_check_mark: | `string`  | `ACCOUNT ID`  |
-
-`Holder` specifies the holder account of the asset to be clawed back.
-
----
-
-| Field Name |     Required?      | JSON Type | Internal Type |
-| ---------- | :----------------: | :-------: | :-----------: |
-| `Asset`    | :heavy_check_mark: | `object`  |    `ISSUE`    |
-
-`Asset` specifies the token that the issuer wants to claw back from the AMM pool. `Asset`'s issuer must match with `Account`. If it does not, the system will return an error: `temMALFORMED`. Notice always put the token to be clawed back in `Asset` insead of `Asset2`.
+##### 3.3.1.2. `Asset2`
 
 It has the following subfields:
 
-| Field name |     Required?      | Description                                                                                       |
-| :--------: | :----------------: | :------------------------------------------------------------------------------------------------ |
-|  `issuer`  | :heavy_check_mark: | specifies the issuer of the token being clawed back, this should be the same as the Account field |
-| `currency` | :heavy_check_mark: | specifies the currency to be clawed back                                                          |
+| Field Name | Required    | Description                                        |
+| ---------- | ----------- | -------------------------------------------------- |
+| `issuer`   | Conditional | Specifies the paired token's issuer. Omit for XRP. |
+| `currency` | Yes         | Specifies the paired token's currency.             |
 
----
-
-| Field Name |     Required?      | JSON Type | Internal Type |
-| ---------- | :----------------: | :-------: | :-----------: |
-| `Asset2`   | :heavy_check_mark: | `object`  |    `ISSUE`    |
-
-`Asset2` specifies the other asset in the AMM pool.
+##### 3.3.1.3. `Amount`
 
 It has the following subfields:
 
-| Field name |     Required?      | Description                                       |
-| :--------: | :----------------: | :------------------------------------------------ |
-|  `issuer`  |                    | specifies the paired token's issuer, omit for xrp |
-| `currency` | :heavy_check_mark: | specifies the paired token's currency             |
-
----
-
-| Field Name | Required? | JSON Type | Internal Type |
-| ---------- | :-------: | :-------: | :-----------: |
-| `Amount`   |           | `object`  |   `AMOUNT`    |
-
-`Amount` specifies the amount of token to be clawed back from the AMM account. It should match the `Asset` field.
-
-- If `Amount` is not given, all the specified asset will be clawed back.
-- If `Amount` exceeds the holder's current balance in the AMM pool, all the specified token will be clawed back.
-
-It has the following subfields:
-
-| Field name |     Required?      | Description                                                                                       |
-| :--------: | :----------------: | :------------------------------------------------------------------------------------------------ |
-|  `issuer`  | :heavy_check_mark: | specifies the issuer of the token being clawed back, this should be the same as the Account field |
-| `currency` | :heavy_check_mark: | specifies the currency to be clawed back                                                          |
-|  `value`   | :heavy_check_mark: | specifies the maximum amount of this currency to be clawed back                                   |
-
----
+| Field Name | Required | Description                                                                                          |
+| ---------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `issuer`   | Yes      | Specifies the issuer of the token being clawed back. This should be the same as the `Account` field. |
+| `currency` | Yes      | Specifies the currency to be clawed back.                                                            |
+| `value`    | Yes      | Specifies the maximum amount of this currency to be clawed back.                                     |
 
 #### 3.3.2. Flags
 
-| Flag Name         | Hex Value  |                                                    Description                                                    |
-| ----------------- | :--------: | :---------------------------------------------------------------------------------------------------------------: |
-| `tfClawTwoAssets` | 0x00000001 | Indicates if the issuer wants to claw back both tokens in the pool. The two assets must both issued by the issuer |
-
-- It can be set only when the issuer issues both assets in the AMM pool.
-- If set, both the `Asset` token and the paired toke `Asset2` will be clawed back.
-- If not set, only the `Asset` token will be clawed back, and the paired token `Asset2` will go back to the holder.
+| Flag Name         | Flag Value   | Description                                                                                                           |
+| ----------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `tfClawTwoAssets` | `0x00000001` | Indicates if the issuer wants to claw back both tokens in the pool. The two assets must both be issued by the issuer. |
 
 #### 3.3.3. Transaction Fee
 
@@ -233,11 +138,28 @@ TODO: content pass.
 
 #### 3.3.4. Failure Conditions
 
-TODO: content pass.
+##### 3.3.4.1. Data Verification
+
+1. The provided `Asset`'s issuer does not match `Account` (`temMALFORMED`).
+
+##### 3.3.4.2. Protocol-Level Failures
+
+1. The issuer does not have the `lsfAllowTrustLineClawback` flag enabled. Issuers can only claw back issued tokens in the AMM pool if this flag is enabled (`tecNO_PERMISSION`).
+2. The `tfClawTwoAssets` flag is set, but the issuer does not issue both assets in the AMM pool. `tfClawTwoAssets` can only be set if the issuer issues both assets in the AMM pool (`tecNO_PERMISSION`).
 
 #### 3.3.5. State Changes
 
-TODO: content pass.
+By designating the holder account, asset, asset2 and amount, this transaction will:
+
+1. Claw back the specified amount of asset held by the specified holder account that are in the specified AMM account.
+2. Initiate a two-asset withdrawal of the specified amount of tokens on the current proportion from the AMM pool.
+3. Return the issuer's `Asset` to the issuer's account.
+4. If the issuer only issues one token in the AMM pool, transfer the paired `Asset2`, which is not issued by the issuer, back to the holder's account.
+5. If the two assets in the AMM pool are both issued by the issuer:
+   1. If the `tfClawTwoAssets` flag is set, return the paired `Asset2`, which is also issued by the issuer, to the issuer as well. Both the `Asset` token and the paired token `Asset2` are clawed back.
+   2. If the `tfClawTwoAssets` flag is not set, only the `Asset` token is clawed back, and the paired `Asset2` goes back to the holder.
+6. If the requested amount of tokens (`Amount`) exceeds the holder's available balance in the AMM pool, claw back all the tokens owned by the specified holder.
+7. If `Amount` is not given in the request, claw back all the tokens owned by the specified holder from the pool.
 
 #### 3.3.6. Example JSON
 
@@ -371,10 +293,77 @@ Assume we have an AMM pool consisting two tokens FOO and Bar. And the proportion
 - In this example, the issuer will clawback 1000 FOO from the AMM pool FOO/XRP. And the corresponding proportion of XRP will go back to the holder.
 - Notice XRP can not be clawed back.
 
+### 3.4. Transaction: `Clawback`
+
+After the AMMClawback amendment, the issuer can not claw back from the AMM account using the `Clawback` transaction. The `AMMClawback` transaction is needed for the issuer to claw back from an AMM account.
+
+#### 3.4.1. Fields
+
+TODO: content pass.
+
+#### 3.4.2. Failure Conditions
+
+##### 3.4.2.1. Protocol-Level Failures
+
+1. The issuer uses the `Clawback` transaction to claw back from an AMM account. (TODO: content pass — result code.)
+
+#### 3.4.3. State Changes
+
+TODO: content pass.
+
+#### 3.4.4. Example JSON
+
+TODO: content pass.
+
 ## 4. Rationale
 
-TODO: content pass.
-
-## 5. Security Considerations
+This change allows for the creation of AMM pools with clawback-enabled issuers while introducing a new transaction type (`AMMClawback`) for issuers to claw back assets from AMM accounts.
 
 TODO: content pass.
+
+## 5. Backwards Compatibility
+
+### 5.1. AMMDeposit for Frozen Asset
+
+Assume we have created an Automated Market Maker (AMM) pool with two assets: A and B. Currently, asset A is frozen (either individually or globally). The following table outlines whether specific scenarios are allowed or prohibited for the current behavior and proposed behavior:
+
+| Scenario                | Current Behavior | Proposed Behavior |
+| ----------------------- | ---------------- | ----------------- |
+| Double-Asset Deposit    | Prohibited       | Prohibited        |
+| Only Deposit A (frozen) | Prohibited       | Prohibited        |
+| Only Deposit B          | Allowed          | Prohibited        |
+
+As illustrated in the table above, the primary change is that when one asset in the AMM pool is frozen, depositing the other asset is no longer allowed.
+
+### 5.2. AMMDeposit for Unauthorized Asset
+
+Assume we have created an Automated Market Maker (AMM) pool with two assets: A and B. The issuer of A has set `lsfRequireAuth` and the holder is not authorized to hold A. The table below summarizes the allowed and prohibited scenarios under the current and proposed behavior:
+
+| Scenario                      | Current Behavior | Proposed Behavior |
+| ----------------------------- | ---------------- | ----------------- |
+| Double-Asset Deposit          | Prohibited       | Prohibited        |
+| Only Deposit A (Unauthorized) | Prohibited       | Prohibited        |
+| Only Deposit B                | Allowed          | Prohibited        |
+
+The primary change is that when the holder is not allowed to hold one of the tokens in the AMM pool, depositing the other asset is no longer allowed.
+
+### 5.3. AMMCreate with a Clawback-Enabled Issuer
+
+Suppose an issuer has enabled clawback by setting the `lsfAllowTrustLineClawback` flag through an `AccountSet` transaction. Additionally, two trustlines have been established between the holder and the issuer for currencies A and B.
+
+- **Pre-Amendment Behavior:**
+  - If the holder attempts to create an AMM pool (`AMMCreate`) using the pair of trustline assets A and B associated with the issuer, the transaction will fail with a `tecNO_PERMISSION` error.
+
+- **Post-Amendment Behavior:**
+  - After the AMMClawback amendment, if the holder submits an `AMMCreate` transaction to create an AMM pool with assets A and B, the transaction will be successful.
+  - However, if the issuer wants to claw back assets from the AMM account, they must use the `AMMClawback` transaction instead of the regular `Clawback` transaction.
+
+## 8. Security Considerations
+
+TODO: content pass.
+
+# Appendix
+
+## Appendix A: rippled Names
+
+The recommended name for the `AMMClawback` transaction type in rippled is `ttAMM_CLAWBACK`.
