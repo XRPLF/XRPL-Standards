@@ -55,7 +55,11 @@ Setting `lsfMPTCanHoldConfidentialBalance` also requires the `ConfidentialTransf
 
 This proposal adds a new optional field, `ImmutableFlags` to the `MPTokenIssuance` ledger object. The other fields remain the same (see [MPTokenIssuance fields](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/mptokenissuance#mptokenissuance-fields)).
 
-#### 2.1.1. Fields
+#### 2.1.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 2.1.2. Fields
 
 | Field Name       | Required? | JSON Type | Internal Type | Description                                  |
 | ---------------- | :-------: | :-------: | :-----------: | :------------------------------------------- |
@@ -64,7 +68,7 @@ This proposal adds a new optional field, `ImmutableFlags` to the `MPTokenIssuanc
 The field is type `soeDEFAULT`. So if it is present in the ledger object, it must not be 0.
 Being absent is equivalent to being 0.
 
-##### 2.1.1.1. ImmutableFlags
+##### 2.1.2.1. ImmutableFlags
 
 On-ledger bits are prefixed `lsif`, and share the same numeric values as the corresponding `tif` bits. (See [Section 2.2.1.1.](#2211-immutableflags) for the transaction bits.) The value starts at `0x00000002` and `0x00000001` is reserved for consistency purposes.
 
@@ -80,11 +84,27 @@ On-ledger bits are prefixed `lsif`, and share the same numeric values as the cor
 | `lsifMPTMetadata`                   | `0x00010000` |     65536     | Indicate field `MPTokenMetadata` immutable.                                           |
 | `lsifMPTTransferFee`                | `0x00020000` |    131072     | Indicate field `TransferFee` immutable.                                               |
 
-#### 2.1.2. Invariants
+#### 2.1.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 2.1.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 2.1.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 2.1.6. Invariants
 
 Once a bit is set in `ImmutableFlags`, it is never cleared. A field or MPT issuance flag whose corresponding bit is set in `ImmutableFlags` can never be modified again by any `MPTokenIssuanceSet` transaction.
 
-#### 2.1.3. Example JSON
+#### 2.1.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 2.1.8. Example JSON
 
 ```typescript
 {
@@ -121,7 +141,7 @@ This is a new field added to MPTokenIssuanceCreate transaction, the other fields
 
 ##### 2.2.1.1. `ImmutableFlags`
 
-Transaction-level bits are prefixed `tif` (`Transaction Immutable Flag`). The corresponding on-ledger bits (prefixed `lsif` for `Ledger-Specific Immutable Flag`) share the same numeric values. (See [Section 2.1.1.1.](#2111-immutableflags) for the on-ledger bits.) The value starts at `0x00000002` and `0x00000001` is reserved for consistency purposes.
+Transaction-level bits are prefixed `tif` (`Transaction Immutable Flag`). The corresponding on-ledger bits (prefixed `lsif` for `Ledger-Specific Immutable Flag`) share the same numeric values. (See [Section 2.1.2.1.](#2121-immutableflags) for the on-ledger bits.) The value starts at `0x00000002` and `0x00000001` is reserved for consistency purposes.
 
 | Flag Name                          |  Hex Value   | Decimal Value | Description                                                                       |
 | ---------------------------------- | :----------: | :-----------: | --------------------------------------------------------------------------------- |
@@ -262,7 +282,7 @@ The rules break down as follows:
 **Case 2**: `lsfMPTCanTransfer` already set on the ledger, **or** being enabled by this same transaction via `tfMPTSetCanTransfer`:
 
 - Setting `TransferFee` to any value (zero or non-zero): allowed, unless `lsifMPTTransferFee` has been set (making `TransferFee` immutable).
-- An exception is from XLS-96 Confidential MPT, if `lsfMPTCanHoldConfidentialBalance` is set, `TransferFee` must be 0. (See [6.4. Transfer Fee Compatibility](https://github.com/XRPLF/XRPL-Standards/blob/master/XLS-0096-confidential-mpt/README.md#64-transfer-fee-compatibility))
+- An exception is from XLS-96 Confidential MPT, if `lsfMPTCanHoldConfidentialBalance` is set, `TransferFee` must be 0. (See [3.4.5. Transfer Fee Compatibility](https://github.com/XRPLF/XRPL-Standards/blob/master/XLS-0096-confidential-mpt/README.md#345-transfer-fee-compatibility))
 
 **Note**:
 
