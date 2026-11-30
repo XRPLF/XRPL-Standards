@@ -3,13 +3,16 @@
   title: Deletable Accounts
   description: A feature for completely removing accounts from the ledger and recovering the reserve from those accounts
   author: Scott Schurr <scott@ripple.com>, Nik Bougalis <nikb@bougalis.net>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
   created: 2019-10-01
+  updated: 2026-11-30
 </pre>
 
-# Abstract
+# Deletable Accounts
+
+## 1. Abstract
 
 One desirable feature for the XRP Ledger would be for it to be possible to completely remove an account from the ledger and recover the reserve from that account. We call this a _deletable account_.
 
@@ -19,11 +22,13 @@ There are three primary concerns with deleting accounts:
 1. Once an account is deleted, if that account were to be recreated it should not be possible to replay old transactions on the newly created account.
 1. Abuse should be discouraged. We'd like to avoid a situation, say, where someone creates thousands of accounts and later recovers all of the funds that were tied up in the account reserves.
 
-## Account Obligations
+## 2. Motivation
+
+### 2.1. Account Obligations
 
 What are the sorts of obligations that can occur between accounts on the XRP ledger? There are quite a few. But let's start with the classic: a [trust line](https://xrpl.org/trust-lines-and-issuing.html). A trust line, in part, tracks the balance of an [issued currency](https://xrpl.org/issued-currencies-overview.html) between two accounts in the XRP Ledger. Whenever that balance is anything other than zero, that means one of the two accounts owes that much of the currency to the other account.
 
-### What Is Desirable
+#### 2.1.1. What Is Desirable
 
 Conservatively, if one account owes currency to another account both of those accounts must be retained on the ledger until the debt is resolved.
 
@@ -59,7 +64,7 @@ So, at least by the guidelines we've set out so far, an account should be deleta
 - [`PayChannel`](https://xrpl.org/paychannel.html), or
 - [`RippleState`](https://xrpl.org/ripplestate.html) (the in-ledger representation of a TrustLine).
 
-### What Is Achievable
+#### 2.1.2. What Is Achievable
 
 However there's a fly in this ointment. It is not uniformly easy to tell when an account is associated with one of these obligations. Generally an obligation leaves a link behind in the directories of accounts the obligation is associated with. For example when a `RippleState` is added to the ledger, the two accounts associated with that `RippleState` each have a link added from their directory to the new `RippleState`. Those links make it relatively easy to see that the accounts are related to the `RippleState`. You just have to walk the account's directory entries.
 
@@ -79,7 +84,7 @@ What to do?
 
 The upshot is that, as long as legacy `PayChannel` or `Escrow` objects are in the ledger, a person deleting an account needs to be careful. But if an account goes missing, then transactions operating on legacy obligations will have reasonable behavior.
 
-### Obligations Where the Destination Disappeared
+#### 2.1.3. Obligations Where the Destination Disappeared
 
 It's worth thinking hard about the behavior an `Escrow` and a `PayChannel` should exhibit if their destination account goes missing. When thinking about this it is worthwhile to consider two related issues:
 
@@ -89,7 +94,7 @@ It's worth thinking hard about the behavior an `Escrow` and a `PayChannel` shoul
 
 1. Whatever rules we choose should be minimal and unsurprising. We actually never expect to see these rules applied to `Escrow`s on the production ledger. There are currently no escrows in the production ledger that meet the conditions where these rules would apply. However we do expect these rules may be applied to some number of `PayChannel`s.
 
-#### `PayChannel` With a Missing Destination
+##### 2.1.3.1. `PayChannel` With a Missing Destination
 
 There are three transactions that affect `PayChannel` objects. They are:
 
@@ -123,7 +128,7 @@ There are three transactions that affect `PayChannel` objects. They are:
 
     _This should succeed._
 
-#### `Escrow` With a Missing Destination
+##### 2.1.3.2. `Escrow` With a Missing Destination
 
 There are three transactions that affect `Escrow` objects. They are:
 
@@ -133,11 +138,11 @@ There are three transactions that affect `Escrow` objects. They are:
 
 **`EscrowCancel`** should be unaffected other than that the destination cannot be the account that does the cancel, since the destination account is missing from the ledger.
 
-## Preventing Replay
+### 2.2. Preventing Replay
 
 A very important part of the XRP Ledger's security model is that any given transaction can be applied at most once. So we should not only be concerned with accounts being deleted. We also need to be concerned with old transactions if that deleted account is ever recreated in the ledger.
 
-### Resurrecting An Account
+#### 2.2.1. Resurrecting An Account
 
 But first, how could an account be recreated after it has been deleted?
 
@@ -149,7 +154,7 @@ Why is it so easy to resurrect an account? Because once an account is deleted it
 
 If a deleted account is ever resurrected in this way we want to be sure that old transactions from that identity cannot be re-applied against the resurrected account.
 
-### Preventing Replay on a Resurrected Account
+#### 2.2.2. Preventing Replay on a Resurrected Account
 
 The standard mechanism for preventing transaction replay on a given account is the `Sequence` number. An `AccountRoot` carries a 32-bit integral `Sequence` value. Any successful transaction must carry the matching `Sequence` number or else the transaction is rejected. Certain kinds of failing transactions (the _nearly_ successful ones, coded `tec`) also must carry the matching `Sequence` number.
 
@@ -158,7 +163,7 @@ Once the transaction succeeds (or fails with a `tec`) the `AccountRoot`'s `Seque
 We can leverage this behavior to make resurrected accounts never accept old transactions. Here's how:
 
 1. Only allow an account to be deleted if its `AccountRoot`'s `Sequence` number is at least 256 less than the current `LedgerSequence` number of the ledger the transaction is applied to. This should be an easy requirement for most accounts to meet. There are two ways to fail to meet the requirement.
-   1. In order to fail that requirement an account would need to, on average, put one or more transactions into every validated ledger. Such accounts do, indeed, exist. But they are rare. See Appendix D.
+   1. In order to fail that requirement an account would need to, on average, put one or more transactions into every validated ledger. Such accounts do, indeed, exist. But they are rare. See Appendix B.
 
    1. Another way to fail that requirement is for the account in question to have been created within the last 20 minutes or so.
 
@@ -170,7 +175,7 @@ Now, when a new account is created, any valid transactions from a previously exi
 
 Requiring the `AccountRoot`'s `Sequence` be at least 256 less than the current `LedgerSequence` is the result of an abundance of caution. It would probably be adequate for the `AccountRoot`'s `Sequence` to be one less than the current `LedgerSequence`. One less should be sufficient to prevent problems if an account is deleted and resurrected in the same ledger. But a difference of 256 gives us some breathing room (to account for things like the TxQ and transaction retries). The particular choice of 256 versus other numbers matches the occurrence rate of flag ledgers. This means there are slightly fewer arbitrary numbers for XRP Ledger users to remember.
 
-### Consequences of Using the `LedgerSequence` as the First `Sequence`
+#### 2.2.3. Consequences of Using the `LedgerSequence` as the First `Sequence`
 
 Having the initial `Sequence` number of an account root be the current `LedgerSequence` rather than one will complicate the lives of folks who do air gapped account setup.
 
@@ -182,9 +187,9 @@ _Air gapped_ account setup is when you want to write all of the setup transactio
 
 Historically air gapped account setup has been pretty easy because the newly created account always had `Sequence` one. However if the `Sequence` value of a newly created account varies depending on when the account is created the problem gets harder.
 
-There is at least one work around. But the work around is complicated enough that the description is given in Appendix C. Not here.
+There is at least one work around. But the work around is complicated enough that the description is given in Appendix A. Not here.
 
-## Avoiding Abuse
+### 2.3. Avoiding Abuse
 
 The XRP Ledger doesn't have very many levers to discourage abusive behaviors. Pretty much all it can do is make abusive behaviors more expensive.
 
@@ -196,7 +201,7 @@ One other possible form of abuse would be deleting an account with a huge number
 
 So rather than allow deleting an account to fail with a `tecOVERFLOW` we set a limit of 1000 directory entries that will be deleted along with the account. This is a high enough number for any reasonable deletable account. And it's also low enough that there shouldn't be any issue with an account delete producing a `tecOVERFLOW` result. So if an account has more than 1000 directory entries, attempting to delete that account will give a `tefTOO_BIG` result.
 
-## How To Delete An Account
+### 2.4. How To Delete An Account
 
 We expect deleting an account to be an unusual enough circumstance that it deserves its own, brand new, transaction. We'll call it `AccountDelete`.
 
@@ -214,13 +219,13 @@ What are the upsides?
 
 What are the downsides? Simply that we're adding a new transaction type.
 
-## Summary
+### 2.5. Summary
 
-### Changes That Affect All Newly Created Accounts
+#### 2.5.1. Changes That Affect All Newly Created Accounts
 
 - Once the DeletableAccounts amendment passes, _all_ newly created accounts will have their `AccountRoot`'s `Sequence` field initialized to the the current `LedgerSequence` value, not to one.
 
-### Account Deletion
+#### 2.5.2. Account Deletion
 
 - An account is deleted with an `AccountDelete` transaction.
 - The `AccountDelete` carries a `Destination`. XRP left over after the account is deleted goes to the `Destination`.
@@ -246,7 +251,190 @@ What are the downsides? Simply that we're adding a new transaction type.
 - It is possible to "resurrect" a deleted account by sending sufficient XRP to the deleted account ID. But the resurrected account shares only its _identity_ with the deleted account. All other characteristics are lost. So the resurrected account is neither a zombie nor a clone; it has a duplicate of the deleted account's social security number.
 - An `AccountDelete` transaction has a minimum fee equal to the [owner reserve](https://xrpl.org/reserves.html#owner-reserves). This minimum fee is the same regardless of whether the transaction is multisigned or not.
 
-## Appendix A: Design Decisions
+## 3. Specification
+
+### 3.1. Ledger Entry: `AccountRoot`
+
+Although this change does not show in the structure of the `AccountRoot` an `AccountRoot` can now be deleted from the ledger, which has never before been possible.
+
+#### 3.1.1. Fields
+
+Additionally, once the amendment passes, the starting value of the `Sequence` number of the `AccountRoot` is affected.
+
+- Prior to the amendment, the `Sequence` field starts at `1`.
+- After the amendment passes the `Sequence` field inherits the value of the current `LedgerSequence` as the starting value.
+
+#### 3.1.2. Invariants
+
+The preexisting **AccountRootsNotDeleted** check will be modified so it does not fire when the transaction is an `AccountDelete`. It also will verify that exactly one account root is deleted by a successful `AccountDelete` transaction. Otherwise an account root is never deleted.
+
+A new invariant check will verify that at most one account root is created in one transaction. If an account root is created then the transaction must be a Payment. It also verifies that the newly created account root has the correct Sequence value.
+
+#### 3.1.3. Example JSON
+
+TODO: content pass.
+
+### 3.2. Transaction: `AccountDelete`
+
+#### 3.2.1. Fields
+
+| Field            | Style    | Description                                                      |
+| ---------------- | -------- | ---------------------------------------------------------------- |
+| `Account`        | Required | Account that is being deleted                                    |
+| `Destination`    | Required | Account that receives remaining XRP from deleted Account         |
+| `DestinationTag` | Optional | Destination tag that receives remaining XRP from deleted Account |
+
+#### 3.2.2. Failure Conditions
+
+Reasons why an `AccountDelete` transaction might fail:
+
+- The `AccountDelete` transaction does not specify a large enough `Fee`.
+- `Account` does not have sufficient XRP to pay the fee.
+- `Account`'s `AccountRoot`'s `Sequence` number is not at least 256 less than the current `LedgerSequence` value.
+- `Account` and `Destination` are the same.
+- `Destination` is not present in the ledger.
+- `Destination` requires deposit preauthorization which is not granted.
+- `Account` has at least one of the following ledger types anywhere in its directory:
+  - [`Check`](https://xrpl.org/check.html),
+  - [`Escrow`](https://xrpl.org/escrow-object.html),
+  - [`PayChannel`](https://xrpl.org/paychannel.html), or
+  - [`RippleState`](https://xrpl.org/ripplestate.html).
+- `Account` has more than 1000 directory entries at the time of the `AccountDelete` transaction.
+
+#### 3.2.3. State Changes
+
+If successful, the `AccountDelete`:
+
+- Removes from the ledger any of the following ledger types that were owned by `Account`:
+  - [`DepositPreauth`](https://xrpl.org/depositpreauth-object.html),
+  - [`DirectoryNode`](https://xrpl.org/directorynode.html),
+  - [`Offer`](https://xrpl.org/offer.html),
+  - [`SignerList`](https://xrpl.org/signerlist.html), and
+  - `Ticket` (not yet in the XRP Ledger Documentation Portal).
+- Transfers any XRP left over from `Account` into `Destination`'s balance.
+- Removes `Account`'s `AccountRoot` from the ledger.
+- An `AccountDelete` transaction has a minimum fee equal to the [owner reserve](https://xrpl.org/reserves.html#owner-reserves). This minimum fee is the same regardless of whether the transaction is multisigned or not.
+- If an `AccountDelete` transaction goes into the TxQ, it is considered a blocker. It is handled the same way `SetRegularKey` and `SetSignerList` transactions are handled by the Txq.
+
+#### 3.2.4. Example JSON
+
+The following example is an `AccountDelete` transaction that deletes account "a" and sends the remaining XRP to another account, [`rrrrrrrrrrrrrrrrrrrrrhoLvTp`](https://xrpl.org/accounts.html#special-addresses).
+
+```
+{
+    "Account" : "rnUy2SHTrB9DubsPmkJZUXTf5FcNDGrYEA",
+    "Destination" : "rrrrrrrrrrrrrrrrrrrrrhoLvTp",
+    "Fee" : "12",
+    "Flags" : 2147483648,
+    "Sequence" : 5143,
+    "SigningPubKey" : "029A80E85C9...81CC071B7D0C",
+    "TransactionType" : "AccountDelete",
+    "TxnSignature" : "3045022100F...C64162FA0630"
+}
+```
+
+### 3.3. Transaction: `EscrowFinish`
+
+#### 3.3.1. Fields
+
+TODO: content pass.
+
+#### 3.3.2. Failure Conditions
+
+An `EscrowFinish` transaction fails if the destination account is missing from the ledger.
+
+#### 3.3.3. State Changes
+
+However the `Escrow` object in the ledger is otherwise unaffected.
+
+#### 3.3.4. Example JSON
+
+TODO: content pass.
+
+### 3.4. Transaction: `PaymentChannelClaim`
+
+#### 3.4.1. Fields
+
+TODO: content pass.
+
+#### 3.4.2. Failure Conditions
+
+A `PaymentChannelClaim` that sends XRP from the channel to the destination should fail if the destination is missing from the ledger.
+
+#### 3.4.3. State Changes
+
+However the `PayChannel` object in the ledger is otherwise unaffected.
+
+#### 3.4.4. Example JSON
+
+TODO: content pass.
+
+### 3.5. Transaction: `PaymentChannelFund`
+
+#### 3.5.1. Fields
+
+TODO: content pass.
+
+#### 3.5.2. Failure Conditions
+
+A `PaymentChannelFund` transaction where the destination account is missing from the ledger fails.
+
+#### 3.5.3. State Changes
+
+However the `PayChannel` object in the ledger is otherwise unaffected.
+
+#### 3.5.4. Example JSON
+
+TODO: content pass.
+
+### 3.6. Hardening Transaction Processing
+
+All transactions should be audited to make sure they handle a missing `AccountRoot` as well as possible.
+
+### 3.7. RPC: `account_objects`
+
+It will be useful to modify `account_objects` to return all of those objects that represent obligations. That will help users identify what needs to be explicitly removed before an account can be deleted. So the `account_objects` RPC command will accept a new `type` argument. Calling `account_objects` with `"type" : "blocks_deletion"` will cause `account_objects` to return only those objects that will prevent account deletion.
+
+#### 3.7.1. Request Fields
+
+TODO: content pass.
+
+#### 3.7.2. Response Fields
+
+TODO: content pass.
+
+#### 3.7.3. Failure Conditions
+
+TODO: content pass.
+
+#### 3.7.4. Example Request
+
+TODO: content pass.
+
+#### 3.7.5. Example Response
+
+TODO: content pass.
+
+### 3.8. Other Things Affected
+
+#### 3.8.1. Error Codes
+
+There are likely to be some number of `tef` and `tec` error codes added as a result of this effort. The specific error codes have not been identified yet.
+
+#### 3.8.2. Amendments
+
+##### 3.8.2.1. `featureDeletableAccounts`
+
+There are two coordinated changes which hinge on a single new `featureDeletableAccounts` amendment. Once that amendment passes two changes occur:
+
+- The starting `Sequence` number of all newly created `AccountRoot` objects is the current `LedgerSequence` of the creation ledger. Previously created `AccountRoot` objects are unaffected.
+- It is possible to delete an `AccountRoot` from the ledger using the `AccountDelete` transaction.
+
+##### 3.8.2.2. `fixPayChanRecipientOwnerDir`
+
+After this amendment passes then newly created `PayChannel`s will install back links from both the owner's and the destination's directories to the `PayChannel`. `PayChannel` objects created before the amendment passes are unaffected. Accounts that are the destination of these newer `PayChannel`s will not be deletable.
+
+## 4. Rationale
 
 ---
 
@@ -316,118 +504,13 @@ What we could do today is add a flag to the `Payment` transaction that would pre
 
 ---
 
-## Appendix B: Specification
+## 5. Security Considerations
 
-### Affected Ledger Type: `AccountRoot`
+TODO: content pass.
 
-Although this change does not show in the structure of the `AccountRoot` an `AccountRoot` can now be deleted from the ledger, which has never before been possible.
+# Appendix
 
-Additionally, once the amendment passes, the starting value of the `Sequence` number of the `AccountRoot` is affected.
-
-- Prior to the amendment, the `Sequence` field starts at `1`.
-- After the amendment passes the `Sequence` field inherits the value of the current `LedgerSequence` as the starting value.
-
-### Affected Transactions
-
-#### New Transaction: `AccountDelete`
-
-**Parameters**
-
-| Field            | Style    | Description                                                      |
-| ---------------- | -------- | ---------------------------------------------------------------- |
-| `Account`        | Required | Account that is being deleted                                    |
-| `Destination`    | Required | Account that receives remaining XRP from deleted Account         |
-| `DestinationTag` | Optional | Destination tag that receives remaining XRP from deleted Account |
-
-The following example is an `AccountDelete` transaction that deletes account "a" and sends the remaining XRP to another account, [`rrrrrrrrrrrrrrrrrrrrrhoLvTp`](https://xrpl.org/accounts.html#special-addresses).
-
-```
-{
-    "Account" : "rnUy2SHTrB9DubsPmkJZUXTf5FcNDGrYEA",
-    "Destination" : "rrrrrrrrrrrrrrrrrrrrrhoLvTp",
-    "Fee" : "12",
-    "Flags" : 2147483648,
-    "Sequence" : 5143,
-    "SigningPubKey" : "029A80E85C9...81CC071B7D0C",
-    "TransactionType" : "AccountDelete",
-    "TxnSignature" : "3045022100F...C64162FA0630"
-}
-```
-
-Reasons why an `AccountDelete` transaction might fail:
-
-- The `AccountDelete` transaction does not specify a large enough `Fee`.
-- `Account` does not have sufficient XRP to pay the fee.
-- `Account`'s `AccountRoot`'s `Sequence` number is not at least 256 less than the current `LedgerSequence` value.
-- `Account` and `Destination` are the same.
-- `Destination` is not present in the ledger.
-- `Destination` requires deposit preauthorization which is not granted.
-- `Account` has at least one of the following ledger types anywhere in its directory:
-  - [`Check`](https://xrpl.org/check.html),
-  - [`Escrow`](https://xrpl.org/escrow-object.html),
-  - [`PayChannel`](https://xrpl.org/paychannel.html), or
-  - [`RippleState`](https://xrpl.org/ripplestate.html).
-- `Account` has more than 1000 directory entries at the time of the `AccountDelete` transaction.
-
-If successful, the `AccountDelete`:
-
-- Removes from the ledger any of the following ledger types that were owned by `Account`:
-  - [`DepositPreauth`](https://xrpl.org/depositpreauth-object.html),
-  - [`DirectoryNode`](https://xrpl.org/directorynode.html),
-  - [`Offer`](https://xrpl.org/offer.html),
-  - [`SignerList`](https://xrpl.org/signerlist.html), and
-  - `Ticket` (not yet in the XRP Ledger Documentation Portal).
-- Transfers any XRP left over from `Account` into `Destination`'s balance.
-- Removes `Account`'s `AccountRoot` from the ledger.
-- An `AccountDelete` transaction has a minimum fee equal to the [owner reserve](https://xrpl.org/reserves.html#owner-reserves). This minimum fee is the same regardless of whether the transaction is multisigned or not.
-- If an `AccountDelete` transaction goes into the TxQ, it is considered a blocker. It is handled the same way `SetRegularKey` and `SetSignerList` transactions are handled by the Txq.
-
-#### Modified Transaction: `EscrowFinish`
-
-An `EscrowFinish` transaction fails if the destination account is missing from the ledger. However the `Escrow` object in the ledger is otherwise unaffected.
-
-#### Modified Transaction: `PaymentChannelClaim`
-
-A `PaymentChannelClaim` that sends XRP from the channel to the destination should fail if the destination is missing from the ledger. However the `PayChannel` object in the ledger is otherwise unaffected.
-
-#### Modified Transaction: `PaymentChannelFund`
-
-A `PaymentChannelFund` transaction where the destination account is missing from the ledger fails. However the `PayChannel` object in the ledger is otherwise unaffected.
-
-#### Hardening Transaction Processing
-
-All transactions should be audited to make sure they handle a missing `AccountRoot` as well as possible.
-
-### Affected RPC Commands
-
-It will be useful to modify `account_objects` to return all of those objects that represent obligations. That will help users identify what needs to be explicitly removed before an account can be deleted. So the `account_objects` RPC command will accept a new `type` argument. Calling `account_objects` with `"type" : "blocks_deletion"` will cause `account_objects` to return only those objects that will prevent account deletion.
-
-### Other Things Affected
-
-#### Error Codes
-
-There are likely to be some number of `tef` and `tec` error codes added as a result of this effort. The specific error codes have not been identified yet.
-
-#### Amendments
-
-##### `featureDeletableAccounts`
-
-There are two coordinated changes which hinge on a single new `featureDeletableAccounts` amendment. Once that amendment passes two changes occur:
-
-- The starting `Sequence` number of all newly created `AccountRoot` objects is the current `LedgerSequence` of the creation ledger. Previously created `AccountRoot` objects are unaffected.
-- It is possible to delete an `AccountRoot` from the ledger using the `AccountDelete` transaction.
-
-##### `fixPayChanRecipientOwnerDir`
-
-After this amendment passes then newly created `PayChannel`s will install back links from both the owner's and the destination's directories to the `PayChannel`. `PayChannel` objects created before the amendment passes are unaffected. Accounts that are the destination of these newer `PayChannel`s will not be deletable.
-
-#### Invariant Checks
-
-The preexisting **AccountRootsNotDeleted** check will be modified so it does not fire when the transaction is an `AccountDelete`. It also will verify that exactly one account root is deleted by a successful `AccountDelete` transaction. Otherwise an account root is never deleted.
-
-A new invariant check will verify that at most one account root is created in one transaction. If an account root is created then the transaction must be a Payment. It also verifies that the newly created account root has the correct Sequence value.
-
-## Appendix C: A Process for Air Gapped Account Setup
+## Appendix A: A Process for Air Gapped Account Setup
 
 As noted in the **Consequences of Using the `LedgerSequence` as the First `Sequence`** section, air gapped account setup becomes more difficult once the `LedgerSequence` is the first `Sequence` of a brand new `AccountRoot`. Previously a person could build their setup transactions and use them seconds, months, or years later. That will no longer be possible.
 
@@ -457,7 +540,7 @@ Once the first and last possible ledger sequences are known the transactions can
 
 The "buffer" works by providing transactions that no one cares if they fail. If the account's first `Sequence` number is several past the first possible ledger sequence, then those no-op transactions simply fail with a `tefPAST_SEQ` error code and are dropped from the network. The remaining no-op transactions are applied to the account, but have no negative consequences other than the fee they burn.
 
-## Appendix D: Main Net Accounts With `Sequence` Greater Than `LedgerSequence`
+## Appendix B: Main Net Accounts With `Sequence` Greater Than `LedgerSequence`
 
 The Ripple Data team examined a recent ledger and found a total of three accounts on the Main Net where the `AccountRoot` `Sequence` field got ahead of the `LedgerSequence`. Here are the transactions where the differences were largest for those three accounts. Note that the table is wide and you need to scroll left and right to see all the contents.
 
