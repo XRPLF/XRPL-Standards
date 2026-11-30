@@ -1,16 +1,17 @@
 <pre>
   title: XRPL Smart Contracts
   description: An L1 native implementation of Smart Contracts on the XRP Ledger
-  created: 2025-07-28
   author: Mayukha Vadari (@mvadari), Denis Angell (@dangell7)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/271
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/271
+  created: 2025-07-28
+  updated: 2026-11-30
 </pre>
 
 # XRPL Smart Contracts
 
-## Abstract
+## 1. Abstract
 
 This document is a formal design of a smart contract system for the XRPL, which takes inspiration from several existing smart contract systems (including Xahau’s Hooks and the EVM).
 
@@ -22,7 +23,9 @@ Some sample use cases (a far-from-exhaustive list):
 
 _Note: This document is still a fairly early draft, and therefore there are a few TODOs and open questions sprinkled through it on some of the more minor points. Any input on those questions would be especially appreciated._
 
-## 1. Design Objectives
+## 2. Motivation
+
+### 2.1. Design Objectives
 
 The main requirements we aimed to satisfy in our design:
 
@@ -35,13 +38,15 @@ The main requirements we aimed to satisfy in our design:
 
 One of the great advantages of the XRPL is its human-readable transaction structure - unlike e.g. EVM transactions. In this design, we tried to keep that ethos of things being human-readable - such as keeping the ABI on-chain (even though that would increase storage).
 
-### 1.1. General XRPL Programmability Vision
+### 2.2. General XRPL Programmability Vision
 
 We envision programmability on the XRPL as the glue that seamlessly connects its powerful, native building blocks with the flexibility of custom on-chain business logic. This vision focuses on preserving what makes the XRPL special—its efficiency, reliability, and simplicity—while empowering builders to unlock new possibilities.
 
 See [the blog post here](https://dev.to/ripplexdev/a-proposed-vision-for-xrp-ledger-programmability-1gdj) for more details.
 
-## 2. Overview
+## 3. Specification
+
+### 3.1. Overview
 
 This design for Smart Contracts combines the easy-to-learn overall design of EVM smart contracts (addresses with functions) with the familiarity of XRPL transactions. A Smart Contract lives on a [pseudo-account](../XLS-0064-pseudo-account/README.md) and is triggered via a new `ContractCall` transaction, which calls a specific function on the smart contract, with provided parameters. The Smart Contract can modify its own state data, or interact with other XRPL building blocks (including other smart contracts) via submitting its own XRPL transactions via its code.
 
@@ -58,13 +63,13 @@ This proposal involves:
 
 <!--TODO: should probably work with Vito on this and think of this spec as essentially a more general SAV-->
 
-### 2.1. Background: Pseudo-Accounts
+#### 3.1.1. Background: Pseudo-Accounts
 
 A pseudo-account ([XLS-64](../XLS-0064-pseudo-account/README.md)) is an XRPL account that is impossible for any person to have the keys for (it is cryptographically impossible to have those keys). It may be associated with other ledger entries.
 
 Since it is not governed by any set of keys, it cannot be controlled by any user. Therefore, it may host smart contracts.
 
-### 2.2. Background: Serialized Types
+#### 3.1.2. Background: Serialized Types
 
 The XRPL encodes data into a set of serialized types (all of whose names begin with the letters `ST`, standing for “Serialized Type”).
 
@@ -74,7 +79,7 @@ For example:
 - The `“Sequence”` field is of type `STUInt32` (which represents an unsigned 32-bit integer)
 - The `“Amount”` field is of type `STAmount` (which represents all amount types - XRP, IOUs, and MPTs)
 
-### 2.3. Design Overview
+#### 3.1.3. Design Overview
 
 - Smart contracts (henceforth referred to as just “contracts”) are stored in pseudo-accounts
 - `Contract` stores the contract info
@@ -92,7 +97,7 @@ For example:
 - The `eventEmitted` subscription allows you to subscribe to “events” emitted from a contract.
 - All computation limitations and fees will be configurable by UNL vote (just like transaction fees and reserves are currently).
 
-### 2.4. Overview of Smart Contract Capabilities
+#### 3.1.4. Overview of Smart Contract Capabilities
 
 - Contract data storage
 - Per-user contract data storage
@@ -102,13 +107,124 @@ For example:
 - Contract-level “environment/class variable” parameters that don’t require the source code to be changed
 - May have an `init` function that runs on `ContractCreate` for any account setup
 
-## 3. Ledger Entry: `ContractSource`
+### 3.2. SType: `STParameters`
+
+This object is essentially just a list of `(Flag, SType value)` groupings.
+
+#### 3.2.1. SType Value
+
+TODO: content pass.
+
+#### 3.2.2. JSON Representation
+
+JSON representation is a name/number and the string names of the STypes - for example:
+
+```javascript
+[
+  {
+    name: "transfer", // may also be a number (for a smaller size)
+    parameters: [
+      (0, "UInt32"), // could also be a dictionary
+      (tfSendAmount, "STAmount"),
+      (0, "AccountID"),
+    ],
+  },
+];
+```
+
+#### 3.2.3. Binary Encoding
+
+- Name (maybe just a number to save space?)
+  - This might not be needed - maybe just the parameters are encoded this way
+- UInt16 indicating required flags
+- Number of parameters
+- For each parameter:
+  - UInt32 indicating the required flags for each param (e.g. “this should send real money”)
+  - UInt16 indicating the parameter STypes
+- TODO: we might need an additional `SType` to describe a parameter
+  - `UInt32` for flags
+  - `UInt16` for SType
+  - However many bytes for the encoded data
+
+#### 3.2.4. Example JSON and Binary Encoding
+
+TODO: content pass.
+
+### 3.3. SType: `STParameterValues`
+
+This object is essentially just a list of ``(Flag, SType value, value that is of type `SType`)`` groupings.
+
+#### 3.3.1. SType Value
+
+TODO: content pass.
+
+#### 3.3.2. JSON Representation
+
+JSON representation is a name/number and the string representation of the values - for example:
+
+```javascript
+[
+  (0, "UInt32", 1234), // could also be a dictionary
+  (tfSendAmount, "STAmount", "1000000000"),
+  (0, "AccountID", "rABCD...")
+}
+```
+
+#### 3.3.3. Binary Encoding
+
+Each of these groupings looks like this:
+
+- UInt32 indicating the required flags for each param (e.g. “this should send real money”)
+- UInt16 indicating the parameter SType
+- The byte encoding of the Value
+
+#### 3.3.4. Example JSON and Binary Encoding
+
+TODO: content pass.
+
+### 3.4. SType: `STData`
+
+#### 3.4.1. SType Value
+
+TODO: content pass.
+
+#### 3.4.2. JSON Representation
+
+JSON representation is a dictionary with the key-value pairs - for example:
+
+```javascript
+{
+  "count": 3,
+  "total": 12,
+  "destination": "r3PDXzXky6gboMrwUrmSCiUyhzdrFyAbfu"
+}
+```
+
+#### 3.4.3. Binary Encoding
+
+The following, serialized one after another:
+
+- Key-value pairs - this is repeated as many times as needed to cover all the data
+  - A VL-encoded “key” (this could potentially be an `SType` if needed? Or just a number that the ABI defines?)
+  - A VL-encoded “value”
+- TODO: you probably want a way to nest dictionaries
+- TODO: should this be called `STJson` instead and just handle JSON data?
+
+#### 3.4.4. Example JSON and Binary Encoding
+
+TODO: content pass.
+
+### 3.5. Ledger Entry: `ContractSource`
 
 The objective of this object is to save space on-chain when deploying the exact same contract (i.e. if the same code is used by multiple contracts, the ledger only needs to store it once). This feature was heavily inspired by the existing Hooks `HookDefinition` object (see [this page](https://xrpl-hooks.readme.io/docs/reference-counting) for its documentation).
 
 This object is essentially just an implementation detail to decrease storage costs, so that duplicate contracts don't need to have their source code copied on-chain. End-users won't have to worry about it. The core object in this design is the `Contract` object.
 
-### 3.1. Fields
+#### 3.5.1. Object Identifier
+
+hash of prefix + `ContractHash`
+
+#### 3.5.2. Fields
 
 | Field Name           | Required? | JSON Type | Internal Type  | Description                                                                                                                 |
 | :------------------- | :-------- | :-------- | :------------- | :-------------------------------------------------------------------------------------------------------------------------- |
@@ -119,16 +235,12 @@ This object is essentially just an implementation detail to decrease storage cos
 | `Functions`          | ✔️        | `array`   | `STArray`      | The functions that are included in this contract.                                                                           |
 | `ReferenceCount`     | ✔️        | `number`  | `UInt32`       | The number of `Contract` objects that are based on this `ContractSource`. This object is deleted when that value goes to 0. |
 
-#### 3.1.1. Object ID
-
-hash of prefix + `ContractHash`
-
-#### 3.1.2. `InstanceParameters` and `Functions`
+##### 3.5.2.1. `InstanceParameters` and `Functions`
 
 - Instance parameters are analogous to environment variables
 - TODO: should there be default values for these parameters?
 
-#### 3.1.3 `Functions`
+##### 3.5.2.2. `Functions`
 
 - All parameter types must be valid XRPL `STypes` (maybe ban `STObjects` and `STArrays` and other complex STypes like `Transaction`)
   - Advantage of storing the parameter types separately: you don’t have to open the VM to check if the parameters provided are valid (more efficient). You also get the ABI on-chain.
@@ -143,14 +255,28 @@ hash of prefix + `ContractHash`
   - Something authorizing some amount of reserve to be claimed?
   - Others? We have space for 32 possible flags
 
-### 3.2. Object Deletion
+#### 3.5.3. Ownership
 
 The `ContractSource` object does not have an owner.
+
+#### 3.5.4. Reserves
+
+TODO: content pass.
+
+#### 3.5.5. Deletion
 
 - The object is deleted if the `ReferenceCount` ever goes to 0
   - This could be an invariant check - no `ContractSource` object should exist with a `ReferenceCount` value of 0
 
-### 3.3. Example Object
+#### 3.5.6. Invariants
+
+- No `ContractSource` object should have a `ReferenceCount` of 0
+
+#### 3.5.7. RPC Name
+
+TODO: content pass.
+
+#### 3.5.8. Example JSON
 
 ```javascript
 {
@@ -172,9 +298,13 @@ The `ContractSource` object does not have an owner.
 }
 ```
 
-## 4. Ledger Entry: `Contract`
+### 3.6. Ledger Entry: `Contract`
 
-### 4.1. Fields
+#### 3.6.1. Object Identifier
+
+hash of prefix + `ContractHash` + `Sequence`
+
+#### 3.6.2. Fields
 
 | Field Name                | Required? | JSON Type | Internal Type       | Description                                                                                                                    |
 | :------------------------ | :-------- | :-------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
@@ -189,11 +319,11 @@ The `ContractSource` object does not have an owner.
 
 _TODO: should the `URI` field live on `ContractSource` or `Contract`?_
 
-#### 4.1.1. Object ID
+##### 3.6.2.1. `InstanceParameters`
 
-hash of prefix + `ContractHash` + `Sequence`
+The instance parameter list must match the types of the matching `ContractSource` object.
 
-#### 4.1.2. `Flags`
+#### 3.6.3. Flags
 
 - `lsfImmutable` - the code can’t be updated.
 - `lsfCodeImmutable` - the code can’t be updated, but the instance parameters can.
@@ -202,15 +332,28 @@ hash of prefix + `ContractHash` + `Sequence`
 
 A `Contract` can have at most one of `lsfImmutable`, `lsfCodeImmutable`, and `lsfABIImmutable` enabled.
 
-#### 4.1.3. `InstanceParameters`
+#### 3.6.4. Ownership
 
-The instance parameter list must match the types of the matching `ContractSource` object.
+TODO: content pass.
 
-### 4.2. Account Deletion
+#### 3.6.5. Reserves
+
+TODO: content pass.
+
+#### 3.6.6. Deletion
 
 The `Contract` object is a [deletion blocker](https://xrpl.org/docs/concepts/accounts/deleting-accounts/#requirements).
 
-### 4.3. Example Object
+#### 3.6.7. Invariants
+
+- Every `Contract` object should have an existing corresponding `ContractSource` object
+- A `Contract` cannot have both `lsfImmutable` and `lsfCodeImmutable` enabled.
+
+#### 3.6.8. RPC Name
+
+TODO: content pass.
+
+#### 3.6.9. Example JSON
 
 ```javascript
 {
@@ -221,11 +364,15 @@ The `Contract` object is a [deletion blocker](https://xrpl.org/docs/concepts/acc
 }
 ```
 
-## 5. Ledger Entry: `ContractData`
+### 3.7. Ledger Entry: `ContractData`
 
 Data is serialized using the `STData` serialization format.
 
-### 5.1. Fields
+#### 3.7.1. Object Identifier
+
+hash of prefix + `Owner` [+ `ContractAccount`]
+
+#### 3.7.2. Fields
 
 | Field Name        | Required? | JSON Type | Internal Type | Description                                                                                                           |
 | :---------------- | :-------- | :-------- | :------------ | :-------------------------------------------------------------------------------------------------------------------- |
@@ -234,21 +381,29 @@ Data is serialized using the `STData` serialization format.
 | `ContractAccount` |           | `string`  | `AccountID`   | The contract that controls this data. This field is only needed for user-owned data (where the `Owner` is different). |
 | `Data`            | ✔️        | `string`  | `STData`      | The contract-defined contract data.                                                                                   |
 
-#### 5.1.1. Object ID
+#### 3.7.3. Ownership
 
-hash of prefix + `Owner` [+ `ContractAccount`]
+TODO: content pass.
 
-### 5.2. Account Deletion
-
-The `ContractData` object is a [deletion blocker](https://xrpl.org/docs/concepts/accounts/deleting-accounts/#requirements).
-
-### 5.3. Reserves
+#### 3.7.4. Reserves
 
 Probably one reserve per 256 bytes
 
-See [Reserves](#reserves)
+See [Reserves](#b1-reserves)
 
-### 5.4. Example Object
+#### 3.7.5. Deletion
+
+The `ContractData` object is a [deletion blocker](https://xrpl.org/docs/concepts/accounts/deleting-accounts/#requirements).
+
+#### 3.7.6. Invariants
+
+TODO: content pass.
+
+#### 3.7.7. RPC Name
+
+TODO: content pass.
+
+#### 3.7.8. Example JSON
 
 ```javascript
 {
@@ -263,13 +418,31 @@ See [Reserves](#reserves)
 }
 ```
 
-## 6. Transaction: `ContractCreate`
+### 3.8. Transaction Common Fields
+
+This standard doesn't add any new field to the [transaction common fields](https://xrpl.org/docs/references/protocol/transactions/common-fields/), but it does add another global transaction flag and add another metadata field.
+
+#### 3.8.1. `Flags`
+
+| Flag Name                | Value        |
+| :----------------------- | :----------- |
+| `tfContractSubmittedTxn` | `0x20000000` |
+
+This flag should only be used if a transaction is submitted from a smart contract. This signifies that the transaction shouldn't be signed. Any transaction that is submitted normally that includes this flag should be rejected.
+
+Contract-submitted transactions will be processed in a method very similar to [Batch inner transactions](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0056-batch) - i.e. executed within the `ContractCall` processing, rather than as a separate independent transaction. This allows the smart contract code to take actions based on whether the transaction was successful.
+
+#### 3.8.2. Metadata
+
+Every contract-submitted transaction will contain an extra metadata field, `ParentContractCallId`, containing the hash of the `ContractCall` transaction that triggered its submission.
+
+### 3.9. Transaction: `ContractCreate`
 
 This transaction creates a pseudo-account with the contract inside it.
 
 This transaction will also trigger a special `init` function in the contract, if it exists - which allows smart contract devs to do their own setup work as needed.
 
-### 6.1. Fields
+#### 3.9.1. Fields
 
 | Field Name                | Required? | JSON Type | Internal Type       | Description                                                                                   |
 | :------------------------ | :-------- | :-------- | :------------------ | :-------------------------------------------------------------------------------------------- |
@@ -283,16 +456,7 @@ This transaction will also trigger a special `init` function in the contract, if
 | `InstanceParameters`      |           | `array`   | `STParameters`      | The parameters that are provided by a deployment of this contract.                            |
 | `InstanceParameterValues` |           | `array`   | `STParameterValues` | The values of the instance parameters that apply to this instance of the contract.            |
 
-#### 6.1.1. `Flags`
-
-- `tfImmutable` - the code can’t be changed and the instance parameters can't be updated either.
-- `tfCodeImmutable` - the code can’t be updated, but the instance parameters can.
-- `tfABIImmutable` - the code can be updated, but the ABI cannot.
-- `tfUndeletable` - the contract can’t be deleted.
-
-A contract may have at most one of `tfImmutable`, `tfCodeImmutable`, and `lsfABIImmutable` enabled.
-
-#### 6.1.2. `ContractCode` and `ContractHash`
+##### 3.9.1.1. `ContractCode` and `ContractHash`
 
 Exactly one of these two fields must be included.
 
@@ -304,18 +468,27 @@ If `ContractCode` is provided even if the code has already been uploaded, it wil
 
 If `ContractCode` is provided, `InstanceParameters` and `Functions` must also be provided.
 
-### 6.2. Fee
+#### 3.9.2. Flags
+
+- `tfImmutable` - the code can’t be changed and the instance parameters can't be updated either.
+- `tfCodeImmutable` - the code can’t be updated, but the instance parameters can.
+- `tfABIImmutable` - the code can be updated, but the ABI cannot.
+- `tfUndeletable` - the contract can’t be deleted.
+
+A contract may have at most one of `tfImmutable`, `tfCodeImmutable`, and `lsfABIImmutable` enabled.
+
+#### 3.9.3. Transaction Fee
 
 Similar to `AMMCreate`, 1 object reserve fee (+ fees for running the `init` code, and probably also + fees per byte of code uploaded)
 
-### 6.3. Failure Conditions
+#### 3.9.4. Failure Conditions
 
 - `ContractHash` is provided but there is no existing corresponding `ContractSource` ledger entry.
 - The `ContractCode` provided is invalid.
 - The ABI provided in `Functions` doesn't match the code.
 - `InstanceParameters` don't match what's in the existing `ContractSource` ledger entry.
 
-### 6.4. State Changes
+#### 3.9.5. State Changes
 
 If the transaction is successful:
 
@@ -324,7 +497,7 @@ If the transaction is successful:
 - If the `ContractSource` object already exists, the `ReferenceCount` will be incremented.
 - If the `ContractSource` object does not already exist, it will be created.
 
-### 6.5. Example Transaction
+#### 3.9.6. Example JSON
 
 ```javascript
 {
@@ -334,13 +507,13 @@ If the transaction is successful:
 }
 ```
 
-## 7. Transaction: `ContractCall`
+### 3.10. Transaction: `ContractCall`
 
 This transaction triggers a specific function in a given contract, with the provided parameters
 
 - Must match the parameter types/flags provided in the contract (and in the right order)
 
-### 7.1. Fields
+#### 3.10.1. Fields
 
 | Field Name        | Required? | JSON Type | Internal Type       | Description                                                                                              |
 | :---------------- | :-------- | :-------- | :------------------ | :------------------------------------------------------------------------------------------------------- |
@@ -350,21 +523,21 @@ This transaction triggers a specific function in a given contract, with the prov
 | `FunctionName`    | ✔️        | `string`  | `Blob`              | The function on the contract to call.                                                                    |
 | `Parameters`      |           | `array`   | `STParameterValues` | The parameters to provide to the contract’s function. Must match the order and type of the on-chain ABI. |
 
-### 7.2. Fee
+#### 3.10.2. Transaction Fee
 
 The max number of instructions you’re willing to run (gas-esque behavior)
 
-### 7.3. Failure Conditions
+#### 3.10.3. Failure Conditions
 
 - The `ContractAccount` doesn't exist or isn't a smart contract pseudo-account.
 - The function doesn't exist on the provided contract.
 - The parameters don't match the function's ABI.
 
-### 7.4. State Changes
+#### 3.10.4. State Changes
 
 If the transaction is successful, the WASM contract will be called. The WASM code will govern the state changes that are made.
 
-### 7.5. Example Transaction
+#### 3.10.5. Example JSON
 
 ```javascript
 {
@@ -393,11 +566,11 @@ If the transaction is successful, the WASM contract will be called. The WASM cod
 }
 ```
 
-## 8. Transaction: `ContractModify`
+### 3.11. Transaction: `ContractModify`
 
 This transaction modifies a contract's code or instance parameters, if allowed.
 
-### 8.1. Fields
+#### 3.11.1. Fields
 
 | Field Name                | Required? | JSON Type | Internal Type       | Description                                                                                                                                        |
 | :------------------------ | :-------- | :-------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -412,18 +585,18 @@ This transaction modifies a contract's code or instance parameters, if allowed.
 | `InstanceParameters`      |           | `array`   | `STParameters`      | The parameters that are provided by a deployment of this contract.                                                                                 |
 | `InstanceParameterValues` |           | `array`   | `STParameterValues` | The values of the instance parameters that apply to this instance of the contract.                                                                 |
 
-#### 8.1.1. `Flags`
+#### 3.11.2. Flags
 
 - `tfImmutable` - the code can’t be changed anymore.
 - `tfCodeImmutable` - the code can’t be updated, but the instance parameters can.
 - `tfABIImmutable` - the code can be updated, but the ABI cannot.
 - `tfUndeletable` - the contract can’t be deleted anymore.
 
-### 8.2. Fee
+#### 3.11.3. Transaction Fee
 
 Will be equivalent to the per-byte/`init` fees of the `ContractCreate` transaction
 
-### 8.3. Failure Conditions
+#### 3.11.4. Failure Conditions
 
 - The `ContractAccount` doesn’t exist or isn’t a contract pseudo-account.
 - The `Account` isn't the contract owner.
@@ -432,7 +605,7 @@ Will be equivalent to the per-byte/`init` fees of the `ContractCreate` transacti
 - The contract has `lsfABIImmutable` enabled and isn't backwards-compatible (function names or parameters are changed). (Note: functions may be added)
 - `ContractCode` or `ContractHash` are provided but the contract has the `tfCodeImmutable` flag enabled.
 
-### 8.4. State Changes
+#### 3.11.5. State Changes
 
 If the transaction is successful:
 
@@ -441,11 +614,15 @@ If the transaction is successful:
   - If the previous `Contract` object was the only user of a `ContractSource` object, the `ContractSource` object is deleted.
   - If the new `Contract` object does not have a corresponding existing `ContractSource` object, it is created.
 
-## 9. Transaction: `ContractDelete`
+#### 3.11.6. Example JSON
+
+TODO: content pass.
+
+### 3.12. Transaction: `ContractDelete`
 
 This transaction deletes a contract. Only the pseudo-account itself or the owner of the transaction can do so.
 
-### 9.1. Fields
+#### 3.12.1. Fields
 
 | Field Name        | Required? | JSON Type | Internal Type | Description                                                                                                                                        |
 | :---------------- | :-------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -453,13 +630,17 @@ This transaction deletes a contract. Only the pseudo-account itself or the owner
 | `Account`         | ✔️        | `string`  | `AccountID`   | The account sending the transaction.                                                                                                               |
 | `ContractAccount` |           | `string`  | `AccountID`   | The pseudo-account hosting the contract that is to be changed. This field is not needed if the pseudo-account is emitting this transaction itself. |
 
-### 9.2. Failure Conditions
+#### 3.12.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.12.3. Failure Conditions
 
 - The `ContractAccount` doesn't exist or isn't a smart contract pseudo-account.
 - The `ContractAccount` holds deletion blocker objects (e.g. `Escrow` or `ContractData`).
 - The account submitting the transaction is neither the contract account itself nor the owner of the contract.
 
-### 9.3. State Changes
+#### 3.12.4. State Changes
 
 If the transaction is successful:
 
@@ -467,13 +648,17 @@ If the transaction is successful:
 - All objects that are still owned by the account (which are not deletion blockers) will be deleted.
 - All remaining XRP in the account will be returned to the owner.
 
-## 10. Transaction: `ContractUserDelete`
+#### 3.12.5. Example JSON
+
+TODO: content pass.
+
+### 3.13. Transaction: `ContractUserDelete`
 
 This transaction allows a user to delete their data associated with a contract. Only the user can submit this transaction (if the contract wants to modify user data, it can do that from the WASM code).
 
 This transaction will also trigger a special `user_delete` function in the contract, if it exists - which allows smart contract devs to do their own cleanup work as needed.
 
-### 10.1. Fields
+#### 3.13.1. Fields
 
 | Field Name        | Required? | JSON Type | Internal Type | Description                                                                                                                                        |
 | :---------------- | :-------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -481,25 +666,33 @@ This transaction will also trigger a special `user_delete` function in the contr
 | `Account`         | ✔️        | `string`  | `AccountID`   | The account sending the transaction (the user).                                                                                                    |
 | `ContractAccount` |           | `string`  | `AccountID`   | The pseudo-account hosting the contract that is to be changed. This field is not needed if the pseudo-account is emitting this transaction itself. |
 
-### 10.2. Failure Conditions
+#### 3.13.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.13.3. Failure Conditions
 
 - The `ContractAccount` doesn't exist or isn't a smart contract pseudo-account.
 - The `Account` does not have any `ContractData` object for the contract in `ContractAccount`.
 
-### 10.3. State Changes
+#### 3.13.4. State Changes
 
 If the transaction is successful:
 
 - The user's `ContractData` object associated with the `ContractAccount` will be deleted.
 - The `user_delete` function on the contract will be run to perform any cleanup work, if it exists.
 
-## 11. Transaction: `ContractClawback`
+#### 3.13.5. Example JSON
+
+TODO: content pass.
+
+### 3.14. Transaction: `ContractClawback`
 
 This transaction allows issuers to claw back tokens from a contract, while also allowing smart contract devs to perform any cleanup they need to based on this clawback result.
 
 This transaction will trigger a special `clawback` function in the contract, if it exists - which allows smart contract devs to do their own cleanup work as needed.
 
-### 11.1. Fields
+#### 3.14.1. Fields
 
 | Field Name        | Required? | JSON Type | Internal Type | Description                                                    |
 | :---------------- | :-------- | :-------- | :------------ | :------------------------------------------------------------- |
@@ -508,7 +701,11 @@ This transaction will trigger a special `clawback` function in the contract, if 
 | `ContractAccount` |           | `string`  | `AccountID`   | The pseudo-account hosting the contract that is to be changed. |
 | `Amount`          | ✔️        | `object`  | `Amount`      | The amount to claw back from the contract.                     |
 
-### 11.2. Failure Conditions
+#### 3.14.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.14.3. Failure Conditions
 
 - The `ContractAccount` doesn't exist or isn't a smart contract pseudo-account.
 - `Amount` is invalid in some way (e.g. is negative, token doesn't exist, is XRP).
@@ -516,35 +713,21 @@ This transaction will trigger a special `clawback` function in the contract, if 
 - The `ContractAccount` doesn't hold the token specified in `Amount`.
 - The `ContractAccount` holds the token specified in `Amount`, but holds less than the amount specified.
 
-### 11.3. State Changes
+#### 3.14.4. State Changes
 
 If the transaction is successful:
 
 - The balance of the `ContractAccount`'s token is decreased by `Amount`.
 
-## 12. Transaction Common Fields
+#### 3.14.5. Example JSON
 
-This standard doesn't add any new field to the [transaction common fields](https://xrpl.org/docs/references/protocol/transactions/common-fields/), but it does add another global transaction flag and add another metadata field.
+TODO: content pass.
 
-### 12.1. `Flags`
-
-| Flag Name                | Value        |
-| :----------------------- | :----------- |
-| `tfContractSubmittedTxn` | `0x20000000` |
-
-This flag should only be used if a transaction is submitted from a smart contract. This signifies that the transaction shouldn't be signed. Any transaction that is submitted normally that includes this flag should be rejected.
-
-Contract-submitted transactions will be processed in a method very similar to [Batch inner transactions](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0056-batch) - i.e. executed within the `ContractCall` processing, rather than as a separate independent transaction. This allows the smart contract code to take actions based on whether the transaction was successful.
-
-### 12.2. Metadata
-
-Every contract-submitted transaction will contain an extra metadata field, `ParentContractCallId`, containing the hash of the `ContractCall` transaction that triggered its submission.
-
-## 13. RPC: `contract_info`
+### 3.15. RPC: `contract_info`
 
 This RPC fetches info about a deployed contract.
 
-### 13.1. Request Fields
+#### 3.15.1. Request Fields
 
 | Field Name         | Required? | JSON Type | Description                                             |
 | :----------------- | :-------- | :-------- | :------------------------------------------------------ |
@@ -552,7 +735,7 @@ This RPC fetches info about a deployed contract.
 | `function`         |           | `string`  | The function to specifically get information for.       |
 | `user_account`     |           | `string`  | An account to specifically get the contract’s data for. |
 
-### 13.2. Response Fields
+#### 3.15.2. Response Fields
 
 | Field Name         | Always Present?                              | JSON Type | Description                                                                  |
 | :----------------- | :------------------------------------------- | :-------- | :--------------------------------------------------------------------------- |
@@ -564,7 +747,7 @@ This RPC fetches info about a deployed contract.
 | `contract_data`    |                                              | `object`  | The contract’s stored data.                                                  |
 | `user_data`        | If `user_account` is included in the request | `object`  | The contract’s stored data pertaining to that user.                          |
 
-#### 13.2.1. `functions`
+##### 3.15.2.1. `functions`
 
 Each object in the array will contain the following fields:
 
@@ -574,11 +757,23 @@ Each object in the array will contain the following fields:
 | `parameters` | ✔️              | `array`   | A list of the parameters accepted for the function, in the format described above. This will be an empty list if the function takes no parameters. |
 | `fees`       | ✔️              | `string`  | The amount, in XRP, that you would likely have to pay to execute this function. _TODO: not sure how doable this is, but it'd be nice if possible_  |
 
-## 14. RPC Subscription: `eventEmitted`
+#### 3.15.3. Failure Conditions
+
+TODO: content pass.
+
+#### 3.15.4. Example Request
+
+TODO: content pass.
+
+#### 3.15.5. Example Response
+
+TODO: content pass.
+
+### 3.16. RPC Subscription: `eventEmitted`
 
 Subscribe to events emitted from a contract.
 
-### 14.1. Request Fields
+#### 3.16.1. Request Fields
 
 | Field Name         | Required? | JSON Type | Description                                                                                                                  |
 | :----------------- | :-------- | :-------- | :--------------------------------------------------------------------------------------------------------------------------- |
@@ -587,7 +782,7 @@ Subscribe to events emitted from a contract.
 
 TODO: maybe you should also be able to subscribe to all instances of a `ContractSource`?
 
-### 14.2. Response Fields
+#### 3.16.2. Response Fields
 
 | Field Name         | Always Present? | JSON Type | Description                                                         |
 | :----------------- | :-------------- | :-------- | :------------------------------------------------------------------ |
@@ -596,7 +791,7 @@ TODO: maybe you should also be able to subscribe to all instances of a `Contract
 | `hash`             | ✔️              | `string`  | The hash of the transaction that triggered the event.               |
 | `ledger_index`     | ✔️              | `number`  | The ledger index in which the event was triggered.                  |
 
-#### 14.2.1. `events`
+##### 3.16.2.1. `events`
 
 Each object in the `events` array will contain the following fields:
 
@@ -607,11 +802,11 @@ Each object in the `events` array will contain the following fields:
 
 The rest of the fields in this object will be dev-defined fields from the emitted event.
 
-## 15. RPC Subscription: `event_history`
+### 3.17. RPC Subscription: `event_history`
 
 Fetch a list of historical events emitted from a given contract account.
 
-### 15.1. Request Fields
+#### 3.17.1. Request Fields
 
 | Field Name         | Required? | JSON Type     | Description                                                                                                                                                                                                                                                                                                                        |
 | :----------------- | :-------- | :------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -626,7 +821,7 @@ Fetch a list of historical events emitted from a given contract account.
 | `marker`           |           | `any`         | Value from a previous paginated response. Resume retrieving data where that response left off. This value is stable even if there is a change in the server's range of available ledgers. See [here](https://xrpl.org/docs/references/http-websocket-apis/api-conventions/markers-and-pagination) for details on how markers work. |
 | `transactions`     |           | `boolean`     | Defaults to `false`. If set to `true`, returns the whole transaction in addition to the event. If set to falls, returns only the transaction hash.                                                                                                                                                                                 |
 
-### 15.2. Response Fields
+#### 3.17.2. Response Fields
 
 | Field Name         | Always Present? | JSON Type | Description                                                                                                               |
 | :----------------- | :-------------- | :-------- | :------------------------------------------------------------------------------------------------------------------------ |
@@ -637,7 +832,7 @@ Fetch a list of historical events emitted from a given contract account.
 | `limit`            |                 | `number`  | The limit value used in the request. (This may differ from the actual limit value enforced by the server.)                |
 | `marker`           |                 | `any`     | Server-defined value indicating the response is paginated. Pass this to the next call to resume where this call left off. |
 
-#### 15.2.1. `events`
+##### 3.17.2.1. `events`
 
 Each object in the `events` array will contain the following fields:
 
@@ -651,11 +846,11 @@ Each object in the `events` array will contain the following fields:
 | `tx_hash`   |                 | `string`  | The transaction that triggered the event, in binary. Included if `transactions` is set to `false`.                                                             |
 | `validated` |                 | `boolean` | Whether or not the transaction that contains this event is included in a validated ledger. Any transaction not yet in a validated ledger is subject to change. |
 
-### 15.3. Implementation Details
+#### 3.17.3. Implementation Details
 
 This RPC will use the account transactions database. It will iterate through all `ContractCall` transactions sent to the provided `contract_account` and filter out the events based on the other provided parameters.
 
-## 16. UNL-Votable Parameters
+### 3.18. UNL-Votable Parameters
 
 - Number of drops per instruction run (in some unit that allows this to be <1)
 - Maximum number of instructions allowed in a single transaction
@@ -665,80 +860,9 @@ This RPC will use the account transactions database. It will iterate through all
 
 Initial values will be high fees/low maxes, but via the standard UNL voting process for fees, this can be adjusted over time as needed.
 
-## 17. Serialized Type: `STParameters`
+### 3.19. Examples
 
-This object is essentially just a list of `(Flag, SType value)` groupings.
-
-- Name (maybe just a number to save space?)
-  - This might not be needed - maybe just the parameters are encoded this way
-- UInt16 indicating required flags
-- Number of parameters
-- For each parameter:
-  - UInt32 indicating the required flags for each param (e.g. “this should send real money”)
-  - UInt16 indicating the parameter STypes
-- TODO: we might need an additional `SType` to describe a parameter
-  - `UInt32` for flags
-  - `UInt16` for SType
-  - However many bytes for the encoded data
-
-JSON representation is a name/number and the string names of the STypes - for example:
-
-```javascript
-[
-  {
-    name: "transfer", // may also be a number (for a smaller size)
-    parameters: [
-      (0, "UInt32"), // could also be a dictionary
-      (tfSendAmount, "STAmount"),
-      (0, "AccountID"),
-    ],
-  },
-];
-```
-
-## 18. Serialized Type: `STParameterValues`
-
-This object is essentially just a list of ``(Flag, SType value, value that is of type `SType`)`` groupings.
-
-Each of these groupings looks like this:
-
-- UInt32 indicating the required flags for each param (e.g. “this should send real money”)
-- UInt16 indicating the parameter SType
-- The byte encoding of the Value
-
-JSON representation is a name/number and the string representation of the values - for example:
-
-```javascript
-[
-  (0, "UInt32", 1234), // could also be a dictionary
-  (tfSendAmount, "STAmount", "1000000000"),
-  (0, "AccountID", "rABCD...")
-}
-```
-
-## 19. Serialized Type: `STData`
-
-The following, serialized one after another:
-
-- Key-value pairs - this is repeated as many times as needed to cover all the data
-  - A VL-encoded “key” (this could potentially be an `SType` if needed? Or just a number that the ABI defines?)
-  - A VL-encoded “value”
-- TODO: you probably want a way to nest dictionaries
-- TODO: should this be called `STJson` instead and just handle JSON data?
-
-JSON representation is a dictionary with the key-value pairs - for example:
-
-```javascript
-{
-  "count": 3,
-  "total": 12,
-  "destination": "r3PDXzXky6gboMrwUrmSCiUyhzdrFyAbfu"
-}
-```
-
-## 20. Examples
-
-### 20.1. Sample Code
+#### 3.19.1. Sample Code
 
 _Note: this is entirely made up, and is only intended to provide a rough idea of the concepts described in this document. The exact syntax is heavily subject to change (during both design iterations and in the implementation phase, as more details are figured out). For example, the final version will likely be in Rust._
 
@@ -774,15 +898,13 @@ function transfer(UInt16 number, STAmountSend amount, AccountID destination)
 - There's a special `init()` function that allows you to do any initial account setup (instead of needing to do it in a separate function call)
 - `emitEvent` is used to emit an event that is stored in the metadata
 
-## 21. Invariants
+## 4. Rationale
 
-- No `ContractSource` object should have a `ReferenceCount` of 0
-- Every `Contract` object should have an existing corresponding `ContractSource` object
-- A `Contract` cannot have both `lsfImmutable` and `lsfCodeImmutable` enabled.
+TODO: content pass.
 
-## 22. Security
+## 5. Security Considerations
 
-### 22.1. Pseudo-Account Account-Level Permissions
+### 5.1. Pseudo-Account Account-Level Permissions
 
 These settings will all be enabled by default on a pseudo-account:
 
@@ -799,73 +921,17 @@ These functions will all be disallowed from pseudo-accounts:
 
 This prevents the contract account from receiving any funds directly (i.e. outside of the `ContractCall` transaction) and prevents any other account (malicious or otherwise) from submitting transactions directly from the contract account. This ensures that the contract account’s logic is entirely governed by the code, and nothing else.
 
-### 22.2. Scam Contracts
+### 5.2. Scam Contracts
 
 Any amount you send to a contract can be rug-pulled. This is the same level of risk as any other scam on the XRPL right now - such as buying a rug-pulled token.
 
-### 22.3. Fee-Scavenging/Dust Attacks
+### 5.3. Fee-Scavenging/Dust Attacks
 
 Don’t think this is possible here.
 
-### 22.4. Re-entrancy Attacks
+### 5.4. Re-entrancy Attacks
 
 These will need to be guarded against in this design. One option for this is to disallow any recursion in calls - i.e. disallow `ContractCall` transactions from a contract account to itself. Other options are being investigated.
-
-# Open Questions
-
-- Pre-load all the contract instance params when opening the VM so it’s not expensive to fetch them?
-- How should a contract handle if someone sends a token they don’t have a trustline for?
-- [Borsh](https://borsh.io/) instead of JSON for `STData`?
-  - Consider other binary encodings alongside consideration of Borsh (e.g., maybe [SSZ](https://ethereum.org/developers/docs/data-structures-and-encoding/ssz/) or [SCALE](https://github.com/paritytech/parity-scale-codec))
-- Readonly contract functions like EVM? Might be for v2, or might be unnecessary given the human-readability of the `STData` type
-- Should `ContractData` objects be stored in a separate directory structure (e.g. a new one, not the standard owner directory)?
-- What should happen if `user_delete` or `clawback` fails or crashes in some way?
-  - If it crashes due to running out of `ComputationAmount` the transaction should probably fail, if it crashes/fails for anything else (that is a result of the WASM code) the transaction should probably succeed
-- Consider a separate data spec, possibly including the concept of Rent.
-- What should happen to Gas fees -- burn them? Pay them out? something else?
-
-## Reserves
-
-The biggest remaining question (from the core ledger design perspective) is how to handle object reserves for any contract-specific data (reserves for all existing ledger entries can be handled as they are now).
-
-The most naive option is for the contract account to hold all necessary funds for the reserves. However, this is quite the burden on the contract account (and therefore the deployer of the contract). Ideally, there should be some way to put some of the burden on the contract users for the parts of the data that they use.
-
-One example to illustrate the difference: an ERC-20 contract holds all of its data (e.g. holders and the amount they hold) in the contract itself. However, on the XRPL, an MPT issuer does not need to cover reserves for all of its holders and their data - only the reserves for the issuance data. The EVM doesn’t have the concept of reserves (it’s essentially amortized in the transaction fees), this concern doesn’t apply to those chains.
-
-### Account Reserve
-
-The account reserve is essentially covered by the non-refundable `ContractCreate` transaction fee. This also covers the reserve for the `Contract`/`ContractSource` ledger entry, if needed.
-
-TODO: perhaps there should also be limits on fields you can set in the `AccountRoot`.
-
-### Object Reserve
-
-How should object reserves be covered? Some options (numbered for ease of discussion):
-
-1. You get some free objects via the `ContractCreate` fee and there's a hard cap. Higher fees for more reserves.
-   - There could also be a way to up this number later (some sort of reserve bump transaction, maybe, with additional fees), that anyone can call.
-2. Higher fees for anything that increases reserve on the account (reserves essentially burned)
-   - Downside: it becomes harder to calculate a contract call tx fee because you don't know what will require more reserve
-3. Some way to amortize higher fees for increasing reserve (a la EVM)
-   - Could be on the contract writer to figure out a way to handle this
-   - If not, could be complex to figure out a good system
-4. A [Sponsor](../XLS-0068-sponsored-fees-and-reserves/README.md)-esque way of keeping track of who owns the burden for certain objects (perhaps with some API calls - could default to the contract creator if the API isn't used)
-   - Downside: it would likely add an additional dependency to smart contracts (XLS-68)
-5. Ignore the issue
-   - This isn’t really a viable option, given the ledger load it would result in - it would defeat the purpose of reserves in the first place
-6. User data and reserves are handled by the user
-   - Inspired by Move
-   - A “user data” object for contracts to store data for a particular user
-   - Hash is `Contract ID` + `Account`, only one object stores all of a user’s data
-   - N bytes per reserve charged (perhaps N=256), with some sort of limit towards the max amount of reserves that can be charged
-   - Maybe a flag on function call to indicate acceptance of reserve usage
-     - Or maybe you include a number of acceptable reserves?
-   - Transaction to delete user data (to recover reserves) - contracts need to support this
-     - Is this acceptable?
-     - You can’t recover an escrow reserve until it’s cancellable or finishable so maybe this isn’t needed and it’ll be a norm
-   - Object is a deletion blocker (for the contract and the user)
-
-The authors lean towards something akin to Option 6, as it feels the most XRPL-y, but supporting data deletion becomes complicated, because otherwise contract developers can lock up users’ reserves without them being able to free that reserve easily.
 
 # Appendix
 
@@ -967,3 +1033,59 @@ The `UNL-Votable Parameters` section addresses this. The UNL can adjust the para
 Having the data on-chain removes the need for a centralized party to maintain this data - all the data to interact with a contract is available on-chain. This also means that it’s much easier (and therefore faster) for `rippled` to determine if the data passed into a contract function is valid, instead of needing to open up the WASM engine for that.
 
 The tradeoff is that this means a contract will take up more space on-chain, and we need new STypes to store that information properly.
+
+## Appendix B: Open Questions
+
+- Pre-load all the contract instance params when opening the VM so it’s not expensive to fetch them?
+- How should a contract handle if someone sends a token they don’t have a trustline for?
+- [Borsh](https://borsh.io/) instead of JSON for `STData`?
+  - Consider other binary encodings alongside consideration of Borsh (e.g., maybe [SSZ](https://ethereum.org/developers/docs/data-structures-and-encoding/ssz/) or [SCALE](https://github.com/paritytech/parity-scale-codec))
+- Readonly contract functions like EVM? Might be for v2, or might be unnecessary given the human-readability of the `STData` type
+- Should `ContractData` objects be stored in a separate directory structure (e.g. a new one, not the standard owner directory)?
+- What should happen if `user_delete` or `clawback` fails or crashes in some way?
+  - If it crashes due to running out of `ComputationAmount` the transaction should probably fail, if it crashes/fails for anything else (that is a result of the WASM code) the transaction should probably succeed
+- Consider a separate data spec, possibly including the concept of Rent.
+- What should happen to Gas fees -- burn them? Pay them out? something else?
+
+### B.1: Reserves
+
+The biggest remaining question (from the core ledger design perspective) is how to handle object reserves for any contract-specific data (reserves for all existing ledger entries can be handled as they are now).
+
+The most naive option is for the contract account to hold all necessary funds for the reserves. However, this is quite the burden on the contract account (and therefore the deployer of the contract). Ideally, there should be some way to put some of the burden on the contract users for the parts of the data that they use.
+
+One example to illustrate the difference: an ERC-20 contract holds all of its data (e.g. holders and the amount they hold) in the contract itself. However, on the XRPL, an MPT issuer does not need to cover reserves for all of its holders and their data - only the reserves for the issuance data. The EVM doesn’t have the concept of reserves (it’s essentially amortized in the transaction fees), this concern doesn’t apply to those chains.
+
+#### B.1.1: Account Reserve
+
+The account reserve is essentially covered by the non-refundable `ContractCreate` transaction fee. This also covers the reserve for the `Contract`/`ContractSource` ledger entry, if needed.
+
+TODO: perhaps there should also be limits on fields you can set in the `AccountRoot`.
+
+#### B.1.2: Object Reserve
+
+How should object reserves be covered? Some options (numbered for ease of discussion):
+
+1. You get some free objects via the `ContractCreate` fee and there's a hard cap. Higher fees for more reserves.
+   - There could also be a way to up this number later (some sort of reserve bump transaction, maybe, with additional fees), that anyone can call.
+2. Higher fees for anything that increases reserve on the account (reserves essentially burned)
+   - Downside: it becomes harder to calculate a contract call tx fee because you don't know what will require more reserve
+3. Some way to amortize higher fees for increasing reserve (a la EVM)
+   - Could be on the contract writer to figure out a way to handle this
+   - If not, could be complex to figure out a good system
+4. A [Sponsor](../XLS-0068-sponsored-fees-and-reserves/README.md)-esque way of keeping track of who owns the burden for certain objects (perhaps with some API calls - could default to the contract creator if the API isn't used)
+   - Downside: it would likely add an additional dependency to smart contracts (XLS-68)
+5. Ignore the issue
+   - This isn’t really a viable option, given the ledger load it would result in - it would defeat the purpose of reserves in the first place
+6. User data and reserves are handled by the user
+   - Inspired by Move
+   - A “user data” object for contracts to store data for a particular user
+   - Hash is `Contract ID` + `Account`, only one object stores all of a user’s data
+   - N bytes per reserve charged (perhaps N=256), with some sort of limit towards the max amount of reserves that can be charged
+   - Maybe a flag on function call to indicate acceptance of reserve usage
+     - Or maybe you include a number of acceptable reserves?
+   - Transaction to delete user data (to recover reserves) - contracts need to support this
+     - Is this acceptable?
+     - You can’t recover an escrow reserve until it’s cancellable or finishable so maybe this isn’t needed and it’ll be a norm
+   - Object is a deletion blocker (for the contract and the user)
+
+The authors lean towards something akin to Option 6, as it feels the most XRPL-y, but supporting data deletion becomes complicated, because otherwise contract developers can lock up users’ reserves without them being able to free that reserve easily.
