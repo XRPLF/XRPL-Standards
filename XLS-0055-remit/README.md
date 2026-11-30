@@ -117,7 +117,7 @@ Users who do not want to receive _Remit_ transactions can either set the _asfDis
 
 #### 2.2.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
 #### 2.2.2. Flags
 
@@ -125,17 +125,21 @@ TODO: content pass.
 | -------------------------- | ------------------- | ------------------------------------------------------- |
 | `asfDisallowIncomingRemit` | TODO: content pass. | Disallows incoming _Remit_ transactions to the account. |
 
-#### 2.2.3. Failure Conditions
+#### 2.2.3. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.2.4. Failure Conditions
+
+The failure conditions of this transaction do not change.
+
+#### 2.2.5. State Changes
 
 TODO: content pass.
 
-#### 2.2.4. State Changes
+#### 2.2.6. Example JSON
 
-TODO: content pass.
-
-#### 2.2.5. Example JSON
-
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ## 3. Rationale
 
