@@ -48,40 +48,48 @@ This proposal introduces changes to the behavior of the `AMMDeposit` transaction
 
 #### 3.1.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
-#### 3.1.2. Failure Conditions
+#### 3.1.2. Transaction Fee
 
-##### 3.1.2.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 3.1.3. Failure Conditions
+
+##### 3.1.3.1. Protocol-Level Failures
 
 1. Asset A is frozen (either individually or globally). Deposits are prohibited for the non-frozen asset B when its paired asset A is frozen. (TODO: content pass — result code.)
 2. The issuer of A has set `lsfRequireAuth` and the holder is not authorized to hold A. When the holder is not allowed to hold one of the tokens in the AMM pool, depositing the other asset is prohibited. (TODO: content pass — result code.)
 
-#### 3.1.3. State Changes
+#### 3.1.4. State Changes
 
-TODO: content pass.
+The state changes of this transaction do not change.
 
-#### 3.1.4. Example JSON
+#### 3.1.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.2. Transaction: `AMMCreate`
 
 #### 3.2.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
-#### 3.2.2. Failure Conditions
+#### 3.2.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.2.3. Failure Conditions
 
 After the AMMClawback amendment, `AMMCreate` is allowed for a clawback-enabled issuer, one that has set the `lsfAllowTrustLineClawback` flag. Before it, `AMMCreate` is prohibited against this issuer.
 
-#### 3.2.3. State Changes
+#### 3.2.4. State Changes
 
-TODO: content pass.
+The state changes of this transaction do not change.
 
-#### 3.2.4. Example JSON
+#### 3.2.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.3. Transaction: `AMMClawback`
 
@@ -299,21 +307,25 @@ After the AMMClawback amendment, the issuer can not claw back from the AMM accou
 
 #### 3.4.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
-#### 3.4.2. Failure Conditions
+#### 3.4.2. Transaction Fee
 
-##### 3.4.2.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 3.4.3. Failure Conditions
+
+##### 3.4.3.1. Protocol-Level Failures
 
 1. The issuer uses the `Clawback` transaction to claw back from an AMM account. (TODO: content pass — result code.)
 
-#### 3.4.3. State Changes
+#### 3.4.4. State Changes
 
-TODO: content pass.
+The state changes of this transaction do not change.
 
-#### 3.4.4. Example JSON
+#### 3.4.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ## 4. Rationale
 
