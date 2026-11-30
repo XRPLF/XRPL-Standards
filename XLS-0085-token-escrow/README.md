@@ -25,7 +25,11 @@ This amendment extends the functionality of escrows to support both IOUs and MPT
 
 ### 2.1. Ledger Entry: `Escrow`
 
-#### 2.1.1. Fields
+#### 2.1.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 2.1.2. Fields
 
 The `Escrow` ledger object is updated as follows:
 
@@ -35,17 +39,37 @@ The `Escrow` ledger object is updated as follows:
 | `TransferRate` |          |          | UINT32        | N/A           | The transfer rate or fee at which the funds are escrowed, stored at creation and used during settlement. Applicable to both IOUs and MPTs. JSON type: number.        |
 | `IssuerNode`   |          | No       | UINT64        | N/A           | The ledger index of the issuer's directory node associated with the `Escrow`. Used when the issuer is neither the source nor destination account. JSON type: number. |
 
-#### 2.1.2. Invariants
+#### 2.1.3. Ownership
 
 TODO: content pass.
 
-#### 2.1.3. Example JSON
+#### 2.1.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 2.1.5. Deletion
+
+TODO: content pass.
+
+#### 2.1.6. Invariants
+
+TODO: content pass.
+
+#### 2.1.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 2.1.8. Example JSON
 
 TODO: content pass.
 
 ### 2.2. Ledger Entry: `MPToken`
 
-#### 2.2.1. Fields
+#### 2.2.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 2.2.2. Fields
 
 The `MPToken` ledger object is updated as follows:
 
@@ -53,17 +77,37 @@ The `MPToken` ledger object is updated as follows:
 | -------------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------- |
 | `LockedAmount` |          | No       | UINT64        | N/A           | The total of all outstanding escrows for this issuance. JSON type: string. |
 
-#### 2.2.2. Invariants
+#### 2.2.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 2.2.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 2.2.5. Deletion
 
 TODO: content pass.
 
-#### 2.2.3. Example JSON
+#### 2.2.6. Invariants
+
+TODO: content pass.
+
+#### 2.2.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 2.2.8. Example JSON
 
 TODO: content pass.
 
 ### 2.3. Ledger Entry: `MPTokenIssuance`
 
-#### 2.3.1. Fields
+#### 2.3.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 2.3.2. Fields
 
 The `MPTokenIssuance` ledger object is updated as follows:
 
@@ -71,21 +115,41 @@ The `MPTokenIssuance` ledger object is updated as follows:
 | -------------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------- |
 | `LockedAmount` |          | No       | UINT64        | N/A           | The total of all outstanding escrows for this issuance. JSON type: string. |
 
-#### 2.3.2. Invariants
+#### 2.3.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 2.3.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 2.3.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 2.3.6. Invariants
 
 TODO: content pass.
 
-#### 2.3.3. Example JSON
+#### 2.3.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 2.3.8. Example JSON
 
 TODO: content pass.
 
 ### 2.4. Ledger Entry: `AccountRoot`
 
-#### 2.4.1. Fields
+#### 2.4.1. Object Identifier
 
-TODO: content pass.
+The object identifier of this ledger entry does not change.
 
-#### 2.4.2. Flags
+#### 2.4.2. Fields
+
+The fields of this ledger entry do not change.
+
+#### 2.4.3. Flags
 
 This proposal introduces 1 additional flag for the `Flags` field of `AccountRoot`:
 
@@ -93,13 +157,29 @@ This proposal introduces 1 additional flag for the `Flags` field of `AccountRoot
 | -------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `lsfAllowTrustLineLocking` | `0x40000000` | Allow trust line tokens (IOUs) issued by this account to be held in escrow. Set with the `asfAllowTrustLineLocking` `AccountSet` flag. |
 
-#### 2.4.3. Invariants
+#### 2.4.4. Ownership
 
-TODO: content pass.
+The ownership of this ledger entry does not change.
 
-#### 2.4.4. Example JSON
+#### 2.4.5. Reserves
 
-TODO: content pass.
+The reserves of this ledger entry do not change.
+
+#### 2.4.6. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 2.4.7. Invariants
+
+The invariants of this ledger entry do not change.
+
+#### 2.4.8. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 2.4.9. Example JSON
+
+The JSON format of this ledger entry does not change.
 
 ### 2.5. Transaction: `EscrowCreate`
 
@@ -111,9 +191,13 @@ The `EscrowCreate` transaction is modified as follows:
 | ---------- | -------- | ---------------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Amount`   | Yes      | object or string | AMOUNT        | N/A           | The amount to deduct from the sender's balance and set aside in escrow. Once escrowed, this amount can either go to the Destination address (after any `Finish` times/conditions) or returned to the sender (after any cancellation times/conditions). Can represent [XRP, in drops](https://xrpl.org/docs/references/protocol/data-types/basic-data-types#specifying-currency-amounts), an [IOU](https://xrpl.org/docs/concepts/tokens/fungible-tokens#fungible-tokens) token, or an [MPT](https://xrpl.org/docs/concepts/tokens/fungible-tokens/multi-purpose-tokens). Must always be a positive value. |
 
-#### 2.5.2. Failure Conditions
+#### 2.5.2. Transaction Fee
 
-##### 2.5.2.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 2.5.3. Failure Conditions
+
+##### 2.5.3.1. Protocol-Level Failures
 
 1. **Issuer is the Source:** The source account is the issuer of the token (`tecNO_PERMISSION`).
 2. **Issuer Does Not Allow Token Escrow (IOU Tokens):** The issuer's account does not have the `lsfAllowTrustLineLocking` flag set. This flag must be set by the token issuer account before any escrows can be created with their IOUs (`tecNO_PERMISSION`).
@@ -125,7 +209,7 @@ The `EscrowCreate` transaction is modified as follows:
 8. **Source Account is Frozen or Token is Locked:** The token is frozen (global/individual/deepfreeze) (IOU) or locked (MPT) for the source (`tecFROZEN`).
 9. **Insufficient Spendable Balance:** The source account lacks sufficient spendable balance (`tecUNFUNDED`).
 
-#### 2.5.3. State Changes
+#### 2.5.4. State Changes
 
 1. **Adjustment from Source to Issuer (IOU Tokens):** The escrow `Amount` is deducted from the source's trustline balance.
 2. **Adjustment from Source to Issuer (MPTs):** The escrow `Amount` is deducted from the source's MPT balance. The `OutstandingAmount` of the MPT issuance remains unchanged. The `LockedAmount` is increased on both the source's MPT and the MPT issuance.
@@ -134,7 +218,7 @@ The `EscrowCreate` transaction is modified as follows:
    - `TransferRate`: `TransferRate` (IOUs) or `TransferFee` (MPTs) at creation. The `TransferRate` (IOU tokens) or `TransferFee` (MPTs) is captured at the time of `EscrowCreate` and stored in the `Escrow` object.
    - `IssuerNode`: Reference to the issuer’s ledger node if applicable.
 
-#### 2.5.4. Example JSON
+#### 2.5.5. Example JSON
 
 TODO: content pass.
 
@@ -142,11 +226,15 @@ TODO: content pass.
 
 #### 2.6.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
-#### 2.6.2. Failure Conditions
+#### 2.6.2. Transaction Fee
 
-##### 2.6.2.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 2.6.3. Failure Conditions
+
+##### 2.6.3.1. Protocol-Level Failures
 
 1. **Destination Not Authorized to Hold Token:** Authorization is required and the destination is not authorized (`tecNO_AUTH`).
 2. **Destination Lacks Trustline (IOU Tokens):** The destination lacks a trustline with the issuer (`tecNO_LINE`).
@@ -156,7 +244,7 @@ TODO: content pass.
 6. **Destination Account is Frozen (IOU Tokens):** The token is deep frozen (`tecFROZEN`).
 7. **Token is Locked (MPTs):** The token is locked (**Lock Conditions**, equivalent to Deep Freeze) (`tecFROZEN`).
 
-#### 2.6.3. State Changes
+#### 2.6.4. State Changes
 
 1. **Global/Individual Freeze (IOU Tokens):** The transaction succeeds despite the token being globally or individually frozen.
 2. **Auto create Trustline or MPToken:** A new trustline or MPT holding may be created during `EscrowFinish` if authorization is not required.
@@ -182,19 +270,23 @@ TODO: content pass.
    2. **Locked Transfer Fee (MPTs):** The `TransferFee` stored in the `Escrow` object, similar to IOUs, is used during settlement. The escrowed amount is adjusted according to the `TransferFee` upon settlement, potentially reducing the final amount credited to the destination.
 6. **Deletion of Escrow Object:** The `Escrow` object is deleted after successful settlement.
 
-#### 2.6.4. Example JSON
+#### 2.6.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 2.7. Transaction: `EscrowCancel`
 
 #### 2.7.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
-#### 2.7.2. Failure Conditions
+#### 2.7.2. Transaction Fee
 
-##### 2.7.2.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 2.7.3. Failure Conditions
+
+##### 2.7.3.1. Protocol-Level Failures
 
 1. **Source Not Authorized to Hold Token:** Authorization is required and the source is not authorized (`tecNO_AUTH`).
 2. **Source Lacks Trustline (IOU Tokens):** The source lacks a trustline with the issuer (`tecNO_LINE`).
@@ -202,7 +294,7 @@ TODO: content pass.
 4. **Cannot Create Trustline or MPT Holding:** Unable to create it due to lack of authorization (`tecNO_AUTH`).
 5. **Cannot Create Trustline or MPT Holding:** Unable to create it due to lack of reserves (`tecINSUFFICIENT_RESERVE`).
 
-#### 2.7.3. State Changes
+#### 2.7.4. State Changes
 
 1. **Source Account is Frozen or Token is Locked:** The transaction succeeds, allowing the escrow to be canceled, in each of these cases:
    1. **IOU Tokens, Deep Freeze**.
@@ -215,9 +307,9 @@ TODO: content pass.
 4. **Adjustment from Issuer to Source (MPTs):** The escrow `Amount` is added to the source's MPT balance. The `OutstandingAmount` of the MPT issuance remains unchanged. The `LockedAmount` is decreased on both the source's MPT and the MPT issuance.
 5. **Deletion of Escrow Object:** The `Escrow` object is deleted after successful cancellation.
 
-#### 2.7.4. Example JSON
+#### 2.7.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 2.8. Transaction: `AccountSet`
 
@@ -225,7 +317,7 @@ To enable IOU tokens to be held in escrow, issuers must set the `lsfAllowTrustLi
 
 #### 2.8.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
 #### 2.8.2. Flags
 
@@ -235,15 +327,19 @@ The following AccountSet flag is added to enable trust line locking for escrows:
 | -------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `asfAllowTrustLineLocking` | 17         | Allow trust line tokens (IOUs) issued by this account to be held in escrow. _(Requires the TokenEscrow amendment.)_ Can only be enabled by the issuer account. Once enabled, holders of this account's issued tokens can create escrows with those tokens. |
 
-#### 2.8.3. Failure Conditions
+#### 2.8.3. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.8.4. Failure Conditions
 
 TODO: content pass.
 
-#### 2.8.4. State Changes
+#### 2.8.5. State Changes
 
 1. With `SetFlag` set to `asfAllowTrustLineLocking`, the `lsfAllowTrustLineLocking` flag is set on the account. The flag applies only to IOU tokens (trust line based tokens). For MPTs, escrow permissions are controlled by the `tfMPTCanEscrow` flag on the MPTokenIssuance object.
 
-#### 2.8.5. Example JSON
+#### 2.8.6. Example JSON
 
 To enable trust line locking for an issuer account:
 
