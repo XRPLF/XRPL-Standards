@@ -3,11 +3,11 @@
   title: Firewall
   description: Destination-based security through whitelisted recipients with counterparty authorization and rule-based safeguards
   author: Kris Dangerfield (@krisdangerfield), Denis Angell (@angell_denis)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/255
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/255
   created: 2024-11-29
-  updated: 2025-09-19
+  updated: 2026-11-30
 </pre>
 
 # Amendment XLS: Firewall
@@ -16,16 +16,21 @@
 
 1. [Abstract](#1-abstract)
 2. [Motivation](#2-motivation)
-3. [Introduction](#3-introduction)
-4. [Specification](#4-specification)
-   - 4.1. [Ledger Entries](#41-ledger-entries)
-   - 4.2. [Transactions](#42-transactions)
-   - 4.3. [Firewall Check Implementation](#43-firewall-check-implementation)
-   - 4.4. [Transaction Firewall Actions](#44-transaction-firewall-actions)
-5. [Rationale](#5-rationale)
-6. [Backwards Compatibility](#6-backwards-compatibility)
+3. [Specification](#3-specification)
+   - 3.1. [Terminology](#31-terminology)
+   - 3.2. [Summary](#32-summary)
+   - 3.3. [Ledger Entry: `Firewall`](#33-ledger-entry-firewall)
+   - 3.4. [Ledger Entry: `WithdrawPreauth`](#34-ledger-entry-withdrawpreauth)
+   - 3.5. [Transaction: `FirewallSet`](#35-transaction-firewallset)
+   - 3.6. [Transaction: `FirewallDelete`](#36-transaction-firewalldelete)
+   - 3.7. [Transaction: `WithdrawPreauth`](#37-transaction-withdrawpreauth)
+   - 3.8. [Firewall Check Implementation](#38-firewall-check-implementation)
+   - 3.9. [Transaction Firewall Actions](#39-transaction-firewall-actions)
+4. [Rationale](#4-rationale)
+5. [Backwards Compatibility](#5-backwards-compatibility)
+6. [Reference Implementation](#6-reference-implementation)
 7. [Security Considerations](#7-security-considerations)
-8. [Appendix](#8-appendix)
+8. [Appendix](#appendix)
 
 ## 1. Abstract
 
@@ -56,7 +61,7 @@ This amendment addresses these gaps by providing:
 - Transaction-level control over which operations require authorization
 - Fee drain protection through maximum fee limits
 
-## 3. Introduction
+## 3. Specification
 
 The Firewall system introduces a new security paradigm for the XRP Ledger based on destination whitelisting and fee protection. Once enabled, an account can only send value to pre-authorized recipients for transactions that are subject to firewall checks, and all transactions are subject to maximum fee limits.
 
@@ -91,13 +96,9 @@ The Firewall system introduces a new security paradigm for the XRP Ledger based 
 - `FirewallDelete`: Removes a firewall (requires counterparty approval)
 - `WithdrawPreauth`: Adds or removes authorized recipients with optional destination tags (requires counterparty approval)
 
-## 4. Specification
+### 3.3. Ledger Entry: `Firewall`
 
-### 4.1. Ledger Entries
-
-#### 4.1.1. Firewall
-
-##### 4.1.1.1. Object Identifier
+#### 3.3.1. Object Identifier
 
 **Key Space**: `0x0046` (hex representation)
 
@@ -112,7 +113,7 @@ Where:
 - `KeySpace` = `0x0046`
 - `AccountID` = The account that owns the firewall
 
-##### 4.1.1.2. Fields
+#### 3.3.2. Fields
 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                |
 | ----------------- | -------- | -------- | ------------- | ------------- | ---------------------------------------------------------- |
@@ -125,22 +126,30 @@ Where:
 | PreviousTxnID     | Yes      | Yes      | HASH256       | N/A           | Hash of the previous transaction that modified this object |
 | PreviousTxnLgrSeq | Yes      | Yes      | UINT32        | N/A           | Ledger sequence of the previous transaction                |
 
-##### 4.1.1.3. Ownership
+#### 3.3.3. Ownership
 
 The Firewall object is owned by the account specified in the `Owner` field and is linked in that account's OwnerDirectory.
 
-##### 4.1.1.4. Reserves
+#### 3.3.4. Reserves
 
 Creating a Firewall increments the owner's reserve by one unit.
 
-##### 4.1.1.5. Deletion
+#### 3.3.5. Deletion
 
 The Firewall can only be deleted via the FirewallDelete transaction when:
 
 - The deletion transaction includes a valid counterparty signature
 - This is a blocker for deleting the owner AccountRoot
 
-##### 4.1.1.6. Example JSON
+#### 3.3.6. Invariants
+
+TODO: content pass.
+
+#### 3.3.7. RPC Name
+
+TODO: content pass.
+
+#### 3.3.8. Example JSON
 
 ```json
 {
@@ -155,9 +164,9 @@ The Firewall can only be deleted via the FirewallDelete transaction when:
 }
 ```
 
-#### 4.1.2. WithdrawPreauth
+### 3.4. Ledger Entry: `WithdrawPreauth`
 
-##### 4.1.2.1. Object Identifier
+#### 3.4.1. Object Identifier
 
 **Key Space**: `0x0047` (hex representation)
 
@@ -167,7 +176,7 @@ The WithdrawPreauth object ID is calculated as:
 SHA512Half(KeySpace || OwnerAccountID || AuthorizedAccountID || DestinationTag)
 ```
 
-##### 4.1.2.2. Fields
+#### 3.4.2. Fields
 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                 |
 | ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------- |
@@ -180,19 +189,27 @@ SHA512Half(KeySpace || OwnerAccountID || AuthorizedAccountID || DestinationTag)
 | PreviousTxnID     | Yes      | Yes      | HASH256       | N/A           | Hash of the previous transaction            |
 | PreviousTxnLgrSeq | Yes      | Yes      | UINT32        | N/A           | Ledger sequence of the previous transaction |
 
-##### 4.1.2.3. Ownership
+#### 3.4.3. Ownership
 
 Owned by the `Account` field and linked in that account's OwnerDirectory.
 
-##### 4.1.2.4. Reserves
+#### 3.4.4. Reserves
 
 Each WithdrawPreauth entry increments the owner's reserve by one unit.
 
-##### 4.1.2.5. Deletion
+#### 3.4.5. Deletion
 
 Can be deleted via WithdrawPreauth transaction with counterparty signature.
 
-##### 4.1.2.6. Example JSON
+#### 3.4.6. Invariants
+
+TODO: content pass.
+
+#### 3.4.7. RPC Name
+
+TODO: content pass.
+
+#### 3.4.8. Example JSON
 
 ```json
 {
@@ -207,11 +224,9 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 }
 ```
 
-### 4.2. Transactions
+### 3.5. Transaction: `FirewallSet`
 
-#### 4.2.1. FirewallSet
-
-##### 4.2.1.1. Fields
+#### 3.5.1. Fields
 
 | Field Name            | Required?   | JSON Type | Internal Type | Default Value | Description                                 |
 | --------------------- | ----------- | --------- | ------------- | ------------- | ------------------------------------------- |
@@ -229,7 +244,11 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 - For updates: `FirewallID` and `CounterpartySignature` are required
 - `MaxFee` can be set on creation or updated later (update requires counterparty approval)
 
-##### 4.2.1.2. Failure Conditions
+#### 3.5.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.5.3. Failure Conditions
 
 **For Creation (when sfFirewallID is absent):**
 
@@ -263,7 +282,7 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 11. `tecNO_TARGET`: Referenced firewall not found
 12. `tecNO_PERMISSION`: Account not the firewall owner
 
-##### 4.2.1.3. State Changes
+#### 3.5.4. State Changes
 
 **On Creation:**
 
@@ -280,7 +299,7 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 2. Update Counterparty if specified
 3. Update MaxFee if specified (or remove if set to 0)
 
-##### 4.2.1.4. Example JSON
+#### 3.5.5. Example JSON
 
 **Creation:**
 
@@ -315,9 +334,9 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 }
 ```
 
-#### 4.2.2. FirewallDelete
+### 3.6. Transaction: `FirewallDelete`
 
-##### 4.2.2.1. Fields
+#### 3.6.1. Fields
 
 | Field Name            | Required? | JSON Type | Internal Type | Default Value | Description             |
 | --------------------- | --------- | --------- | ------------- | ------------- | ----------------------- |
@@ -325,7 +344,11 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 | FirewallID            | Yes       | string    | HASH256       | N/A           | Firewall to delete      |
 | CounterpartySignature | Yes       | array     | ARRAY         | N/A           | Counterparty signatures |
 
-##### 4.2.2.2. Failure Conditions
+#### 3.6.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.6.3. Failure Conditions
 
 1. `temDISABLED`: Amendment not enabled
 2. `temINVALID_FLAG`: Invalid transaction flags set
@@ -336,14 +359,14 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 7. `tecNO_TARGET`: Firewall doesn't exist
 8. `tecNO_PERMISSION`: Account not the firewall owner
 
-##### 4.2.2.3. State Changes
+#### 3.6.4. State Changes
 
 1. Remove all WithdrawPreauth entries for the account
 2. Remove Firewall ledger entry
 3. Remove from owner's directory
 4. Decrement owner's reserve count
 
-##### 4.2.2.4. Example JSON
+#### 3.6.5. Example JSON
 
 ```json
 {
@@ -359,9 +382,9 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 }
 ```
 
-#### 4.2.3. WithdrawPreauth
+### 3.7. Transaction: `WithdrawPreauth`
 
-##### 4.2.3.1. Fields
+#### 3.7.1. Fields
 
 | Field Name            | Required?   | JSON Type | Internal Type | Default Value | Description              |
 | --------------------- | ----------- | --------- | ------------- | ------------- | ------------------------ |
@@ -376,7 +399,11 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 
 - Exactly one of `Authorize` or `Unauthorize` must be present
 
-##### 4.2.3.2. Failure Conditions
+#### 3.7.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.7.3. Failure Conditions
 
 1. `temDISABLED`: Amendment not enabled
 2. `temINVALID_FLAG`: Invalid transaction flags set
@@ -396,7 +423,7 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 16. `tecINSUFFICIENT_RESERVE`: Insufficient reserve (for authorize operation)
 17. `tecDIR_FULL`: Owner directory full (for authorize operation)
 
-##### 4.2.3.3. State Changes
+#### 3.7.4. State Changes
 
 **On Authorize:**
 
@@ -412,7 +439,7 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 3. Remove from owner's directory
 4. Decrement owner's reserve count
 
-##### 4.2.3.4. Example JSON
+#### 3.7.5. Example JSON
 
 ```json
 {
@@ -430,15 +457,15 @@ Can be deleted via WithdrawPreauth transaction with counterparty signature.
 }
 ```
 
-### 4.3. Firewall Check Implementation
+### 3.8. Firewall Check Implementation
 
 The firewall system integrates into the transaction processing pipeline through a preclaim check that validates transactions against the firewall configuration before they are applied.
 
-#### 4.3.1. Architecture
+#### 3.8.1. Architecture
 
 The firewall check is implemented in the `Transactor::checkFirewall` method which is called during the preclaim phase of transaction processing.
 
-#### 4.3.2. Check Flow
+#### 3.8.2. Check Flow
 
 ```cpp
 NotTEC
@@ -495,7 +522,7 @@ Transactor::checkFirewall(PreclaimContext const& ctx)
 }
 ```
 
-#### 4.3.3. Integration Points
+#### 3.8.3. Integration Points
 
 The `checkFirewall` function is called in the transaction processing pipeline:
 
@@ -503,7 +530,7 @@ The `checkFirewall` function is called in the transaction processing pipeline:
 2. Before the transaction-specific preclaim checks
 3. Returns `tefFIREWALL_BLOCK` if the transaction violates firewall rules or exceeds fee limits
 
-### 4.4. Transaction Firewall Actions
+### 3.9. Transaction Firewall Actions
 
 Each transaction type is classified with a `FirewallAction` enum value that determines how it interacts with the firewall system:
 
@@ -566,7 +593,7 @@ The classification is embedded in the transaction definition macro system:
 | **FirewallSet/Delete**      | allow          | Firewall management                                |
 | **Amendment/Fee/UNLModify** | allow          | System transactions                                |
 
-## 5. Rationale
+## 4. Rationale
 
 **Simplified Architecture**: The removal of the complex rule system and post-application checking in favor of preclaim validation significantly reduces implementation complexity while maintaining security guarantees. The invariant-style checker pattern was eliminated because:
 
@@ -608,7 +635,7 @@ The classification is embedded in the transaction definition macro system:
 
 **AMM and Cross-Chain Blocking**: These complex multi-party operations are blocked entirely rather than attempting partial validation that could miss edge cases.
 
-## 6. Backwards Compatibility
+## 5. Backwards Compatibility
 
 This amendment introduces no backwards incompatibilities:
 
@@ -619,6 +646,10 @@ This amendment introduces no backwards incompatibilities:
 - Existing destination tag functionality is preserved and enhanced
 - Delegated transactions are properly handled
 - Fee limits are optional and do not affect accounts without firewalls
+
+## 6. Reference Implementation
+
+The reference implementation will be provided as a pull request to the rippled repository upon advancement to Final status.
 
 ## 7. Security Considerations
 
@@ -713,9 +744,9 @@ The MaxFee protection prevents several attack vectors:
 - No external dependencies or oracle requirements
 - Fee checks occur first to minimize computation on invalid transactions
 
-## 8. Appendix
+# Appendix
 
-### 8.1. FAQ
+## Appendix A: FAQ
 
 **Q: Can incoming payments be blocked?**
 A: No, this system only restricts outgoing payments. Incoming payments are always allowed.
@@ -786,7 +817,3 @@ A: No, MaxFee only applies to transaction fees, not reserve requirements.
 
 **Q: Can I set MaxFee without setting up full firewall protection?**
 A: No, MaxFee is part of the Firewall object. You must enable the full firewall system.
-
-### 8.3. Reference Implementation
-
-The reference implementation will be provided as a pull request to the rippled repository upon advancement to Final status.
