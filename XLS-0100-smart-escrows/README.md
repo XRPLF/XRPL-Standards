@@ -112,7 +112,11 @@ An `Int32` will be encoded in standard `int` [two's complement](https://en.wikip
 
 The [`Escrow` object](https://xrpl.org/escrow-object.html) already exists on the XRPL. We propose a slight modification to support Smart Escrows.
 
-#### 3.2.1. Fields
+#### 3.2.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.2.2. Fields
 
 <details>
 <summary>
@@ -146,21 +150,33 @@ We propose two additional fields:
 | `Bytecode` |           | `string`  | `Blob`        | Compiled WebAssembly (WASM) code that must execute correctly for the escrow to finish (size limits TBD). |
 | `Data`     |           | `string`  | `Blob`        | User-defined extra data that can be accessed and modified by the `Bytecode` (size limits TBD).           |
 
-##### 3.2.1.1. `Bytecode`
+##### 3.2.2.1. `Bytecode`
 
 The compiled WASM code included in this field must export a function named `escrow_finish` that takes no parameters and returns a signed integer (`int32`). If the function returns a value greater than 0, the escrow can be finished. Otherwise, the escrow cannot be finished. The function is triggered by an `EscrowFinish` transaction.
 
 See Section 3.5 for more details.
 
-#### 3.2.2. Reserves
+#### 3.2.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.2.4. Reserves
 
 An `Escrow` object with a `Bytecode` will cost 1. additional object reserve per 500 bytes (beyond the first 500 bytes, which are included in the first object reserve).
 
-#### 3.2.3. Invariants
+#### 3.2.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.2.6. Invariants
 
 Any escrow with a `Bytecode` field must have a `CancelAfter` field. This provides better security in case something goes wrong with the `Bytecode`, either due to user error or due to a bug. This restriction may be relaxed in the future.
 
-#### 3.2.4. Example JSON
+#### 3.2.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.2.8. Example JSON
 
 TODO: content pass.
 
@@ -170,7 +186,11 @@ The [`FeeSettings` ledger object](https://xrpl.org/docs/references/protocol/ledg
 
 We propose a slight modification to support Smart Escrows. This will allow the UNL to vote on limits and prices of Smart Escrow execution, so that the network does not need a separate amendment to adjust them, and they can be adjusted on an as-needed basis (e.g. increasing caps and lowering fees as performance improvements are made).
 
-#### 3.3.1. Fields
+#### 3.3.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.3.2. Fields
 
 <details>
 <summary>
@@ -199,11 +219,27 @@ We propose three additional fields:
 | `BytecodeSizeLimit` | No        | `number`  | `UInt32`      | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).                     |
 | `GasPrice`          | No        | `number`  | `UInt32`      | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000 (1 thousandth of a drop). |
 
-#### 3.3.2. Invariants
+#### 3.3.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.3.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.3.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.3.6. Invariants
 
 TODO: content pass.
 
-#### 3.3.3. Example JSON
+#### 3.3.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.3.8. Example JSON
 
 TODO: content pass.
 
@@ -380,15 +416,19 @@ We propose three additional fields:
 | `BytecodeSizeLimit` | No        | `number`  | `UInt32`      | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb).                     |
 | `GasPrice`          | No        | `number`  | `UInt32`      | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). |
 
-#### 3.6.2. Failure Conditions
+#### 3.6.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.6.3. Failure Conditions
 
 TODO: content pass.
 
-#### 3.6.3. State Changes
+#### 3.6.4. State Changes
 
 TODO: content pass.
 
-#### 3.6.4. Example JSON
+#### 3.6.5. Example JSON
 
 TODO: content pass.
 
