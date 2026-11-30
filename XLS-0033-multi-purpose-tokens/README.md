@@ -234,7 +234,7 @@ Each **`MPTokenIssuance`** costs an incremental reserve to the owner account.
 
 **Lock Support:** Yes, if the issuance has `lsfMPTCanLock` set.
 
-An issuer can lock an individual balance of an MPT, or the entire MPT, with the `MPTokenIssuanceSet` transaction (see [State Changes](#354-state-changes)). To lock an individual balance, the issuer indicates the MPT and the holder account that they wish to lock and sets the `tfMPTLock` flag. To lock the entire MPT, the holder account is not specified. Issuers can unlock by submitting another `MPTokenIssuanceSet` transaction with the `tfMPTUnlock` flag set.
+An issuer can lock an individual balance of an MPT, or the entire MPT, with the `MPTokenIssuanceSet` transaction (see [State Changes](#355-state-changes)). To lock an individual balance, the issuer indicates the MPT and the holder account that they wish to lock and sets the `tfMPTLock` flag. To lock the entire MPT, the holder account is not specified. Issuers can unlock by submitting another `MPTokenIssuanceSet` transaction with the `tfMPTUnlock` flag set.
 
 Locking an entire MPT without locking other assets issued by an issuer is a new feature of MPTs.
 
@@ -461,27 +461,31 @@ In addition to the universal transaction flags that are applicable to all transa
 | `tfMPTCanTransfer` | `0x0020`   | If set, indicates that tokens may be transferred to other accounts that are not the issuer.                                   |
 | `tfMPTCanClawback` | `0x0040`   | If set, indicates that the issuer may use the `Clawback` transaction to clawback value from _individual_ holders.             |
 
-#### 3.3.3. Failure Conditions
+#### 3.3.3. Transaction Fee
 
-##### 3.3.3.1. Data Verification
+TODO: content pass.
+
+#### 3.3.4. Failure Conditions
+
+##### 3.3.4.1. Data Verification
 
 1. `TransferFee` is present and the `tfMPTCanTransfer` flag is not set (`temMALFORMED`).
 2. `TransferFee` is greater than 50,000. (TODO: content pass — result code.)
 3. `MPTokenMetadata` is longer than 1024 bytes. (TODO: content pass — result code.)
 4. `MaximumAmount` is greater than the maximum allowed value, `0x7FFF'FFFF'FFFF'FFFF`. (TODO: content pass — result code.)
 
-##### 3.3.3.2. Protocol-Level Failures
+##### 3.3.4.2. Protocol-Level Failures
 
 TODO: content pass.
 
-#### 3.3.4. State Changes
+#### 3.3.5. State Changes
 
 **On Success (`tesSUCCESS`):**
 
 1. A new `MPTokenIssuance` object is created and added to the relevant directory node of the creator account.
 2. The newly created token is owned by the account (the creator account) which executed the transaction.
 
-#### 3.3.5. Metadata Fields
+#### 3.3.6. Metadata Fields
 
 `MPTokenIssuanceID` is an identifier that allows user to specify a `MPTokenIssuance` in RPCs. Therefore, a synthetically parsed `mpt_issuance_id` field is added into API responses to avoid the need for client-side parsing of the `MPTokenIssuanceID`.
 
@@ -519,7 +523,7 @@ Example of a `tx` response:
 }
 ```
 
-#### 3.3.6. Example JSON
+#### 3.3.7. Example JSON
 
 ```js
 {
@@ -547,17 +551,21 @@ in which it is being held, effectively removing the token issuance from the ledg
 | TransactionType   | Yes      | string    | UINT16        | `MPTokenIssuanceDestroy` | Indicates the new transaction type **`MPTokenIssuanceDestroy`**. The integer value is `55`. |
 | MPTokenIssuanceID | Yes      | string    | UINT192       | N/A                      | Identifies the **`MPTokenIssuance`** object to be removed by the transaction.               |
 
-#### 3.4.2. Failure Conditions
-
-##### 3.4.2.1. Data Verification
+#### 3.4.2. Transaction Fee
 
 TODO: content pass.
 
-##### 3.4.2.2. Protocol-Level Failures
+#### 3.4.3. Failure Conditions
+
+##### 3.4.3.1. Data Verification
+
+TODO: content pass.
+
+##### 3.4.3.2. Protocol-Level Failures
 
 1. There are any holders of the MPT in question. (TODO: content pass — result code.)
 
-#### 3.4.3. State Changes
+#### 3.4.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
@@ -565,7 +573,7 @@ TODO: content pass.
 2. The owner’s reserve requirement is reduced by one.
 3. Associated `MPToken` objects are not removed (see [Deletion](#326-deletion)).
 
-#### 3.4.4. Example JSON
+#### 3.4.5. Example JSON
 
 ```json
 {
@@ -595,24 +603,28 @@ Transactions of the `MPTokenLock` type support additional values in the Flags fi
 | `tfMPTLock`   | `0x0001`   | If set, indicates that all MPT balances for this asset should be locked.   |
 | `tfMPTUnlock` | `0x0002`   | If set, indicates that all MPT balances for this asset should be unlocked. |
 
-#### 3.5.3. Failure Conditions
-
-##### 3.5.3.1. Data Verification
+#### 3.5.3. Transaction Fee
 
 TODO: content pass.
 
-##### 3.5.3.2. Protocol-Level Failures
+#### 3.5.4. Failure Conditions
+
+##### 3.5.4.1. Data Verification
+
+TODO: content pass.
+
+##### 3.5.4.2. Protocol-Level Failures
 
 1. The transaction locks or unlocks an individual balance or the entire MPT, and the `MPTokenIssuance` has the `lsfMPTCanLock` flag _not_ set. (TODO: content pass — result code.)
 
-#### 3.5.4. State Changes
+#### 3.5.5. State Changes
 
 **On Success (`tesSUCCESS`):**
 
 1. With `MPTokenHolder` and `tfMPTLock`, the balance of that holder is locked (`lsfMPTLocked` on the holder's `MPToken`). With `tfMPTUnlock`, it is unlocked.
 2. Without `MPTokenHolder`, `tfMPTLock` locks all balances of the MPT (`lsfMPTLocked` on the `MPTokenIssuance`), and `tfMPTUnlock` unlocks them.
 
-#### 3.5.5. Example JSON
+#### 3.5.6. Example JSON
 
 ```json
 {
@@ -666,25 +678,29 @@ Note: The `MPTokenIssuanceID` will be used to uniquely identify the MPT during a
 
 For the binary encoding of an MPT amount, see [Appendix B.2](#b2-stamount-serialization).
 
-#### 3.6.2. Failure Conditions
+#### 3.6.2. Transaction Fee
 
-##### 3.6.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.6.3. Failure Conditions
+
+##### 3.6.3.1. Data Verification
 
 TODO: content pass.
 
-##### 3.6.2.2. Protocol-Level Failures
+##### 3.6.3.2. Protocol-Level Failures
 
 1. The sender's `MPToken` is locked and the payment does not send value back to the issuer (see [MPToken Flags](#323-flags)). (TODO: content pass — result code.)
 2. The MPT does not have `lsfMPTCanTransfer` set, the sender is not the issuer, and the destination is not the issuer (see [MPTokenIssuance Flags](#313-flags)). (TODO: content pass — result code.)
 
-#### 3.6.3. State Changes
+#### 3.6.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
 1. When an issuer pays MPTs to a non-issuer account, the `OutstandingAmount` of the `MPTokenIssuance` increases.
 2. When a non-issuer pays MPTs into the issuing account, the `OutstandingAmount` decreases. The payment "redeems" the MPT and removes it from circulation.
 
-#### 3.6.4. Example JSON
+#### 3.6.5. Example JSON
 
 TODO: content pass.
 
@@ -711,18 +727,22 @@ Transactions of the `MPTokenAuthorize` type support additional values in the Fla
 | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `tfMPTUnauthorize` | `0x0001`   | If set and transaction is submitted by a holder, it indicates that the holder no longer wants to hold the `MPToken`, which will be deleted as a result. If the the holder's `MPToken` has non-zero balance while trying to set this flag, the transaction will fail. On the other hand, if set and transaction is submitted by an issuer, it would mean that the issuer wants to unauthorize the holder (only applicable for allow-listing), which would unset the `lsfMPTAuthorized` flag on the `MPToken`. |
 
-#### 3.7.3. Failure Conditions
-
-##### 3.7.3.1. Data Verification
+#### 3.7.3. Transaction Fee
 
 TODO: content pass.
 
-##### 3.7.3.2. Protocol-Level Failures
+#### 3.7.4. Failure Conditions
+
+##### 3.7.4.1. Data Verification
+
+TODO: content pass.
+
+##### 3.7.4.2. Protocol-Level Failures
 
 1. The issuer submits the transaction and `lsfMPTRequireAuth` is not set on the `MPTokenIssuance`. (TODO: content pass — result code.)
 2. The holder submits the transaction with `tfMPTUnauthorize` set and the holder's `MPToken` has a non-zero balance. (TODO: content pass — result code.)
 
-#### 3.7.4. State Changes
+#### 3.7.5. State Changes
 
 **On Success (`tesSUCCESS`):**
 
@@ -731,7 +751,7 @@ TODO: content pass.
 3. Submitted by the issuer with `MPTokenHolder`: the `lsfMPTAuthorized` flag is set on the holder's `MPToken`.
 4. Submitted by the issuer with `MPTokenHolder` and `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is unset on the holder's `MPToken`.
 
-#### 3.7.5. Example JSON
+#### 3.7.6. Example JSON
 
 TODO: content pass.
 
@@ -741,23 +761,27 @@ TODO: content pass.
 
 This spec introduces no changes to the `AccountDelete` transaction in terms of structure.
 
-#### 3.8.2. Failure Conditions
+#### 3.8.2. Transaction Fee
 
-##### 3.8.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.8.3. Failure Conditions
+
+##### 3.8.3.1. Data Verification
 
 TODO: content pass.
 
-##### 3.8.2.2. Protocol-Level Failures
+##### 3.8.3.2. Protocol-Level Failures
 
 1. The account has one or more `MPTokenIssuance`s. These accounts will need to destroy each of their `MPTokenIssuances` using `MPTokenIssuanceDestroy` first before being able to delete their account. (TODO: content pass — result code.)
 
-#### 3.8.3. State Changes
+#### 3.8.4. State Changes
 
-TODO: content pass.
+The state changes of this transaction do not change.
 
-#### 3.8.4. Example JSON
+#### 3.8.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.9. Transaction: `Clawback`
 
@@ -771,23 +795,27 @@ from holders if and only if `lsfMPTAllowClawback` is set on the `MPTokenIssuance
 | ------------- | -------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | MPTokenHolder | No       | string    | ACCOUNT       | N/A           | Specifies the MPT holder's address that the issuer wants to clawback from. The MPT holder must already own an `MPToken` object with a non-zero balance. |
 
-#### 3.9.2. Failure Conditions
+#### 3.9.2. Transaction Fee
 
-##### 3.9.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.9.3. Failure Conditions
+
+##### 3.9.3.1. Data Verification
 
 TODO: content pass.
 
-##### 3.9.2.2. Protocol-Level Failures
+##### 3.9.3.2. Protocol-Level Failures
 
 1. The issuer did not set the `tfMPTCanClawback` flag when creating the MPT using the `MPTokenIssuanceCreate` transaction. (TODO: content pass — result code.)
 2. The MPT holder does not own an `MPToken` object. (TODO: content pass — result code.)
 3. The holder's `MPToken` object does not have a non-zero balance. (TODO: content pass — result code.)
 
-#### 3.9.3. State Changes
+#### 3.9.4. State Changes
 
 TODO: content pass.
 
-#### 3.9.4. Example JSON
+#### 3.9.5. Example JSON
 
 ```json
 {
