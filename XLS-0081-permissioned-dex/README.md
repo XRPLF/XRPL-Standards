@@ -70,7 +70,11 @@ This feature will require an amendment, tentatively titled `featurePermissionedD
 
 The `Offer` object tracks an offer placed on the CLOB DEX. This object type already exists on the XRPL, but is being extended as a part of this spec to also support permissioned DEX domains.
 
-#### 3.1.1. Fields
+#### 3.1.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.1.2. Fields
 
 As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/offer) are the existing fields for the `Offer` object.
 
@@ -81,13 +85,13 @@ This spec proposes adding the following fields:
 | DomainID        |          | Conditional | HASH256       | N/A           | The domain that the offer must be a part of.                                                                                    |
 | AdditionalBooks |          | Conditional | ARRAY         | N/A           | An additional list of order book directories that this offer belongs to. Currently this field only applicable to hybrid offers. |
 
-##### 3.1.1.1. `DomainID`
+##### 3.1.2.1. `DomainID`
 
 A permissioned offer has a `DomainID` field included.
 
 An open offer does not include a `DomainID` field.
 
-##### 3.1.1.2. `AdditionalBooks`
+##### 3.1.2.2. `AdditionalBooks`
 
 This is an array of inner objects referencing a specific page of an offer directory, and is currently only used if the offer is hybrid (which links to two directories).
 
@@ -98,7 +102,7 @@ This is an array of inner objects referencing a specific page of an offer direct
 | BookDirectory | Yes      | string    | HASH256       | N/A           | The ID of the offer directory that links to this offer.                                                                    |
 | BookNode      | Yes      | string    | UINT64        | N/A           | A hint indicating which page of the offer directory links to this entry, in case the directory consists of multiple pages. |
 
-#### 3.1.2. Flags
+#### 3.1.3. Flags
 
 One new flag `lsfHybrid` is introduced:
 
@@ -106,7 +110,19 @@ One new flag `lsfHybrid` is introduced:
 | ----------- | ------------ | ---------------------------------------------------------------------------------------- |
 | `lsfHybrid` | `0x00040000` | Indicates the offer is hybrid. (meaning it is part of both a domain and open order book) |
 
-#### 3.1.3. Invariants
+#### 3.1.4. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.1.5. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.1.6. Deletion
+
+TODO: content pass.
+
+#### 3.1.7. Invariants
 
 1. No permissioned offer with a `DomainID` field will be filled by:
    - An invalid domain offer.
@@ -118,7 +134,11 @@ One new flag `lsfHybrid` is introduced:
 3. No open offer will be placed in a permissioned orderbook.
 4. No open offer will be filled by a permissioned offer.
 
-#### 3.1.4. Example JSON
+#### 3.1.8. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.1.9. Example JSON
 
 TODO: content pass.
 
@@ -171,11 +191,27 @@ This spec proposes these additions:
 
 A domain has its own set of orderbooks.
 
-#### 3.2.3. Invariants
+#### 3.2.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.2.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.2.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.2.6. Invariants
 
 TODO: content pass.
 
-#### 3.2.4. Example JSON
+#### 3.2.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.2.8. Example JSON
 
 TODO: content pass.
 
@@ -201,20 +237,24 @@ This spec proposes an additional flag, `tfHybrid`, to indicate whether the offer
 | ---------- | ------------ | --------------------------------------------------------------------------------------------- |
 | `tfHybrid` | `0x00100000` | Indicates the offer is hybrid. This flag cannot be set if the offer doesn't have a `DomainID` |
 
-#### 3.3.3. Failure Conditions
+#### 3.3.3. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.3.4. Failure Conditions
 
 The existing set of failure conditions for `OfferCreate` will continue to exist. The following will be added.
 
-##### 3.3.3.1. Data Verification
+##### 3.3.4.1. Data Verification
 
 1. A hybrid offer with flag `tfHybrid` is attempted to be created without specifying the `DomainID`. (TODO: content pass — result code.)
 
-##### 3.3.3.2. Protocol-Level Failures
+##### 3.3.4.2. Protocol-Level Failures
 
 1. The domain doesn't exist. (TODO: content pass — result code.)
 2. The domain offer creater is neither part of the domain or the domain owner. (TODO: content pass — result code.)
 
-#### 3.3.4. State Changes
+#### 3.3.5. State Changes
 
 The existing set of state changes for `OfferCreate` will continue to exist.
 
@@ -228,7 +268,7 @@ The existing set of state changes for `OfferCreate` will continue to exist.
 
    An invalid offer will be processed similarly to an unfunded offer, where it is deleted if and when processed/crossed.
 
-#### 3.3.5. Example JSON
+#### 3.3.6. Example JSON
 
 These examples will be using the following domain:
 
@@ -249,7 +289,7 @@ The domain ID will be `ABCDEF1234567890`.
 
 Both Tracy and Marko have a `123ABC` credential from Isabel.
 
-##### 3.3.5.1. Placing a Permissioned Offer
+##### 3.3.6.1. Placing a Permissioned Offer
 
 In this sample `OfferCreate` transaction, Tracy is trading USD for EUR within Owen's domain.
 
@@ -273,7 +313,7 @@ In this sample `OfferCreate` transaction, Tracy is trading USD for EUR within Ow
 }
 ```
 
-##### 3.3.5.2. Placing an Unpermissioned Offer
+##### 3.3.6.2. Placing an Unpermissioned Offer
 
 In this sample `OfferCreate` transaction, Marko is trading EUR for USD on the open USD-EUR orderbook. This offer **will not cross** Tracy's offer, since Tracy's offer is inside the domain.
 
@@ -318,15 +358,19 @@ The `DomainID` can be included if the sender intends it to be a cross-currency p
 
 An existing hybrid offer can be consumed like a regular offer on the ledger. To consume a hybrid offer using the open orderbook, omit the `DomainID` from `Payment` and include a valid `path` involving the hybrid offer. To consume a hybrid offer using domain orderbook, include the `DomainID` in `Payment`.
 
-#### 3.4.2. Failure Conditions
+#### 3.4.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.4.3. Failure Conditions
 
 The existing set of failure conditions for `Payment` will continue to exist.
 
-##### 3.4.2.1. Data Verification
+##### 3.4.3.1. Data Verification
 
 TODO: content pass.
 
-##### 3.4.2.2. Protocol-Level Failures
+##### 3.4.3.2. Protocol-Level Failures
 
 There will also be the following in addition, if the `DomainID` is included:
 
@@ -335,13 +379,13 @@ There will also be the following in addition, if the `DomainID` is included:
 3. The offer owner during a payment path is no longer part of the domain (if there are no other valid offers). (TODO: content pass — result code.)
 4. The paths do not satisfy the domain's rules (e.g. a path includes an account that isn't a part of the domain). (TODO: content pass — result code.)
 
-#### 3.4.3. State Changes
+#### 3.4.4. State Changes
 
 The existing set of state changes for a successful `Payment` transaction will continue to exist.
 
 1. This transaction will not delete expired credentials as it traverses offers on the permissioned order book.
 
-#### 3.4.4. Example JSON
+#### 3.4.5. Example JSON
 
 TODO: content pass.
 
