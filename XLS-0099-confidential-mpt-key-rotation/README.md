@@ -208,7 +208,11 @@ A proof anchored on the issuer mirror does not bind `ConfidentialBalanceVersion`
 
 The existing `MPTokenIssuance` ledger object is extended with two new fields. All other fields, flags, ownership, reserves, deletion conditions, and the object identifier are unchanged from XLS-0033.
 
-#### 3.3.1. Fields
+#### 3.3.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.3.2. Fields
 
 | Field Name                   | Constant | Required | Internal Type | Default Value | Description                                               |
 | :--------------------------- | :------- | :------- | :------------ | :------------ | :-------------------------------------------------------- |
@@ -218,31 +222,43 @@ The existing `MPTokenIssuance` ledger object is extended with two new fields. Al
 
 **Field Details:**
 
-##### 3.3.1.1. `IssuerKeyEpoch`
+##### 3.3.2.1. `IssuerKeyEpoch`
 
 An absent field means epoch 0, and the field is not stored while at that value. Initial registration of `IssuerEncryptionKey` leaves the epoch absent rather than writing 0. This is what allows `MPTokenIssuance` objects created before this amendment, which carry a registered key but no epoch field, to be read as epoch 0 without a ledger migration.
 
 The first successful rotation of `IssuerEncryptionKey` creates the field with value 1, and each subsequent rotation increments it by 1. The counter never decreases (I7).
 
-##### 3.3.1.2. `AuditorKeyEpoch`
+##### 3.3.2.2. `AuditorKeyEpoch`
 
 The counter follows the same rules as `IssuerKeyEpoch`: an absent field means 0 and is not stored, initial registration of `AuditorEncryptionKey` leaves it absent, the first rotation creates it with value 1, and it never decreases.
 
 Unlike the issuer key, the auditor key is optional and may be registered at any time, including after confidential balances already exist. An epoch of 0 therefore carries two possible meanings: no auditor key is configured at all, or an auditor key is registered but has never been rotated. The two are distinguished by the presence of `AuditorEncryptionKey`, not by the epoch, and only the first removes the requirement for holders to carry an auditor mirror (Section 3.2.6.1).
 
-##### 3.3.1.3. `InitialIssuerEncryptionKey`
+##### 3.3.2.3. `InitialIssuerEncryptionKey`
 
 A 33-byte compressed secp256k1 point, preserving the issuer key that was registered at epoch 0. Rotation overwrites `IssuerEncryptionKey` in place, so without this field the epoch 0 key would be unrecoverable from ledger state, and an issuer-mode migration of a mirror still at epoch 0 could not be verified.
 
 The field is written exactly once, by the first issuer key rotation, which stores the key it is replacing. Later rotations leave it untouched. Any mirror belonging to a later epoch carries on the holder's `MPToken` as `IssuerMirrorEncryptionKey`.
 
-#### 3.3.2. Freeze/Lock
+#### 3.3.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.3.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.3.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.3.6. Freeze/Lock
 
 **Lock Support:** Yes
 
 Setting `lsfMPTLocked` on `MPTokenIssuance` locks the entire issuance. This amendment adds no new lock flag and does not change how the existing one is set, cleared, or enforced, so lock support is unchanged from XLS-0033 and XLS-0096. See Section 3.17 for how a lock interacts with key rotation, mirror migration, and holder key loss recovery.
 
-#### 3.3.3. Invariants
+#### 3.3.7. Invariants
 
 - I1: `IssuerKeyEpoch`, if present, must be ≥ 1.
 - I2: `AuditorKeyEpoch`, if present, must be ≥ 1.
@@ -254,7 +270,11 @@ Setting `lsfMPTLocked` on `MPTokenIssuance` locks the entire issuance. This amen
 - I15: `InitialIssuerEncryptionKey` is present if and only if `IssuerKeyEpoch` is present. It must be a well-formed compressed secp256k1 point (33 bytes).
 - I16: `InitialIssuerEncryptionKey` is immutable once written: if it is present before a transaction, `<MPTokenIssuance>'.InitialIssuerEncryptionKey == <MPTokenIssuance>.InitialIssuerEncryptionKey`. It may differ from the current `IssuerEncryptionKey`, and may also equal it, since nothing prevents an issuer from eventually rotating back to a previously used key.
 
-#### 3.3.4. Example JSON
+#### 3.3.8. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.3.9. Example JSON
 
 After issuer and auditor key rotation:
 
@@ -282,7 +302,11 @@ After issuer and auditor key rotation:
 
 The existing `MPToken` ledger object is extended with four new fields. All other fields, flags, ownership, reserves, and the object identifier are unchanged from XLS-0033.
 
-#### 3.4.1. Fields
+#### 3.4.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.4.2. Fields
 
 | Field Name                  | Constant | Required | Internal Type | Default Value | Description                                                                   |
 | :-------------------------- | :------- | :------- | :------------ | :------------ | :---------------------------------------------------------------------------- |
@@ -293,25 +317,25 @@ The existing `MPToken` ledger object is extended with four new fields. All other
 
 **Field Details:**
 
-##### 3.4.1.1. `IssuerKeyMirrorEpoch`
+##### 3.4.2.1. `IssuerKeyMirrorEpoch`
 
 An absent field means epoch 0, and the field is not stored while at that value. The mirror is current when the field equals the issuance's `IssuerKeyEpoch` and stale when it is less; staleness is what blocks the transactions listed in Section 3.2.6.2.
 
 The field is written whenever the mirror is re-encrypted under the currently registered key: by `ConfidentialMPTMirrorUpdate`, by `ConfidentialMPTClawback`, and by the `ConfidentialMPTConvert` that initializes a holder's confidential state. It never decreases (I14) and never exceeds the issuance's key epoch (I8).
 
-##### 3.4.1.2. `AuditorKeyMirrorEpoch`
+##### 3.4.2.2. `AuditorKeyMirrorEpoch`
 
 The field is written on the same occasions as `IssuerKeyMirrorEpoch`, with one exception: when the issuance's `AuditorKeyEpoch` is 0, the field is left absent rather than written, since an absent epoch is already equivalent to 0. This arises when an auditor mirror is created before any auditor key rotation has occurred. The field never decreases (I14) and never exceeds the issuance's auditor key epoch (I9).
 
 Epoch equality alone does not make the auditor mirror current: `AuditorEncryptedBalance` must also be present (Section 3.2.6.1). A holder who initialized confidential state before an auditor key was registered has no auditor mirror at all, so their absent epoch equals the issuance's epoch of 0 while the mirror is missing rather than current. Such a holder is repaired by `ConfidentialMPTMirrorUpdate` in the same way as a stale one.
 
-##### 3.4.1.3. `IssuerMirrorEncryptionKey`
+##### 3.4.2.3. `IssuerMirrorEncryptionKey`
 
 A 33-byte compressed secp256k1 point recording which issuer key the holder's `IssuerEncryptedBalance` is encrypted under. Since the issuance retains only the current key and the epoch 0 key, this is what lets an issuer-mode migration be verified however far behind the mirror is.
 
 Three transactions write the field, each of them a transaction that writes the mirror under a key it may not already be encrypted under: the `ConfidentialMPTConvert` that initializes confidential state, `ConfidentialMPTMirrorUpdate` which migrates the mirror, and `ConfidentialMPTClawback` which resets it to encrypted zero under the currently registered key. Clawback must write the field for the same reason it advances `IssuerKeyMirrorEpoch`: it accepts a stale mirror and leaves it current, so the recorded key has to move with the epoch (I17, I19).
 
-##### 3.4.1.4. `RecoveryKey`
+##### 3.4.2.4. `RecoveryKey`
 
 A 33-byte compressed secp256k1 point. It must be a well-formed point and must differ from the holder's current `HolderEncryptionKey` (I10), and it is only meaningful on an `MPToken` that has completed confidential initialization (I11).
 
@@ -319,17 +343,25 @@ The field is set by `ConfidentialMPTHolderKeyUpdate` in recovery mode (`tfHolder
 
 It is cleared by exactly three paths: `ConfidentialMPTRecoverBalance`, when the issuer completes recovery; `ConfidentialMPTHolderKeyUpdate` with `tfCancelRecovery`, when the holder revokes consent; and `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRotation`, which proves the holder still holds sk_H and so withdraws the premise of the authorization (Section 6.6). There is no automatic expiry, so an authorization persists until one of those three transactions occurs. Section 6.7 discusses the resulting liveness concern.
 
-#### 3.4.2. Deletion
+#### 3.4.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.4.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.4.5. Deletion
 
 Deletion conditions are unchanged from XLS-0033. The `MPToken` deletion question raised by `RecoveryKey` is a non-issue: per XLS-0096 Section 5.2.4, an `MPToken` cannot be deleted once confidential fields have been initialized, even if all balances contain canonical encrypted zero. Since `RecoveryKey` only appears on initialized `MPToken` objects (Invariant I11), an `MPToken` with `RecoveryKey` set can never be deleted. No new deletion concern is introduced by this amendment.
 
-#### 3.4.3. Freeze/Lock
+#### 3.4.6. Freeze/Lock
 
 **Lock Support:** Yes
 
-Setting `lsfMPTLocked` on a holder's `MPToken` locks that holder individually, independently of the issuance-level lock described in Section 3.3.2. This amendment adds no new lock flag and does not change how the existing one is set, cleared, or enforced, so lock support is unchanged from XLS-0033 and XLS-0096. See Section 3.17 for how a lock interacts with key rotation, mirror migration, and holder key loss recovery.
+Setting `lsfMPTLocked` on a holder's `MPToken` locks that holder individually, independently of the issuance-level lock described in Section 3.3.6. This amendment adds no new lock flag and does not change how the existing one is set, cleared, or enforced, so lock support is unchanged from XLS-0033 and XLS-0096. See Section 3.17 for how a lock interacts with key rotation, mirror migration, and holder key loss recovery.
 
-#### 3.4.4. Invariants
+#### 3.4.7. Invariants
 
 - I8: `IssuerKeyMirrorEpoch`, if present, must be ≤ `IssuerKeyEpoch` on the parent `MPTokenIssuance` (treated as 0 if absent).
 - I9: `AuditorKeyMirrorEpoch`, if present, must be ≤ `AuditorKeyEpoch` on the parent `MPTokenIssuance` (treated as 0 if absent).
@@ -343,7 +375,11 @@ Setting `lsfMPTLocked` on a holder's `MPToken` locks that holder individually, i
 - I19: If `IssuerKeyMirrorEpoch` equals the issuance's `IssuerKeyEpoch`, `IssuerMirrorEncryptionKey` must equal the issuance's `IssuerEncryptionKey`. A current mirror is by definition encrypted under the registered key. For a stale mirror the recorded key cannot be checked against ledger state, since the key of an earlier epoch is no longer registered.
 - I20: A transaction that rewrites `IssuerEncryptedBalance` without advancing `IssuerKeyMirrorEpoch` must leave `IssuerMirrorEncryptionKey` unchanged. Such a transaction combines a delta under the current key into a mirror that is already current, so the key it is encrypted under does not change.
 
-#### 3.4.5. Example JSON
+#### 3.4.8. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.4.9. Example JSON
 
 Fully migrated holder:
 
@@ -407,9 +443,13 @@ The guard against adding `IssuerEncryptionKey` when `lsfMPTCanHoldConfidentialBa
 | `IssuerEncryptionKey`  | No        | string    | BLOB          | N/A           | When present and already exists on the issuance, replaces the existing issuer ElGamal public key. Must be a well-formed compressed secp256k1 point (33 bytes). Must differ from the current on-ledger value.  |
 | `AuditorEncryptionKey` | No        | string    | BLOB          | N/A           | When present and already exists on the issuance, replaces the existing auditor ElGamal public key. Must be a well-formed compressed secp256k1 point (33 bytes). Must differ from the current on-ledger value. |
 
-#### 3.5.2. Failure Conditions
+#### 3.5.2. Transaction Fee
 
-##### 3.5.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.5.3. Failure Conditions
+
+##### 3.5.3.1. Data Verification
 
 1. `IssuerEncryptionKey`, `AuditorEncryptionKey`, or `tfMPTSetCanHoldConfidentialBalance` is present but the `ConfidentialTransfer` amendment is not enabled. (`temDISABLED`)
 2. `IssuerEncryptionKey` is present but is not exactly 33 bytes or is not a well-formed compressed secp256k1 point. (`temMALFORMED`)
@@ -418,14 +458,14 @@ The guard against adding `IssuerEncryptionKey` when `lsfMPTCanHoldConfidentialBa
 
 **Note**: Pre-`ConfidentialMPTKeyRotation` amendment: `AuditorEncryptionKey` is present without `IssuerEncryptionKey` returns `temMALFORMED`; Now it is allowed in preflight and will be further verified in preclaim.
 
-##### 3.5.2.2. Protocol-Level Failures
+##### 3.5.3.2. Protocol-Level Failures
 
 1. `IssuerEncryptionKey` or `AuditorEncryptionKey` is present, but the issuance does not have the `lsfMPTCanHoldConfidentialBalance` flag set and this transaction is not enabling it via `tfMPTSetCanHoldConfidentialBalance`. (`tecNO_PERMISSION`)
 2. `AuditorEncryptionKey` is being registered for the first time (not present on the issuance), but the issuance has no `IssuerEncryptionKey` and the current `MPTokenIssuanceSet` transaction does not provide one. (`tecNO_PERMISSION`)
 3. `IssuerEncryptionKey` matches the current on-ledger value (no-op rotation). (`tecDUPLICATE`)
 4. `AuditorEncryptionKey` matches the current on-ledger value (no-op rotation). (`tecDUPLICATE`)
 
-#### 3.5.3. State Changes
+#### 3.5.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
@@ -440,7 +480,7 @@ When `AuditorEncryptionKey` is present and valid:
 1. `AuditorEncryptionKey` on `MPTokenIssuance` ← new key value
 2. If `AuditorEncryptionKey` already existed, `AuditorKeyEpoch` on `MPTokenIssuance` ← `AuditorKeyEpoch` + 1 (field created with value 1 if previously absent); on initial registration, leave the epoch absent.
 
-#### 3.5.4. Example JSON
+#### 3.5.5. Example JSON
 
 Rotating the issuer key:
 
@@ -455,7 +495,7 @@ Rotating the issuer key:
 }
 ```
 
-Registering an auditor key for the first time on an issuance that already has an `IssuerEncryptionKey`. This shape is rejected with `temMALFORMED` before the `ConfidentialMPTKeyRotation` amendment (Section 3.5.2.1) and leaves `AuditorKeyEpoch` absent, since it is an initial registration rather than a rotation:
+Registering an auditor key for the first time on an issuance that already has an `IssuerEncryptionKey`. This shape is rejected with `temMALFORMED` before the `ConfidentialMPTKeyRotation` amendment (Section 3.5.3.1) and leaves `AuditorKeyEpoch` absent, since it is an initial registration rather than a rotation:
 
 ```json
 {
@@ -1210,7 +1250,7 @@ No transaction that is valid under the current rules becomes invalid when the am
 
 Two changes are visible to existing clients:
 
-- `MPTokenIssuanceSet` carrying `AuditorEncryptionKey` without `IssuerEncryptionKey` previously failed in preflight with `temMALFORMED`. It is now resolved in preclaim (Section 3.5.2.2), so the same submission may succeed, or consume a fee and return `tecNO_PERMISSION`.
+- `MPTokenIssuanceSet` carrying `AuditorEncryptionKey` without `IssuerEncryptionKey` previously failed in preflight with `temMALFORMED`. It is now resolved in preclaim (Section 3.5.3.2), so the same submission may succeed, or consume a fee and return `tecNO_PERMISSION`.
 - `MPTokenIssuanceSet` is delegable, so grants made before this amendment would otherwise gain key rotation authority on activation. Section 3.16.1 forbids key fields in a delegated submission, leaving the scope of existing grants unchanged.
 
 Owner reserves, existing transaction fees, and RPC methods are unchanged.
