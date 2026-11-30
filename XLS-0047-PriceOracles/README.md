@@ -3,28 +3,41 @@
   title: Price Oracles on XRP Ledger
   description: On-chain PriceOracle object to bridge blockchain and external world data for decentralized applications
   author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/129
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/129
   created: 2023-08-18
+  updated: 2026-11-30
 </pre>
 
 # Price Oracles on XRP Ledger
 
-## Abstract
+## 1. Abstract
 
 This proposal adds an on-chain `PriceOracle` object to the XRP Ledger. A blockchain oracle is a system or service that acts as a bridge between a blockchain network and the external world, providing off-chain data or information to decentralized applications (dApps) on the blockchain. Oracles are used to bring real-world data, for instance market prices, exchange rates, interest rates, or weather conditions onto the blockchain, enabling dApps to access and utilize information that resides outside the blockchain. This document outlines a new protocol for price oracles on the XRP Ledger, and provides guidelines for developers and system architects to implement and utilize this solution effectively. This proposal introduces a new on-ledger `PriceOracle` object and the transactions to create, delete, and update the `PriceOracle`. It also adds the `get_aggregate_price` API, to retrieve an `aggregate mean`, `trimmed mean`, and `median` for the provided price oracles. This feature requires an amendment.
 
-### Terminology
+### 1.1. Terminology
 
 - **Oracle Provider**: A service or technology that enables the integration of external data and real-world events into a blockchain network.
 - **dApp (Decentralized Application)**: An application that is built on a blockchain network and operates using smart contracts or other mechanisms or protocols for their functionality.
 
-## Creating `PriceOracle` instance on XRPL
+## 3. Specification
 
-### On-Ledger Data Structures
+This proposal introduces several new transactions to allow for the creation, update, and deletion of the `PriceOracle` object.
 
-#### The `PriceOracle` Object
+### 3.1. Ledger Entry: `PriceOracle`
+
+#### 3.1.1. Object Identifier
+
+We compute the `PriceOracle` object ID as the SHA-512Half of the following values, concatenated in order:
+
+- The Oracle space key (0x52)
+- The Owner Account ID, `Owner`.
+- The Oracle Document ID, `OracleDocumentID`. This field describes a unique Price Oracle instance for the given account. The Oracle Document ID is maintained by the Oracle Provider.
+
+The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object and must be passed to the Oracle transactions.
+
+#### 3.1.2. Fields
 
 The `PriceOracle` ledger entry represents the `PriceOracle` object on XRP Ledger and contains the following fields:
 
@@ -62,17 +75,27 @@ The `PriceOracle` ledger entry represents the `PriceOracle` object on XRP Ledger
 - `PreviousTxnID` is the hash of the previous transaction to modify this entry (same as on other objects with this field).
 - `PreviousTxnLgrSeq` is the ledger index of the ledger when this object was most recently updated/created (same as other objects with this field).
 
-##### The `PriceOracle` Object ID Format
+#### 3.1.3. Ownership
 
-We compute the `PriceOracle` object ID as the SHA-512Half of the following values, concatenated in order:
+TODO: content pass.
 
-- The Oracle space key (0x52)
-- The Owner Account ID, `Owner`.
-- The Oracle Document ID, `OracleDocumentID`. This field describes a unique Price Oracle instance for the given account. The Oracle Document ID is maintained by the Oracle Provider.
+#### 3.1.4. Reserves
 
-The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object and must be passed to the Oracle transactions.
+TODO: content pass.
 
-#### Example of `PriceOracle` JSON
+#### 3.1.5. Deletion
+
+TODO: content pass.
+
+#### 3.1.6. Invariants
+
+TODO: content pass.
+
+#### 3.1.7. RPC Name
+
+TODO: content pass.
+
+#### 3.1.8. Example JSON
 
     {
         "LedgerEntryType": "PriceOracle",
@@ -96,11 +119,7 @@ The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object an
         "PreviousTxnLgrSeq": 56865244
     }
 
-## Transactions
-
-This proposal introduces several new transactions to allow for the creation, update, and deletion of the `PriceOracle` object.
-
-### Transaction for creating or updating `PriceOracle` instance
+### 3.2. Transaction: `OracleSet`
 
 We define a new transaction **OracleSet** for creating or updating a `PriceOracle` instance. Before the transaction can be submitted to create a new `PriceOracle` instance, the Oracle Provider has to do the following:
 
@@ -108,30 +127,7 @@ We define a new transaction **OracleSet** for creating or updating a `PriceOracl
 - The Oracle Provider has to publish the `Owner` account public key so that it can be used for verification by dApp’s.
 - The Oracle Provider has to publish a registry of available Price Oracles with their unique `OracleDocumentID`. The hash of the `Owner` and the `OracleDocumentID` uniquely identifies the Price Oracle on-ledger object.
 
-#### Example of OracleSet transaction JSON
-
-    {
-        "TransactionType": "OracleSet",
-        "Account": "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
-        "OracleDocumentID": 34,
-        # "provider"
-        "Provider": "70726F7669646572",
-        "LastUpdateTime": 743609014,
-        # "currency"
-        "AssetClass": "63757272656E6379",
-        "PriceDataSeries": [
-          {
-            "PriceData": {
-              "BaseAsset": "XRP",
-              "QuoteAsset": "USD",
-              "AssetPrice": 740,
-              "Scale": 3
-            }
-          }
-        ]
-    }
-
-#### Transaction fields for **OracleSet** transaction
+#### 3.2.1. Fields
 
 | FieldName          | Required?          | JSON Type | Internal Type |
 | :----------------- | :----------------- | :-------- | :------------ |
@@ -157,6 +153,12 @@ We define a new transaction **OracleSet** for creating or updating a `PriceOracl
 - `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor.
 - `Scale` is the price's scaling factor, with a valid range of values {1-20}. The `Scale` field should be omitted when the `Scale` value is 0. An omitted `Scale` field implies a value of 0.
 
+#### 3.2.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.2.3. Failure Conditions
+
 The transaction fails if:
 
 - A required field is missing.
@@ -173,6 +175,8 @@ The transaction fails if:
 - The `AssetClass` field doesn't match the current `AssetClass` field on update.
 - The `LastUpdateTime` field is less than the previous `LastUpdateTime` or is not in the range of the last close time minus/plus 300 seconds.
 
+#### 3.2.4. State Changes
+
 An `OracleSet` transaction uniquely identifies a `PriceOracle object` with its `Account` and `OracleDocumentID` fields. If such an object does not yet exist in the ledger, it is created. Otherwise, the existing object is updated. The `Provider`, `URI`, and `AssetClass` fields are copied directly from the transaction, if present. `Provider` and `AssetClass` must be included in the transaction if the object is being created.
 
 The `PriceDataSeries` of the transaction is copied to a newly created `PriceOracle` object, or updates an existing object, like so:
@@ -188,19 +192,34 @@ The order of token pairs in the transaction is not important because the token p
 
 The owner reserve of the account is updated according to the difference in the size of the `PriceDataSeries` before and after the transaction is applied: 0 for missing, 1 for 1 - 5 objects, 2 for 6 - 10 objects.
 
-### Transaction for deleting Oracle instance
+#### 3.2.5. Example JSON
+
+    {
+        "TransactionType": "OracleSet",
+        "Account": "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
+        "OracleDocumentID": 34,
+        # "provider"
+        "Provider": "70726F7669646572",
+        "LastUpdateTime": 743609014,
+        # "currency"
+        "AssetClass": "63757272656E6379",
+        "PriceDataSeries": [
+          {
+            "PriceData": {
+              "BaseAsset": "XRP",
+              "QuoteAsset": "USD",
+              "AssetPrice": 740,
+              "Scale": 3
+            }
+          }
+        ]
+    }
+
+### 3.3. Transaction: `OracleDelete`
 
 We define a new transaction **OracleDelete** for deleting an Oracle instance.
 
-#### Example of OracleDelete transaction JSON
-
-    {
-        "TransactionType": "OracleDelete",
-        "Account": "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
-        "OracleDocumentID": 34
-    }
-
-#### Transaction fields for **OracleDelete** transaction
+#### 3.3.1. Fields
 
 | FieldName          | Required?          | JSON Type | Internal Type |
 | :----------------- | :----------------- | :-------- | :------------ |
@@ -212,7 +231,11 @@ We define a new transaction **OracleDelete** for deleting an Oracle instance.
 - `Account` is the account that has the Oracle update and delete privileges. This field corresponds to the `Owner` field on the `PriceOracle` ledger object.
 - `OracleDocumentID` is a unique identifier of the Price Oracle for the given Account.
 
-**OracleDelete** transaction deletes the `Oracle` object from the ledger.
+#### 3.3.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.3.3. Failure Conditions
 
 The transaction fails if:
 
@@ -220,17 +243,37 @@ The transaction fails if:
 - The `Account` account doesn't exist or the `Account` is not equal to the `Owner` field.
 - The transaction is not signed by the `Account` account or the account's multi signers.
 
+#### 3.3.4. State Changes
+
+**OracleDelete** transaction deletes the `Oracle` object from the ledger.
+
 On success the transaction deletes the `Oracle` object and the owner’s reserve requirement is reduced by one or two depending on the `PriceDataSeries` array size.
 
-### API's
+#### 3.3.5. Example JSON
 
-#### Retrieving The Oracle
+    {
+        "TransactionType": "OracleDelete",
+        "Account": "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
+        "OracleDocumentID": 34
+    }
+
+### 3.4. RPC: `ledger_entry`
 
 An Oracle object can be retrieved with the `ledger_entry` API call by specifying the `account` and `oracle_document_id`.
 
-##### Example of `ledger_entry` API JSON
+#### 3.4.1. Request Fields
 
-###### Request JSON
+TODO: content pass.
+
+#### 3.4.2. Response Fields
+
+TODO: content pass.
+
+#### 3.4.3. Failure Conditions
+
+TODO: content pass.
+
+#### 3.4.4. Example Request
 
     {
          "method": "ledger_entry",
@@ -245,7 +288,7 @@ An Oracle object can be retrieved with the `ledger_entry` API call by specifying
          ]
     }
 
-###### Response JSON
+#### 3.4.5. Example Response
 
     {
        "index" : "CF2C20122022DE908C4F521A96DC2C1E5EFFD1EFD47AA244E9EE9A442451162E",
@@ -281,11 +324,66 @@ An Oracle object can be retrieved with the `ledger_entry` API call by specifying
        "validated" : true
     }
 
-#### Oracle Aggregation
+### 3.5. RPC: `get_aggregate_price`
 
 `get_aggregate_price` RPC calculates the aggregate price of the specified `PriceOracle` objects, and returns three types of price statistics - mean, median, and trimmed mean if `trim` parameter is included in the request. The `PriceOracle` objects are identified by the Owner Account (`account`) and Oracle Document ID (`oracle_document_id`) fields.
 
-##### Example of get_aggregate_price API JSON request
+#### 3.5.1. Request Fields
+
+| FieldName        | Required?          | JSON Type                               |
+| :--------------- | :----------------- | :-------------------------------------- |
+| `ledger_index`   |                    | `string` or `number` (positive integer) |
+| `ledger_hash`    |                    | `string`                                |
+| `base_asset`     | :heavy_check_mark: | `string`                                |
+| `quote_asset`    | :heavy_check_mark: | `string`                                |
+| `oracles`        | :heavy_check_mark: | `array`                                 |
+| `trim`           |                    | `number`                                |
+| `time_threshold` |                    | `number`                                |
+
+- `ledger_index` is the ledger index of the max ledger to use, or a shortcut string to choose a ledger automatically.
+- `ledger_hash` is a 20-byte hex string for the max ledger version to use.
+- `base_asset` is the asset to be priced.
+- `quote_asset` is the denomination in which the prices are expressed.
+- `oracles` is an array of `oracle` objects to aggregate over. `oracle` object has two fields:
+
+  | FieldName            | Required?          | JSON Type |
+  | :------------------- | :----------------- | :-------- |
+  | `account`            | :heavy_check_mark: | `string`  |
+  | `oracle_document_id` | :heavy_check_mark: | `number`  |
+  - `account` is the Oracle's account.
+  - `oracle_document_id` is a unique identifier of the Price Oracle for the given Account.
+
+- `trim` is the percentage of outliers to trim. Valid trim range is 1-25. If this parameter is included then the API returns statistics for the trimmed data.
+- `time_threshold` is used to define a time range in seconds for filtering out older price data. It's an optional parameter and is 0 by default; i.e. there is no filtering in this case.
+
+The price data to aggregate is selected based on specific criteria. The most recent Price Oracle object is obtained for the specified oracles. The most recent `LastUpdateTime` among all objects is chosen as the upper time threshold. A Price Oracle object is included in the aggregation dataset if it satisfies the conditions of containing the specified `base_asset`/`quote_asset` pair, including the `AssetPrice` field, and its `LastUpdateTime` is within the time range of (upper threshold - time threshold) to the upper threshold. If a Price Oracle object doesn't contain the `AssetPrice` for the specified token pair, then up to three previous Price Oracle objects are examined and include the most recent one that fulfills the criteria.
+
+#### 3.5.2. Response Fields
+
+On success, the response data contains the following fields:
+
+- `entire_set` is an object of the following fields:
+  - `size` is the size of the data set used to calculate the statistics.
+  - `mean` is the simple mean.
+  - `standard_deviation` is the standard deviation.
+- `trimmed_set` is an object, which is included in the response if `trim` fields is set. The object has the following fields:
+  - `size` is the size of the data set used to calculate the statistics.
+  - `mean` is the simple mean.
+  - `standard_deviation` is the standard deviation.
+- `median` is the median.
+- `time` is the most recent timestamp out of all `LastUpdateTime` values.
+
+#### 3.5.3. Failure Conditions
+
+The `get_aggregate_price` fails if:
+
+- The oracles array size is either 0 or greater than 200.
+- The oracles array's object doesn't include `account` or `oracle_document_id` or those fields have invalid value.
+- `base_asset` or `quote_asset` are missing.
+- `trim` or `time_threshold` contain invalid uint value.
+- If the resulting data set is empty.
+
+#### 3.5.4. Example Request
 
     {
     "method": "get_aggregate_price",
@@ -321,7 +419,7 @@ An Oracle object can be retrieved with the `ledger_entry` API call by specifying
     ]
     }
 
-##### Example of get_aggregate_price API JSON response
+#### 3.5.5. Example Response
 
     {
       "entire_set" : {
@@ -341,62 +439,17 @@ An Oracle object can be retrieved with the `ledger_entry` API call by specifying
       "time" : 78937648
     }
 
-#### Input API fields
+## 4. Rationale
 
-| FieldName        | Required?          | JSON Type                               |
-| :--------------- | :----------------- | :-------------------------------------- |
-| `ledger_index`   |                    | `string` or `number` (positive integer) |
-| `ledger_hash`    |                    | `string`                                |
-| `base_asset`     | :heavy_check_mark: | `string`                                |
-| `quote_asset`    | :heavy_check_mark: | `string`                                |
-| `oracles`        | :heavy_check_mark: | `array`                                 |
-| `trim`           |                    | `number`                                |
-| `time_threshold` |                    | `number`                                |
+TODO: content pass.
 
-- `ledger_index` is the ledger index of the max ledger to use, or a shortcut string to choose a ledger automatically.
-- `ledger_hash` is a 20-byte hex string for the max ledger version to use.
-- `base_asset` is the asset to be priced.
-- `quote_asset` is the denomination in which the prices are expressed.
-- `oracles` is an array of `oracle` objects to aggregate over. `oracle` object has two fields:
+## 8. Security Considerations
 
-  | FieldName            | Required?          | JSON Type |
-  | :------------------- | :----------------- | :-------- |
-  | `account`            | :heavy_check_mark: | `string`  |
-  | `oracle_document_id` | :heavy_check_mark: | `number`  |
-  - `account` is the Oracle's account.
-  - `oracle_document_id` is a unique identifier of the Price Oracle for the given Account.
+TODO: content pass.
 
-- `trim` is the percentage of outliers to trim. Valid trim range is 1-25. If this parameter is included then the API returns statistics for the trimmed data.
-- `time_threshold` is used to define a time range in seconds for filtering out older price data. It's an optional parameter and is 0 by default; i.e. there is no filtering in this case.
+# Appendix
 
-The price data to aggregate is selected based on specific criteria. The most recent Price Oracle object is obtained for the specified oracles. The most recent `LastUpdateTime` among all objects is chosen as the upper time threshold. A Price Oracle object is included in the aggregation dataset if it satisfies the conditions of containing the specified `base_asset`/`quote_asset` pair, including the `AssetPrice` field, and its `LastUpdateTime` is within the time range of (upper threshold - time threshold) to the upper threshold. If a Price Oracle object doesn't contain the `AssetPrice` for the specified token pair, then up to three previous Price Oracle objects are examined and include the most recent one that fulfills the criteria.
-
-The `get_aggregate_price` fails if:
-
-- The oracles array size is either 0 or greater than 200.
-- The oracles array's object doesn't include `account` or `oracle_document_id` or those fields have invalid value.
-- `base_asset` or `quote_asset` are missing.
-- `trim` or `time_threshold` contain invalid uint value.
-- If the resulting data set is empty.
-
-#### Output fields
-
-On success, the response data contains the following fields:
-
-- `entire_set` is an object of the following fields:
-  - `size` is the size of the data set used to calculate the statistics.
-  - `mean` is the simple mean.
-  - `standard_deviation` is the standard deviation.
-- `trimmed_set` is an object, which is included in the response if `trim` fields is set. The object has the following fields:
-  - `size` is the size of the data set used to calculate the statistics.
-  - `mean` is the simple mean.
-  - `standard_deviation` is the standard deviation.
-- `median` is the median.
-- `time` is the most recent timestamp out of all `LastUpdateTime` values.
-
-## Appendices
-
-### Appendix 1. STI_CURRENCY
+## Appendix A: STI_CURRENCY
 
 A new type, `STI_CURRENCY`, is introduced to support `BaseAsset` and `QuoteAsset` fields' type `CURRENCY`. This type can represent a standard currency code, XRP, or an arbitrary asset as a 160-bit (40 character) hexadecimal string. This type is generally conformant to the XRPL [Currency Codes](https://xrpl.org/currency-formats.html#currency-codes). Below is a JSON example with the `BaseAsset` representing a CUSIP code `912810RR9` as a 160-bit hexadecimal string and a `QuoteAsset` representing a standard `USD` currency code:
 
