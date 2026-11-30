@@ -20,11 +20,11 @@ These edits are allowed:
 
 1. **Move** a block of text to the section where the template puts it, for example "Introduction" content into "Motivation", or a transaction's failure list into its `Failure Conditions` subsection.
 2. **Rename** a heading to the template name, for example `### Flags` under a ledger entry to `#### 3.1.3. Flags`, or `## 2. Introduction` to `## 2. Motivation`.
-3. **Renumber** headings to the template order, and update every internal link and anchor that points at a renamed heading. Check the whole repository for links into this file: `grep -rn 'XLS-NNNN-slug/README.md#' --include='*.md' .`.
+3. **Renumber** headings to the template order, and update every internal link and anchor that points at a renamed heading. Check the whole repository for links into this file, both relative and absolute (`https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-NNNN-slug#...`): `grep -rnE 'XLS-NNNN-slug(/README\.md)?#' --include='*.md' .`.
 4. **Split** one section into template subsections, with each sentence kept whole and in its original order.
 5. **Add** a required subsection that the spec has no content for, as a heading with one line: `TODO: content pass.` Never write the content.
 6. **Mark** a section `_(Optional)_` or remove an empty optional section.
-7. **Preamble:** reorder fields to the XLS-1 order, and bump `updated:`. Do not change any other preamble value.
+7. **Preamble:** reorder fields to the XLS-1 order, and bump `updated:`. Do not change any other preamble value. If the `category` looks wrong (for example, an Ecosystem spec that defines a transaction), report it; change it only when the spec owner or the user who asked for the migration has approved the new value.
 8. **Reword lightly** to fit the template form, keeping the meaning:
    - Convert an old field table (`Field | Style | Description`) to the template columns. Fill a cell only from what the spec already says; leave it blank or `TODO` otherwise.
    - Turn failure prose or bullets into numbered conditions, one result code each, split into Data Verification (`tem`) and Protocol-Level (`tec`/`ter`/`tef`/`tel`).
