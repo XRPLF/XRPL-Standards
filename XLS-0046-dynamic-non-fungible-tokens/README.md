@@ -3,14 +3,17 @@
   title: Dynamic Non Fungible Tokens (dNFTs)
   description: Support for XLS-20 NFTs to modify and upgrade token properties as mutable NFTs
   author: Vet (@xVet), Mayukha Vadari (@mvadari), TeQu (@tequdev)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/130
-  status: Final
   category: Ecosystem
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/130
   requires: [XLS-20](../XLS-0020-non-fungible-tokens/README.md)
   created: 2023-08-18
+  updated: 2026-11-30
 </pre>
 
-## Abstract
+# Dynamic Non Fungible Tokens (dNFTs)
+
+## 1. Abstract
 
 This proposal aims to provide support for XLS-20 NFTs to modify/upgrade token properties.
 
@@ -18,7 +21,7 @@ This proposal aims to provide support for XLS-20 NFTs to modify/upgrade token pr
 
 Apart from the use of immutable NFTs, there is a wide range of use cases around dNFTs (Dynamic Non-Fungible Tokens) which are considered mutable NFTs. The goal is to provide both options to developers and users to cover all aspects of non fungibility, while choosing the least invasive approach to achieve this functionality.
 
-## Motivation
+## 2. Motivation
 
 Usually, NFTs are typically static in nature. A static NFT refers to an NFT that possesses unchanging and immutable characteristics stored on the blockchain, rendering them unmodifiable. These static NFTs encompass various forms like images, videos, GIF files, music, and unlockable components. For instance, an illustration of a basketball player making a shot into a hoop serves as an example of a static NFT.
 
@@ -26,11 +29,11 @@ On the other hand, `dynamic NFTs`, often abbreviated as dNFTs, represent the nex
 
 Oracles could supply dynamic real-world data to NFTs. To illustrate, a `dynamic NFT` might showcase real-time updates of a basketball player's performance statistics as they actively play.
 
-## Specification
+## 3. Specification
 
-### 3. New Transactors and Flags
+### 3.1. New Transactors and Flags
 
-### We will specify the following:
+#### 3.1.1. We will specify the following:
 
      New Transactor
     	- NFTokenModify
@@ -38,7 +41,7 @@ Oracles could supply dynamic real-world data to NFTs. To illustrate, a `dynamic 
      New Flags
     	- tfMutable
 
-### 3.1 tfMutable
+### 3.2. tfMutable
 
 New flags for `NFTokenMint`:
 
@@ -46,7 +49,7 @@ New flags for `NFTokenMint`:
 | ----------- | :----------: | :---------------------------------------------------------------------: |
 | `tfMutable` | `0x00000010` | `Allow issuer (or an entity authorized by the issuer) to modify “URI”.` |
 
-### 3.2 NFTokenModify
+### 3.3. NFTokenModify
 
 `NFTokenModify` is used to modify the URI property of a NFT:
 
@@ -95,3 +98,11 @@ If `tfMutable` is not set, executing NFTokenModify should fail!
 If `tfMutable` is set, executing NFTokenModify should fail when neither `Issuer` or an `account` authorized via `NFTokenMinter`, according to the specific flag, is executing the transaction.
 
 This approach takes into consideration that `NFToken Flags` are part of the `NFTokenID`, mutating anything that is part of the `NFTokenID` must be avoided.
+
+## 4. Rationale
+
+TODO: content pass.
+
+## 5. Security Considerations
+
+TODO: content pass.
