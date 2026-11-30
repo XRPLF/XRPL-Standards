@@ -246,7 +246,7 @@ The `MPTokenIssuance` object represents the share on the ledger. It is created a
 | `DomainID`         | The `PermissionedDomain` of a private Vault, if `VaultCreate` supplied one.                                                                      | `DomainID` or absent |
 | `ReferenceHolding` | `fixCleanup3_2_0`: the ID of the _pseudo-account_'s holding of `Vault.Asset` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). Absent for `XRP`. | holding ID or absent |
 
-`VaultCreate` omits `MaximumAmount` on the share issuance rather than storing an explicit cap. The number of shares in issue is therefore bounded by the protocol maximum for an `MPTokenIssuance`, `0x7FFFFFFFFFFFFFFF`, as defined in [XLS-33 §2.1.1.2.5](../XLS-0033-multi-purpose-tokens/README.md#21125-maximumamount).
+`VaultCreate` omits `MaximumAmount` on the share issuance rather than storing an explicit cap. The number of shares in issue is therefore bounded by the protocol maximum for an `MPTokenIssuance`, `0x7FFFFFFFFFFFFFFF`, as defined in [XLS-33 §3.1.2.4](../XLS-0033-multi-purpose-tokens/README.md#3124-maximumamount).
 
 ###### 3.1.6.2.2 Flags
 
@@ -263,7 +263,7 @@ The `MPToken` object represents the amount of shares held by a depositor. It is 
 
 ###### 3.1.6.3.1 `MPToken` Values
 
-The `MPToken` values should be set as per the `MPT` [specification](../XLS-0033-multi-purpose-tokens/README.md#2112-fields).
+The `MPToken` values should be set as per the `MPT` [specification](../XLS-0033-multi-purpose-tokens/README.md#312-fields).
 
 | **Condition**     | **Transferable**   | **Non-Transferable** |
 | ----------------- | ------------------ | -------------------- |
@@ -400,7 +400,7 @@ The First Come, First Serve strategy treats all requests equally, allowing a dep
 
 #### 3.1.8 Frozen Assets
 
-The issuer of the Vaults asset may enact a freeze either through a [Global Freeze](https://xrpl.org/docs/concepts/tokens/fungible-tokens/freezes/#global-freeze) for IOUs or [locking MPT](../XLS-0033-multi-purpose-tokens/README.md#21122-flags). When the vaults asset is frozen, it can only be withdrawn by specifying the `Destination` account as the `Issuer` of the asset. Similarly, a frozen asset _may not_ be deposited into a vault. Furthermore, when the asset of a vault is frozen, the shares corresponding to the asset may not be transferred.
+The issuer of the Vaults asset may enact a freeze either through a [Global Freeze](https://xrpl.org/docs/concepts/tokens/fungible-tokens/freezes/#global-freeze) for IOUs or [locking MPT](../XLS-0033-multi-purpose-tokens/README.md#313-flags). When the vaults asset is frozen, it can only be withdrawn by specifying the `Destination` account as the `Issuer` of the asset. Similarly, a frozen asset _may not_ be deposited into a vault. Furthermore, when the asset of a vault is frozen, the shares corresponding to the asset may not be transferred.
 
 #### 3.1.9 Transfer Fees
 
