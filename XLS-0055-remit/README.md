@@ -3,17 +3,22 @@
   title: Remit
   description: Atomic Multi-Asset Payments for XRPL Protocol Chains
   author: Richard Holland (@RichardAH)
+  category: Amendment
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/156
   created: 2023-12-03
-  status: Final
-  category: Amendment
+  updated: 2026-11-30
 </pre>
 
-## Introduction
+# Remit
+
+## 1. Abstract
 
 **_Remit_** is a new payment transactor designed for XRPL Protocol Chains, which allows a sender to send multiple currencies and tokens atomically to a specified destination. It is a push payment that delivers "no matter what" and is designed for retail and Hooks use-cases.
 
-## Constraints
+## 2. Specification
+
+### 2.1. Constraints
 
 Using _Remit_ the sender may send:
 
@@ -32,7 +37,9 @@ The transactor has the following behaviours:
 - The transactor does no conversion or pathing, the sender must already have the balances and tokens they wish to send.
 - When no amounts or tokens are specified, the transaction may still succeed. This can be used to create an account or ensure an account already exists.
 
-## Specification
+### 2.2. Transaction: `Remit`
+
+#### 2.2.1. Fields
 
 A _Remit_ transaction contains the following fields:
 Field | Required | Type | Description
@@ -47,7 +54,19 @@ sfBlob | ❌ | Blob | A hex blob up to 128 kib to supply to a receiving Hook at 
 sfInform | ❌ | AccountID | A third party. If supplied, their Hooks will be weakly executed (but the sender will pay for that execution).
 sfInvoiceID | ❌ | UInt256 | An arbitrary identifier for this remittance.
 
-## Example Transaction
+#### 2.2.2. Transaction Fee
+
+TODO: content pass.
+
+#### 2.2.3. Failure Conditions
+
+TODO: content pass.
+
+#### 2.2.4. State Changes
+
+TODO: content pass.
+
+#### 2.2.5. Example JSON
 
 ```
 {
@@ -89,10 +108,18 @@ sfInvoiceID | ❌ | UInt256 | An arbitrary identifier for this remittance.
 }
 ```
 
-## Unwanted Remits
+### 2.3. Unwanted Remits
 
 Users who do not want to receive _Remit_ transactions can either set the _asfDisallowIncomingRemit_ on their accounts or install a Hook that will regulate incoming Remits. Alternatively they can simply burn unwanted URITokens or return unwanted Issued Currencies in order to claim the reserve that was paid by the sender.
 
-## Chain Requirements
+### 2.4. Chain Requirements
 
 XLS-55 depends on the adoption of XLS-35 on the applicable chain.
+
+## 3. Rationale
+
+TODO: content pass.
+
+## 4. Security Considerations
+
+TODO: content pass.
