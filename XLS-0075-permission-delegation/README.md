@@ -240,26 +240,30 @@ If a `Delegate` has [multisign](https://xrpl.org/docs/concepts/accounts/multi-si
 
 The delegate will pay the fees on the transaction, to prevent a delegate from draining an account's XRP via fees. Only the `Account`'s sequence number is incremented, not the `Delegate`'s.
 
-#### 3.3.2. Failure Conditions
+#### 3.3.2. Transaction Fee
 
-##### 3.3.2.1. Data Verification
+The fee for transactions does not change. The `Delegate` account pays it (see [`Delegate`](#3311-delegate)).
+
+#### 3.3.3. Failure Conditions
+
+##### 3.3.3.1. Data Verification
 
 1. `Delegate` is the same as `Account`. (`temBAD_SIGNER`)
 
-##### 3.3.2.2. Protocol-Level Failures
+##### 3.3.3.2. Protocol-Level Failures
 
 1. The `Account` hasn't authorized the `Delegate` to send transactions on behalf of it. (`terNO_DELEGATE_PERMISSION`)
 2. The `Account` hasn't authorized the `Delegate` to send this particular transaction type/granular permission on behalf of it. (`terNO_DELEGATE_PERMISSION`)
 3. The `Delegate` holds a granular permission for this tx type, but the transaction sets a flag not permitted by the held granular permission(s). (`terNO_DELEGATE_PERMISSION`)
 4. The `Delegate` holds a granular permission for this tx type, but the transaction includes a field not permitted by the held granular permission(s). (`terNO_DELEGATE_PERMISSION`)
 
-#### 3.3.3. State Changes
+#### 3.3.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
 1. The transaction succeeds, and the fee is charged to the `Delegate` account.
 
-#### 3.3.4. Example JSON
+#### 3.3.5. Example JSON
 
 ```json
 {
