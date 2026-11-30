@@ -29,11 +29,15 @@ This proposal introduces no new on ledger structures. It introduces one new tran
 
 ### 3.1. Ledger Entry: `AccountRoot`
 
-#### 3.1.1. Fields
+#### 3.1.1. Object Identifier
 
-TODO: content pass.
+The object identifier of this ledger entry does not change.
 
-#### 3.1.2. Flags
+#### 3.1.2. Fields
+
+The fields of this ledger entry do not change.
+
+#### 3.1.3. Flags
 
 This proposal introduces 1 additional flag for the `Flags` field of `AccountRoot`:
 
@@ -43,19 +47,35 @@ This proposal introduces 1 additional flag for the `Flags` field of `AccountRoot
 
 Clawback is disabled by default. The account must set this flag through an [`AccountSet`](#32-transaction-accountset) transaction.
 
-#### 3.1.3. Invariants
+#### 3.1.4. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.1.5. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.1.6. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.1.7. Invariants
 
 1. After `lsfAllowTrustLineClawback` has been successfully set, it cannot be reverted: IF `<AccountRoot>.Flags` has `lsfAllowTrustLineClawback` set THEN `<AccountRoot>'.Flags` has `lsfAllowTrustLineClawback` set.
 
-#### 3.1.4. Example JSON
+#### 3.1.8. RPC Name
 
-TODO: content pass.
+The RPC name of this ledger entry does not change.
+
+#### 3.1.9. Example JSON
+
+The JSON format of this ledger entry does not change.
 
 ### 3.2. Transaction: `AccountSet`
 
 #### 3.2.1. Fields
 
-TODO: content pass.
+The fields of this transaction do not change.
 
 #### 3.2.2. Flags
 
@@ -63,21 +83,25 @@ TODO: content pass.
 | --------------------------- | ---------- | ------------------------------------------------ |
 | `asfAllowTrustLineClawback` | `16`       | Sets `lsfAllowTrustLineClawback` on the account. |
 
-#### 3.2.3. Failure Conditions
+#### 3.2.3. Transaction Fee
 
-##### 3.2.3.1. Protocol-Level Failures
+The fee for this transaction does not change.
+
+#### 3.2.4. Failure Conditions
+
+##### 3.2.4.1. Protocol-Level Failures
 
 1. The account attempts to set `lsfAllowTrustLineClawback` and its owner directory is not empty, meaning it has trustlines, offers, escrows, payment channels, or checks (`tecOWNERS`).
 2. The account attempts to set `lsfAllowTrustLineClawback` while `lsfNoFreeze` is set, because clawback cannot be enabled on an account that has already disclaimed the ability to freeze trustlines (`tecNO_PERMISSION`).
 3. Reversely, the account attempts to set `lsfNoFreeze` while `lsfAllowTrustLineClawback` is set (`tecNO_PERMISSION`).
 
-#### 3.2.4. State Changes
+#### 3.2.5. State Changes
 
 1. Sets `lsfAllowTrustLineClawback` on the account. After this flag has been successfully set, it cannot reverted, and the account permanently gains the ability to clawback on trustlines.
 
-#### 3.2.5. Example JSON
+#### 3.2.6. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.3. Transaction: `Clawback`
 
