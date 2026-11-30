@@ -260,7 +260,11 @@ After every transaction, each `LoanBroker` that the transaction modified, or who
 
 `LendingProtocolV1_1` adds deletion invariants ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)). `LendingProtocolV1_2` adds flag and `DomainID` invariants ([XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md)).
 
-#### 3.1.9. Example JSON
+#### 3.1.9. RPC Name
+
+TODO: content pass.
+
+#### 3.1.10. Example JSON
 
 ```json
 {
@@ -282,7 +286,7 @@ After every transaction, each `LoanBroker` that the transaction modified, or who
 }
 ```
 
-#### 3.1.10. Accounting
+#### 3.1.11. Accounting
 
 This section describes Legacy Vaults (no `LEVersion`). For Vaults with `LEVersion` 1 or later, `DebtTotal` holds principal only and interest is recognized when paid; see [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md).
 
@@ -370,7 +374,7 @@ Lending Protocol:
 - DebtTotal = DebtTotal − PaymentPrincipalPortion − (PaymentInterestPortion − (PaymentInterestPortion × ManagementFeeRate))
   = 1,090 − 500 − (50 − (50 × 0.1)) = **545 Tokens**
 
-#### 3.1.11. First-Loss Capital
+#### 3.1.12. First-Loss Capital
 
 The First-Loss Capital is an optional mechanism to protect the Vault depositors from incurring a loss in case of a Loan default by absorbing some of the loss. The following parameters control this mechanism:
 
@@ -544,7 +548,11 @@ After every transaction, each `Loan` that the transaction created or modified sa
 
 Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
 
-#### 3.2.8. Example JSON
+#### 3.2.8. RPC Name
+
+TODO: content pass.
+
+#### 3.2.9. Example JSON
 
 ```json
 {
@@ -571,7 +579,7 @@ Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the tr
 }
 ```
 
-#### 3.2.9. Loan Total Value
+#### 3.2.10. Loan Total Value
 
 The loan's financial state is tracked through three key components:
 
@@ -597,7 +605,7 @@ For loans denominated in discrete asset types (XRP drops and MPTs), all monetary
 
 **Late Payment Interest Treatment**: Late payment penalties and additional interest charges are calculated and collected separately from the core loan value. These charges do not modify the `TotalValueOutstanding` calculation, which remains anchored to the original scheduled payment terms.
 
-#### 3.2.10. Impairment
+#### 3.2.11. Impairment
 
 Impairment allows the Loan Broker to register a "paper loss" with the Vault by increasing `Vault.LossUnrealized`. If the Borrower makes a payment, the impairment status is automatically cleared.
 
