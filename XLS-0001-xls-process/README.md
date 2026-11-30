@@ -342,7 +342,7 @@ Provide JSON examples for transaction submission.
 
 ##### 4.4.3.4. Permissions
 
-This section details new or modified [granular account permissions](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0074-account-permissions#23-granular-permissions) introduced by the specification.
+This section details new or modified [granular account permissions](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0074-account-permissions#35-permission-granular-permissions) introduced by the specification.
 
 No subsections are required for this section. The section must mention what transaction type(s) this granular permission applies to, and what the scope of the granular permission is.
 
