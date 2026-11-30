@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-09-15
+  updated: 2026-11-30
 </pre>
 
 # Sponsored Fees and Reserves
@@ -766,7 +766,7 @@ In this case, if `Sponsor` is included with the `spfSponsorReserve` flag, then t
 
 If there is no `Sponsor` field, or if the `spfSponsorReserve` flag is not included, then the burden of the reserve will be passed back to the ledger object's owner (the former sponsee).
 
-#### 3.8.2. Transaction Flags
+#### 3.8.2. Flags
 
 | Flag Name               | Value        | Description                                                                                                           |
 | ----------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
@@ -1769,8 +1769,6 @@ This section outlines the testing strategy for the sponsored fees and reserves f
 - https://github.com/XRPLF/rippled/pull/5887 (initial)
 - https://github.com/XRPLF/rippled/pull/7350 (continuation)
 
-# Appendix
-
 ## 8. Security Considerations
 
 ### 8.1. Security Axioms
@@ -1794,6 +1792,8 @@ An axiom that is out of scope: the sponsee may not have any control over a spons
 Since a fee sponsorship must approve of the `Fee` field, and a reserve sponsorship must approve of a broad set of transaction fields, the sponsor must always sign the whole transaction. This also avoids needing to have different sponsorship processes for different sponsorship types. The same is true for the sponsee's transaction signature; the sponsee must approve of the sponsor and sponsorship type.
 
 A sponsor's `Signature` cannot be replayed or attached to a different transaction, since the whole transaction (including the `Account` and `Sequence` values) must be signed.
+
+# Appendix
 
 ## Appendix A: FAQ
 
