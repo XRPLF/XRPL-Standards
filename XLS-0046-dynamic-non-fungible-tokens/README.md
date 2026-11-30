@@ -3,7 +3,7 @@
   title: Dynamic Non Fungible Tokens (dNFTs)
   description: Support for XLS-20 NFTs to modify and upgrade token properties as mutable NFTs
   author: Vet (@xVet), Mayukha Vadari (@mvadari), TeQu (@tequdev)
-  category: Ecosystem
+  category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/130
   requires: [XLS-20](../XLS-0020-non-fungible-tokens/README.md)
@@ -15,13 +15,13 @@
 
 ## 1. Abstract
 
-This proposal aims to provide support for XLS-20 NFTs to modify/upgrade token properties.
-
-[XLS-20](link to spec) provides [Non-Fungible Token](link to docs) support, these tokens are immutable and don’t allow any changes. Currently NFTs can’t be modified, resulting often in new mints, which leads to ledger bloat that eat valuable resources as well as experimental approaches to use website endpoints to mimic dynamic abilities.
-
-Apart from the use of immutable NFTs, there is a wide range of use cases around dNFTs (Dynamic Non-Fungible Tokens) which are considered mutable NFTs. The goal is to provide both options to developers and users to cover all aspects of non fungibility, while choosing the least invasive approach to achieve this functionality.
+This proposal aims to provide support for XLS-20 NFTs to modify/upgrade token properties. It adds a new `tfMutable` flag to `NFTokenMint` and a new `NFTokenModify` transaction, which the issuer (or an entity authorized by the issuer) uses to modify the `URI` of an NFT minted with `tfMutable`.
 
 ## 2. Motivation
+
+[XLS-20](../XLS-0020-non-fungible-tokens/README.md) provides [Non-Fungible Token](link to docs) support, these tokens are immutable and don’t allow any changes. Currently NFTs can’t be modified, resulting often in new mints, which leads to ledger bloat that eat valuable resources as well as experimental approaches to use website endpoints to mimic dynamic abilities.
+
+Apart from the use of immutable NFTs, there is a wide range of use cases around dNFTs (Dynamic Non-Fungible Tokens) which are considered mutable NFTs. The goal is to provide both options to developers and users to cover all aspects of non fungibility, while choosing the least invasive approach to achieve this functionality.
 
 Usually, NFTs are typically static in nature. A static NFT refers to an NFT that possesses unchanging and immutable characteristics stored on the blockchain, rendering them unmodifiable. These static NFTs encompass various forms like images, videos, GIF files, music, and unlockable components. For instance, an illustration of a basketball player making a shot into a hoop serves as an example of a static NFT.
 
@@ -31,77 +31,91 @@ Oracles could supply dynamic real-world data to NFTs. To illustrate, a `dynamic 
 
 ## 3. Specification
 
-### 3.1. New Transactors and Flags
+This specification adds a new transaction, `NFTokenModify`, and a new flag for `NFTokenMint`, `tfMutable`.
 
-#### 3.1.1. We will specify the following:
+### 3.1. Transaction: `NFTokenMint`
 
-     New Transactor
-    	- NFTokenModify
+#### 3.1.1. Fields
 
-     New Flags
-    	- tfMutable
+TODO: content pass.
 
-### 3.2. tfMutable
+#### 3.1.2. Flags
 
 New flags for `NFTokenMint`:
 
-| Flag Name   |  Flag Value  |                               Description                               |
-| ----------- | :----------: | :---------------------------------------------------------------------: |
-| `tfMutable` | `0x00000010` | `Allow issuer (or an entity authorized by the issuer) to modify “URI”.` |
+| Flag Name   | Flag Value   | Description                                                           |
+| ----------- | ------------ | --------------------------------------------------------------------- |
+| `tfMutable` | `0x00000010` | Allow issuer (or an entity authorized by the issuer) to modify `URI`. |
 
-### 3.3. NFTokenModify
+#### 3.1.3. Failure Conditions
 
-`NFTokenModify` is used to modify the URI property of a NFT:
+TODO: content pass.
 
-Transaction-specific Fields
+#### 3.1.4. State Changes
 
-| Field Name        | Required? | JSON Type | Internal Type |
-| ----------------- | :-------: | :-------: | :-----------: |
-| `TransactionType` |   `✔️`    | `string`  |   `UINT16`    |
+TODO: content pass.
 
-Indicates the `account` which is owning the NFT, in case of `Owner` not specified, it's implied that the submitting `account` is also the `Owner` of the NFT.
+#### 3.1.5. Example JSON
 
-| Field Name | Required? | JSON Type | Internal Type |
-| ---------- | :-------: | :-------: | :-----------: |
-| `Owner`    |           | `string`  | `ACCOUNT ID`  |
+TODO: content pass.
 
-Indicates the `NFToken` object to be modified.
+### 3.2. Transaction: `NFTokenModify`
 
-| Field Name  | Required? | JSON Type | Internal Type |
-| ----------- | :-------: | :-------: | :-----------: |
-| `NFTokenID` |   `✔️`    | `string`  |   `UINT256`   |
+`NFTokenModify` is used to modify the URI property of a NFT.
 
-The new `URI` that points to data and/or metadata associated with the NFT.
-If a `URI` is omitted then the corresponding `URI` record in the XRP ledger, if present, is removed.
+#### 3.2.1. Fields
 
-| Field Name | Required? | JSON Type | Internal Type |
-| ---------- | :-------: | :-------: | :-----------: |
-| `URI`      |           | `string`  |    `BLOB`     |
+| Field Name      | Required | JSON Type | Internal Type | Default Value   | Description                                                                                                                                                   |
+| --------------- | -------- | --------- | ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType | Yes      | string    | UINT16        | `NFTokenModify` | Identifies this as an `NFTokenModify` transaction.                                                                                                            |
+| Owner           | No       | string    | ACCOUNT       | N/A             | Indicates the `account` which is owning the NFT, in case of `Owner` not specified, it's implied that the submitting `account` is also the `Owner` of the NFT. |
+| NFTokenID       | Yes      | string    | UINT256       | N/A             | Indicates the `NFToken` object to be modified.                                                                                                                |
+| URI             | No       | string    | BLOB          | N/A             | The new `URI` that points to data and/or metadata associated with the NFT.                                                                                    |
+
+#### 3.2.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.2.3. Failure Conditions
+
+##### 3.2.3.1. Data Verification
+
+TODO: content pass.
+
+##### 3.2.3.2. Protocol-Level Failures
+
+1. `tfMutable` is not set. (TODO: content pass — result code.)
+2. `tfMutable` is set, and neither the `Issuer` nor an `account` authorized via `NFTokenMinter`, according to the specific flag, is executing the transaction. (TODO: content pass — result code.)
+
+#### 3.2.4. State Changes
+
+**On Success (`tesSUCCESS`):**
+
+1. The `URI` of the NFT is set to the new `URI`.
+2. If a `URI` is omitted then the corresponding `URI` record in the XRP ledger, if present, is removed.
+
+#### 3.2.5. Example JSON
 
 Example (modify URI):
 
-    {
-      "TransactionType": "NFTokenModify",
-      "Account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
-      "Owner": "rogue5HnPRSszD9CWGSUz8UGHMVwSSKF6",
-      "Fee": "10",
-      "Sequence": 33,
-      “NFTokenID”: “0008C350C182B4F213B82CCFA4C6F59AD76F0AFCFBDF04D5A048C0A300000007",
-      "URI": "697066733A2F2F62616679626569636D6E73347A736F6C686C6976346C746D6E356B697062776373637134616C70736D6C6179696970666B73746B736D3472746B652F5665742E706E67",
+```json
+{
+  "TransactionType": "NFTokenModify",
+  "Account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+  "Owner": "rogue5HnPRSszD9CWGSUz8UGHMVwSSKF6",
+  "Fee": "10",
+  "Sequence": 33,
+  "NFTokenID": "0008C350C182B4F213B82CCFA4C6F59AD76F0AFCFBDF04D5A048C0A300000007",
+  "URI": "697066733A2F2F62616679626569636D6E73347A736F6C686C6976346C746D6E356B697062776373637134616C70736D6C6179696970666B73746B736D3472746B652F5665742E706E67",
 
-      ...
+  ...
 
-      }
-
-If `tfMutable` is not set, executing NFTokenModify should fail!
-
-If `tfMutable` is set, executing NFTokenModify should fail when neither `Issuer` or an `account` authorized via `NFTokenMinter`, according to the specific flag, is executing the transaction.
-
-This approach takes into consideration that `NFToken Flags` are part of the `NFTokenID`, mutating anything that is part of the `NFTokenID` must be avoided.
+}
+```
 
 ## 4. Rationale
 
-TODO: content pass.
+This approach takes into consideration that `NFToken Flags` are part of the `NFTokenID`, mutating anything that is part of the `NFTokenID` must be avoided.
 
 ## 5. Security Considerations
 
