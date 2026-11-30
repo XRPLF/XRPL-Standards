@@ -2,20 +2,22 @@
   title: WASM VM
   description: WebAssembly VM integration into xrpld
   author: Mayukha Vadari (@mvadari), Peng Wang (@pwang200), Oleksandr Pidskopnyi (@oleks_rip), David Fuelling (@sappenin)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/303
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/303
   created: 2025-08-08
-  updated: 2026-09-09
+  updated: 2026-11-30
 </pre>
 
 # WASM VM Configuration
 
-## Abstract
+## 1. Abstract
 
 This document describes the integration of WebAssembly (WASM) into the XRP Ledger as a secure and deterministic execution environment for smart contract logic. WASM-based execution allows developers to write custom logic in a wide range of languages, compile to a portable binary format, and run within a sandboxed virtual machine governed by the consensus process. The standard outlines the interface, constraints, and security model for deploying, invoking, and validating WASM subroutines on-ledger, while ensuring compatibility with existing ledger primitives and transaction flow.
 
-## 1. Overview
+## 2. Specification
+
+### 2.1. Overview
 
 This document addresses several parts of the WASM integration into xrpld:
 
@@ -26,7 +28,7 @@ This document addresses several parts of the WASM integration into xrpld:
 
 This feature does not (directly) involve any new transactions, ledger objects, or RPCs. It will be gated by the `SmartEscrow` amendment. Any modification to the details in this spec will require an amendment, as it will affect transaction processing (e.g. success/failure of an `EscrowFinish` transaction for a Smart Escrow).
 
-### 1.1. How the WASM Engine Integrates into `xrpld`
+#### 2.1.1. How the WASM Engine Integrates into `xrpld`
 
 <img width="1020" height="495" alt="image" src="https://github.com/user-attachments/assets/8d8e90f4-cda6-4747-9438-e648bc89378b" />
 
@@ -37,19 +39,19 @@ Using [Smart Escrows](../XLS-0100-smart-escrows/README.md) as an example:
 3. Run the WASM code, using host functions to fetch on-ledger information.
 4. Return the output (whether or not the escrow can be finished) to the transaction processing engine, and continue onwards with the rest of the transaction code.
 
-### 1.2. Background: What is a “Host Function”?
+#### 2.1.2. Background: What is a “Host Function”?
 
 A host function is a function expressed outside WebAssembly but passed to a module as an import. They’re somewhat analogous to precompiles in the EVM world.
 
 In other words, it’s basically an API call that fetches/interacts with data or native compute outside of the WASM VM.
 
-### 1.3. Background: WASM Native Types
+#### 2.1.3. Background: WASM Native Types
 
 There are only 4 native types in the [WASM spec](https://webassembly.github.io/spec/core/syntax/types.html): `i32` (a signed 32-bit integer), `i64` (a signed 64-bit integer), `f32` (a 32-bit floating point number), and `f64` (a 64-bit floating point number). However, the floating point numbers use a different encoding from what `xrpld` uses.
 
 So essentially, we only have `i32` and `i64` in terms of useful types. **Every parameter and return type must be represented as these two types.** This is manifested as [pointers](https://en.wikipedia.org/wiki/Pointer_%28computer_programming%29) and lengths. _Note that any language that has full support for XRPL extensions will have helper functions to abstract away most of the complexity (especially involving pointers and lengths)._
 
-## 2. VM Runtime Choice
+### 2.2. VM Runtime Choice
 
 While WebAssembly has a [core specification](https://webassembly.github.io/spec/), different runtimes have flexibility in how they implement certain features that are not a part of the formal specification. For example, not all WASM runtimes can easily be embedded in a C++ project (such as `xrpld`).
 
@@ -57,7 +59,7 @@ The most relevant part for the purpose of consensus is the gas cost for any oper
 
 There are other metrics that are important as well, such as performance considerations. See Appendix A for the full analysis comparing different runtimes.
 
-### 2.1. Gas
+#### 2.2.1. Gas
 
 Gas consumption is determined by the WASM runtime used for execution. Different implementations may use different metering strategies, which yields different gas costs for identical WASM code. [This blog post](https://agryaznov.com/posts/wasm-gas-metering/) discusses several of the different strategies.
 
@@ -69,7 +71,7 @@ Gas will accumulate from:
 
 Exceeding the provided gas budget triggers immediate execution halting, with a deterministic failure consistent across implementations.
 
-## 3. Execution Limits
+### 2.3. Execution Limits
 
 The XRPL cannot allow unbounded execution, as there is a time limit for ledgers to close in order for consensus to execute in a timely manner. There are three methods of ensuring that the WASM code does not take too many resources:
 
@@ -79,7 +81,7 @@ The XRPL cannot allow unbounded execution, as there is a time limit for ledgers 
 
 All of these parameters will be UNL-votable, so that they do not need a separate amendment to be modified.
 
-## 4. Memory Management Strategies
+### 2.4. Memory Management Strategies
 
 WebAssembly 1.0 (which is the WASM profile that the XRPL will support) does not include built-in memory management - there is no garbage collector or automatic heap allocation. Instead, memory is a contiguous linear buffer that can only grow (in fixed 64 KiB pages) and never shrink. That means WASM code must allocate and manage its own memory, typically via a custom allocator or language runtime, and explicitly track when memory is no longer needed. While there is [progress](https://developer.chrome.com/blog/wasmgc) on this front with WasmGC, it does not have full-fledged tooling support yet, and is currently only really useful for browser applications of WASM.
 
@@ -87,14 +89,14 @@ This is a bit of a problem for host functions, since data has to go back and for
 
 Therefore, in this design, the caller is responsible for allocating memory in advance, and must reuse or deallocate memory manually. See Appendix B for alternative designs that were considered and rejected.
 
-### 4.1. Memory Limits
+#### 2.4.1. Memory Limits
 
 There are:
 
 - 1 MiB limit, per host function call, on total data transfer across the WASM boundary (between `xrpld` and WASM code)
 - 1 KiB limit on the amount of data that can be read from or written to the ledger in a single host function call
 
-## 5. Extension Host Functions
+### 2.5. Extension Host Functions
 
 This section introduces WASM host functions for extensions on the XRP Ledger, enabling WASM bytecode (in an extension or smart contract) to securely interact with ledger data and the ledger’s native features. These functions provide controlled access to ledger state, transaction execution, and XRPL primitives while maintaining efficiency and security.
 
@@ -111,7 +113,7 @@ These host functions will be accessible from extensions and smart contracts.
 
 Note: all these functions return an `i32`, unless otherwise noted (or there is no buffer parameter). If the value is positive, it's a length. If it's negative, it's an error code.
 
-### 5.1. General Ledger Data
+#### 2.5.1. General Ledger Data
 
 This section includes ledger header data, amendments, and fees.
 
@@ -123,7 +125,7 @@ This section includes ledger header data, amendments, and fees.
 | `amendment_enabled(`<br/>&emsp;`amendment_ptr: i32,`<br/>&emsp;`amendment_len: i32`<br />`)` | Check if a given amendment is enabled.            | 100      |
 | `base_fee(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`            | Get the current transaction base fee.             | 60       |
 
-### 5.2. Current Ledger Object data
+#### 2.5.2. Current Ledger Object data
 
 The current ledger object is the ledger object that the extension lives on - for Smart Escrows that's an `Escrow` object.
 
@@ -134,11 +136,11 @@ The current ledger object is the ledger object that the extension lives on - for
 | `home_le_arr_len(`<br/>&emsp;`field: i32`<br />`)`                                                                                                 | Get the length of an array field on the ledger object that the extension is on.       | 40       |
 | `home_le_inner_arr_len(`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32`<br />`)`                                                       | Get the length of an inner array field on the ledger object that the extension is on. | 70       |
 
-#### 5.2.1. Locators
+##### 2.5.2.1. Locators
 
 A Locator allows a WASM developer to reference any field in any object (even inner fields) by specifying a `slot_num` (1 byte); a `locator_field_type` (1 byte); then one of an `sfield` (4 bytes) or an `index` (4 bytes).
 
-### 5.3. Current Transaction Data
+#### 2.5.3. Current Transaction Data
 
 The current transaction is the `EscrowFinish` that is executing the WASM logic
 
@@ -149,7 +151,7 @@ The current transaction is the `EscrowFinish` that is executing the WASM logic
 | `tx_arr_len(`<br/>&emsp;`field: i32`<br />`)`                                                                                                 | Get the length of an array field from the transaction that triggered the extension.       | 40       |
 | `tx_inner_arr_len(`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32`<br />`)`                                                       | Get the length of an inner array field from the transaction that triggered the extension. | 70       |
 
-### 5.4. Any Ledger Object Data
+#### 2.5.4. Any Ledger Object Data
 
 Fetch data from any other ledger object
 
@@ -161,7 +163,7 @@ Fetch data from any other ledger object
 | `le_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`field: i32`<br />`)`                                                                                                 | Get the length of an array field from any ledger object.       | 40       |
 | `le_inner_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32`<br />`)`                                                       | Get the length of an inner array field from any ledger object. | 70       |
 
-### 5.5. Ledger Entry IDs
+#### 2.5.5. Ledger Entry IDs
 
 A ledger entry ID is a unique hash that represents a ledger object on the XRP Ledger. It is a 256-bit hash, constructed from unique identifiers for an object. For example, an `AccountRoot`'s hash is constructed from its `AccountID`, and an `Oracle`'s hash is constructed from its `Owner` and `DocumentID`.
 
@@ -194,7 +196,7 @@ The singleton indexes (e.g. `Amendments`) are a bit unnecessary to include, as a
 
 The directory indexes and `NFTokenPage` were not included, since they are a bit more complex to parse through and it seemed unnecessary for now. These can always be added in the future.
 
-### 5.6. NFTs
+#### 2.5.6. NFTs
 
 Fetch information about NFTs.
 
@@ -207,7 +209,7 @@ Fetch information about NFTs.
 | `nft_xfer_fee(`<br/>&emsp;`nft_id_ptr: i32,`<br/>&emsp;`nft_id_len: i32`<br />`)`                                                                                                                  | Extract the NFT transfer fee from the NFT ID. | 60       |
 | `nft_serial(`<br/>&emsp;`nft_id_ptr: i32,`<br/>&emsp;`nft_id_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                      | Extract the NFT serial from the NFT ID.       | 60       |
 
-### 5.7. Utils
+#### 2.5.7. Utils
 
 Miscellaneous utility functions.
 
@@ -216,11 +218,11 @@ Miscellaneous utility functions.
 | `check_sig(`<br/>&emsp;`message_ptr: i32,`<br/>&emsp;`message_len: i32,`<br/>&emsp;`signature_ptr: i32,`<br/>&emsp;`signature_len: i32,`<br/>&emsp;`pubkey_ptr: i32,`<br/>&emsp;`pubkey_len: i32,`<br />`)` | Check the validity of a signature. Returns a `0` for invalid and `1` for valid. Supports both `ED25519` and `SECP256K1.` | 35000    |
 | `sha512_half(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                  | Calculate the `sha512` half hash of provided data.                                                                       | 1500     |
 
-### 5.8. Floats
+#### 2.5.8. Floats
 
 Helper functions for performing floating point arithmetic via xrpld. These are used for any calculation requiring XRPL's decimal floating point format, including IOU amounts, lending protocol math, fee calculations, or arbitrary numeric operations within a smart contract.
 
-All float buffers are exactly **12 bytes** and are opaque to contracts (see [§5.8.1](#581-the-xfloat-type)).
+All float buffers are exactly **12 bytes** and are opaque to contracts (see [§2.5.8.1](#2581-the-xfloat-type)).
 
 The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1` (toward zero), `2` (downward, floor), `3` (upward, ceiling).
 
@@ -237,16 +239,16 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 | `float_div(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`          | Divide two floats in xrpld format.                                                                                                                                                                        | 300      |
 | `float_pow(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`pow: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                          | Compute the nth power of a float in xrpld format.                                                                                                                                                         | 5500     |
 
-The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint` and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§5.8.3](#583-xfloat-serialization-format), nor to `float_from_iou_value`'s `in_buf`, which carries the on-ledger `STAmount` IOU value encoding (also big-endian, unchanged from the existing ledger format). The `mantissa`/`exponent` arguments of `float_from_mant_exp` and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
+The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint` and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§2.5.8.3](#2583-xfloat-serialization-format), nor to `float_from_iou_value`'s `in_buf`, which carries the on-ledger `STAmount` IOU value encoding (also big-endian, unchanged from the existing ledger format). The `mantissa`/`exponent` arguments of `float_from_mant_exp` and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
 
-#### 5.8.1. The XFloat Type
+##### 2.5.8.1. The XFloat Type
 
 Any floating point type in xrpld WASM is an opaque 12-byte (96-bit) buffer referred to in this document and in SDKs as an `XFloat`. The `Number` class in `xrpld` is the core decimal floating-point type used throughout the ledger; all floating point arithmetic is delegated to it via host functions.
 
-Smart contracts SHOULD NOT inspect, decode, or construct XFloat bytes directly. All operations should instead go through the host functions defined in [§5.8](#58-floats). Bypassing host functions is gas-inefficient — each host call is priced to amortize the cost of the operation, and hand-rolling arithmetic in WASM bytecode incurs more gas for less precision. A contract that reads or writes the individual bytes of an XFloat buffer is also relying on an implementation detail that may change, and could produce incorrect or undefined behavior if it does. The buffer should be allocated, passed to a host function, and discarded — nothing else.
+Smart contracts SHOULD NOT inspect, decode, or construct XFloat bytes directly. All operations should instead go through the host functions defined in [§2.5.8](#258-floats). Bypassing host functions is gas-inefficient — each host call is priced to amortize the cost of the operation, and hand-rolling arithmetic in WASM bytecode incurs more gas for less precision. A contract that reads or writes the individual bytes of an XFloat buffer is also relying on an implementation detail that may change, and could produce incorrect or undefined behavior if it does. The buffer should be allocated, passed to a host function, and discarded — nothing else.
 
 > [!WARNING]
-> Do not persist XFloat bytes. Contracts MUST NOT write XFloat buffers into contract storage (e.g., the `data` field of a smart feature). The 12-byte encoding is an in-memory convention tied to today's float host functions. Per [§5.11](#511-host-function-versioning-rules) rule 3, that encoding can never change for these functions — but a future need for a different layout would ship as a new host function under a new name, and bytes persisted under today's convention would not be readable by it.
+> Do not persist XFloat bytes. Contracts MUST NOT write XFloat buffers into contract storage (e.g., the `data` field of a smart feature). The 12-byte encoding is an in-memory convention tied to today's float host functions. Per [§2.5.11](#2511-host-function-versioning-rules) rule 3, that encoding can never change for these functions — but a future need for a different layout would ship as a new host function under a new name, and bytes persisted under today's convention would not be readable by it.
 
 If a contract needs to persist an XFloat across invocations, it should store the **mantissa and exponent as separate integers** in a contract-defined format, then reconstruct the XFloat at runtime using `float_from_mant_exp`. For example:
 
@@ -262,7 +264,7 @@ let mut f = [0u8; 12]; float_from_mant_exp(mantissa, exponent, f.as_mut_ptr(), 1
 
 This approach uses only stable primitive types (`i32`, `i64`) and is completely independent of any future changes to the XFloat binary layout.
 
-#### 5.8.2. XFloat Motivation
+##### 2.5.8.2. XFloat Motivation
 
 WASM code running on the XRPL — whether in a Smart Escrow, a Smart Contract, or any other Smart Feature — needs to perform correct decimal arithmetic. This need arises in many contexts: computing with fungible token amounts (IOUs), implementing lending protocols with interest and collateral ratios, calculating fees, and more.
 
@@ -270,7 +272,7 @@ Implementing xrpld floating-point arithmetic correctly is genuinely hard. Correc
 
 Note that the XRPL WASM VM does not enable the WASM floating-point instruction set (i.e., `f32`/`f64` ops are unavailable to contracts). This means native IEEE 754 arithmetic is not an option regardless of determinism concerns. Contracts that need fixed-point arithmetic independent of the `XFloat` host functions (for example, to work with integer ratios or basis points) should consider crates like the [`fixed`](https://crates.io/crates/fixed) Rust crate, which performs fixed-point math entirely in integer instructions and is fully compatible with the `no_std`, `wasm32v1-none` build target.
 
-#### 5.8.3. XFloat Serialization Format
+##### 2.5.8.3. XFloat Serialization Format
 
 This section documents the XFloat encoding for **xrpld implementers and tooling authors**.
 
@@ -307,7 +309,7 @@ The on-ledger wire format of any floating point numbers is unchanged. However, t
 
 The 12-byte XFloat format is strictly an in-memory buffer convention for passing values to and from WASM host functions. Values stored in ledger objects continue to use their existing serialization formats; the host function `float_from_iou_value` bridges the IOU amount format to WASM floating point numbers. `STNumber` values are decoded in Rust by `xrpl-wasm-stdlib` — for the IOU-precision case, the decoded 8-byte value is layout-identical to an `IouNumber` and is passed to `float_from_iou_value` directly, without a dedicated host function.
 
-#### 5.8.4. XFloat Example Usage
+##### 2.5.8.4. XFloat Example Usage
 
 ```rust
 #![no_std]
@@ -360,7 +362,7 @@ let exponent:i32 = i32::from_le_bytes(exponent_result);
 }
 ```
 
-#### 5.8.5. XFloat Binary Format Reference
+##### 2.5.8.5. XFloat Binary Format Reference
 
 This reference is intended for xrpld implementers and tooling authors (debuggers, explorers, spec verification).
 
@@ -387,7 +389,7 @@ Offset  Size  Type   Description
 FF FF FF F1   <- exponent: -15 (i32 big-endian: 0xFFFFFFF1)
 ```
 
-### 5.9. Trace
+#### 2.5.9. Trace
 
 Output debug info to the `xrpld` debug log (if trace logging is enabled). The maximum size of data that can be passed into these functions is 1024 bytes (attempting to pass in more will trigger an error).
 
@@ -401,7 +403,7 @@ Each of these host functions will return `0` on success and a negative value on 
 | `trace_acct(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`account_ptr: i32,`<br/>&emsp;`account_len: i32`<br />`)`               | A logging helper function for accounts.               | 500      |
 | `trace_amt(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`amount_ptr: i32,`<br/>&emsp;`amount_len: i32`<br />`)`                  | A logging helper function for amounts.                | 500      |
 
-### 5.10. Updating Fields
+#### 2.5.10. Updating Fields
 
 Update on-chain data associated with the WASM code.
 
@@ -411,7 +413,7 @@ This section is the only section of functions that will likely be different for 
 | :------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------ | :------- |
 | `set_data(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32`<br />`)` | Update the `Data` field in the ledger object that hosts the WASM code, e.g. a Smart Escrow. | 1000     |
 
-### 5.11. Host Function Versioning Rules
+#### 2.5.11. Host Function Versioning Rules
 
 The following rules govern the lifecycle of all host functions in this specification and must be respected by all implementations:
 
@@ -421,35 +423,35 @@ The following rules govern the lifecycle of all host functions in this specifica
 
 These rules ensure that WASM code compiled and deployed today will continue to execute correctly on future versions of the platform.
 
-## 6. Rationale
+## 3. Rationale
 
-### 6.1. Interpreted Wasmi Runtime
+### 3.1. Interpreted Wasmi Runtime
 
 Different WASM runtimes meter gas differently, so the same code can produce different gas costs across implementations — a consensus hazard. Fixing the runtime (Wasmi), its version, and an interpreted compile mode guarantees identical, deterministic gas costs on every validator. Interpretation also avoids the larger attack surface and platform-dependent behavior of JIT/AOT compilation. See [Appendix A](#appendix-a-other-wasm-vms-considered) for the full comparison of runtimes and compilation modes.
 
-### 6.2. Caller-Allocated Memory
+### 3.2. Caller-Allocated Memory
 
 WebAssembly 1.0 has no built-in memory management, and data must cross the boundary between WASM code and `xrpld` in both directions. Making the caller responsible for allocating buffers in advance keeps the host interface simple and avoids the pitfalls of the host-managed and callback-based designs described in [Appendix B](#appendix-b-memory-management-strategies-considered).
 
-### 6.3. Host Functions Rather Than Direct Ledger Access
+### 3.3. Host Functions Rather Than Direct Ledger Access
 
 WASM code can only interact with the ledger through an explicitly defined host function interface. This keeps user code sandboxed, bounds what data is visible, and moves expensive operations into native C++ code where they are cheaper and their gas cost can be priced deterministically.
 
-### 6.4. A Custom Float Type (`XFloat`) Rather Than Native WASM Floating Point
+### 3.4. A Custom Float Type (`XFloat`) Rather Than Native WASM Floating Point
 
-Native floating point is a source of non-determinism across platforms, so it is disallowed; float arithmetic is instead provided by host functions over an opaque buffer type (see [§5.8](#58-floats) and [FAQ C.5](#c5-why-not-use-native-wasm-floating-point)).
+Native floating point is a source of non-determinism across platforms, so it is disallowed; float arithmetic is instead provided by host functions over an opaque buffer type (see [§2.5.8](#258-floats) and [FAQ C.5](#c5-why-not-use-native-wasm-floating-point)).
 
-### 6.5. A Backwards-Compatible Host-Function ABI, With Amendment-Gated Additions
+### 3.5. A Backwards-Compatible Host-Function ABI, With Amendment-Gated Additions
 
-Deployed contract binaries cannot be updated, so a contract compiled today must run correctly on every future version of `xrpld`. Host functions are therefore never changed incompatibly once shipped — new behavior arrives as new functions gated by amendments (see [§5.11](#511-host-function-versioning-rules) and [§7.5](#75-future-proofing)).
+Deployed contract binaries cannot be updated, so a contract compiled today must run correctly on every future version of `xrpld`. Host functions are therefore never changed incompatibly once shipped — new behavior arrives as new functions gated by amendments (see [§2.5.11](#2511-host-function-versioning-rules) and [§4.5](#45-future-proofing)).
 
-### 6.6. UNL-Votable Execution Limits
+### 3.6. UNL-Votable Execution Limits
 
-The code size limit, computation limit, and gas price are votable parameters rather than hard-coded constants, so they can be tuned without requiring a new amendment for every adjustment (see [§3](#3-execution-limits)).
+The code size limit, computation limit, and gas price are votable parameters rather than hard-coded constants, so they can be tuned without requiring a new amendment for every adjustment (see [§2.3](#23-execution-limits)).
 
-## 7. Security
+## 4. Security Considerations
 
-### 7.1. Consensus
+### 4.1. Consensus
 
 The WASM VM and spec guarantees that all WASM code will run identically on all machines (though, of course, a lot of testing will be done to ensure that this is the case).
 
@@ -463,11 +465,11 @@ To that end:
 
 To ensure that all of this is the case, thorough testing across platforms and architectures will be conducted. Any divergence will be considered a critical consensus-breaking bug.
 
-### 7.2. Mitigations for Bugs
+### 4.2. Mitigations for Bugs
 
 If there happens to be a bug in the WASM execution layer, the UNL can shut down all usage of WASM code by setting the computation limit to 0.
 
-### 7.3. Data Security
+### 4.3. Data Security
 
 User-provided WASM code is executed within a strict sandbox. It has no access to system-level resources and can only interact with the XRP Ledger via an explicitly defined host function interface. These host functions enforce strict boundaries on what ledger data is visible and what operations are permitted. For example, there is no way for user-provided WASM code to directly modify a ledger object (to e.g. transfer XRP between accounts without permission).
 
@@ -475,7 +477,7 @@ A new WASM VM instance will be created for each WASM module execution. This ensu
 
 WASM code cannot directly traverse arbitrary ledger directories or iterate through global ledger state. All access must be via bounded, predefined inputs (e.g., indexes or account IDs passed into the subroutine). This design ensures that malicious WASM code cannot manipulate or exfiltrate ledger state beyond the narrow scope allowed by the host API.
 
-### 7.4. Resource Limiting
+### 4.4. Resource Limiting
 
 As discussed above, there is a strict gas limit and exceeding it will result in execution being immediately terminated with an exception.
 
@@ -483,14 +485,14 @@ Additionally, memory and stack usage are tightly constrained - the linear memory
 
 These constraints prevent denial-of-service attacks and ensure that WASM execution remains fast and predictable, without any WASM-related transaction taking more than its share of `xrpld` resources.
 
-### 7.5. Future-Proofing
+### 4.5. Future-Proofing
 
 The host functions defined by this spec form a **stable ABI**. Once a host function is shipped under an amendment, its name, semantics, parameter list, and return type _must remain backwards compatible forever_, as there may always be a deployed Smart Escrow (or other extension) that depends on it. The following kinds of changes _are_ permitted, but must be gated by amendments:
 
 - **Adding a new host function.** Existing extensions are unaffected; new extensions opt in by importing the new name only after the amendment is enabled.
 - **Adjusting the gas cost of an existing host function.** The function's signature and behavior are unchanged; only the metered cost moves.
 
-Backwards-incompatible changes to a host function's observable behavior are not on this list — per [§5.11](#511-host-function-versioning-rules) rule 3, any such change requires introducing a new host function with a new name; the amendment gates adoption of the new function, not a change to the old one.
+Backwards-incompatible changes to a host function's observable behavior are not on this list — per [§2.5.11](#2511-host-function-versioning-rules) rule 3, any such change requires introducing a new host function with a new name; the amendment gates adoption of the new function, not a change to the old one.
 
 Updates to the `wasmi` package may also need to be gated by an amendment - every update will need to be tested for the potential of breaking changes.
 
@@ -642,7 +644,7 @@ The 12-byte `XFloat` format is exclusively a host-function buffer convention. Ex
 
 ### C.9: Why is host function immutability required?
 
-The versioning rules in [§5.11](#511-host-function-versioning-rules) reflect a fundamental constraint of the WASM smart contract platform: deployed contract binaries cannot be updated. A contract compiled against a given set of host function signatures must continue to work correctly on every future version of xrpld. This makes host function immutability a hard requirement, not a preference.
+The versioning rules in [§2.5.11](#2511-host-function-versioning-rules) reflect a fundamental constraint of the WASM smart contract platform: deployed contract binaries cannot be updated. A contract compiled against a given set of host function signatures must continue to work correctly on every future version of xrpld. This makes host function immutability a hard requirement, not a preference.
 
 **Alternative considered — let contracts break:** One option is to simply allow host functions to change, and let old contracts stop working. This is simpler for xrpld maintainers (no need to maintain old implementations forever) but risky for a financial network: users deploy contracts expecting them to work, and funds could be locked in contracts that suddenly break. This approach was rejected in favor of maintaining backward compatibility, though it could be reconsidered in the future.
 
@@ -650,7 +652,7 @@ The versioning rules in [§5.11](#511-host-function-versioning-rules) reflect a 
 
 ### C.10: Can an XFloat be negative?
 
-Yes. Unlike XRP drop amounts, the `XFloat` mantissa is a signed 8-byte (`i64`) integer ([§5.8.3](#583-xfloat-serialization-format)), so an `XFloat` can represent negative values directly — a negative value is encoded with a negative mantissa and the same exponent that would be used for the equivalent positive value.
+Yes. Unlike XRP drop amounts, the `XFloat` mantissa is a signed 8-byte (`i64`) integer ([§2.5.8.3](#2583-xfloat-serialization-format)), so an `XFloat` can represent negative values directly — a negative value is encoded with a negative mantissa and the same exponent that would be used for the equivalent positive value.
 
 **Note:** `xrpl-wasm-stdlib` will provide an idiomatic Rust `XFloat` type with normal negative-number semantics (comparisons, sign checks, etc.), so most contract developers won't need to reason about mantissa signs directly.
 
@@ -680,7 +682,7 @@ Use `float_cmp` against a zero `XFloat`:
 
 The approach depends on the `STAmount`'s underlying type:
 
-**IOU amounts:** Use `float_from_iou_value` (see [§5.8](#58-floats)). This function does not take the whole 48-byte `STAmount` (amount + currency + issuer) — it takes only the 8-byte IOU amount field. Parse the `STAmount` down to its `IOUNumber` amount bytes first, then pass those 8 bytes in:
+**IOU amounts:** Use `float_from_iou_value` (see [§2.5.8](#258-floats)). This function does not take the whole 48-byte `STAmount` (amount + currency + issuer) — it takes only the 8-byte IOU amount field. Parse the `STAmount` down to its `IOUNumber` amount bytes first, then pass those 8 bytes in:
 
 - Extract the 8-byte IOU amount field from the parsed `STAmount`.
 - Allocate a 12-byte output buffer, and call `float_from_iou_value`, passing the 8-byte IOU amount field as the input buffer/length pair and the output buffer/length pair to receive the result.
@@ -694,7 +696,7 @@ The approach depends on the `STAmount`'s underlying type:
 
 ### C.14: How do I create an STAmount or STNumber from an XFloat?
 
-There is currently no host function to go the other direction for either format — no `float_to_iou_number_amount` and no `float_to_stnumber`. This is a known gap: contracts today don't need to emit transactions or ledger data requiring the raw `STAmount`/`IOUNumber` or `STNumber` byte format, since `XFloat` is only used for in-contract computation ([§5.8.1](#581-the-xfloat-type)). As a result, a value that started as an `STAmount`, was converted to an `XFloat` via `float_from_iou_value`, and then had arithmetic applied to it (see [C.15](#c15-how-do-i-add-two-stamounts-together)) has no way to be converted back into the 8-byte value the ledger expects; the same is true for `STNumber`, which is decoded via `xrpl-wasm-stdlib` and `float_from_iou_value` (see [C.16](#c16-how-do-i-get-an-xfloat-from-an-stnumber)).
+There is currently no host function to go the other direction for either format — no `float_to_iou_number_amount` and no `float_to_stnumber`. This is a known gap: contracts today don't need to emit transactions or ledger data requiring the raw `STAmount`/`IOUNumber` or `STNumber` byte format, since `XFloat` is only used for in-contract computation ([§2.5.8.1](#2581-the-xfloat-type)). As a result, a value that started as an `STAmount`, was converted to an `XFloat` via `float_from_iou_value`, and then had arithmetic applied to it (see [C.15](#c15-how-do-i-add-two-stamounts-together)) has no way to be converted back into the 8-byte value the ledger expects; the same is true for `STNumber`, which is decoded via `xrpl-wasm-stdlib` and `float_from_iou_value` (see [C.16](#c16-how-do-i-get-an-xfloat-from-an-stnumber)).
 
 This gap is expected to be addressed if transaction emissions ever becomes a supported feature in the WASM layer — at which point `float_to_iou_number_amount` and/or `float_to_stnumber` could be added as new host functions.
 
@@ -713,7 +715,7 @@ As noted in [C.14](#c14-how-do-i-create-an-stamount-or-stnumber-from-an-xfloat),
 
 ### C.16: How do I get an XFloat from an STNumber?
 
-`STNumber` is decoded in Rust by `xrpl-wasm-stdlib`, not by a dedicated host function. For the IOU-precision case, the stdlib types the decoded 8-byte value as `NarrowNumber` — a Rust type that is layout-identical to the `IouNumber` type used in `STAmount`'s IOU amount field. Once decoded to a `NarrowNumber`, use `float_from_iou_value` (see [§5.8](#58-floats)) exactly as you would for an `STAmount`'s IOU amount field:
+`STNumber` is decoded in Rust by `xrpl-wasm-stdlib`, not by a dedicated host function. For the IOU-precision case, the stdlib types the decoded 8-byte value as `NarrowNumber` — a Rust type that is layout-identical to the `IouNumber` type used in `STAmount`'s IOU amount field. Once decoded to a `NarrowNumber`, use `float_from_iou_value` (see [§2.5.8](#258-floats)) exactly as you would for an `STAmount`'s IOU amount field:
 
 - Decode the `STNumber` bytes to a `NarrowNumber` using `xrpl-wasm-stdlib`.
 - Allocate a 12-byte output buffer, and call `float_from_iou_value`, passing the `NarrowNumber`'s 8 bytes as the input buffer/length pair and the output buffer/length pair to receive the result.
