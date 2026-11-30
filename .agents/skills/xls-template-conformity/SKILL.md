@@ -72,10 +72,11 @@ Offer to apply the mechanical fixes (renumbering, missing table columns, JSON/ta
 
 ## 7. Migrate mode
 
-Migrate mode restructures a spec so that it passes `--strict` and matches the templates. The change is mechanical: feature owners do not review it, so it must not change what the spec specifies. Read `references/migration.md` and follow it.
+Migrate mode restructures a spec so that it passes `--strict` and follows the templates in intent, not only in heading names. Light rewording to fit the template form is allowed, but it must not change what the spec specifies. Read `references/migration.md` and follow it.
 
 Apply the edits, then run §2 to §4 on the result. Report in the §5 table, plus:
 
 - **Moves.** One line for each block of text you moved or renamed, from heading to heading.
+- **Rewordings.** One line for each light rewording (table conversion, failure-list numbering, narrative folded into a template subsection), with the heading.
 - **Gaps.** Each required subsection that the spec does not have the content for. You add the heading with a `TODO` line, not invented content.
-- **Content changes.** Everything that is not a pure move, rename, or renumber. This list must be empty. If an edit cannot be made without changing meaning, do not make it. Report it here and leave it for the content pass.
+- **Content changes.** Everything that changes meaning. This list must be empty. If an edit cannot be made without changing meaning, do not make it. Report it here and leave it for the content pass.

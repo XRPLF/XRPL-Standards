@@ -47,6 +47,7 @@ The templates show these but the validator does not check them:
 
 - `Constant` and `Required` cells are `Yes`, `No`, or `Conditional` — never emoji or check marks. A field present only in some cases is `Required: Conditional`. `Constant: Yes` marks an immutable field; `Constant: Conditional` marks a field that can change only in some cases, and the description says which.
 - Ledger-entry and transaction field tables carry the `Default Value` column, and the default agrees with the description (an "absent means `0`" field has default `0`). RPC and metadata tables do not have this column.
+- Top-level section numbers only need to ascend. They do not have to match the template's numbers when optional sections are left out (`## 4. Rationale` then `## 5. Security Considerations`, and `## 4.` then `## 8.`, are both fine). Do not flag or renumber either form.
 - Every heading under Specification is numbered. Deletion conditions, failure conditions, state changes, and invariants are numbered lists that ascend with no repeated or skipped number.
 - Each failure condition names one result code. If one predicate can return two codes, it is two conditions.
 - An amendment patch that replaces a parent check keeps the parent's check number.
