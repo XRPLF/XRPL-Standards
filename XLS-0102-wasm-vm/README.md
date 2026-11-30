@@ -2,7 +2,7 @@
   title: WASM VM
   description: WebAssembly VM integration into xrpld
   author: Mayukha Vadari (@mvadari), Peng Wang (@pwang200), Oleksandr Pidskopnyi (@oleks_rip), David Fuelling (@sappenin)
-  category: Amendment
+  category: System
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/303
   created: 2025-08-08
