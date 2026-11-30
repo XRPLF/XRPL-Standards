@@ -3,11 +3,11 @@
   title: Vault Accounting and Cap Invariants
   description: Admits one unit of rounding slack for IOU accounting invariants, requires LossUnrealized to be non-negative, narrows VaultSet cap enforcement, and tightens VaultDeposit, VaultWithdraw and VaultClawback checks
   author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-09-04
-  updated: 2026-11-25
+  updated: 2026-11-30
 </pre>
 
 # 65.5 Vault Accounting and Cap Invariants
@@ -40,15 +40,15 @@ The cap check fails for a legitimate state. `AssetsTotal` grows with interest, a
 
 ## 3. Specification
 
-### 3.1 Ledger Entry: `Vault`
+### 3.1. Ledger Entry: `Vault`
 
-#### 3.1.1 Fields
+#### 3.1.1. Fields
 
 No fields are added or removed.
 
-#### 3.1.2 Invariants
+#### 3.1.2. Invariants
 
-##### 3.1.2.1 `LossUnrealized`
+##### 3.1.2.1. `LossUnrealized`
 
 The unrealised loss invariant becomes:
 
@@ -58,7 +58,7 @@ The unrealised loss invariant becomes:
 
 The single unit of slack is a tolerance for quantisation at the asset scale, not spare capacity: an implementation must not rely on it to absorb an accounting error.
 
-##### 3.1.2.2 Accounting-delta checks
+##### 3.1.2.2. Accounting-delta checks
 
 The accounting-delta invariants become:
 
@@ -69,20 +69,20 @@ The accounting-delta invariants become:
 
 For `VaultWithdraw`, the existing `fixCleanup3_2_0` exception ([XLS-65.2](../65.2-fix-cleanup-3_2_0/README.md)) that an unrepresentable sub-ULP IOU remainder may remain between vault outflow and destination inflow is an alternative to this one-unit bound, not an addition to it: the comparison is satisfied by either, and this amendment leaves that exception unchanged.
 
-These are checks on persisted state; they do not give an implementation a choice of delta. The parent state transitions in [XLS-65](../README.md) §3.5.3, §3.6.3 and §3.7.3 still apply, and they are not the same for every operation:
+These are checks on persisted state; they do not give an implementation a choice of delta. The parent state transitions in [XLS-65](../README.md) §3.5.4, §3.6.4 and §3.7.4 still apply, and they are not the same for every operation:
 
-- `VaultDeposit` and `VaultWithdraw` each derive a single $\Delta_{asset}$ and apply that one value to `Vault.AssetsTotal`, to `Vault.AssetsAvailable`, to the vault's asset balance and to the depositor's or destination's asset balance. Where that party is the issuer of a non-`XRP` `Vault.Asset`, it holds no balance of the asset — the transfer creates or destroys the asset at the issuer instead — so the value is applied only to the vault accounting fields and the vault's asset balance, and the comparison against a party delta above does not apply. This is the issuer exception of [XLS-65](../README.md) §3.5.4 item 2 and §3.6.4 item 2, which this amendment leaves unchanged.
-- `VaultClawback` derives a single $\Delta_{asset}$ and applies that one value to `Vault.AssetsTotal`, to `Vault.AssetsAvailable` and to the vault's asset balance. The holder change is shares via $\Delta_{share}$ (§3.7.3); there is no holder underlying-asset transfer. When $\Delta_{asset} > 0$, the recovered assets are sent from the vault to the submitter (the asset issuer), not to the holder.
+- `VaultDeposit` and `VaultWithdraw` each derive a single $\Delta_{asset}$ and apply that one value to `Vault.AssetsTotal`, to `Vault.AssetsAvailable`, to the vault's asset balance and to the depositor's or destination's asset balance. Where that party is the issuer of a non-`XRP` `Vault.Asset`, it holds no balance of the asset — the transfer creates or destroys the asset at the issuer instead — so the value is applied only to the vault accounting fields and the vault's asset balance, and the comparison against a party delta above does not apply. This is the issuer exception of [XLS-65](../README.md) §3.5.5 item 2 and §3.6.5 item 2, which this amendment leaves unchanged.
+- `VaultClawback` derives a single $\Delta_{asset}$ and applies that one value to `Vault.AssetsTotal`, to `Vault.AssetsAvailable` and to the vault's asset balance. The holder change is shares via $\Delta_{share}$ (§3.7.4); there is no holder underlying-asset transfer. When $\Delta_{asset} > 0$, the recovered assets are sent from the vault to the submitter (the asset issuer), not to the holder.
 
 The `fixCleanup3_2_0` full-redemption path in `VaultWithdraw`, which zeroes both accounting fields and pays out the prior `Vault.AssetsAvailable`, is the one exception to the single-$\Delta_{asset}$ rule for withdraw, and this amendment does not change it.
 
-##### 3.1.2.3 Deterministic delta
+##### 3.1.2.3. Deterministic delta
 
 `fixCleanup3_4_0` adds one deterministic step to that transition, applied before any state change and only to the delta:
 
 1. Take the posterior scale $s$ — the `STAmount` exponent of `Vault.AssetsTotal` $\pm \Delta_{asset}$ evaluated with round-to-nearest, the same scale the invariant compares at.
 2. Round the magnitude of $\Delta_{asset}$ down at $s$. For a debit (`VaultWithdraw`, `VaultClawback`) that is $\lfloor |\Delta_{asset}| \rfloor_s$, so the vault debit never exceeds the value of the redeemed shares. For a credit (`VaultDeposit`) it is $\lfloor \text{AssetsTotal} + \Delta_{asset} \rfloor_s - \text{AssetsTotal}$, so the vault is never credited more than the depositor paid.
-3. If the rounded delta is zero while shares would still move, fail with `tecPRECISION_LOSS`. Steps 1 to 3 apply only where $\Delta_{asset}$ is non-zero to begin with, so they do not disturb the two paths on which shares legitimately move for zero assets: the `VaultWithdraw` fixed-share exception below, and a `VaultClawback` against an already-empty vault, which decreases the holder's shares while the vault asset balance stays unchanged ([XLS-65](../README.md) §3.7.4 items 1 and 3). Both remain as they are.
+3. If the rounded delta is zero while shares would still move, fail with `tecPRECISION_LOSS`. Steps 1 to 3 apply only where $\Delta_{asset}$ is non-zero to begin with, so they do not disturb the two paths on which shares legitimately move for zero assets: the `VaultWithdraw` fixed-share exception below, and a `VaultClawback` against an already-empty vault, which decreases the holder's shares while the vault asset balance stays unchanged ([XLS-65](../README.md) §3.7.5 items 1 and 3). Both remain as they are.
 
    A `VaultWithdraw` that redeems every outstanding share is exempt from steps 1 to 3. It is also exempt from the zero-asset check and the dust check of §3.3.2.2. Its payout is set to `Vault.AssetsAvailable` by the `fixCleanup3_2_0` full-redemption path ([XLS-65.2](../65.2-fix-cleanup-3_2_0/README.md)).
 
@@ -96,7 +96,7 @@ The rounded $\Delta_{asset}$ is then applied as in the parent transitions above.
 
 For `VaultWithdraw`, a fixed-share withdrawal whose pre-transaction `AssetsTotal == LossUnrealized` may redeem shares while moving zero assets. Before `fixCleanup3_4_0`, the missing vault and destination balance deltas cause the invariant to fail.
 
-##### 3.1.2.4 Cap enforcement
+##### 3.1.2.4. Cap enforcement
 
 Cap enforcement becomes:
 
@@ -105,28 +105,28 @@ Cap enforcement becomes:
 
 Before `fixCleanup3_4_0`, the loss inequality is strict for every asset type and admits no slack, `LossUnrealized` is not checked for sign, and the cap is required to hold on every `VaultSet` regardless of whether the transaction touches the cap.
 
-##### 3.1.2.5 `XRP` fee correction
+##### 3.1.2.5. `XRP` fee correction
 
 When `Vault.Asset` is `XRP`, the invariants add the transaction fee back to an account's balance change before comparing it with the Vault's.
 
 - Before `fixCleanup3_4_0`: the fee is added back only to the submitting `Account`, and only when that account paid the fee. A zero result is treated as no change only when the fee was added back.
 - `fixCleanup3_4_0`: the fee is added back to whichever account paid it: the submitter, a delegate, or a co-signing fee sponsor. It is never added back for a pre-funded sponsorship, whose fee is not drawn from an account balance. A resulting zero is treated as no change in every case. An account touched only for sequence or ticket processing is therefore never mistaken for a payout recipient.
 
-### 3.2 Transaction: `VaultDeposit`
+### 3.2. Transaction: `VaultDeposit`
 
-#### 3.2.1 Fields
+#### 3.2.1. Fields
 
 No fields are added or removed.
 
-#### 3.2.2 Failure Conditions
+#### 3.2.2. Failure Conditions
 
-Add to parent [§3.5.2.2](../README.md#3522-protocol-level-failures), after the posterior-scale rounding of §3.1.2.3:
+Add to parent [§3.5.3.2](../README.md#3532-protocol-level-failures), after the posterior-scale rounding of §3.1.2.3:
 
 1. `Vault.Asset` is an `IOU`, and debiting the rounded $\Delta_{asset}$ would leave the depositor's stored balance of the asset unchanged. (`tecPRECISION_LOSS`)
 
-### 3.3 Transaction: `VaultWithdraw`
+### 3.3. Transaction: `VaultWithdraw`
 
-#### 3.3.1 Fields
+#### 3.3.1. Fields
 
 Add to parent [§3.6.1](../README.md#361-fields):
 
@@ -134,18 +134,18 @@ Add to parent [§3.6.1](../README.md#361-fields):
 | --------------- | :------: | :-------: | :-----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `CredentialIDs` |    No    |  `array`  |  `VECTOR256`  |     `N/A`     | Credentials of the submitter, as defined by [XLS-70](../../XLS-0070-credentials/README.md), used where the destination requires deposit authorization. |
 
-#### 3.3.2 Failure Conditions
+#### 3.3.2. Failure Conditions
 
-##### 3.3.2.1 Data Verification
+##### 3.3.2.1. Data Verification
 
-Add to parent [§3.6.2.1](../README.md#3621-data-verification):
+Add to parent [§3.6.3.1](../README.md#3631-data-verification):
 
 1. `CredentialIDs` is present and either the `Credentials` amendment or `fixCleanup3_4_0` is not enabled. (`temDISABLED`)
 2. `CredentialIDs` is empty, has more entries than the [XLS-70](../../XLS-0070-credentials/README.md) maximum, contains a zero ID, or contains a duplicate. (`temMALFORMED`)
 
-##### 3.3.2.2 Protocol-Level Failures
+##### 3.3.2.2. Protocol-Level Failures
 
-Add to parent [§3.6.2.2](../README.md#3622-protocol-level-failures), in this order after the transferability check:
+Add to parent [§3.6.3.2](../README.md#3632-protocol-level-failures), in this order after the transferability check:
 
 1. `CredentialIDs` is present and a listed credential does not exist, does not have the submitter as its subject, or has not been accepted ([XLS-70](../../XLS-0070-credentials/README.md)). (`tecBAD_CREDENTIALS`)
 2. The destination is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
@@ -162,26 +162,26 @@ When the assets are transferred, for any withdrawal:
 
 8. The destination is not the submitter, `CredentialIDs` is present, and a listed credential has expired. The expired credentials are deleted, and the deletions are kept even though the transaction fails. (`tecEXPIRED`)
 
-#### 3.3.3 Exchange
+#### 3.3.3. Exchange
 
-This changes the withdraw formula of parent [§3.1.7.2.3](../README.md#31723-withdraw) when `Amount` is in the Vault asset:
+This changes the withdraw formula of parent [§3.1.13.2.3](../README.md#311323-withdraw) when `Amount` is in the Vault asset:
 
 - `SingleAssetVault`: $\Delta_{share}$ is rounded to the nearest whole share. The redeemed value can then exceed `Amount`.
 - `fixCleanup3_4_0`: $\Delta_{share}$ is truncated to whole shares, so the payout never exceeds `Amount`. A truncation to zero fails with `tecPRECISION_LOSS`.
 
-### 3.4 Transaction: `VaultClawback`
+### 3.4. Transaction: `VaultClawback`
 
-#### 3.4.1 Fields
+#### 3.4.1. Fields
 
 No fields are added or removed.
 
-#### 3.4.2 Failure Conditions
+#### 3.4.2. Failure Conditions
 
-Add to parent [§3.7.2.2](../README.md#3722-protocol-level-failures), before the checks on `Amount`:
+Add to parent [§3.7.3.2](../README.md#3732-protocol-level-failures), before the checks on `Amount`:
 
 1. `Holder` is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
 
-#### 3.4.3 Exchange
+#### 3.4.3. Exchange
 
 When the asset issuer claws back assets:
 

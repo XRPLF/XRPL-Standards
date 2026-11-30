@@ -3,11 +3,11 @@
   title: Vault Freeze Checks
   description: Replaces the VaultDeposit and VaultWithdraw freeze checks with checks on every account the asset moves through
   author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-11-25
+  updated: 2026-11-30
 </pre>
 
 # 65.3 Vault Freeze Checks
@@ -26,15 +26,15 @@ On withdrawal, the original checks treated a regular freeze on the submitter's s
 
 The checks below fail with `tecFROZEN` for an `IOU` and `tecLOCKED` for an `MPT`. For an `MPT`, "frozen" means locked, and "deep frozen" is the same as locked.
 
-### 3.1 Transaction: `VaultDeposit`
+### 3.1. Transaction: `VaultDeposit`
 
-#### 3.1.1 Fields
+#### 3.1.1. Fields
 
 No fields are added or removed.
 
-#### 3.1.2 Failure Conditions
+#### 3.1.2. Failure Conditions
 
-This replaces the freeze checks of parent [§3.5.2.2](../README.md#3522-protocol-level-failures):
+This replaces the freeze checks of parent [§3.5.3.2](../README.md#3532-protocol-level-failures):
 
 - `SingleAssetVault`:
   1. `Vault.Asset` is frozen for the depositor, including a global freeze or lock. (`tecFROZEN` / `tecLOCKED`)
@@ -46,15 +46,15 @@ This replaces the freeze checks of parent [§3.5.2.2](../README.md#3522-protocol
 
   The vault shares are not checked.
 
-### 3.2 Transaction: `VaultWithdraw`
+### 3.2. Transaction: `VaultWithdraw`
 
-#### 3.2.1 Fields
+#### 3.2.1. Fields
 
 No fields are added or removed.
 
-#### 3.2.2 Failure Conditions
+#### 3.2.2. Failure Conditions
 
-This replaces the freeze checks of parent [§3.6.2.2](../README.md#3622-protocol-level-failures). "Destination" is `Destination` if present, otherwise the submitter.
+This replaces the freeze checks of parent [§3.6.3.2](../README.md#3632-protocol-level-failures). "Destination" is `Destination` if present, otherwise the submitter.
 
 - `SingleAssetVault`:
   1. `Vault.Asset` is frozen for the destination, including a global freeze or lock. (`tecFROZEN` / `tecLOCKED`)
@@ -67,7 +67,7 @@ This replaces the freeze checks of parent [§3.6.2.2](../README.md#3622-protocol
 
   The vault shares are not checked.
 
-#### 3.2.3 State Changes
+#### 3.2.3. State Changes
 
 When `VaultWithdraw` reads the submitter's share balance to check it covers $\Delta_{share}$:
 
