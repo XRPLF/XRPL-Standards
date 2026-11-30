@@ -168,11 +168,19 @@ A URI that points to the data and/or metadata associated with the NFT. This fiel
 
 Each **`NFTokenPage`** costs an incremental reserve to the owner account. This specification allows up to 32 **`NFToken`** entries per page, which means that for accounts that hold multiple NFTs the _effective_ reserve cost per NFT can be as low as <sup>_R_</sup>/<sub>32</sub> where _R_ is the incremental reserve. See [Appendix C](#appendix-c-the-reserve-in-practice) for examples.
 
-#### 3.1.5. Invariants
+#### 3.1.5. Deletion
 
 TODO: content pass.
 
-#### 3.1.6. Example JSON
+#### 3.1.6. Invariants
+
+TODO: content pass.
+
+#### 3.1.7. RPC Name
+
+TODO: content pass.
+
+#### 3.1.8. Example JSON
 
 ```
 {
@@ -261,11 +269,19 @@ or `Sell` offer:
 
 Each **`NFTokenOffer`** object costs the account placing the offer one incremental reserve. As of this writing the incremental reserve is 2 XRP. The reserve can be recovered by cancelling the offer. The reserve is also recovered if the offer is accepted, which removes the offer from the XRP Ledger.
 
-#### 3.2.6. Invariants
+#### 3.2.6. Deletion
 
 TODO: content pass.
 
-#### 3.2.7. Example JSON
+#### 3.2.7. Invariants
+
+TODO: content pass.
+
+#### 3.2.8. RPC Name
+
+TODO: content pass.
+
+#### 3.2.9. Example JSON
 
 TODO: content pass.
 
@@ -273,7 +289,11 @@ TODO: content pass.
 
 This proposal introduces 3 additional fields in an `AccountRoot`.
 
-#### 3.3.1. Fields
+#### 3.3.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.3.2. Fields
 
 | Field Name           | Constant | Required | Internal Type | Default Value | Description                                                                                                                                         |
 | -------------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -282,7 +302,7 @@ This proposal introduces 3 additional fields in an `AccountRoot`.
 | BurnedNFTokens       | No       | No       | UINT32        | `0`           | Incremented whenever a token issued by this account is burned.                                                                                      |
 | FirstNFTokenSequence | Yes      | No       | UINT32        | N/A           | Set to the current `Sequence` of the issuer's account when the issuer mints their first `NFToken`.                                                  |
 
-##### 3.3.1.1. `NFTokenMinter`
+##### 3.3.2.1. `NFTokenMinter`
 
 It is likely that issuers may want to issue NFTs from their well known account, while, at the same time, wanting to delegate the issuance of such NFTs to a mint or other third party. To enable this use case, this specification introduces a new, optional field in the `AccountRoot` object.
 
@@ -290,23 +310,39 @@ The `NFTokenMinter` field, if set, specifies an alternate account which is allow
 
 **Note:** Previous versions of this spec used the term `MintAccount` for this field.
 
-##### 3.3.1.2. `MintedNFTokens`
+##### 3.3.2.2. `MintedNFTokens`
 
 To ensure the uniqueness of **`NFToken`** objects, this proposal introduces the `MintedNFTokens` field. This field is used during the **`NFTokenMint`** transaction and used to form the `NFTokenID` of the new object. If this field is not present, the value 0 is assumed.
 
-##### 3.3.1.3. `BurnedNFTokens`
+##### 3.3.2.3. `BurnedNFTokens`
 
 To provide a convenient way to determine how many **`NFToken`** objects issued by an account are still active (i.e., not burned), this proposal introduces the `BurnedNFTokens` field. If this field is not present, the value 0 is assumed. The field is incremented whenever a token issued by this account is burned. So this field will be present and non-zero for any account that has issued at least one token and one or more of those tokens have been burned.
 
-##### 3.3.1.4. `FirstNFTokenSequence`
+##### 3.3.2.4. `FirstNFTokenSequence`
 
 To ensure the `NFTokenID` cannot be reproduced by the issuer in any way, this proposal introduces the `FirstNFTokenSequence` field. When the issuer mints their first `NFToken`, this field is set to the current `Sequence` of the issuer's account and never changes. This field is used during the `Sequence` number construct of a `NFTokenID`.
 
-#### 3.3.2. Invariants
+#### 3.3.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.3.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.3.5. Deletion
 
 TODO: content pass.
 
-#### 3.3.3. Example JSON
+#### 3.3.6. Invariants
+
+The invariants of this ledger entry do not change.
+
+#### 3.3.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.3.8. Example JSON
 
 TODO: content pass.
 
@@ -355,19 +391,23 @@ In addition to the universal transaction flags that are applicable to all transa
 | `tfTrustLine`    | `0x00000004` | (**DEPRECATED**) If set, indicates that the `lsfTrustLine` flag should be set. |
 | `tfTransferable` | `0x00000008` | If set, indicates that the `lsfTransferable` flag should be set.               |
 
-#### 3.4.3. Failure Conditions
+#### 3.4.3. Transaction Fee
 
-##### 3.4.3.1. Data Verification
+TODO: content pass.
+
+#### 3.4.4. Failure Conditions
+
+##### 3.4.4.1. Data Verification
 
 1. The `URI` field is longer than the maximum length of 256 bytes. (TODO: content pass — result code.)
 2. The `TransferFee` is not between 0 and 50,000 inclusive. (TODO: content pass — result code.)
 
-##### 3.4.3.2. Protocol-Level Failures
+##### 3.4.4.2. Protocol-Level Failures
 
 1. The `TransferFee` field is present and the `tfTransferable` flag is not set. The transaction should fail and a fee should be claimed. (TODO: content pass — result code.)
 2. The `Issuer` field is present and the `NFTokenMinter` field in the `AccountRoot` of the `Issuer` does not match the `Account`. (TODO: content pass — result code.)
 
-#### 3.4.4. State Changes
+#### 3.4.5. State Changes
 
 If the transaction is successful:
 
@@ -377,7 +417,7 @@ If the transaction is successful:
 
 The token is added to its page as described in [Appendix D](#appendix-d-nftokenpage-operations).
 
-#### 3.4.5. Example JSON
+#### 3.4.6. Example JSON
 
 ```
 {
@@ -413,17 +453,21 @@ The **`NFTokenBurn`** transaction is used to remove an **`NFToken`** object from
 | Account         | Yes      | string    | ACCOUNT       | N/A           | Indicates the `AccountID` that submitted this transaction.                       |
 | NFTokenID       | Yes      | string    | UINT256       | N/A           | Identifies the **`NFToken`** object to be removed by the transaction.            |
 
-#### 3.5.2. Failure Conditions
-
-##### 3.5.2.1. Data Verification
+#### 3.5.2. Transaction Fee
 
 TODO: content pass.
 
-##### 3.5.2.2. Protocol-Level Failures
+#### 3.5.3. Failure Conditions
+
+##### 3.5.3.1. Data Verification
+
+TODO: content pass.
+
+##### 3.5.3.2. Protocol-Level Failures
 
 1. The `Account` is not the present `owner` of the token or, if the **`lsfBurnable`** flag is set in the **`NFToken`**, either the `issuer` account or an account authorized by the issuer, i.e., `NFTokenMinter`. (TODO: content pass — result code.)
 
-#### 3.5.3. State Changes
+#### 3.5.4. State Changes
 
 If this operation succeeds:
 
@@ -431,7 +475,7 @@ If this operation succeeds:
 2. If this operation empties the **`NFTokenPage`** holding the **`NFToken`** or results in the consolidation, thus removing an **`NFTokenPage`**, the owner’s reserve requirement is reduced by one. Page consolidation is described in [Appendix D](#appendix-d-nftokenpage-operations).
 3. This operation would also delete up to a maximum of 500 `buy`/`sell` **`NFTokenOffer`** objects for the burnt **`NFToken`**, leaving any remaining **`NFTokenOffer`** untouched on the ledger.
 
-#### 3.5.4. Example JSON
+#### 3.5.5. Example JSON
 
 ```
 {
@@ -475,9 +519,13 @@ Note that the `Flags` field includes both transaction-specific and generic flags
 
 The transactor **SHOULD NOT** allow unknown flags to be set.
 
-#### 3.6.3. Failure Conditions
+#### 3.6.3. Transaction Fee
 
-##### 3.6.3.1. Data Verification
+TODO: content pass.
+
+#### 3.6.4. Failure Conditions
+
+##### 3.6.4.1. Data Verification
 
 1. The offer is to buy a token and the `Owner` field is not present. (TODO: content pass — result code.)
 2. The offer is to buy a token and `Owner` is the same as `Account` (since an offer to buy a token one already holds is meaningless). (TODO: content pass — result code.)
@@ -485,15 +533,15 @@ The transactor **SHOULD NOT** allow unknown flags to be set.
 4. The `Amount` is zero, except where this is an offer is an offer to sell and the asset is XRP. (TODO: content pass — result code.)
 5. The `Destination` field is present and the `tfSellToken` flag is not set. (TODO: content pass — result code.)
 
-##### 3.6.3.2. Protocol-Level Failures
+##### 3.6.4.2. Protocol-Level Failures
 
 TODO: content pass.
 
-#### 3.6.4. State Changes
+#### 3.6.5. State Changes
 
 If successful, the **`NFTokenCreateOffer`** transaction results in the creation of an **`NFTokenOffer`** object. Each offer costs one incremental reserve.
 
-#### 3.6.5. Example JSON
+#### 3.6.6. Example JSON
 
 TODO: content pass.
 
@@ -508,13 +556,17 @@ The **`NFTokenCancelOffer`** transaction can be used to cancel existing token of
 | TransactionType | Yes      | string    | UINT16        | `NFTokenCancelOffer` | Indicates the new transaction type **`NFTokenCancelOffer`**. The integer identifier is `28`.                                                                                                                   |
 | NFTokenOffers   | Yes      | array     | VECTOR256     | N/A                  | An array of ledger entry IDs, each identifying an **`NFTokenOffer`** object that should be cancelled by this transaction. It is not an error if an entry in this list points to an object that does not exist. |
 
-#### 3.7.2. Failure Conditions
-
-##### 3.7.2.1. Data Verification
+#### 3.7.2. Transaction Fee
 
 TODO: content pass.
 
-##### 3.7.2.2. Protocol-Level Failures
+#### 3.7.3. Failure Conditions
+
+##### 3.7.3.1. Data Verification
+
+TODO: content pass.
+
+##### 3.7.3.2. Protocol-Level Failures
 
 1. An entry in `NFTokenOffers` points to an object that is not an **`NFTokenOffer`** object. (TODO: content pass — result code.)
 2. The account executing the transaction may not cancel a listed **`NFTokenOffer`**. An existing offer, represented by an **`NFTokenOffer`** object, can be cancelled by: (TODO: content pass — result code.)
@@ -522,11 +574,11 @@ TODO: content pass.
    2. The account in the `Destination` field of the **`NFTokenOffer`**, if one is present; or
    3. Any account if the **`NFTokenOffer`** specifies an expiration time and the close time of the parent ledger in which the **`NFTokenCancelOffer`** is included is greater than the expiration time.
 
-#### 3.7.3. State Changes
+#### 3.7.4. State Changes
 
 This transaction removes the listed **`NFTokenOffer`** object from the ledger, if present, and adjusts the reserve requirements accordingly. It is not an error if the **`NFTokenOffer`** cannot be found, and the transaction should complete successfully if that is the case.
 
-#### 3.7.4. Example JSON
+#### 3.7.5. Example JSON
 
 TODO: content pass.
 
@@ -566,15 +618,19 @@ This field is only valid in brokered mode. It specifies the amount that the brok
 
 This functionality is intended to allow the `owner` of an **`NFToken`** to offer their token for sale to a third party broker, who may then attempt to sell the **`NFToken`** for a larger amount, without the broker having to own the **`NFToken`** or custody funds.
 
-#### 3.8.2. Failure Conditions
+#### 3.8.2. Transaction Fee
 
-##### 3.8.2.1. Data Verification
+TODO: content pass.
+
+#### 3.8.3. Failure Conditions
+
+##### 3.8.3.1. Data Verification
 
 1. Neither `NFTokenSellOffer` nor `NFTokenBuyOffer` is specified. The transaction is malformed and shall produce a `tem` class error (`temMALFORMED`).
 
-##### 3.8.2.2. Protocol-Level Failures
+##### 3.8.3.2. Protocol-Level Failures
 
-###### 3.8.2.2.1. Direct Mode
+###### 3.8.3.2.1. Direct Mode
 
 In `direct` mode, an **`NFTokenOfferAccept`** transaction **MUST** fail if:
 
@@ -589,7 +645,7 @@ In `direct` mode, an **`NFTokenOfferAccept`** transaction **MUST** fail if:
 5. The **`NFTokenOffer`** against which **`NFTokenOfferAccept`** transaction is placed to buy or sell the **`NFToken`**
    is owned by the account executing the **`NFTokenOfferAccept`**. (TODO: content pass — result code.)
 
-###### 3.8.2.2.2. Brokered Mode
+###### 3.8.3.2.2. Brokered Mode
 
 In `brokered` mode, **`NFTokenOfferAccept`** transaction **MUST** fail if:
 
@@ -602,22 +658,22 @@ In `brokered` mode, **`NFTokenOfferAccept`** transaction **MUST** fail if:
 7. The offers referenced by `NFTokenBuyOffer` and `NFTokenSellOffer` do not both specify the same `NFTokenID`; that is, both must be for the same **`NFToken`**. (TODO: content pass — result code.)
 8. `NFTokenBrokerFee` is specified and the fee is not such that, prior to accounting for the transfer fee charged by the issuer, the amount that the seller would receive is at least as much as the amount indicated in the sell offer. (TODO: content pass — result code.)
 
-#### 3.8.3. State Changes
+#### 3.8.4. State Changes
 
-##### 3.8.3.1. Direct Mode
+##### 3.8.4.1. Direct Mode
 
 If the transaction is executed successfully then:
 
 1. The relevant **`NFToken`** will change ownership, meaning that the token will be removed from the **`NFTokenPage`** of the existing `owner` and be added to the **`NFTokenPage`** of the new `owner`.
 2. Funds will be transferred from the buyer to the seller, as specified in the **`NFTokenOffer`**. If the corresponding **`NFToken`** offer specifies a `TransferRate`, then the `issuer` receives the specified percentage, with the balance going to the seller of the **`NFToken`**.
 
-##### 3.8.3.2. Brokered Mode
+##### 3.8.4.2. Brokered Mode
 
 TODO: content pass.
 
 The order in which funds are transferred is described in [Order of Fund Transfers in Brokered Mode](#51-order-of-fund-transfers-in-brokered-mode).
 
-#### 3.8.4. Example JSON
+#### 3.8.5. Example JSON
 
 TODO: content pass.
 
@@ -627,15 +683,19 @@ TODO: content pass.
 
 The **`AccountSet`** transaction should be augmented to allow the `NFTokenMinter` field to be set or cleared.
 
-#### 3.9.2. Failure Conditions
+#### 3.9.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.9.3. Failure Conditions
 
 TODO: content pass.
 
-#### 3.9.3. State Changes
+#### 3.9.4. State Changes
 
 TODO: content pass.
 
-#### 3.9.4. Example JSON
+#### 3.9.5. Example JSON
 
 TODO: content pass.
 
@@ -643,26 +703,30 @@ TODO: content pass.
 
 #### 3.10.1. Fields
 
+The fields of this transaction do not change.
+
+#### 3.10.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.10.3. Failure Conditions
+
+##### 3.10.3.1. Data Verification
+
 TODO: content pass.
 
-#### 3.10.2. Failure Conditions
-
-##### 3.10.2.1. Data Verification
-
-TODO: content pass.
-
-##### 3.10.2.2. Protocol-Level Failures
+##### 3.10.3.2. Protocol-Level Failures
 
 1. `FirstNFTSequence + MintedNFTokens + 256` is not less than the current ledger sequence. (TODO: content pass — result code.)
 2. The difference between the number of minted and burned tokens, as stored in the `MintedNFTokens` and `BurnedNFTokens` fields respectively, is non-zero. Such an account cannot be deleted. (TODO: content pass — result code.)
 
-#### 3.10.3. State Changes
+#### 3.10.4. State Changes
 
-TODO: content pass.
+The state changes of this transaction do not change.
 
-#### 3.10.4. Example JSON
+#### 3.10.5. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ## 4. Rationale
 
@@ -694,7 +758,7 @@ If `NFTokenMinters` need to specify additional information during minting (for e
 
 ### 4.5. Uniqueness Property of the `NFTokenID`
 
-The `NFTokenID` is ensured to be unique by using its `Sequence` number structure (see [`NFTokenMint` State Changes](#344-state-changes)), and by imposing a restriction on deleting accounts (see [Transaction: `AccountDelete`](#310-transaction-accountdelete)).
+The `NFTokenID` is ensured to be unique by using its `Sequence` number structure (see [`NFTokenMint` State Changes](#345-state-changes)), and by imposing a restriction on deleting accounts (see [Transaction: `AccountDelete`](#310-transaction-accountdelete)).
 
 Adding the `FirstNFTokenSequence` offset prevents the NFT `Sequence` from starting at 0 whenever the issuer recreates their account. This helps to ensure that the `NFTokenID` remains unique.
 
