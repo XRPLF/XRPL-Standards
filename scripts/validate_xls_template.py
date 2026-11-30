@@ -458,45 +458,11 @@ class XLSTemplateValidator:
         for section in main_sections:
             for pattern, template in self.AMENDMENT_SECTION_TEMPLATES.items():
                 if re.search(pattern, section.title):
-                    # Check if this is a Ledger Entry section for an
-                    # existing ledger entry type
-                    is_existing_ledger_entry = False
-                    if pattern == r"Ledger Entry:":
-                        is_existing_ledger_entry = (
-                            self._is_existing_ledger_entry(section.title)
-                        )
-
-                    # Check if this is a Transaction section for an
-                    # existing transaction type
-                    is_existing_transaction = False
-                    if pattern == r"Transaction:":
-                        is_existing_transaction = (
-                            self._is_existing_transaction(section.title)
-                        )
-
-                    self._validate_subsections(
-                        section,
-                        template["required"],
-                        is_existing_ledger_entry,
-                        is_existing_transaction,
-                    )
-
-    def _is_existing_ledger_entry(self, section_title: str) -> bool:
-        """Check if a Ledger Entry section is for an existing ledger entry.
-
-        Extracts the ledger entry name from the section title and checks if
-        the ledger entry exists on xrpl.org by fetching the URL:
-
-        https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/[lowercase]
-        """
-        # Extract ledger entry name from title like "Ledger Entry: `Foo`" or
-        # "2. Ledger Entry: `Foo`".
-        match = re.search(r"Ledger Entry:\s*`?([A-Za-z]+)`?", section_title)
-        if not match:
-            return False
-
-        entry_name = match.group(1)
-        return self._is_existing_ledger_entry_name(entry_name)
+                    # Every template section has every required subsection,
+                    # for new and existing types alike. For an existing type,
+                    # a subsection the spec does not change says so in one
+                    # line ("The fields do not change.").
+                    self._validate_subsections(section, template["required"])
 
     def _url_exists(self, url: str, safe_on_error: bool = True) -> bool:
         """Check if a URL exists by making a HEAD request.
@@ -537,17 +503,6 @@ class XLSTemplateValidator:
             f"ledger-data/ledger-entry-types/{entry_name.lower()}"
         )
         return self._url_exists(url, safe_on_error)
-
-    def _is_existing_transaction(self, section_title: str) -> bool:
-        """Check if a Transaction section is for an existing transaction.
-
-        Extracts the transaction name from the section title and checks if
-        the transaction exists on xrpl.org.
-        """
-        match = re.search(r"Transaction:\s*`?([A-Za-z]+)`?", section_title)
-        if not match:
-            return False
-        return self._is_existing_transaction_name(match.group(1))
 
     def _is_existing_transaction_name(
         self, transaction_name: str, safe_on_error: bool = True
@@ -638,8 +593,6 @@ class XLSTemplateValidator:
         self,
         parent_section: Section,
         required_subsections: List[str],
-        is_existing_ledger_entry: bool = False,
-        is_existing_transaction: bool = False
     ):
         """Validate that a section has required subsections."""
         # A nested patch is a delta to its parent (XLS-1 §4.4.4) and states
@@ -662,27 +615,8 @@ class XLSTemplateValidator:
             if section.level == parent_section.level + 1:
                 subsections.append(section)
 
-        # For existing ledger entries, make certain subsections optional
-        exempted_subsections: set[str] = set()
-        if is_existing_ledger_entry:
-            exempted_subsections = {
-                "Object Identifier",
-                "Ownership",
-                "Reserves",
-                "Deletion",
-                "RPC Name",
-            }
-
-        # For existing transactions, make Transaction Fee optional
-        if is_existing_transaction:
-            exempted_subsections.add("Transaction Fee")
-
         # Check for required subsections
         for sub_title in required_subsections:
-            # Skip if this subsection is exempted
-            if sub_title in exempted_subsections:
-                continue
-
             # Find this subsection by title
             found = any(sub_title in s.title for s in subsections)
 

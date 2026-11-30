@@ -38,7 +38,7 @@ Never change what the spec specifies: no new or changed field values, flags, err
 
 `XLS_TEMPLATE.md` puts the Amendment template inside `## 3. Specification`. A ledger entry, transaction, or RPC section is a subsection of Specification, for example `### 3.1. Ledger Entry: \`Loan\``, with its template subsections one level below. Keep the template's order: STypes, ledger entries, transactions, permissions, RPCs.
 
-A spec that documents a transaction or ledger entry that is already on mainnet uses the same template section with only the subsections it changes, and the exemptions in `beyond-the-template.md` apply.
+A spec that documents changes to an existing transaction or ledger entry uses the same template section with every required subsection. A subsection whose aspect the spec does not change holds one line saying so, for example "The fields of this transaction do not change." Use this line, not `TODO: content pass.`, when the spec's text shows that aspect is unchanged.
 
 ## Long appendices
 

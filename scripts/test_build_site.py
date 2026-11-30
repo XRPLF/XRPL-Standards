@@ -325,5 +325,35 @@ class ValidatorParentReferenceTest(unittest.TestCase):
         self.assertIn("3.1 Protocol Constants", warnings[0])
 
 
+class ValidatorSubsectionTest(unittest.TestCase):
+    """Every template section needs every subsection, existing types included."""
+
+    def missing(self, subsections):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name) / "XLS-0065-vault"
+        folder.mkdir()
+        body = "".join(f"#### 3.1.{i}. {s}\n\nThe {s.lower()} do not change.\n\n"
+                       for i, s in enumerate(subsections, 1))
+        path = folder / "README.md"
+        path.write_text(preamble(65, "Vault") + "\n# Vault\n\n## 1. Abstract\n\nA.\n\n"
+                        "## 3. Specification\n\n### 3.1. Transaction: `EscrowFinish`\n\n"
+                        + body + "## 4. Rationale\n\nR.\n\n## 5. Security Considerations\n\nS.\n")
+        validator = XLSTemplateValidator(path, strict=True)
+        # The check must not depend on xrpl.org.
+        validator._url_exists = lambda *a, **k: self.fail("network lookup")
+        validator.validate()
+        return [e.message.rsplit(": ", 1)[1] for e in validator.errors
+                if "missing required subsection" in e.message]
+
+    def test_existing_transaction_needs_every_subsection(self):
+        self.assertEqual(self.missing(["Failure Conditions"]),
+                         ["Fields", "Transaction Fee", "State Changes", "Example JSON"])
+
+    def test_no_change_lines_satisfy_the_check(self):
+        self.assertEqual(self.missing(["Fields", "Transaction Fee", "Failure Conditions",
+                                       "State Changes", "Example JSON"]), [])
+
+
 if __name__ == "__main__":
     unittest.main()
