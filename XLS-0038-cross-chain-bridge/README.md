@@ -57,28 +57,7 @@ Since submitting a signature requires submitting a transaction and paying a fee,
 
 ### 2.3. Design Overview
 
-This design proposes: 1 new server type, 3 new ledger objects, and 8 new transactions.
-
-The new server type is:
-
-- The witness server
-
-The new ledger objects are:
-
-- `Bridge`
-- `XChainOwnedClaimID`
-- `XChainOwnedCreateAccountClaimID`
-
-The new transactions are:
-
-- `XChainCreateBridge`
-- `XChainModifyBridge`
-- `XChainCreateClaimID`
-- `XChainCommit`
-- `XChainAddClaimAttestation`
-- `XChainClaim`
-- `XChainAccountCreateCommit`
-- `XChainAddAccountCreateAttestation`
+This design proposes: 1 new server type (the witness server), 3 new ledger objects, and 8 new transactions.
 
 #### 2.3.1. A Cross-Chain Transfer
 
@@ -120,7 +99,7 @@ In this scenario, a user is trying to transfer funds from their account on the s
 
 #### 2.3.3. Account Creation
 
-Account creation must happen via a different means. This is because the cross-chain transfer process requires an existing account on the destination chain, so if the user does not have an account on the destination chain, they have no way to transfer funds.
+Account creation must happen via a different means. This is because the cross-chain transfer process requires an existing account on the destination chain, so if the user does not have an account on the destination chain, they have no way to transfer funds. With a sidechain, there are no user accounts when the chain is first created. Therefore, account creation requires a special mechanism and special transactions.
 
 1. The user submits a **`XChainAccountCreateCommit`** transaction on the source chain. This locks or burns the asset on the source chain, depending on whether the source chain is a locking or issuing chain.
 2. The witness servers each sign their attestations on the destination chain and submit them as **`XChainAddAccountCreateAttestation`** transactions. Since there is no `XChainOwnedClaimID` object on the destination chain to keep track of the attestations, the ledger instead creates a **`XChainOwnedCreateAccountClaimID`** object upon receiving the first attestation.
@@ -128,776 +107,669 @@ Account creation must happen via a different means. This is because the cross-ch
 
 ## 3. Specification
 
-### 3.1. On-Ledger Objects
+### 3.1. SType: `XChainBridge`
 
-We propose three new objects:
+An `XChainBridge` identifies a bridge: the door accounts and the assets. It is used everywhere where a `XChainBridge` field exists. This is easier for users instead of expecting them to use the ledger object ID.
 
-1. A **`Bridge`** is a new object that describes a single cross-chain bridge.
+#### 3.1.1. SType Value
 
-2. A **`XChainOwnedClaimID`** is a new object that describes a single cross-chain claim ID.
+TODO: content pass.
 
-3. A **`XChainOwnedCreateAccountClaimID`** is a new object that describes an account to be created on the issuing chain.
+#### 3.1.2. JSON Representation
 
-#### 3.1.1. Ledger Entry: `Bridge`
+Represented as an object with the following fields:
 
-The **`Bridge`** object represents one end of a cross-chain bridge and holds data associated with the cross-chain bridge. Bridges are created using the **`XChainCreateBridge`** transaction.
+| Field Name          | Required | JSON Type | Internal Type | Description                                                 |
+| ------------------- | -------- | --------- | ------------- | ----------------------------------------------------------- |
+| `LockingChainDoor`  | Yes      | `string`  | `ACCOUNT`     | The door account on the locking chain.                      |
+| `LockingChainIssue` | Yes      | `Issue`   | `ISSUE`       | The asset that is locked and unlocked on the locking chain. |
+| `IssuingChainDoor`  | Yes      | `string`  | `ACCOUNT`     | The door account on the issuing chain.                      |
+| `IssuingChainIssue` | Yes      | `Issue`   | `ISSUE`       | The asset that is minted and burned on the issuing chain.   |
 
-The ledger object is owned by the door account and defines the bridge parameters. It is created with a `XChainCreateBridge` transaction, and modified with a `XChainModifyBridge`
-transaction (only the `MinAccountCreateAmount` and `SignaturesReward` may be changed). It cannot be deleted. A door account may not own more than one `Bridge` object.
+##### 3.1.2.1. `IssuingChainDoor`
+
+For a XRP-XRP bridge, this must be the genesis account (the account that is created when the network is first started, which contains all of the XRP).
+
+##### 3.1.2.2. `IssuingChainIssue`
+
+For an IOU-IOU bridge, the issuer of the asset must be the door account on the issuing chain, to avoid supply issues.
+
+#### 3.1.3. Binary Encoding
+
+TODO: content pass.
+
+#### 3.1.4. Example JSON and Binary Encoding
+
+TODO: content pass.
+
+### 3.2. Ledger Entry: `Bridge`
+
+A **`Bridge`** is a new object that describes a single cross-chain bridge. The **`Bridge`** object represents one end of a cross-chain bridge and holds data associated with the cross-chain bridge. Bridges are created using the **`XChainCreateBridge`** transaction.
+
+The ledger object defines the bridge parameters. It is modified with a `XChainModifyBridge` transaction (only the `MinAccountCreateAmount` and `SignaturesReward` may be changed).
 
 _Note:_ The signatures used to attest to chain events are on the `XChainOwnedClaimID` and `XChainOwnedAccountCreateClaimID` ledger objects, not on this ledger object.
 
-##### 3.1.1.1. Object Identifier
+#### 3.2.1. Object Identifier
 
-TODO: content pass.
+**Key Space:** `0x0048` (`'H'`)
 
-##### 3.1.1.2. Fields
+**ID Calculation Algorithm:** The ledger index is a hash of a unique prefix for a bridge object, the door account for that side of the bridge, and the currency for that side of the bridge. For example, on the locking chain, the ledger index is a hash of the unique prefix for a bridge object, the locking chain door account, and the locking chain currency. The locking chain issuer is not hashed. This intentionally constrains door accounts to at most one bridge per currency type.
 
-A **`Bridge`** object has the following fields:
+#### 3.2.2. Fields
 
-| Field Name                 | Required? | JSON Type         | Internal Type   |
-| -------------------------- | --------- | ----------------- | --------------- |
-| `LedgerIndex`              | ✔️        | `string`          | `HASH256`       |
-| `XChainBridge`             | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `SignatureReward`          | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `MinAccountCreateAmount`   |           | `Currency Amount` | `AMOUNT`        |
-| `XChainAccountCreateCount` | ✔️        | `number`          | `UINT64`        |
-| `XChainAccountClaimCount`  | ✔️        | `number`          | `UINT64`        |
-| `XChainClaimID`            | ✔️        | `number`          | `UINT64`        |
+| Field Name                 | Constant | Required | Internal Type   | Default Value | Description                                                                                                                                                                    |
+| -------------------------- | -------- | -------- | --------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LedgerIndex`              | Yes      | Yes      | `HASH256`       | N/A           | The ID of this object. See [Object Identifier](#321-object-identifier).                                                                                                        |
+| `XChainBridge`             | Yes      | Yes      | `XCHAIN_BRIDGE` | N/A           | The bridge that this object correlates to - namely, the door accounts and the currencies.                                                                                      |
+| `SignatureReward`          | No       | Yes      | `AMOUNT`        | N/A           | The total amount, in XRP, to be rewarded for providing a signature for a cross-chain transfer or for signing for the cross-chain reward. This will be split among the signers. |
+| `MinAccountCreateAmount`   | No       | No       | `AMOUNT`        | N/A           | The minimum amount, in XRP, required for a `XChainAccountCreateCommit` transaction.                                                                                            |
+| `XChainAccountCreateCount` | No       | Yes      | `UINT64`        | N/A           | A counter used to order the execution of account create transactions.                                                                                                          |
+| `XChainAccountClaimCount`  | No       | Yes      | `UINT64`        | N/A           | A counter used to order the execution of account create transactions.                                                                                                          |
+| `XChainClaimID`            | No       | Yes      | `UINT64`        | N/A           | The value of the next `XChainClaimID` to be created.                                                                                                                           |
 
-###### 3.1.1.2.1. `LedgerIndex`
-
-The ledger index is a hash of a unique prefix for a bridge object, the door account for that side of the bridge, and the currency for that side of the bridge. For example, on the locking chain, the ledger index is a hash of the unique prefix for a bridge object, the locking chain door account, and the locking chain currency. The locking chain issuer is not hashed. This intentionally constrains door accounts to at most one bridge per currency type.
-
-###### 3.1.1.2.2. `XChainBridge`
-
-The bridge that this object correlates to - namely, the door accounts and the currencies.
+##### 3.2.2.1. `XChainBridge`
 
 This is the identity of the bridge and cannot be changed, as if it were to change, the object would be representing a different bridge.
 
-It is used everywhere where a `XChainBridge` field exists. This is easier for users instead of expecting them to use the ledger object ID.
+##### 3.2.2.2. `MinAccountCreateAmount`
 
-| Field Name          | Required? | JSON Type | Internal Type |
-| ------------------- | --------- | --------- | ------------- |
-| `LockingChainDoor`  | ✔️        | `string`  | `ACCOUNT`     |
-| `LockingChainIssue` | ✔️        | `Issue`   | `ISSUE`       |
-| `IssuingChainDoor`  | ✔️        | `string`  | `ACCOUNT`     |
-| `IssuingChainIssue` | ✔️        | `Issue`   | `ISSUE`       |
+If this is not present, the `XChainAccountCreateCommit` transaction will fail. This field can only be present on XRP-XRP bridges.
 
-**`LockingChainDoor`**
+##### 3.2.2.3. `XChainAccountCreateCount`
 
-The door account on the locking chain.
+It is incremented every time a successful `XChainAccountCreateCommit` transaction is run for the source chain.
 
-**`LockingChainIssue`**
+##### 3.2.2.4. `XChainAccountClaimCount`
 
-The asset that is locked and unlocked on the locking chain.
+It is incremented every time a `XChainAccountCreateCommit` transaction is "claimed" on the destination chain. When the "claim" transaction is run on the destination chain, the `XChainAccountClaimCount` must match the value that the `XChainAccountCreateCount` had at the time the `XChainAccountClaimCount` was run on the source chain. This orders the claims so that they run in the same order that the `XChainAccountCreateCommit` transactions ran on the source chain, to prevent transaction replay.
 
-**`IssuingChainDoor`**
+#### 3.2.3. Ownership
 
-The door account on the issuing chain. For a XRP-XRP bridge, this must be the genesis account (the account that is created when the network is first started, which contains all of the XRP).
+**Owner:** The door account. A door account may not own more than one `Bridge` object.
 
-**`IssuingChainIssue`**
+**Directory Registration:** TODO: content pass.
 
-The asset that is minted and burned on the issuing chain. For an IOU-IOU bridge, the issuer of the asset must be the door account on the issuing chain, to avoid supply issues.
-
-###### 3.1.1.2.3. `SignatureReward`
-
-The total amount, in XRP, to be rewarded for providing a signature for a cross-chain transfer or for signing for the cross-chain reward. This will be split among the signers.
-
-###### 3.1.1.2.4. `MinAccountCreateAmount`
-
-The minimum amount, in XRP, required for a `XChainAccountCreateCommit` transaction. If this is not present, the `XChainAccountCreateCommit` transaction will fail. This field can only be present on XRP-XRP bridges.
-
-###### 3.1.1.2.5. `XChainAccountCreateCount`
-
-A counter used to order the execution of account create transactions. It is incremented every time a successful `XChainAccountCreateCommit` transaction is run for the source chain.
-
-###### 3.1.1.2.6. `XChainAccountClaimCount`
-
-A counter used to order the execution of account create transactions. It is incremented every time a `XChainAccountCreateCommit` transaction is "claimed" on the destination chain. When the "claim" transaction is run on the destination chain, the `XChainAccountClaimCount` must match the value that the `XChainAccountCreateCount` had at the time the `XChainAccountClaimCount` was run on the source chain. This orders the claims so that they run in the same order that the `XChainAccountCreateCommit` transactions ran on the source chain, to prevent transaction replay.
-
-###### 3.1.1.2.7. `XChainClaimID`
-
-The value of the next `XChainClaimID` to be created.
-
-##### 3.1.1.3. Ownership
+#### 3.2.4. Reserves
 
 TODO: content pass.
 
-##### 3.1.1.4. Reserves
+#### 3.2.5. Deletion
+
+**Deletion Transactions:** None. The `Bridge` object cannot be deleted.
+
+**Account Deletion Blocker:** TODO: content pass.
+
+#### 3.2.6. Invariants
 
 TODO: content pass.
 
-##### 3.1.1.5. Deletion
+#### 3.2.7. RPC Name
 
 TODO: content pass.
 
-##### 3.1.1.6. Invariants
+#### 3.2.8. Example JSON
 
 TODO: content pass.
 
-##### 3.1.1.7. RPC Name
+### 3.3. Ledger Entry: `XChainOwnedClaimID`
+
+A **`XChainOwnedClaimID`** is a new object that describes a single cross-chain claim ID. The `XChainOwnedClaimID` ledger object represents a unique ID for each cross-chain transfer. It must be acquired on the destination chain before submitting a `XChainCommit` on the source chain. Its purpose is to prevent transaction replay attacks and is also used as a place to collect attestations from witness servers.
+
+A `XChainCreateClaimID` transaction is used to create a new `XChainOwnedClaimID`.
+
+#### 3.3.1. Object Identifier
+
+**Key Space:** `0x0051` (`'Q'`)
+
+**ID Calculation Algorithm:** The ledger index is a hash of a unique prefix for `XChainOwnedClaimID`s, the actual `XChainClaimID` value, and the fields in `XChainBridge`.
+
+#### 3.3.2. Fields
+
+| Field Name                | Constant | Required | Internal Type   | Default Value | Description                                                                      |
+| ------------------------- | -------- | -------- | --------------- | ------------- | -------------------------------------------------------------------------------- |
+| `LedgerIndex`             | Yes      | Yes      | `HASH256`       | N/A           | The ID of this object. See [Object Identifier](#331-object-identifier).          |
+| `XChainBridge`            | Yes      | Yes      | `XCHAIN_BRIDGE` | N/A           | Which bridge the `XChainClaimID` correlates to.                                  |
+| `OtherChainSource`        | TODO     | Yes      | `ACCOUNT`       | N/A           | The account that must send the corresponding `XChainCommit` on the source chain. |
+| `SignatureReward`         | TODO     | Yes      | `AMOUNT`        | N/A           | The total amount to pay the witness servers for their signatures.                |
+| `XChainClaimAttestations` | No       | Yes      | `ARRAY`         | N/A           | Attestations collected from the witness servers.                                 |
+| `XChainClaimID`           | Yes      | Yes      | `UINT64`        | N/A           | The unique sequence number for a cross-chain transfer.                           |
+
+##### 3.3.2.1. `SignatureReward`
+
+It must be at least the value of `SignatureReward` in the `Bridge` ledger object.
+
+##### 3.3.2.2. `XChainClaimAttestations`
+
+This includes the parameters needed to recreate the message that was signed, including the amount, which chain (locking or issuing), optional destination, and reward account for that signature.
+
+See [Transaction: `XChainAddClaimAttestation`](#39-transaction-xchainaddclaimattestation) for more details on what this looks like.
+
+#### 3.3.3. Ownership
+
+**Owner:** TODO: content pass.
+
+**Directory Registration:** TODO: content pass.
+
+#### 3.3.4. Reserves
 
 TODO: content pass.
 
-##### 3.1.1.8. Example JSON
+#### 3.3.5. Deletion
+
+**Deletion Transactions:** `XChainClaim` (TODO: content pass — other transactions that complete the claim.)
+
+**Deletion Conditions:**
+
+1. The ledger object is destroyed when the funds are successfully claimed on the destination chain.
+
+**Account Deletion Blocker:** TODO: content pass.
+
+#### 3.3.6. Invariants
 
 TODO: content pass.
 
-#### 3.1.2. Ledger Entry: `XChainOwnedClaimID`
-
-The `XChainOwnedClaimID` ledger object represents a unique ID for each cross-chain transfer. It must be acquired on the destination chain before submitting a `XChainCommit` on the source chain. Its purpose is to prevent transaction replay attacks and is also used as a place to collect attestations from witness servers.
-
-A `XChainCreateClaimID` transaction is used to create a new `XChainOwnedClaimID`. The ledger object is destroyed when the funds are successfully claimed on the destination chain.
-
-##### 3.1.2.1. Object Identifier
+#### 3.3.7. RPC Name
 
 TODO: content pass.
 
-##### 3.1.2.2. Fields
-
-A **`XChainOwnedClaimID`** object may have the following fields:
-
-| Field Name                | Required? | JSON Type         | Internal Type   |
-| ------------------------- | --------- | ----------------- | --------------- |
-| `LedgerIndex`             | ✔️        | `string`          | `HASH256`       |
-| `XChainBridge`            | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `OtherChainSource`        | ✔️        | `string`          | `ACCOUNT`       |
-| `SignatureReward`         | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `XChainClaimAttestations` | ✔️        | `array`           | `ARRAY`         |
-| `XChainClaimID`           | ✔️        | `string`          | `UINT64`        |
-
-###### 3.1.2.2.1. `LedgerIndex`
-
-The ledger index is a hash of a unique prefix for `XChainOwnedClaimID`s, the actual `XChainClaimID` value, and the fields in `XChainBridge`.
-
-###### 3.1.2.2.2. `XChainBridge`
-
-Which bridge the `XChainClaimID` correlates to.
-
-###### 3.1.2.2.3. `OtherChainSource`
-
-The account that must send the corresponding `XChainCommit` on the source chain. The destination may be specified in the `XChainCommit` transaction, which means that if the `OtherChainSource` isn't specified, another account can try to specify a different destination and steal the funds. This also allows tracking only a single set of signatures, since we know which account will send the `XChainCommit` transaction.
-
-###### 3.1.2.2.4. `SignatureReward`
-
-The total amount to pay the witness servers for their signatures. It must be at least the value of `SignatureReward` in the `Bridge` ledger object.
-
-###### 3.1.2.2.5. `XChainClaimAttestations`
-
-Attestations collected from the witness servers. This includes the parameters needed to recreate the message that was signed, including the amount, which chain (locking or issuing), optional destination, and reward account for that signature.
-
-See the `XChainAddClaimAttestation` section for more details on what this looks like.
-
-###### 3.1.2.2.6. `XChainClaimID`
-
-The unique sequence number for a cross-chain transfer.
-
-##### 3.1.2.3. Ownership
+#### 3.3.8. Example JSON
 
 TODO: content pass.
 
-##### 3.1.2.4. Reserves
+### 3.4. Ledger Entry: `XChainOwnedCreateAccountClaimID`
+
+A **`XChainOwnedCreateAccountClaimID`** is a new object that describes an account to be created on the issuing chain. The `XChainOwnedCreateAccountClaimID` ledger object is used to collect attestations for creating an account via a cross-chain transfer. It is created when a `XChainAddAccountCreateAttestation` transaction adds a signature attesting to a `XChainAccountCreateCommit` transaction and the `XChainAccountCreateCount` is greater than or equal to the current `XChainAccountClaimCount` on the `Bridge` ledger object.
+
+#### 3.4.1. Object Identifier
+
+**Key Space:** `0x004B` (`'K'`)
+
+**ID Calculation Algorithm:** The ledger index is a hash of a unique prefix for `XChainOwnedCreateAccountClaimID`s, the `XChainAccountCreateCount`, and the fields in `XChainBridge`.
+
+#### 3.4.2. Fields
+
+| Field Name                        | Constant | Required | Internal Type   | Default Value | Description                                                                                                 |
+| --------------------------------- | -------- | -------- | --------------- | ------------- | ----------------------------------------------------------------------------------------------------------- |
+| `LedgerIndex`                     | Yes      | Yes      | `HASH256`       | N/A           | The ID of this object. See [Object Identifier](#341-object-identifier).                                     |
+| `XChainBridge`                    | Yes      | Yes      | `XCHAIN_BRIDGE` | N/A           | Door accounts and assets.                                                                                   |
+| `XChainAccountCreateCount`        | Yes      | Yes      | `UINT64`        | N/A           | An integer that determines the order that accounts created through cross-chain transfers must be performed. |
+| `XChainCreateAccountAttestations` | No       | Yes      | `ARRAY`         | N/A           | Attestations collected from the witness servers.                                                            |
+
+##### 3.4.2.1. `XChainAccountCreateCount`
+
+Smaller numbers must execute before larger numbers.
+
+##### 3.4.2.2. `XChainCreateAccountAttestations`
+
+This includes the parameters needed to recreate the message that was signed, including the amount, destination, signature reward amount, and reward account for that signature. With the exception of the reward account, all signatures must sign the message created with common parameters.
+
+See [Transaction: `XChainAddAccountCreateAttestation`](#312-transaction-xchainaddaccountcreateattestation) for more details on what this looks like.
+
+#### 3.4.3. Ownership
+
+**Owner:** TODO: content pass.
+
+**Directory Registration:** TODO: content pass.
+
+#### 3.4.4. Reserves
 
 TODO: content pass.
 
-##### 3.1.2.5. Deletion
+#### 3.4.5. Deletion
+
+**Deletion Transactions:** TODO: content pass.
+
+**Deletion Conditions:**
+
+1. It is destroyed when all the attestations have been received and the funds have transferred to the new account.
+
+**Account Deletion Blocker:** TODO: content pass.
+
+#### 3.4.6. Invariants
 
 TODO: content pass.
 
-##### 3.1.2.6. Invariants
+#### 3.4.7. RPC Name
 
 TODO: content pass.
 
-##### 3.1.2.7. RPC Name
+#### 3.4.8. Example JSON
 
 TODO: content pass.
 
-##### 3.1.2.8. Example JSON
-
-TODO: content pass.
-
-#### 3.1.3. Ledger Entry: `XChainOwnedCreateAccountClaimID`
-
-The `XChainOwnedCreateAccountClaimID` ledger object is used to collect attestations for creating an account via a cross-chain transfer. It is created when a `XChainAddAccountCreateAttestation` transaction adds a signature attesting to a `XChainAccountCreateCommit` transaction and the
-`XChainAccountCreateCount` is greater than or equal to the current `XChainAccountClaimCount` on the `Bridge` ledger object. It is destroyed when all the attestations have been received and the funds have transferred to the new account.
-
-##### 3.1.3.1. Object Identifier
-
-TODO: content pass.
-
-##### 3.1.3.2. Fields
-
-A **`XChainOwnedCreateAccountClaimID`** object may have the following fields:
-
-| Field Name                        | Required? | JSON Type      | Internal Type   |
-| --------------------------------- | --------- | -------------- | --------------- |
-| `LedgerIndex`                     | ✔️        | `string`       | `HASH256`       |
-| `XChainBridge`                    | ✔️        | `XChainBridge` | `XCHAIN_BRIDGE` |
-| `XChainAccountCreateCount`        | ✔️        | `number`       | `UINT64`        |
-| `XChainCreateAccountAttestations` | ✔️        | `array`        | `ARRAY`         |
-
-###### 3.1.3.2.1. `LedgerIndex`
-
-The ledger index is a hash of a unique prefix for `XChainOwnedCreateAccountClaimID`s, the
-`XChainAccountCreateCount`, and the fields in `XChainBridge`.
-
-###### 3.1.3.2.2. `XChainBridge`
-
-Door accounts and assets.
-
-###### 3.1.3.2.3. `XChainAccountCreateCount`
-
-An integer that determines the order that accounts created through cross-chain transfers must be performed. Smaller numbers must execute before larger numbers.
-
-###### 3.1.3.2.4. `XChainCreateAccountAttestations`
-
-Attestations collected from the witness servers. This includes the parameters needed to recreate the message that was signed, including the amount, destination, signature reward amount, and reward account for that signature. With the exception of the reward account, all signatures must sign the message created with common parameters.
-
-See the `XChainAddAccountCreateAttestation` section for more details on what this looks like.
-
-##### 3.1.3.3. Ownership
-
-TODO: content pass.
-
-##### 3.1.3.4. Reserves
-
-TODO: content pass.
-
-##### 3.1.3.5. Deletion
-
-TODO: content pass.
-
-##### 3.1.3.6. Invariants
-
-TODO: content pass.
-
-##### 3.1.3.7. RPC Name
-
-TODO: content pass.
-
-##### 3.1.3.8. Example JSON
-
-TODO: content pass.
-
-### 3.2. Transactions Controlling The Bridge
-
-#### 3.2.1. Transaction: `XChainCreateBridge`
+### 3.5. Transaction: `XChainCreateBridge`
 
 The **`XChainCreateBridge`** transaction creates a new `Bridge` ledger object. This tells one chain (whichever chain the transaction is submitted on) the details of the bridge.
 
-The transaction must be submitted by the door account. It must also be submitted on both chains that form the bridge in order to be a valid bridge. A door account may own multiple bridge objects, subject to a few constraints.
+The transaction must be submitted on both chains that form the bridge in order to be a valid bridge. A door account may own multiple bridge objects, subject to a few constraints.
 
-A bridge object must be owned by either the locking door account or the issuing chain door account. It is an error to try to create both sides of the bridge on the same chain. Doing so will result in a `tecDUPLICATE` error. For example, for a bridge with a locking door account of "Alice" and an issuing door account of "Bob" that locks "USD/gw" and issues "USD/bob", if Alice has already created this bridge, and Bob also tries to create this bridge _on the same chain as Alice_, then Bob's transaction will fail with a `tecDUPLICATE` error. It might appear that this constraint allows an account to try to block bridge creation by creating the other side of bridge accounts themselves. However, this would require them to either have the secret key for the door account or allow them to replay transactions (sidechains should have network ids that prevent transaction replay).
+#### 3.5.1. Fields
 
-A second constraint is a door can own at most one bridge per currency type. For example, a door account may own a bridge that locks USD/gw and a second bridge that issues EUR/door. However, a door account may not own a bridge that lock USD/gw and a second bridge that issues USD/door. The reason for this constraint is a trust line represents a net balance between two accounts. This can cause the invariant to be violated. Assume the door account that has locked 100USD/gw. Now consider what would happen if a cross chain transaction sent 100USD/door to the gw account. The trust line would have a balance of zero! This would cause future cross chain transactions to fail for lack of funds. To avoid this scenario, the door account may have at most one bridge per currency. This applies to be both the locking and issuing side.
+| Field Name               | Required | JSON Type         | Internal Type   | Default Value        | Description                                                                         |
+| ------------------------ | -------- | ----------------- | --------------- | -------------------- | ----------------------------------------------------------------------------------- |
+| `TransactionType`        | Yes      | `string`          | `UINT16`        | `XChainCreateBridge` | Identifies this as a `XChainCreateBridge` transaction.                              |
+| `XChainBridge`           | Yes      | `XChainBridge`    | `XCHAIN_BRIDGE` | N/A                  | Which bridge (door accounts and issues) to create.                                  |
+| `SignatureReward`        | Yes      | `Currency Amount` | `AMOUNT`        | N/A                  | The signature reward split between the witnesses for submitting attestations.       |
+| `MinAccountCreateAmount` | No       | `Currency Amount` | `AMOUNT`        | N/A                  | The minimum amount, in XRP, required for a `XChainAccountCreateCommit` transaction. |
 
-For an IOU-IOU bridge, the issuer of the IOU cannot have the `lsfAllowTrustLineClawback` set. Wrapped funds must always be backed by locked funds and clawback would break that invariant. If the flag is set the transaction will fail with `tecNO_PERMISSION`.
+##### 3.5.1.1. `MinAccountCreateAmount`
 
-##### 3.2.1.1. Fields
+If this is not present, the `XChainAccountCreateCommit` transaction will fail.
 
-The `XChainCreateBridge` transaction contains the following fields:
-
-| Field Name               | Required? | JSON Type         | Internal Type   |
-| ------------------------ | --------- | ----------------- | --------------- |
-| `XChainBridge`           | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `SignatureReward`        | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `MinAccountCreateAmount` |           | `Currency Amount` | `AMOUNT`        |
-
-###### 3.2.1.1.1. `XChainBridge`
-
-Which bridge (door accounts and issues) to create.
-
-###### 3.2.1.1.2. `SignatureReward`
-
-The signature reward split between the witnesses for submitting attestations.
-
-###### 3.2.1.1.3. `MinAccountCreateAmount`
-
-The minimum amount, in XRP, required for a `XChainAccountCreateCommit` transaction. If this is not present, the `XChainAccountCreateCommit` transaction will fail. This field can only be present on XRP-XRP bridges.
-
-##### 3.2.1.2. Transaction Fee
+#### 3.5.2. Transaction Fee
 
 TODO: content pass.
 
-##### 3.2.1.3. Failure Conditions
+#### 3.5.3. Failure Conditions
+
+##### 3.5.3.1. Data Verification
+
+1. The transaction is not submitted by the door account. A bridge object must be owned by either the locking door account or the issuing chain door account. (TODO: content pass — result code.)
+2. `MinAccountCreateAmount` is present and the bridge is not an XRP-XRP bridge. This field can only be present on XRP-XRP bridges. (TODO: content pass — result code.)
+
+##### 3.5.3.2. Protocol-Level Failures
+
+1. The other side of the bridge was already created on the same chain. It is an error to try to create both sides of the bridge on the same chain (`tecDUPLICATE`).
+2. The door account already owns a bridge for the same currency type. A door can own at most one bridge per currency type. (TODO: content pass — result code.)
+3. For an IOU-IOU bridge, the issuer of the IOU has the `lsfAllowTrustLineClawback` flag set (`tecNO_PERMISSION`).
+
+For example, for a bridge with a locking door account of "Alice" and an issuing door account of "Bob" that locks "USD/gw" and issues "USD/bob", if Alice has already created this bridge, and Bob also tries to create this bridge _on the same chain as Alice_, then Bob's transaction will fail with a `tecDUPLICATE` error.
+
+#### 3.5.4. State Changes
+
+**On Success (`tesSUCCESS`):**
+
+1. Creates a new `Bridge` ledger object.
+
+#### 3.5.5. Example JSON
 
 TODO: content pass.
 
-##### 3.2.1.4. State Changes
+### 3.6. Transaction: `XChainModifyBridge`
 
-TODO: content pass.
+The `XChainModifyBridge` transaction allows bridge managers to modify the parameters of the bridge. They can only change the `SignatureReward` and the `MinAccountCreateAmount`.
 
-##### 3.2.1.5. Example JSON
-
-TODO: content pass.
-
-#### 3.2.2. Transaction: `XChainModifyBridge`
-
-The `XChainModifyBridge` transaction allows bridge managers to modify the parameters of the bridge. They can only change the `SignatureReward` and the `MinAccountCreateAmount`. This is because changing the door accounts or assets would essentially be creating a new bridge as opposed to modifying an existing one.
-
-Note that this is a regular transaction that is sent by the
-door account and requires the entities that control the witness servers to coordinate and provide the signatures for this transaction. This coordination happens outside the ledger.
+Note that this is a regular transaction that is sent by the door account and requires the entities that control the witness servers to coordinate and provide the signatures for this transaction. This coordination happens outside the ledger.
 
 Note that the signer list for the bridge is not modified through this transaction. The signer list is on the door account itself and is changed in the same way signer lists are changed on accounts (via a `SignerListSet` transaction).
 
-##### 3.2.2.1. Fields
+#### 3.6.1. Fields
 
-The `XChainModifyBridge` transaction contains the following fields:
+| Field Name               | Required | JSON Type         | Internal Type   | Default Value        | Description                                                                         |
+| ------------------------ | -------- | ----------------- | --------------- | -------------------- | ----------------------------------------------------------------------------------- |
+| `TransactionType`        | Yes      | `string`          | `UINT16`        | `XChainModifyBridge` | Identifies this as a `XChainModifyBridge` transaction.                              |
+| `XChainBridge`           | Yes      | `XChainBridge`    | `XCHAIN_BRIDGE` | N/A                  | Which bridge (door accounts and issues) to modify.                                  |
+| `SignatureReward`        | No       | `Currency Amount` | `AMOUNT`        | N/A                  | The signature reward split between the witnesses for submitting attestations.       |
+| `MinAccountCreateAmount` | No       | `Currency Amount` | `AMOUNT`        | N/A                  | The minimum amount, in XRP, required for a `XChainAccountCreateCommit` transaction. |
+| `Flags`                  | Yes      | `number`          | `UINT32`        | N/A                  | Specifies the flags for this transaction. See [Flags](#362-flags).                  |
 
-| Field Name               | Required? | JSON Type         | Internal Type   |
-| ------------------------ | --------- | ----------------- | --------------- |
-| `XChainBridge`           | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `SignatureReward`        |           | `Currency Amount` | `AMOUNT`        |
-| `MinAccountCreateAmount` |           | `Currency Amount` | `AMOUNT`        |
-| `Flags`                  | ✔️        | `number`          | `UINT32`        |
+##### 3.6.1.1. `MinAccountCreateAmount`
 
-###### 3.2.2.1.1. `XChainBridge`
+If this is not present, the `XChainAccountCreateCommit` transaction will fail.
 
-Which bridge (door accounts and issues) to modify.
+#### 3.6.2. Flags
 
-###### 3.2.2.1.2. `SignatureReward`
-
-The signature reward split between the witnesses for submitting attestations.
-
-###### 3.2.2.1.3. `MinAccountCreateAmount`
-
-The minimum amount, in XRP, required for a `XChainAccountCreateCommit` transaction. If this is not present, the `XChainAccountCreateCommit` transaction will fail. This field can only be present on XRP-XRP bridges.
-
-###### 3.2.2.1.4. `Flags`
-
-Specifies the flags for this transaction. In addition to the universal transaction flags that are applicable to all transactions (e.g., `tfFullyCanonicalSig`), the following transaction-specific flags are defined:
+In addition to the universal transaction flags that are applicable to all transactions (e.g., `tfFullyCanonicalSig`), the following transaction-specific flags are defined:
 
 | Flag Name                    | Flag Value   | Description                                        |
 | ---------------------------- | ------------ | -------------------------------------------------- |
 | `tfClearAccountCreateAmount` | `0x00010000` | Clears the `MinAccountCreateAmount` of the bridge. |
 
-##### 3.2.2.2. Transaction Fee
+#### 3.6.3. Transaction Fee
 
 TODO: content pass.
 
-##### 3.2.2.3. Failure Conditions
+#### 3.6.4. Failure Conditions
+
+##### 3.6.4.1. Data Verification
+
+1. `MinAccountCreateAmount` is present and the bridge is not an XRP-XRP bridge. This field can only be present on XRP-XRP bridges. (TODO: content pass — result code.)
+
+##### 3.6.4.2. Protocol-Level Failures
 
 TODO: content pass.
 
-##### 3.2.2.4. State Changes
+#### 3.6.5. State Changes
+
+**On Success (`tesSUCCESS`):**
+
+1. Changes the `SignatureReward` and the `MinAccountCreateAmount` of the `Bridge` ledger object.
+2. If `tfClearAccountCreateAmount` is set, clears the `MinAccountCreateAmount` of the bridge.
+
+#### 3.6.6. Example JSON
 
 TODO: content pass.
 
-##### 3.2.2.5. Example JSON
+### 3.7. Transaction: `XChainCreateClaimID`
+
+The `XChainCreateClaimID` transaction is the first step in a cross-chain transfer. The claim ID must be created on the destination chain before the `XChainCommit` transaction (which must reference this number) can be sent on the source chain. The account that will send the `XChainCommit` on the source chain must be specified in this transaction (see [`OtherChainSource`](#46-otherchainsource) in Rationale for justification). The actual claim ID must be retrieved from a validated ledger.
+
+#### 3.7.1. Fields
+
+| Field Name         | Required | JSON Type         | Internal Type   | Default Value         | Description                                                                            |
+| ------------------ | -------- | ----------------- | --------------- | --------------------- | -------------------------------------------------------------------------------------- |
+| `TransactionType`  | Yes      | `string`          | `UINT16`        | `XChainCreateClaimID` | Identifies this as a `XChainCreateClaimID` transaction.                                |
+| `XChainBridge`     | Yes      | `XChainBridge`    | `XCHAIN_BRIDGE` | N/A                   | Which bridge to create the `XChainOwnedClaimID` for.                                   |
+| `SignatureReward`  | Yes      | `Currency Amount` | `AMOUNT`        | N/A                   | The amount, in XRP, to be used to reward the witness servers for providing signatures. |
+| `OtherChainSource` | Yes      | `string`          | `ACCOUNT`       | N/A                   | The account that must send the `XChainCommit` transaction on the source chain.         |
+
+#### 3.7.2. Transaction Fee
 
 TODO: content pass.
 
-### 3.3. Transactions for Cross-Chain Transfers
+#### 3.7.3. Failure Conditions
 
-#### 3.3.1. Transaction: `XChainCreateClaimID`
-
-The `XChainCreateClaimID` transaction is the first step in a cross-chain transfer. The claim ID must be created on the destination chain before the `XChainCommit` transaction (which must reference this number) can be sent on the source chain. The account that will send the `XChainCommit` on the source chain must be specified in this transaction (see note on the `OtherChainSource` field in the `XChainOwnedClaimID` ledger object for
-justification). The actual claim ID must be retrieved from a validated ledger.
-
-##### 3.3.1.1. Fields
-
-The `XChainCreateClaimID` transaction contains the following fields:
-
-| Field Name         | Required? | JSON Type         | Internal Type   |
-| ------------------ | --------- | ----------------- | --------------- |
-| `XChainBridge`     | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `SignatureReward`  | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `OtherChainSource` | ✔️        | `string`          | `ACCOUNT`       |
-
-###### 3.3.1.1.1. `XChainBridge`
-
-Which bridge to create the `XChainOwnedClaimID` for.
-
-###### 3.3.1.1.2. `SignatureReward`
-
-The amount, in XRP, to be used to reward the witness servers for providing signatures. This must match the amount on the `Bridge` ledger object.
-
-This could be optional, but it is required so the sender can be made positively aware that these funds will be deducted from their account.
-
-###### 3.3.1.1.3. `OtherChainSource`
-
-The account that must send the `XChainCommit` transaction on the source chain.
-
-Since the destination may be specified in the `XChainCommit` transaction, if the `OtherChainSource` wasn't specified, another account could try to specify a different destination and steal the funds.
-
-This also allows us to limit the number of attestations that would be considered valid, since we know which account will send the `XChainCommit` transaction.
-
-##### 3.3.1.2. Transaction Fee
+##### 3.7.3.1. Data Verification
 
 TODO: content pass.
 
-##### 3.3.1.3. Failure Conditions
+##### 3.7.3.2. Protocol-Level Failures
+
+1. `SignatureReward` does not match the amount on the `Bridge` ledger object. (TODO: content pass — result code.)
+
+#### 3.7.4. State Changes
+
+**On Success (`tesSUCCESS`):**
+
+1. Creates a new `XChainOwnedClaimID` ledger object.
+
+#### 3.7.5. Example JSON
 
 TODO: content pass.
 
-##### 3.3.1.4. State Changes
+### 3.8. Transaction: `XChainCommit`
 
-TODO: content pass.
+The `XChainCommit` transaction is the second step in a cross-chain transfer.
 
-##### 3.3.1.5. Example JSON
+#### 3.8.1. Fields
 
-TODO: content pass.
+| Field Name              | Required | JSON Type         | Internal Type   | Default Value  | Description                                       |
+| ----------------------- | -------- | ----------------- | --------------- | -------------- | ------------------------------------------------- |
+| `TransactionType`       | Yes      | `string`          | `UINT16`        | `XChainCommit` | Identifies this as a `XChainCommit` transaction.  |
+| `XChainBridge`          | Yes      | `XChainBridge`    | `XCHAIN_BRIDGE` | N/A            | Which bridge to use to transfer funds.            |
+| `XChainClaimID`         | Yes      | `string`          | `UINT64`        | N/A            | The unique integer ID for a cross-chain transfer. |
+| `Amount`                | Yes      | `Currency Amount` | `AMOUNT`        | N/A            | The asset to commit, and the quantity.            |
+| `OtherChainDestination` | No       | `string`          | `ACCOUNT`       | N/A            | The destination account on the destination chain. |
 
-#### 3.3.2. Transaction: `XChainCommit`
-
-The `XChainCommit` transaction is the second step in a cross-chain transfer. It puts assets into trust on the locking chain so that they may be wrapped on the issuing chain, or burns wrapped assets on the issuing chain so that they may be returned on the locking chain.
-
-##### 3.3.2.1. Fields
-
-The `XChainCommit` transaction contains the following fields:
-
-| Field Name              | Required? | JSON Type         | Internal Type   |
-| ----------------------- | --------- | ----------------- | --------------- |
-| `XChainBridge`          | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `XChainClaimID`         | ✔️        | `string`          | `UINT64`        |
-| `Amount`                | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `OtherChainDestination` |           | `string`          | `ACCOUNT`       |
-
-###### 3.3.2.1.1. `XChainBridge`
-
-Which bridge to use to transfer funds.
-
-###### 3.3.2.1.2. `XChainClaimID`
-
-The unique integer ID for a cross-chain transfer.
+##### 3.8.1.1. `XChainClaimID`
 
 This must be acquired on the destination chain (via a `XChainCreateClaimID` transaction) and checked from a validated ledger before submitting this transaction.
 
 If an incorrect sequence number is specified, the funds will be lost.
 
-###### 3.3.2.1.3. `Amount`
-
-The asset to commit, and the quantity.
-
-This must match the door account's `LockingChainIssue` (if on the locking chain) or the door account's `IssuingChainIssue` (if on the issuing chain).
-
-###### 3.3.2.1.4. `OtherChainDestination`
-
-The destination account on the destination chain.
+##### 3.8.1.2. `OtherChainDestination`
 
 If this is not specified, the account that submitted the `XChainCreateClaimID` transaction on the destination chain will need to submit a `XChainClaim` transaction to claim the funds.
 
-##### 3.3.2.2. Transaction Fee
+#### 3.8.2. Transaction Fee
 
 TODO: content pass.
 
-##### 3.3.2.3. Failure Conditions
+#### 3.8.3. Failure Conditions
+
+##### 3.8.3.1. Data Verification
 
 TODO: content pass.
 
-##### 3.3.2.4. State Changes
+##### 3.8.3.2. Protocol-Level Failures
+
+1. `Amount` does not match the door account's `LockingChainIssue` (if on the locking chain) or the door account's `IssuingChainIssue` (if on the issuing chain). (TODO: content pass — result code.)
+
+#### 3.8.4. State Changes
+
+**On Success (`tesSUCCESS`):**
+
+1. Puts assets into trust on the locking chain so that they may be wrapped on the issuing chain, or burns wrapped assets on the issuing chain so that they may be returned on the locking chain.
+
+#### 3.8.5. Example JSON
 
 TODO: content pass.
 
-##### 3.3.2.5. Example JSON
-
-TODO: content pass.
-
-#### 3.3.3. Transaction: `XChainAddClaimAttestation`
+### 3.9. Transaction: `XChainAddClaimAttestation`
 
 The `XChainAddClaimAttestation` transaction provides an attestation from a witness server attesting to a `XChainCommit` transaction on the other chain.
 
-The signature must be from one of the keys on the door's signer list at the time the signature was provided. However, if the signature list changes between the time the signature was submitted and the quorum is reached, the new signature set is used and some of the currently collected signatures may be removed. Note that the reward is only sent to accounts that have keys on the current list.
-
-_Note:_ Any account can submit signatures. This is important to support witness servers that work on the "subscription" model (see the `Witness Server` section for more details).
+_Note:_ Any account can submit signatures. This is important to support witness servers that work on the "subscription" model (see [Appendix A: The Witness Server](#appendix-a-the-witness-server) for more details).
 
 _Note:_ A quorum of signers need to agree on the `SignatureReward`, the same way they need to agree on the other data. A single witness server cannot provide an incorrect value for this in an attempt to collect a larger reward.
 
-##### 3.3.3.1. Fields
+#### 3.9.1. Fields
 
-The `XChainAddClaimAttestation` transaction contains the following fields:
+| Field Name                 | Required | JSON Type         | Internal Type   | Default Value               | Description                                                                                                                             |
+| -------------------------- | -------- | ----------------- | --------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `TransactionType`          | Yes      | `string`          | `UINT16`        | `XChainAddClaimAttestation` | Identifies this as a `XChainAddClaimAttestation` transaction.                                                                           |
+| `Amount`                   | Yes      | `Currency Amount` | `AMOUNT`        | N/A                         | The amount committed via the `XChainCommit` transaction on the source chain.                                                            |
+| `AttestationRewardAccount` | Yes      | `string`          | `ACCOUNT`       | N/A                         | The account that should receive this signer's share of the `SignatureReward`.                                                           |
+| `AttestationSignerAccount` | Yes      | `string`          | `ACCOUNT`       | N/A                         | The account on the door account's signer list that is signing the transaction.                                                          |
+| `Destination`              | No       | `string`          | `ACCOUNT`       | N/A                         | The destination account for the funds on the destination chain (taken from the `XChainCommit` transaction).                             |
+| `OtherChainSource`         | Yes      | `string`          | `ACCOUNT`       | N/A                         | The account on the source chain that submitted the `XChainCommit` transaction that triggered the event associated with the attestation. |
+| `PublicKey`                | Yes      | `string`          | `BLOB`          | N/A                         | The public key used to verify the attestation signature.                                                                                |
+| `Signature`                | Yes      | `string`          | `BLOB`          | N/A                         | The signature attesting to the event on the other chain.                                                                                |
+| `WasLockingChainSend`      | Yes      | `number`          | `UINT8`         | N/A                         | A boolean representing the chain where the event occurred.                                                                              |
+| `XChainBridge`             | Yes      | `XChainBridge`    | `XCHAIN_BRIDGE` | N/A                         | The bridge associated with the attestations.                                                                                            |
+| `XChainClaimID`            | Yes      | `string`          | `UINT64`        | N/A                         | The `XChainClaimID` associated with the transfer, which was included in the `XChainCommit` transaction.                                 |
 
-| Field Name                 | Required? | JSON Type         | Internal Type   |
-| -------------------------- | --------- | ----------------- | --------------- |
-| `Amount`                   | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `AttestationRewardAccount` | ✔️        | `string`          | `ACCOUNT`       |
-| `AttestationSignerAccount` | ✔️        | `string`          | `ACCOUNT`       |
-| `Destination`              |           | `string`          | `ACCOUNT`       |
-| `OtherChainSource`         | ✔️        | `string`          | `ACCOUNT`       |
-| `PublicKey`                | ✔️        | `string`          | `BLOB`          |
-| `Signature`                | ✔️        | `string`          | `BLOB`          |
-| `WasLockingChainSend`      | ✔️        | `number`          | `UINT8`         |
-| `XChainBridge`             | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `XChainClaimID`            | ✔️        | `string`          | `UINT64`        |
+##### 3.9.1.1. `AttestationSignerAccount`
 
-###### 3.3.3.1.1. `Amount`
+Normally, the public key would be equivalent to the master key of the account. However, there is also the option of creating the account on the chain and setting a regular key, and using that key to sign attestations on behalf of the signer account.
 
-The amount committed via the `XChainCommit` transaction on the source chain.
-
-###### 3.3.3.1.2. `AttestationRewardAccount`
-
-The account that should receive this signer's share of the `SignatureReward`.
-
-###### 3.3.3.1.3. `AttestationSignerAccount`
-
-The account on the door account's signer list that is signing the transaction. Normally, the public key would be equivalent to the master key of the account. However, there is also the option of creating the account on the chain and setting a regular key, and using that key to sign attestations on behalf of the signer account.
-
-###### 3.3.3.1.4. `Destination`
-
-The destination account for the funds on the destination chain (taken from the `XChainCommit` transaction).
-
-###### 3.3.3.1.5. `OtherChainSource`
-
-The account on the source chain that submitted the `XChainCommit` transaction that triggered the event associated with the attestation.
-
-###### 3.3.3.1.6. `PublicKey`
-
-The public key used to verify the attestation signature.
-
-###### 3.3.3.1.7. `Signature`
-
-The signature attesting to the event on the other chain.
-
-###### 3.3.3.1.8. `WasLockingChainSend`
-
-A boolean representing the chain where the event occurred.
-
-###### 3.3.3.1.9. `XChainBridge`
-
-The bridge associated with the attestations.
-
-###### 3.3.3.1.10. `XChainClaimID`
-
-The `XChainClaimID` associated with the transfer, which was included in the `XChainCommit` transaction.
-
-##### 3.3.3.2. Implementation Details
-
-To add an attestation to a `XChainOwnedClaimID`, that ledger object must already exist.
-
-##### 3.3.3.3. Transaction Fee
+#### 3.9.2. Transaction Fee
 
 TODO: content pass.
 
-##### 3.3.3.4. Failure Conditions
+#### 3.9.3. Failure Conditions
+
+##### 3.9.3.1. Data Verification
 
 TODO: content pass.
 
-##### 3.3.3.5. State Changes
+##### 3.9.3.2. Protocol-Level Failures
+
+1. The signature is not from one of the keys on the door's signer list at the time the signature was provided. (TODO: content pass — result code.)
+2. The `XChainOwnedClaimID` does not exist. To add an attestation to a `XChainOwnedClaimID`, that ledger object must already exist. (TODO: content pass — result code.)
+3. The attestation is not for the `XChainCommit` sent by the `OtherChainSource` account specified on the `XChainOwnedClaimID`. Only the attestations from this transaction are accepted on the `XChainOwnedClaimID` (see [Transaction Replay Attacks](#82-transaction-replay-attacks)). (TODO: content pass — result code.)
+
+#### 3.9.4. State Changes
+
+**On Success (`tesSUCCESS`):**
+
+1. Adds the attestation to the `XChainClaimAttestations` of the `XChainOwnedClaimID`.
+2. If the signature list changes between the time the signature was submitted and the quorum is reached, the new signature set is used and some of the currently collected signatures may be removed.
+3. The reward is only sent to accounts that have keys on the current list.
+4. When there is a quorum of witness attestations and a destination account is included in the initial transfer, the funds automatically transfer, and the rewards are distributed to the witness servers’ accounts on the destination chain.
+5. If the signature reward cannot be delivered to the specified account, that portion of the signature reward is kept by the account that owns the `XChainOwnedClaimID`.
+
+#### 3.9.5. Example JSON
 
 TODO: content pass.
 
-##### 3.3.3.6. Example JSON
-
-TODO: content pass.
-
-#### 3.3.4. Transaction: `XChainClaim`
+### 3.10. Transaction: `XChainClaim`
 
 The `XChainClaim` transaction allows the user to claim funds on the destination chain from a `XChainCommit` transaction.
 
-This is normally not needed, but may be used to handle transaction failures or if the destination account was not specified in the `XChainCommit` transaction. It may only be used after a quorum of signatures have been sent from the witness servers.
+This is normally not needed, but may be used to handle transaction failures or if the destination account was not specified in the `XChainCommit` transaction.
 
-If the transaction succeeds in moving funds, the referenced `XChainOwnedClaimID` ledger object will be destroyed. This prevents transaction replay. If the transaction fails, the `XChainOwnedClaimID` will not be destroyed and the transaction may be re-run with different parameters.
+#### 3.10.1. Fields
 
-##### 3.3.4.1. Fields
+| Field Name        | Required | JSON Type         | Internal Type   | Default Value | Description                                                                                                      |
+| ----------------- | -------- | ----------------- | --------------- | ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `TransactionType` | Yes      | `string`          | `UINT16`        | `XChainClaim` | Identifies this as a `XChainClaim` transaction.                                                                  |
+| `XChainBridge`    | Yes      | `XChainBridge`    | `XCHAIN_BRIDGE` | N/A           | The bridge associated with this transfer.                                                                        |
+| `XChainClaimID`   | Yes      | `string`          | `UINT64`        | N/A           | The unique integer ID for a cross-chain transfer that was referenced in the relevant `XChainCommit` transaction. |
+| `Destination`     | Yes      | `string`          | `ACCOUNT`       | N/A           | The destination account on the destination chain.                                                                |
+| `DestinationTag`  | No       | `int`             | `UINT32`        | N/A           | An integer destination tag.                                                                                      |
+| `Amount`          | Yes      | `Currency Amount` | `AMOUNT`        | N/A           | The amount to claim on the destination chain.                                                                    |
 
-The `XChainClaim` transaction contains the following fields:
-
-| Field Name       | Required? | JSON Type         | Internal Type   |
-| ---------------- | --------- | ----------------- | --------------- |
-| `XChainBridge`   | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `XChainClaimID`  | ✔️        | `string`          | `UINT64`        |
-| `Destination`    | ✔️        | `string`          | `ACCOUNT`       |
-| `DestinationTag` |           | `int`             | `UINT32`        |
-| `Amount`         | ✔️        | `Currency Amount` | `AMOUNT`        |
-
-###### 3.3.4.1.1. `XChainBridge`
-
-The bridge associated with this transfer.
-
-###### 3.3.4.1.2. `XChainClaimID`
-
-The unique integer ID for a cross-chain transfer that was referenced in the relevant `XChainCommit` transaction.
-
-###### 3.3.4.1.3. `Destination`
-
-The destination account on the destination chain. It must exist or the transaction will fail. However, if the transaction fails in this case, the sequence number and collected signatures will not be destroyed and the transaction may be rerun with a different destination address.
-
-###### 3.3.4.1.4. `DestinationTag`
-
-An integer destination tag.
-
-###### 3.3.4.1.5. `Amount`
-
-The amount to claim on the destination chain.
-
-This must match the amount attested to on the attestations associated with this `XChainClaimID`.
-
-##### 3.3.4.2. Transaction Fee
+#### 3.10.2. Transaction Fee
 
 TODO: content pass.
 
-##### 3.3.4.3. Failure Conditions
+#### 3.10.3. Failure Conditions
+
+##### 3.10.3.1. Data Verification
 
 TODO: content pass.
 
-##### 3.3.4.4. State Changes
+##### 3.10.3.2. Protocol-Level Failures
+
+1. A quorum of signatures has not been sent from the witness servers. The transaction may only be used after a quorum of signatures have been sent. (TODO: content pass — result code.)
+2. The account sending the transaction does not own the `XChainOwnedClaimID` ledger object referenced in the witness server's attestation. (TODO: content pass — result code.)
+3. The `Destination` account does not exist. (TODO: content pass — result code.)
+4. `Amount` does not match the amount attested to on the attestations associated with this `XChainClaimID`. (TODO: content pass — result code.)
+
+If the transaction fails, the `XChainOwnedClaimID` will not be destroyed and the transaction may be re-run with different parameters. If the transaction fails because the `Destination` does not exist, the sequence number and collected signatures will not be destroyed and the transaction may be rerun with a different destination address.
+
+#### 3.10.4. State Changes
+
+**On Success (`tesSUCCESS`):**
+
+1. Moves the claimed funds to the `Destination` account.
+2. The rewards are automatically distributed to the witness servers’ accounts on the destination chain.
+3. The referenced `XChainOwnedClaimID` ledger object is destroyed. This prevents transaction replay.
+4. If the signature reward cannot be delivered to the specified account, that portion of the signature reward is kept by the account that owns the `XChainOwnedClaimID`.
+
+#### 3.10.5. Example JSON
 
 TODO: content pass.
 
-##### 3.3.4.5. Example JSON
-
-TODO: content pass.
-
-### 3.4. Transactions for Account Creation
-
-Since the cross-chain transfer process requires an existing account on the destination chain, if the user does not have an account on the destination chain, they have no way to transfer funds. With a sidechain, there are no user accounts when the chain is first created. Therefore, account creation requires a special mechanism and special transactions.
-
-#### 3.4.1. Transaction: `XChainAccountCreateCommit`
+### 3.11. Transaction: `XChainAccountCreateCommit`
 
 The `XChainAccountCreateCommit` transaction is a special transaction used for creating accounts through a cross-chain transfer.
 
 A normal cross-chain transfer requires a `XChainClaimID` (which requires an existing account on the destination chain). One purpose of the `XChainClaimID` is to prevent transaction replay. For this transaction, we use a different mechanism: the accounts must be claimed on the destination chain in the same order that the `XChainAccountCreateCommit` transactions occurred on the source chain.
 
-This transaction can only be used for XRP-XRP bridges.
-
-**IMPORTANT:** This transaction should only be enabled if the witness attestations will be reliably delivered to the destination chain. If the signatures are not delivered, then account creation will be blocked until the one waiting on attestations receives its attestations. This could be used maliciously. To disable this transaction on XRP-XRP bridges, the bridge's `MinAccountCreateAmount` should not be present.
-
 _Note:_ If this account already exists, the XRP is transferred to the existing account. However, note that unlike the `XChainCommit` transaction, there is no error handling mechanism. If the claim transaction fails, there is no mechanism for refunds (except manually, via the witness signing keys on the door accounts' signer list). The funds are essentially permanently lost. This transaction should therefore only be used for account creation.
 
-##### 3.4.1.1. Fields
+#### 3.11.1. Fields
 
-The `XChainAccountCreateCommit` transaction contains the following fields:
+| Field Name        | Required | JSON Type         | Internal Type   | Default Value               | Description                                                                            |
+| ----------------- | -------- | ----------------- | --------------- | --------------------------- | -------------------------------------------------------------------------------------- |
+| `TransactionType` | Yes      | `string`          | `UINT16`        | `XChainAccountCreateCommit` | Identifies this as a `XChainAccountCreateCommit` transaction.                          |
+| `XChainBridge`    | Yes      | `XChainBridge`    | `XCHAIN_BRIDGE` | N/A                         | The bridge to use to transfer funds.                                                   |
+| `SignatureReward` | Yes      | `Currency Amount` | `AMOUNT`        | N/A                         | The amount, in XRP, to be used to reward the witness servers for providing signatures. |
+| `Destination`     | Yes      | `string`          | `ACCOUNT`       | N/A                         | The destination account on the destination chain.                                      |
+| `Amount`          | Yes      | `Currency Amount` | `AMOUNT`        | N/A                         | The amount, in XRP, to use for account creation.                                       |
 
-| Field Name        | Required? | JSON Type         | Internal Type   |
-| ----------------- | --------- | ----------------- | --------------- |
-| `XChainBridge`    | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
-| `SignatureReward` | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `Destination`     | ✔️        | `string`          | `ACCOUNT`       |
-| `Amount`          | ✔️        | `Currency Amount` | `AMOUNT`        |
-
-###### 3.4.1.1.1. `XChainBridge`
-
-The bridge to use to transfer funds.
-
-###### 3.4.1.1.2. `SignatureReward`
-
-The amount, in XRP, to be used to reward the witness servers for providing signatures.
-
-This must match the amount on the `Bridge` ledger object.
-
-This could be optional, but it is required so the sender can be made positively aware that these funds will be deducted from their account.
-
-###### 3.4.1.1.3. `Amount`
-
-The amount, in XRP, to use for account creation. This must be greater than or equal to the `MinAccountCreateAmount` specified in the `Bridge` ledger object.
-
-###### 3.4.1.1.4. `Destination`
-
-The destination account on the destination chain.
-
-##### 3.4.1.2. Transaction Fee
+#### 3.11.2. Transaction Fee
 
 TODO: content pass.
 
-##### 3.4.1.3. Failure Conditions
+#### 3.11.3. Failure Conditions
+
+##### 3.11.3.1. Data Verification
+
+1. The bridge is not an XRP-XRP bridge. This transaction can only be used for XRP-XRP bridges. (TODO: content pass — result code.)
+
+##### 3.11.3.2. Protocol-Level Failures
+
+1. The `Bridge` ledger object has no `MinAccountCreateAmount`. (TODO: content pass — result code.)
+2. `Amount` is less than the `MinAccountCreateAmount` specified in the `Bridge` ledger object. (TODO: content pass — result code.)
+3. `SignatureReward` does not match the amount on the `Bridge` ledger object. (TODO: content pass — result code.)
+
+#### 3.11.4. State Changes
+
+**On Success (`tesSUCCESS`):**
+
+1. Locks or burns the asset on the source chain, depending on whether the source chain is a locking or issuing chain.
+2. Increments the `XChainAccountCreateCount` of the `Bridge` ledger object.
+
+#### 3.11.5. Example JSON
 
 TODO: content pass.
 
-##### 3.4.1.4. State Changes
-
-TODO: content pass.
-
-##### 3.4.1.5. Example JSON
-
-TODO: content pass.
-
-#### 3.4.2. Transaction: `XChainAddAccountCreateAttestation`
+### 3.12. Transaction: `XChainAddAccountCreateAttestation`
 
 The `XChainAddAccountCreateAttestation` transaction provides an attestation from a witness server attesting to a `XChainAccountCreateCommit` transaction on the other chain.
 
-The signature must be from one of the keys on the door's signer list at the time the signature was provided. However, if the signature list changes between the time the signature was submitted and the quorum is reached, the new signature set is used and some of the currently collected signatures may be removed. Note that the reward is only sent to accounts that have keys on the current list.
-
-_Note:_ Any account can submit signatures. This is important to support witness servers that work on the "subscription" model (see the `Witness Server` section for more details).
+_Note:_ Any account can submit signatures. This is important to support witness servers that work on the "subscription" model (see [Appendix A: The Witness Server](#appendix-a-the-witness-server) for more details).
 
 _Note:_ A quorum of signers need to agree on the `SignatureReward`, the same way they need to agree on the other data. A single witness server cannot provide an incorrect value for this in an attempt to collect a larger reward.
 
-##### 3.4.2.1. Fields
+#### 3.12.1. Fields
 
-The `XChainAddAccountCreateAttestation` transaction contains the following fields:
+| Field Name                 | Required | JSON Type         | Internal Type   | Default Value                       | Description                                                                                                                                          |
+| -------------------------- | -------- | ----------------- | --------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TransactionType`          | Yes      | `string`          | `UINT16`        | `XChainAddAccountCreateAttestation` | Identifies this as a `XChainAddAccountCreateAttestation` transaction.                                                                                |
+| `Amount`                   | Yes      | `Currency Amount` | `AMOUNT`        | N/A                                 | The amount committed via the `XChainAccountCreateCommit` transaction on the source chain.                                                            |
+| `AttestationRewardAccount` | Yes      | `string`          | `ACCOUNT`       | N/A                                 | The account that should receive this signer's share of the `SignatureReward`.                                                                        |
+| `AttestationSignerAccount` | Yes      | `string`          | `ACCOUNT`       | N/A                                 | The account on the door account's signer list that is signing the transaction.                                                                       |
+| `Destination`              | Yes      | `string`          | `ACCOUNT`       | N/A                                 | The destination account for the funds on the destination chain.                                                                                      |
+| `OtherChainSource`         | Yes      | `string`          | `ACCOUNT`       | N/A                                 | The account on the source chain that submitted the `XChainAccountCreateCommit` transaction that triggered the event associated with the attestation. |
+| `PublicKey`                | Yes      | `string`          | `BLOB`          | N/A                                 | The public key used to verify the signature.                                                                                                         |
+| `Signature`                | Yes      | `string`          | `BLOB`          | N/A                                 | The signature attesting to the event on the other chain.                                                                                             |
+| `SignatureReward`          | Yes      | `Currency Amount` | `AMOUNT`        | N/A                                 | The signature reward paid in the `XChainAccountCreateCommit` transaction.                                                                            |
+| `WasLockingChainSend`      | Yes      | `number`          | `UINT8`         | N/A                                 | A boolean representing the chain where the event occurred.                                                                                           |
+| `XChainAccountCreateCount` | Yes      | `string`          | `UINT64`        | N/A                                 | The counter that represents the order that the claims must be processed in.                                                                          |
+| `XChainBridge`             | Yes      | `XChainBridge`    | `XCHAIN_BRIDGE` | N/A                                 | The bridge associated with the attestation.                                                                                                          |
 
-| Field Name                 | Required? | JSON Type         | Internal Type   |
-| -------------------------- | --------- | ----------------- | --------------- |
-| `Amount`                   | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `AttestationRewardAccount` | ✔️        | `string`          | `ACCOUNT`       |
-| `AttestationSignerAccount` | ✔️        | `string`          | `ACCOUNT`       |
-| `Destination`              | ✔️        | `string`          | `ACCOUNT`       |
-| `OtherChainSource`         | ✔️        | `string`          | `ACCOUNT`       |
-| `PublicKey`                | ✔️        | `string`          | `BLOB`          |
-| `Signature`                | ✔️        | `string`          | `BLOB`          |
-| `SignatureReward`          | ✔️        | `Currency Amount` | `AMOUNT`        |
-| `WasLockingChainSend`      | ✔️        | `number`          | `UINT8`         |
-| `XChainAccountCreateCount` | ✔️        | `string`          | `UINT64`        |
-| `XChainBridge`             | ✔️        | `XChainBridge`    | `XCHAIN_BRIDGE` |
+##### 3.12.1.1. `AttestationSignerAccount`
 
-###### 3.4.2.1.1. `Amount`
+Normally, the public key would be equivalent to the master key of the account. However, there is also the option of creating the account on the chain and setting a regular key, and using that key to sign attestations on behalf of the signer account.
 
-The amount committed via the `XChainAccountCreateCommit` transaction on the source chain.
+#### 3.12.2. Transaction Fee
 
-###### 3.4.2.1.2. `AttestationRewardAccount`
+TODO: content pass.
 
-The account that should receive this signer's share of the `SignatureReward`.
+#### 3.12.3. Failure Conditions
 
-###### 3.4.2.1.3. `AttestationSignerAccount`
+##### 3.12.3.1. Data Verification
 
-The account on the door account's signer list that is signing the transaction. Normally, the public key would be equivalent to the master key of the account. However, there is also the option of creating the account on the chain and setting a regular key, and using that key to sign attestations on behalf of the signer account.
+TODO: content pass.
 
-###### 3.4.2.1.4. `Destination`
+##### 3.12.3.2. Protocol-Level Failures
 
-The destination account for the funds on the destination chain.
+1. The signature is not from one of the keys on the door's signer list at the time the signature was provided. (TODO: content pass — result code.)
 
-###### 3.4.2.1.5. `OtherChainSource`
+#### 3.12.4. State Changes
 
-The account on the source chain that submitted the `XChainAccountCreateCommit` transaction that triggered the event associated with the attestation.
+**On Success (`tesSUCCESS`):**
 
-###### 3.4.2.1.6. `PublicKey`
-
-The public key used to verify the signature.
-
-###### 3.4.2.1.7. `Signature`
-
-The signature attesting to the event on the other chain.
-
-###### 3.4.2.1.8. `SignatureReward`
-
-The signature reward paid in the `XChainAccountCreateCommit` transaction.
-
-###### 3.4.2.1.9. `WasLockingChainSend`
-
-A boolean representing the chain where the event occurred.
-
-###### 3.4.2.1.10. `XChainAccountCreateCount`
-
-The counter that represents the order that the claims must be processed in.
-
-###### 3.4.2.1.11. `XChainBridge`
-
-The bridge associated with the attestation.
-
-##### 3.4.2.2. Implementation Details
+1. Creates a `XChainOwnedCreateAccountClaimID` upon receiving the first attestation, if the `XChainAccountCreateCount` is greater than or equal to the current `XChainAccountClaimCount` on the `Bridge` ledger object.
+2. Adds the attestation to the `XChainCreateAccountAttestations` of the `XChainOwnedCreateAccountClaimID`.
+3. If the signature list changes between the time the signature was submitted and the quorum is reached, the new signature set is used and some of the currently collected signatures may be removed.
+4. The reward is only sent to accounts that have keys on the current list.
+5. When there is a quorum of witness attestations, the funds are automatically transferred to the new account on the destination chain. The rewards are also automatically distributed to the witness servers’ accounts on the destination chain.
+6. Increments the `XChainAccountClaimCount` of the `Bridge` ledger object.
 
 Since `XChainOwnedCreateAccountClaimID` is ordered, it's possible for this object to collect a quorum of signatures but not be able to execute yet. As a result, the witness servers are designed to always deliver attestations in order. Therefore, in practice, this object should not be able to collect a quorum of attestations without being able to execute yet.
 However, if this situation should occur (e.g. via a buggy witness server), then the object will not execute yet and another attestation will need to be sent to the object in order to execute it. In this case, it is okay to send an attestation that is already on the object.
 
-##### 3.4.2.3. Transaction Fee
-
-TODO: content pass.
-
-##### 3.4.2.4. Failure Conditions
-
-TODO: content pass.
-
-##### 3.4.2.5. State Changes
-
-TODO: content pass.
-
-##### 3.4.2.6. Example JSON
+#### 3.12.5. Example JSON
 
 TODO: content pass.
 
 ## 4. Rationale
 
-TODO: content pass.
+### 4.1. Use of the Signer List
+
+The public keys that the witness servers use must match the public keys on that door's signer's list. But this isn't the only way to implement this. A bridge ledger object could contain a signer list that's independent from the door account. The reasons for using the door account's signers list are:
+
+1.  The bridge signers list can be used to move funds from the account. Putting this list on the door account emphasizes this trust model.
+2.  It allows for emergency action. If something goes very, very wrong, funds could still be moved if the entities on the signer list sign a regular `Payment` transaction.
+3.  It's a more natural way to modify bridge parameters.
+
+### 4.2. One Bridge per Currency
+
+A door can own at most one bridge per currency type. For example, a door account may own a bridge that locks USD/gw and a second bridge that issues EUR/door. However, a door account may not own a bridge that lock USD/gw and a second bridge that issues USD/door. The reason for this constraint is a trust line represents a net balance between two accounts. This can cause the invariant to be violated. Assume the door account that has locked 100USD/gw. Now consider what would happen if a cross chain transaction sent 100USD/door to the gw account. The trust line would have a balance of zero! This would cause future cross chain transactions to fail for lack of funds. To avoid this scenario, the door account may have at most one bridge per currency. This applies to be both the locking and issuing side.
+
+### 4.3. Clawback on IOU-IOU Bridges
+
+For an IOU-IOU bridge, the issuer of the IOU cannot have the `lsfAllowTrustLineClawback` set. Wrapped funds must always be backed by locked funds and clawback would break that invariant.
+
+### 4.4. Bridge Parameters
+
+`XChainModifyBridge` can only change the `SignatureReward` and the `MinAccountCreateAmount`. This is because changing the door accounts or assets would essentially be creating a new bridge as opposed to modifying an existing one.
+
+### 4.5. Required `SignatureReward`
+
+The `SignatureReward` field of `XChainCreateClaimID` and `XChainAccountCreateCommit` could be optional, but it is required so the sender can be made positively aware that these funds will be deducted from their account.
+
+### 4.6. `OtherChainSource`
+
+Since the destination may be specified in the `XChainCommit` transaction, if the `OtherChainSource` wasn't specified, another account could try to specify a different destination and steal the funds.
+
+This also allows us to limit the number of attestations that would be considered valid, since we know which account will send the `XChainCommit` transaction. This also allows tracking only a single set of signatures.
 
 ## 7. Reference Implementation
 
@@ -909,15 +781,7 @@ An in-development version of a witness server is available here: https://github.
 
 ### 8.1. Trust Assumptions
 
-The witness servers are trusted, and if a quorum of them collude they can steal funds from the door account.
-
-#### 8.1.1. Use of the Signer List
-
-The public keys that the witness servers use must match the public keys on that door's signer's list. But this isn't the only way to implement this. A bridge ledger object could contain a signer list that's independent from the door account. The reasons for using the door account's signers list are:
-
-1.  The bridge signers list can be used to move funds from the account. Putting this list on the door account emphasizes this trust model.
-2.  It allows for emergency action. If something goes very, very wrong, funds could still be moved if the entities on the signer list sign a regular `Payment` transaction.
-3.  It's a more natural way to modify bridge parameters.
+The witness servers are trusted, and if a quorum of them collude they can steal funds from the door account. See [Use of the Signer List](#41-use-of-the-signer-list).
 
 ### 8.2. Transaction Replay Attacks
 
@@ -941,7 +805,15 @@ If a cross-chain account create fails, the recovery of funds must happen outside
 
 #### 8.3.3. Error Handling for Signature Reward Delivery
 
-If the signature reward cannot be delivered to the specified account, that portion of the signature reward is kept by the account that owns the `XChainOwnedClaimID`.
+Signature reward delivery failures are handled in the State Changes of [`XChainAddClaimAttestation`](#394-state-changes) and [`XChainClaim`](#3104-state-changes).
+
+### 8.4. Blocking Bridge Creation
+
+The `tecDUPLICATE` constraint on [`XChainCreateBridge`](#35-transaction-xchaincreatebridge) might appear to allow an account to try to block bridge creation by creating the other side of bridge accounts themselves. However, this would require them to either have the secret key for the door account or allow them to replay transactions (sidechains should have network ids that prevent transaction replay).
+
+### 8.5. Blocking Account Creation
+
+**IMPORTANT:** The `XChainAccountCreateCommit` transaction should only be enabled if the witness attestations will be reliably delivered to the destination chain. If the signatures are not delivered, then account creation will be blocked until the one waiting on attestations receives its attestations. This could be used maliciously. To disable this transaction on XRP-XRP bridges, the bridge's `MinAccountCreateAmount` should not be present.
 
 # Appendix
 
