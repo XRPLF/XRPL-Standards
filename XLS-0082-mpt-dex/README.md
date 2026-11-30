@@ -62,7 +62,11 @@ Any token or both tokens in `AMMCreate` transaction can be MPT. I.e., in additio
 
 We do not introduce new fields.
 
-#### 2.2.2. Failure Conditions
+#### 2.2.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.2.3. Failure Conditions
 
 We extend the `AMMCreate` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `Amount2` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -75,11 +79,11 @@ We extend the `AMMCreate` with the following failure conditions, where `MPTokenI
 7. `MPTCanTransfer` flag is not set and AMM creator is not the issuer of MPT, with `tecNO_PERMISSION`.
 8. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-#### 2.2.3. State Changes
+#### 2.2.4. State Changes
 
 On success `AMMCreate` creates and authorizes an `MPToken` object for each MPT token for the AMM pseudo-account.
 
-#### 2.2.4. MPToken Ledger Object
+#### 2.2.5. MPToken Ledger Object
 
 `MPToken` object is created for each asset representing `MPToken` as follows:
 
@@ -89,7 +93,7 @@ On success `AMMCreate` creates and authorizes an `MPToken` object for each MPT t
 | `MPTAmount` | String    | UINT64        | _(Required)_ AMM pool amount.                                                                                                        |
 | `Flags`     | String    | UINT32        | _(Required)_ `lsfMPTAMM`(0x00000004). If `MPTokenIssuance` requires explicit authorization then also `lsfMPTAuthorized`(0x00000002). |
 
-#### 2.2.5. Example JSON
+#### 2.2.6. Example JSON
 
 ```json
 {
@@ -117,7 +121,11 @@ On success `AMMCreate` creates and authorizes an `MPToken` object for each MPT t
 
 We do not introduce new fields.
 
-#### 2.3.2. Failure Conditions
+#### 2.3.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.3.3. Failure Conditions
 
 We extend the `AMMDeposit` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `Amount2` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -130,11 +138,11 @@ We extend the `AMMDeposit` with the following failure conditions, where `MPToken
 7. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`.
 8. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-#### 2.3.3. State Changes
+#### 2.3.4. State Changes
 
 We do not introduce new state changes.
 
-#### 2.3.4. Example JSON
+#### 2.3.5. Example JSON
 
 ```json
 {
@@ -167,7 +175,11 @@ We do not introduce new state changes.
 
 We do not introduce new fields.
 
-#### 2.4.2. Failure Conditions
+#### 2.4.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.4.3. Failure Conditions
 
 We extend the `AMMWithdraw` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `Amount2` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -179,11 +191,11 @@ We extend the `AMMWithdraw` with the following failure conditions, where `MPToke
 6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`. Can withdraw another asset.
 7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-#### 2.4.3. State Changes
+#### 2.4.4. State Changes
 
 On success `AMMWithdraw` creates and authorizes `MPToken` object if Liquidity Provider doesn't own `MPToken` object for a withdrawn token.
 
-#### 2.4.4. MPToken Ledger Object
+#### 2.4.5. MPToken Ledger Object
 
 `MPToken` object is created as follows:
 
@@ -193,7 +205,7 @@ On success `AMMWithdraw` creates and authorizes `MPToken` object if Liquidity Pr
 | `MPTAmount` | String    | UINT64        | _(Required)_ Withdrawn amount.           |
 | `Flags`     | String    | UINT32        | _(Required)_ 0.                          |
 
-#### 2.4.5. Example JSON
+#### 2.4.6. Example JSON
 
 ```json
 {
@@ -226,17 +238,21 @@ On success `AMMWithdraw` creates and authorizes `MPToken` object if Liquidity Pr
 
 We do not introduce new fields.
 
-#### 2.5.2. Failure Conditions
+#### 2.5.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.5.3. Failure Conditions
 
 We extend the `AMMDelete` transaction with the following failure conditions:
 
 - `Asset` or `Asset2` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 
-#### 2.5.3. State Changes
+#### 2.5.4. State Changes
 
 We do not introduce new state changes.
 
-#### 2.5.4. Example JSON
+#### 2.5.5. Example JSON
 
 ```json
 {
@@ -262,7 +278,11 @@ We do not introduce new state changes.
 
 We do not introduce new fields.
 
-#### 2.6.2. Failure Conditions
+#### 2.6.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.6.3. Failure Conditions
 
 We extend the `AMMClawback` transaction with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount`:
 
@@ -270,11 +290,11 @@ We extend the `AMMClawback` transaction with the following failure conditions, w
 2. `MPTokenIssuance` object doesn't exist, fail with `terNO_AMM`.
 3. `lsfMPTCanClawback` flag is not set on `MPTokenIssuance`, fail with `tecNO_PERMISSION`.
 
-#### 2.6.3. State Changes
+#### 2.6.4. State Changes
 
 On success `AMMClawback` creates and authorizes `MPToken` object if Liquidity Provider doesn't own `MPToken` object for a clawbacked token.
 
-#### 2.6.4. MPToken Ledger Object
+#### 2.6.5. MPToken Ledger Object
 
 `MPToken` object is created as follows:
 
@@ -284,7 +304,7 @@ On success `AMMClawback` creates and authorizes `MPToken` object if Liquidity Pr
 | `MPTAmount` | String    | UINT64        | _(Required)_ Clawbacked amount.          |
 | `Flags`     | String    | UINT32        | _(Required)_ 0.                          |
 
-#### 2.6.5. Example JSON
+#### 2.6.6. Example JSON
 
 ```json
 {
@@ -313,7 +333,11 @@ If `SendMax` field is MPT then it is identified by `mpt_issuance_id`.
 
 We do not introduce new fields.
 
-#### 2.7.2. Failure Conditions
+#### 2.7.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.7.3. Failure Conditions
 
 We extend the `CheckCreate` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `SendMax`; and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -323,11 +347,11 @@ We extend the `CheckCreate` with the following failure conditions, where `MPToke
 4. `MPTLock` flag is set on `MPToken`, fail for holder as source and destination with `tecFROZEN`.
 5. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-#### 2.7.3. State Changes
+#### 2.7.4. State Changes
 
 We do not introduce new state changes.
 
-#### 2.7.4. Example JSON
+#### 2.7.5. Example JSON
 
 ```json
 {
@@ -353,7 +377,11 @@ If `Amount` or `DeliverMin` fields are MPT then they are identified by `mpt_issu
 
 We do not introduce new fields.
 
-#### 2.8.2. Failure Conditions
+#### 2.8.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.8.3. Failure Conditions
 
 We extend the `CheckCash` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `DeliverMin` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -366,11 +394,11 @@ We extend the `CheckCash` with the following failure conditions, where `MPTokenI
 6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecPATH_PARTIAL`.
 7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-#### 2.8.3. State Changes
+#### 2.8.4. State Changes
 
 On success `CheckCash` creates and authorizes `MPToken` object if the account doesn't own `MPToken` object.
 
-#### 2.8.4. MPToken Ledger Object
+#### 2.8.5. MPToken Ledger Object
 
 `MPToken` object is created as follows:
 
@@ -380,7 +408,7 @@ On success `CheckCash` creates and authorizes `MPToken` object if the account do
 | `MPTAmount` | String    | UINT64        | _(Required)_ Cashed amount.       |
 | `Flags`     | String    | UINT32        | _(Required)_ 0.                   |
 
-#### 2.8.5. Example JSON
+#### 2.8.6. Example JSON
 
 ```json
 {
@@ -420,7 +448,11 @@ MPT tokens are not adjusted for `TickSize` in the offers.
 
 We do not introduce new fields.
 
-#### 2.9.2. Failure Conditions
+#### 2.9.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.9.3. Failure Conditions
 
 We extend the `OfferCreate` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `TakerPays` or `TakerGets` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -431,11 +463,11 @@ We extend the `OfferCreate` with the following failure conditions, where `MPToke
 5. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT. `OfferCreate` succeeds but doesn't cross other offers owned by holders. It crosses offers owned by an issuer. If `MPTCanTransfer` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
 6. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`. If `MPTCanTrade` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
 
-#### 2.9.3. State Changes
+#### 2.9.4. State Changes
 
 On success `OfferCreate` creates and authorizes `MPToken` object for the offer's owner account if the offer is consumed, the offer's owner is not `MPToken` issuer, and `MPToken` object doesn't exist for `TakerPays`'s `mpt_issuance_id`.
 
-#### 2.9.4. MPToken Ledger Object
+#### 2.9.5. MPToken Ledger Object
 
 `MPToken` object is created as follows:
 
@@ -445,7 +477,7 @@ On success `OfferCreate` creates and authorizes `MPToken` object for the offer's
 | `MPTAmount` | String    | UINT64        | _(Required)_ Buy amount.            |
 | `Flags`     | String    | UINT32        | _(Required)_ 0.                     |
 
-#### 2.9.5. Example JSON
+#### 2.9.6. Example JSON
 
 ```json
 {
@@ -472,7 +504,11 @@ On success `OfferCreate` creates and authorizes `MPToken` object for the offer's
 
 We do not introduce new fields.
 
-#### 2.10.2. Failure Conditions
+#### 2.10.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.10.3. Failure Conditions
 
 We extend the `Payment` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `SendMax` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -484,11 +520,11 @@ We extend the `Payment` with the following failure conditions, where `MPTokenIss
 6. `MPTCanTransfer` flag is not set. Any transfer between unauthorized accounts fail with `tecPATH_PARTIAL`.
 7. `MPTCanTrade` is not set, fail with `tecPATH_DRY`.
 
-#### 2.10.3. State Changes
+#### 2.10.4. State Changes
 
 We do not introduce new state changes.
 
-#### 2.10.4. Example JSON
+#### 2.10.5. Example JSON
 
 ```json
 {
