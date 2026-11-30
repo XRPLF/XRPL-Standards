@@ -3,13 +3,22 @@
     title: XFL Developer-friendly representation of XRPL balances
     description: Introduces developer-friendly representation of XRPL balances.
     author: RichardAH (@RichardAH)
+    category: System
+    status: Final
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/39
     created: 2021-03-19
-    status: Final
-    category: System
+    updated: 2026-11-30
 </pre>
 
-# Background
+# XFL Developer-friendly representation of XRPL balances
+
+## 1. Abstract
+
+TODO: content pass.
+
+## 2. Motivation
+
+### 2.1. Background
 
 The XRP ledger allows for two types of balances on accounts:
 
@@ -28,7 +37,7 @@ Note: This is not the IEEE floating point format (which is base 2.)
 
 A 64th disambiguation bit is prepended (most significant bit) to both datatypes, which is `0` in the case of a native balance and `1` in the case of a trustline balance. [[1]](https://xrpl.org/serialization.html#amount-fields)
 
-# Problem Definition
+### 2.2. Problem Definition
 
 Performing computations between these two number formats can be difficult and error-prone for third party developers.
 
@@ -43,7 +52,9 @@ The benefits of representing xrp balances in the trustline balance format are:
 - Can store all balance types in a single data type
 - A unified singular set of safe math routines which are much less likely to be used wrongly by developers
 
-# XFL Format
+## 3. Specification
+
+### 3.1. XFL Format
 
 The XFL format is designed for ease of use and maximum compatibility across a wide variety of processors and platforms.
 
@@ -64,7 +75,7 @@ Any XFL with a negative enclosing sign bit is `invalid`. This _DOES NOT_ refer t
 
 Invalid (negative enclosing sign bit) XFL values are reserved for propagation of error codes. If an invalid XFL is passed to an XFL processing function (for example `float_multiply`) it too should return an invalid XFL.
 
-# Examples
+### 3.2. Examples
 
 | Number | Enclosing           | To String                     |
 | ------ | ------------------- | ----------------------------- |
@@ -74,7 +85,11 @@ Invalid (negative enclosing sign bit) XFL values are reserved for propagation of
 | +PI    | 6092008288858500385 | +3141592653589793 \* 10^(-15) |
 | -PI    | 1480322270431112481 | -3141592653589793 \* 10^(-15) |
 
-# Reference Implementations
+## 4. Rationale
+
+TODO: content pass.
+
+## 7. Reference Implementation
 
 Javascript:
 
@@ -157,3 +172,7 @@ function to_string(xfl) {
 C:
 
 - See implementation in Hooks: [here](https://github.com/RichardAH/rippled-hooks/blob/6b132d6d1382e3ee61e6759cecad36f08b9e665f/src/ripple/app/tx/impl/applyHook.cpp#L86)
+
+## 8. Security Considerations
+
+TODO: content pass.
