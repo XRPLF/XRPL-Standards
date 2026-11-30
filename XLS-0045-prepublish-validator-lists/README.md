@@ -3,13 +3,16 @@
   title: Prepublish Validator Lists
   description: Future activation date and improved expiration handling of UNLs
   author: Ed Hennis <ed@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/pull/124
-  status: Final
   category: System
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/pull/124
   created: 2020-06-17
+  updated: 2026-11-30
 </pre>
 
-## Abstract
+# Prepublish Validator Lists
+
+## 1. Abstract
 
 Each XRPL server (node) must be configured with a UNL (Unique Node List), which
 lists the validating nodes that the server considers trusted. A validator list
@@ -36,7 +39,7 @@ defined in a new spec and implemented in `rippled` with a new pull request. Most
 of the following content is written from the perspective of `rippled` before
 these changes were merged.
 
-## Motivation
+## 2. Motivation
 
 Right now, UNLs are very time sensitive. They contain an expiration
 date, after which the node will act like it doesn't have any validators configured.
@@ -51,7 +54,7 @@ not synchronous, and could still cause problems if the network topology
 is "unfriendly". It also requires publishers to time the release of
 new UNLs carefully so the old one doesn't expire first.
 
-## Specification
+## 3. Specification
 
 <!--
   The Specification section should describe the syntax and semantics of any new feature. The specification should be detailed enough to allow competing, interoperable implementations.
@@ -91,7 +94,7 @@ The following is an example of how you can document new object types and fields:
 <Any explanatory text about specific flags>
 -->
 
-### Overview of changes
+### 3.1. Overview of changes
 
 1. Add functionality to the UNL to include a future effective date. Change
    the published file format to allow multiple UNLs to be returned.
@@ -103,9 +106,9 @@ The following is an example of how you can document new object types and fields:
    to something similar to being amendment blocked (reuse that code as much
    as possible).
 
-### Data format
+### 3.2. Data format
 
-#### Glossary
+#### 3.2.1. Glossary
 
 | Term or acronym       | Definition                                                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -113,7 +116,7 @@ The following is an example of how you can document new object types and fields:
 | UNL                   | **U**nique **N**ode **L**ist. Also known as the "VL", this is the list of validators that a server trusts not to collude. |
 | UNL file (or VL file) | A file containing a publisher's manifest, public key, etc., and one or more UNLs.                                         |
 
-#### Current format
+#### 3.2.2. Current format
 
 The current format of the VL file (e.g. as downloaded from
 https://vl.ripple.com/) is
@@ -160,7 +163,7 @@ works, except the Ripple Epoch is 946,684,800 seconds after the Unix Epoch. Do
 not convert Ripple Epoch times to Unix Epoch times in 32-bit variables, as this
 could lead to integer overflows.
 
-#### Future format
+#### 3.2.3. Future format
 
 The `blob` v2 format adds a single field to the v1 format:
 
@@ -263,7 +266,7 @@ Cons:
 - Each `blob` will need to be signed separately, even if they are all built at
   once.
 
-##### Migration strategy
+##### 3.2.3.1. Migration strategy
 
 **Don't implement any migration strategy in code**
 
@@ -283,7 +286,7 @@ Pros:
 - Keeps rippled code simple
 - If a publisher chooses to publish a v2 UNL file while there are still
   nodes on the network that won't understand it, newer peers will
-  [communicate](#protocol-changes-for-v2-unl-broadcasts) the "current"
+  [communicate](#335-protocol-changes-for-v2-unl-broadcasts) the "current"
   UNL to older peers, if they're connected sufficiently.
 
 Cons:
@@ -307,9 +310,9 @@ amendments from that release (or later) have been enabled. For details, see
 
 ---
 
-### Rippled changes
+### 3.3. Rippled changes
 
-#### Overview
+#### 3.3.1. Overview
 
 When rippled downloads a v2 VL file from a URL (web or file) or receives an
 updated network protocol message with more than one VL, it will store all
@@ -341,7 +344,7 @@ The /vl/ peer endpoint will be modified to support returning a v2 list via
 a version number embedded in the path, which, similar to broadcast messages,
 will be built using the stored current and future VLs.
 
-#### Data structures
+#### 3.3.2. Data structures
 
 The `ValidatorList` currently defines a member to hold the published VLs
 and look them up by the public key of the publisher:
@@ -405,7 +408,7 @@ pending VL sequence `n` needs to be replaced, it may be replaced with
 `n+1` with an earlier `effective` date, but sequence `n` should be
 removed from the published site.
 
-#### File processing.
+#### 3.3.3. File processing.
 
 File download code will not need any changes.
 
@@ -419,7 +422,7 @@ The top-level `BlobInfo` can be added to that array.
 
 Additionally, `applyListAndBroadcast` will need to add a `NetworkOPs
 const&` parameter so that
-[`clearUNLBlocked`](#stopping-and-resuming-operations-on-expiration)
+[`clearUNLBlocked`](#337-stopping-and-resuming-operations-on-expiration)
 can be called when a new VL is accepted.
 
 In the initial release, to prevent potential abuse and attacks,
@@ -441,12 +444,12 @@ to only send those which are worth keeping (it would make the most sense
 to build the `PublisherListCollection` first, then build the v2 message
 from that), and to send an appropriate message to peers which understand
 the older and newer protocols (see [below for protocol
-changes](#protocol-changes-for-v2-unl-broadcasts)).
+changes](#335-protocol-changes-for-v2-unl-broadcasts)).
 
 As a last step, `applyListAndBroadcast` (or the new intermediate wrapper
 function) will iterate over _all_ of the known publishers in
 `publisherLists_`. If all of them are valid and up to date, it will call
-[`NetworkOPs::clearUNLBlocked`](#stopping-and-resuming-operations-on-expiration).
+[`NetworkOPs::clearUNLBlocked`](#337-stopping-and-resuming-operations-on-expiration).
 This is the only mechanism that will allow node to resume normal
 operation if a VL expires without a replacement and
 `setUNLBlocked` is called.
@@ -487,7 +490,7 @@ this rare situation worth the extra complexity and data field?)_
 The processor can safely ignore any older VLs, including any that are
 expired, or which have a lower sequence number than the `current`.
 
-#### Reading and writing cache files
+#### 3.3.4. Reading and writing cache files
 
 Reading cache files (e.g.
 `cache.ED2677ABFFD1B33AC6FBC3062B71F1E8397C1505E1C42C64D11AD1B28FF73F4734`
@@ -507,7 +510,7 @@ Refactor the construction code used to build the JSON in
 `CacheValidatorFile` and `getAvailable` to call a common function so we
 can avoid inconsistencies.
 
-#### Protocol changes for V2 UNL broadcasts
+#### 3.3.5. Protocol changes for V2 UNL broadcasts
 
 A new entry will need to be added to `suppportedProtocolList`, incrementing
 the current maximum version.
@@ -559,14 +562,14 @@ be able to build the `BlobInfo` array directly from the `blobs` member
 of the message and pass that to the updated
 `ValidatorList::applyListAndBroadcast`.
 
-#### Expiration and automatic rotation
+#### 3.3.6. Expiration and automatic rotation
 
 There are two functions where the VL `expiration` is currently checked:
 
 - `ValidatorList::expires`
 - `ValidatorList::updateTrusted`
 
-##### `ValidatorList::expires`
+##### 3.3.6.1. `ValidatorList::expires`
 
 For now, no changes will be made to `expires` to rotate VLs. When
 computing the return value, starting with `current` and continuing into
@@ -574,7 +577,7 @@ computing the return value, starting with `current` and continuing into
 the `expiration` date of the previous. Use that VL's `expiration` date
 in the return value calculation.
 
-##### `ValidatorList::updateTrusted`
+##### 3.3.6.2. `ValidatorList::updateTrusted`
 
 `updateTrusted` will be modified to take the `closeTime` of the
 validated ledger (this might available in the caller
@@ -591,7 +594,7 @@ ahead of the `closeTime`, it will be used instead.
 - Additionally, the `expiration` will be compared to the `closeTime`. If
   the `current` VL has expired and no replacement has been pulled out of
   `remaining`, then in addition to calling `removePublisherList`, call
-  [`NetworkOPs::setUNLBlocked`](#stopping-and-resuming-operations-on-expiration).
+  [`NetworkOPs::setUNLBlocked`](#337-stopping-and-resuming-operations-on-expiration).
   (Note that `removePublisherList` is also called from
   `ValidatorList::verify`, but that removes the publisher entirely. As
   currently implemented, if there is another publisher configured, the
@@ -604,7 +607,7 @@ ahead of the `closeTime`, it will be used instead.
   that don't support the updated protocol version) so that they can get on
   the new VL as soon as possible.
 
-#### Stopping and resuming operations on expiration
+#### 3.3.7. Stopping and resuming operations on expiration
 
 Define a new `std::atomic<bool> unlBlocked_{false};` in
 `NetworkOPsImp`. The set and clear functions will set and clear the flag
@@ -616,17 +619,17 @@ function except that this flag can be cleared.
 Define a new `bool NetworkOPs::isBlocked()` function that
 returns `isAmendmentBlocked() || isUNLBlocked()`. Call this
 function in place of `isAmendmentBlocked` at all of the non-reporting
-call sites listed [below](#expiration-call-tree-in-current-code) and in
+call sites listed [below](#b2-expiration-call-tree-in-current-code) and in
 `setMode` where `amendmentBlocked` is checked directly . At the
 reporting sites, call `isUNLBlocked` separately, and report
 that result.
 
-As [described](#validatorlistupdatetrusted) [above](#file-processing),
+As [described](#3362-validatorlistupdatetrusted) [above](#333-file-processing),
 `setUNLBlocked` is called when a VL expired.
 `clearUNLBlocked` is called whenever a new downloaded VL is
 accepted (in `ValidatorList::applyList`).
 
-#### Reporting
+#### 3.3.8. Reporting
 
 There are two functions that return validator information for reporting
 purposes via the RPC interface:
@@ -643,7 +646,7 @@ list`). I don't think it's necessary to include `effective` for the
   - Add an array of objects for `remaining` containing the same fields
     as `current`, plus a new field for `effective`.
 
-#### Expand `/vl/` URL handling
+#### 3.3.9. Expand `/vl/` URL handling
 
 Currently a request sent on the peer port to `/vl/{public key}` will
 return the current (and only) VL for the publisher with that public key
@@ -664,9 +667,9 @@ and `remaining`. Don't forget to include `public_key`!
 
 Any other value of version will return an unseated optional.
 
-### UNL-tool changes (signer)
+### 3.4. UNL-tool changes (signer)
 
-#### Need to add handling of `effective` date in UI and resulting `blob`
+#### 3.4.1. Need to add handling of `effective` date in UI and resulting `blob`
 
 When signing a UNL, the "unl-tool" prompts for the "sequence number" and
 "validity in days". It then adds that "validity" value to the current
@@ -693,29 +696,33 @@ be something like:
 - Once the JSON is built, with or without the `effective` field, the
   signing process can continue unmodified.
 
-## Backwards Compatibility
+## 4. Rationale
+
+TODO: content pass.
+
+## 5. Backwards Compatibility
 
 This spec was carefully designed and implemented to ensure that there are no backward compatibility issues.
 
-## Reference Implementation
+## 6. Reference Implementation
 
 As noted above, this has already be implemented in rippled in commit
 [4b9d3ca](https://github.com/XRPLF/rippled/commit/4b9d3ca7de7c5758fbd6ae774c74196fa6b4268c).
 
-## Security Considerations
+## 7. Security Considerations
 
 Needs discussion.
 
-## Appendix
+# Appendix
 
-### Roads not taken
+## Appendix A: Roads not taken
 
-#### Migration options
+### A.1. Migration options
 
 These options were considered, but rejected because the risk of a v1 node seeing
 and processing a v2 node before it's effective was deemed unacceptable.
 
-##### 1. Implement backward compatibility
+#### A.1.1. Implement backward compatibility
 
 The UNL file format will be allowed to have multiple versions
 simultaneously. The v1 data will be in the top-level `blob` and `signature`
@@ -763,7 +770,7 @@ not function (e.g. because they are amendment blocked), then publishers
 can change their `version` number to 2, and stop populating the top-level
 `blob` and `signature` fields.
 
-##### 2. Distinct versioning with optional URL migrations
+#### A.1.2. Distinct versioning with optional URL migrations
 
 Instead of handling the migration in the file and rippled code, this
 option allows the publisher to _optionally_ publish two UNL files at
@@ -830,14 +837,14 @@ Cons:
   information can be sent via protocol messages, a buggy or malicious
   peer could cause this to happen prematurely.
 
-## References
+## Appendix B: References
 
-### Issues
+### B.1. Issues
 
 - [Allow prepublishing of a UNL with a future activation date](https://github.com/ripple/rippled/issues/3548)
 - [Validator List Expiration Improvements](https://github.com/ripple/rippled/issues/3470)
 
-### Expiration call tree in current code
+### B.2. Expiration call tree in current code
 
 - `expiration` is checked
   - `ValidatorList::expires` returns the earliest date that any VL expires.
