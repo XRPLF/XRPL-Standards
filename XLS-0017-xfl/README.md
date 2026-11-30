@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-TODO: content pass.
+XFL is a developer-friendly representation of XRPL balances. Performing computations between the native `xrp` balance format and the `trustline` balance format can be difficult and error-prone for third party developers. XFL encodes a balance of either type as a decimal floating point number inside a signed 64 bit integer, so that all balance types can be stored in a single data type and operated on with one set of math routines.
 
 ## 2. Motivation
 
@@ -43,22 +43,11 @@ Performing computations between these two number formats can be difficult and er
 
 One existing partial solution is passing these amounts around as human-readable decimal numbers encoded as strings. This is computationally intensive and still does not allow numbers of one type to be mathematically operated on with numbers of the other type in a consistent and predictable way.
 
-Internally the XRPL requires two independent types, however any xrp balance less than `10B` will translate without loss of precision into the trustline balance type. For amounts of xrp above `10B` (but less than `100B`) only 1 significant figure is lost from the least significant side. Thus in the worst possible case (moving >= `10B` XRP) `10` drops may be lost from an amount.
-
-The benefits of representing xrp balances in the trustline balance format are:
-
-- Much simpler developer experience (less mentally demanding, lower barrier to entry)
-- Can compute exchange rates between trustline balances and xrp
-- Can store all balance types in a single data type
-- A unified singular set of safe math routines which are much less likely to be used wrongly by developers
-
 ## 3. Specification
 
 ### 3.1. XFL Format
 
-The XFL format is designed for ease of use and maximum compatibility across a wide variety of processors and platforms.
-
-For maximum ease of passing and returning from (pure) functions all XFL numbers are encoded into an `enclosing number` which is always a signed 64 bit integer, as follows:
+All XFL numbers are encoded into an `enclosing number` which is always a signed 64 bit integer, as follows:
 
 Note: bit 63 is the most significant bit
 
@@ -87,7 +76,16 @@ Invalid (negative enclosing sign bit) XFL values are reserved for propagation of
 
 ## 4. Rationale
 
-TODO: content pass.
+The XFL format is designed for ease of use and maximum compatibility across a wide variety of processors and platforms. All XFL numbers are encoded into a signed 64 bit `enclosing number` for maximum ease of passing and returning from (pure) functions.
+
+Internally the XRPL requires two independent types, however any xrp balance less than `10B` will translate without loss of precision into the trustline balance type. For amounts of xrp above `10B` (but less than `100B`) only 1 significant figure is lost from the least significant side. Thus in the worst possible case (moving >= `10B` XRP) `10` drops may be lost from an amount.
+
+The benefits of representing xrp balances in the trustline balance format are:
+
+- Much simpler developer experience (less mentally demanding, lower barrier to entry)
+- Can compute exchange rates between trustline balances and xrp
+- Can store all balance types in a single data type
+- A unified singular set of safe math routines which are much less likely to be used wrongly by developers
 
 ## 7. Reference Implementation
 
