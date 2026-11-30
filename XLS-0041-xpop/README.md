@@ -16,13 +16,13 @@
 
 An XRPL Proof of Payment (XPOP) is an offline non-interactive cryptographic proof that a transaction was successfully submitted to the XRP Ledger and what its impact (metadata) was.
 
-## 2. Specification
-
-### 2.1. Background
+## 2. Motivation
 
 The XRPL is comprised of a chain of blocks (Ledgers) co-operatively and deterministically computed, shared and subsequently signed (validated) by a quorum of rippled nodes (validators) operating in a socially trusted group known as a Unique Node List (UNL). The UNL is typically published by a trusted third party in a format known as a Validator List (VL). (Examples: https://vl.xrplf.com, https://vl.ripple.com). Each VL is cryptographically signed by a master publishing key. Users of the network ultimately trust this publisher (key) to choose appropriate validators for the UNL that will co-operate to make forward progress and not conspire to defraud them.
 
-### 2.2. Proof
+## 3. Specification
+
+### 3.1. Proof
 
 Each VL contains a list of validators signed for by the VL publisher key.
 
@@ -37,7 +37,7 @@ A quorum (from a given VL) of signed validation messages proves a Ledger was cor
 
 Thus if one trusts the VL publisher key, then one can form a complete chain of validation from the VL key down to a transaction and its meta data without connectivity to the internet. This is an XPOP.
 
-### 2.3. Format
+### 3.2. Format
 
 XPOPs are a JSON object with the following schema:
 
@@ -126,14 +126,14 @@ The `proof` key inside `transaction` section has one of two possible forms:
    }
    ```
 
-### 2.4. Verifying
+### 3.3. Verifying
 
 See reference implementation at: [xpop-verifier-py](https://github.com/RichardAH/xpop-verifier-py/blob/main/verify.py)
 
-## 3. Rationale
+## 4. Rationale
 
 TODO: content pass.
 
-## 4. Security Considerations
+## 5. Security Considerations
 
 TODO: content pass.
