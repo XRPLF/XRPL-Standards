@@ -3,22 +3,22 @@
   title: Permission Delegation
   description: Authorization delegation mechanism to enhance flexibility and usability of XRPL accounts
   author: Mayukha Vadari <mvadari@ripple.com>, Yinyi Qian <yqian@ripple.com>, Ed Hennis <ed@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2024-08-21
-  updated: 2026-09-25
+  updated: 2026-11-30
 </pre>
 
 # Permission Delegation
 
-## Abstract
+## 1. Abstract
 
 This proposal introduces an authorization delegation mechanism to enhance the flexibility and usability of XRPL accounts.
 
 Currently, critical issuer actions, such as authorizing trustlines, require direct control by the account's keys, hindering operational efficiency and complex use cases. By empowering account holders to selectively delegate specific permissions to other accounts, this proposal aims to enhance account usability without compromising security. This mechanism will unlock new possibilities for XRPL applications, such as multi-party workflows and advanced account management strategies.
 
-## 1. Overview
+## 2. Motivation
 
 We propose:
 
@@ -29,12 +29,12 @@ We also propose modifying the transaction common fields.
 
 This feature will require an amendment, tentatively titled `PermissionDelegation`.
 
-### 1.1. Terminology
+### 2.1. Terminology
 
 - **Delegating account**: The main account, which is delegating permissions to another account.
 - **Delegate**: The account that is having permissions delegated to it.
 
-### 1.2. Basic Flow
+### 2.2. Basic Flow
 
 Isaac, a token issuer, wants to set up his account to follow security best practices and separation of responsibilities. He wants some of his employees to have some sub-permissions on the account, and manage their own separate keys - Alice to manage token issuing and Bob to manage trustlines. He is also working with Kylie, a KYC provider, who he wants to be able to authorize trustlines but not have any other permissions (as she is an external party).
 
@@ -46,11 +46,17 @@ He can authorize:
 
 The full set of available permissions is listed in [XLS-74, Account Permissions](../XLS-0074-account-permissions/README.md)
 
-## 2. On-Ledger Object: `Delegate`
+## 3. Specification
+
+### 3.1. Ledger Entry: `Delegate`
 
 This object represents a set of permissions that an account has delegated to another account, and is modeled to be similar to [`DepositPreauth` objects](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/depositpreauth).
 
-### 2.1. Fields
+#### 3.1.1. Object Identifier
+
+The ID of this object will be a hash of the `Account` and `Authorize` fields, combined with the unique space key for `Delegate` objects, which will be defined during implementation.
+
+#### 3.1.2. Fields
 
 | Field Name          | Required? | JSON Type | Internal Type | Description                                                                                                                          |
 | ------------------- | --------- | --------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -63,23 +69,39 @@ This object represents a set of permissions that an account has delegated to ano
 | `PreviousTxnID`     | ✔️        | `string`  | `Hash256`     | The identifying hash of the transaction that most recently modified this object.                                                     |
 | `PreviousTxnLgrSeq` | ✔️        | `number`  | `UInt32`      | The index of the ledger that contains the transaction that most recently modified this object.                                       |
 
-#### 2.1.1. Object ID
-
-The ID of this object will be a hash of the `Account` and `Authorize` fields, combined with the unique space key for `Delegate` objects, which will be defined during implementation.
-
-#### 2.1.2. `Permissions`
+##### 3.1.2.1. `Permissions`
 
 This field is an array of permissions to delegate to the account, as listed in [XLS-74, Account Permissions](../XLS-0074-account-permissions/README.md). The array will have a maximum length of 10.
 
-### 2.2. Account Deletion
+#### 3.1.3. Ownership
+
+TODO: content pass.
+
+#### 3.1.4. Reserves
+
+This object will cost 1 reserve, which is charged to the `Account`.
+
+#### 3.1.5. Deletion
 
 The `Delegate` object is not a [deletion blocker](https://xrpl.org/docs/concepts/accounts/deleting-accounts/#requirements).
 
-## 3. Transaction: `DelegateSet`
+#### 3.1.6. Invariants
+
+An account should never be able to send a transaction on behalf of another account without a valid `Delegate` object.
+
+#### 3.1.7. RPC Name
+
+TODO: content pass.
+
+#### 3.1.8. Example JSON
+
+TODO: content pass.
+
+### 3.2. Transaction: `DelegateSet`
 
 This transaction allows an account to delegate certain permissions to another account. It is loosely modeled to be similar to the [`DepositPreauth` transaction type](https://xrpl.org/docs/references/protocol/transactions/types/depositpreauth).
 
-### 3.1. Fields
+#### 3.2.1. Fields
 
 | Field Name        | Required? | JSON Type | Internal Type | Description                                                    |
 | ----------------- | --------- | --------- | ------------- | -------------------------------------------------------------- |
@@ -88,11 +110,15 @@ This transaction allows an account to delegate certain permissions to another ac
 | `Authorize`       | ✔️        | `string`  | `AccountID`   | The authorized account.                                        |
 | `Permissions`     | ✔️        | `string`  | `STArray`     | The transaction permissions that the account has been granted. |
 
-#### 3.1.1. `Permissions`
+##### 3.2.1.1. `Permissions`
 
 This transaction works slightly differently from the `DepositPreauth` transaction type. Instead of using an `Unauthorize` field, an account is unauthorized by using an empty `Permissions` list. The list of permissions, if included and non-empty, will replace the existing list. Providing an empty list will delete the `Delegate` object.
 
-### 3.2. Failure Conditions
+#### 3.2.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.2.3. Failure Conditions
 
 1. `PermissionDelegationV1_1` amendment is not enabled. (`temDISABLED`)
 2. `Permissions` is too long. (the limit is 10) (`temARRAY_TOO_LARGE`)
@@ -105,7 +131,7 @@ This transaction works slightly differently from the `DepositPreauth` transactio
 9. `Authorize` account is a pseudo-account. (`tecNO_PERMISSION`)
 10. `Permissions` is empty (trying to delete the `Delegate` object), but the `Delegate` object does not exist. (`tecNO_ENTRY`)
 
-### 3.3. State Changes
+#### 3.2.4. State Changes
 
 If a `Delegate` object doesn't exist that matches the `Account` and `Authorize` fields, it will be created with the included list of permissions.
 
@@ -114,11 +140,7 @@ If a `Delegate` object exists:
 - If the list of `Permissions` is empty, the `Delegate` object will be deleted.
 - If the list of `Permissions` is non-empty, the list of `Permissions` in the `Delegate` object will be replaced.
 
-### 3.4. Reserves
-
-This object will cost 1 reserve, which is charged to the `Account`.
-
-### 3.5. Example JSON
+#### 3.2.5. Example JSON
 
 ```json
 {
@@ -165,9 +187,9 @@ So the json above is equivalent to:
 - `Payment`: Tx type 0 -> Permission value 1
 - `NFTokenMint`: Tx type 25 -> Permission value 26
 
-## 4. Transactions: Common Fields
+### 3.3. Transactions: Common Fields
 
-### 4.1. Fields
+#### 3.3.1. Fields
 
 As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/common-fields/) are the fields that all transactions currently have.
 
@@ -177,7 +199,7 @@ We propose these modifications:
 | ---------- | --------- | --------- | ------------- | ----------------------------------------------------- |
 | `Delegate` |           | `string`  | `AccountID`   | The delegate account that is sending the transaction. |
 
-#### 4.1.1. `Delegate`
+##### 3.3.1.1. `Delegate`
 
 The way the `Delegate` field works is somewhat akin to `RegularKey`. The `Account` field is the delegating account, the `Delegate` field is the delegate, and the `SigningPubKey` and `TxnSignature` is based on the delegate's keys.
 
@@ -185,7 +207,7 @@ If a `Delegate` has [multisign](https://xrpl.org/docs/concepts/accounts/multi-si
 
 The delegate will pay the fees on the transaction, to prevent a delegate from draining an account's XRP via fees. Only the `Account`'s sequence number is incremented, not the `Delegate`'s.
 
-### 4.2. Failure Conditions
+#### 3.3.2. Failure Conditions
 
 1. The `Account` hasn't authorized the `Delegate` to send transactions on behalf of it. (`terNO_DELEGATE_PERMISSION`)
 2. The `Account` hasn't authorized the `Delegate` to send this particular transaction type/granular permission on behalf of it. (`terNO_DELEGATE_PERMISSION`)
@@ -193,11 +215,11 @@ The delegate will pay the fees on the transaction, to prevent a delegate from dr
 4. The `Delegate` holds a granular permission for this tx type, but the transaction sets a flag not permitted by the held granular permission(s) (`allowedFlags` in `permissions.macro`). (`terNO_DELEGATE_PERMISSION`)
 5. The `Delegate` holds a granular permission for this tx type, but the transaction includes a field not permitted by the held granular permission(s) (`allowedFields` in `permissions.macro`). (`terNO_DELEGATE_PERMISSION`)
 
-### 4.3. State Changes
+#### 3.3.3. State Changes
 
 The transaction succeeds, and the fee is charged to the `Delegate` account.
 
-### 4.4. Example JSON
+#### 3.3.4. Example JSON
 
 ```json
 {
@@ -214,13 +236,13 @@ Alice is sending a payment to Bob on behalf of Isaac.
 If Alice has the `Payment` permission delegated from Isaac, she can send this transaction successfully.
 The payment happens from Isaac to Bob. Alice will pay the transaction fee and sign the transaction.
 
-## 5. Examples
+### 3.4. Examples
 
-### 5.1. `Payment` Permission
+#### 3.4.1. `Payment` Permission
 
 In this example, Isaac is delegating the `Payment` permission to Alice.
 
-#### 5.1.1. `DelegateSet` Transaction
+##### 3.4.1.1. `DelegateSet` Transaction
 
 ```json
 {
@@ -233,7 +255,7 @@ In this example, Isaac is delegating the `Payment` permission to Alice.
 
 _Note: the weird format of `Permissions`, with needing an internal object, is due to peculiarities in the [XRPL's Binary Format](https://xrpl.org/docs/references/protocol/binary-format). It can be cleaned up/simplified in tooling._
 
-#### 5.1.2. `Delegate` Ledger Object
+##### 3.4.1.2. `Delegate` Ledger Object
 
 ```json
 {
@@ -244,7 +266,7 @@ _Note: the weird format of `Permissions`, with needing an internal object, is du
 }
 ```
 
-#### 5.1.3. `Payment` Transaction
+##### 3.4.1.3. `Payment` Transaction
 
 ```json
 {
@@ -257,11 +279,11 @@ _Note: the weird format of `Permissions`, with needing an internal object, is du
 }
 ```
 
-### 5.2. `TrustSet` Permission
+#### 3.4.2. `TrustSet` Permission
 
 In this example, Isaac is delegating the `TrustSet` permission to Bob.
 
-#### 5.2.1. `DelegateSet` Transaction
+##### 3.4.2.1. `DelegateSet` Transaction
 
 ```json
 {
@@ -272,7 +294,7 @@ In this example, Isaac is delegating the `TrustSet` permission to Bob.
 }
 ```
 
-#### 5.2.2. `Delegate` Ledger Object
+##### 3.4.2.2. `Delegate` Ledger Object
 
 ```json
 {
@@ -283,7 +305,7 @@ In this example, Isaac is delegating the `TrustSet` permission to Bob.
 }
 ```
 
-#### 5.2.3. `TrustSet` Transaction
+##### 3.4.2.3. `TrustSet` Transaction
 
 In this example, Bob is freezing a trustline from Holden, a USD.Isaac token holder.
 
@@ -302,11 +324,11 @@ In this example, Bob is freezing a trustline from Holden, a USD.Isaac token hold
 }
 ```
 
-### 5.3. `TrustlineAuthorize` Permission
+#### 3.4.3. `TrustlineAuthorize` Permission
 
 In this example, Isaac is delegating the `TrustlineAuthorize` permission to Kylie.
 
-#### 5.3.1. `DelegateSet` Transaction
+##### 3.4.3.1. `DelegateSet` Transaction
 
 ```json
 {
@@ -317,7 +339,7 @@ In this example, Isaac is delegating the `TrustlineAuthorize` permission to Kyli
 }
 ```
 
-#### 5.3.2. `Delegate` Object
+##### 3.4.3.2. `Delegate` Object
 
 ```json
 {
@@ -328,7 +350,7 @@ In this example, Isaac is delegating the `TrustlineAuthorize` permission to Kyli
 }
 ```
 
-#### 5.3.3. `TrustSet` Transaction
+##### 3.4.3.3. `TrustSet` Transaction
 
 In this example, Kylie is authorizing Holden's trustline.
 
@@ -352,15 +374,11 @@ Note that this transaction will fail if:
 - The trustline with Holden doesn't exist.
 - Kylie tries to change any trustline setting that isn't just the `tfSetfAuth` flag.
 
-## 6. Invariants
-
-An account should never be able to send a transaction on behalf of another account without a valid `Delegate` object.
-
-## 7. Rationale
+## 4. Rationale
 
 This proposal is motivated by the need for account holders, especially issuers and businesses, to safely share day-to-day operational responsibilities, such as issuing tokens, managing trustlines, or authorizing counterparties, with employees, contractors, or external parties, without granting them full control of the account. By letting an account holder delegate narrowly scoped, granular, revocable permissions to other accounts, this mechanism enables separation of duties and better key-management practices while keeping the account holder in ultimate control of what can be delegated.
 
-## 8. Security
+## 5. Security Considerations
 
 Delegating permissions to other accounts requires a high degree of trust, especially when the delegate can potentially access funds (`Payment`s) or charge reserves (any transaction that can create objects). In addition, any account that has access to the entire `AccountSet`, `SetRegularKey`, `SignerListSet`, or `DelegateSet` transactions can give themselves any permissions even if this was not originally part of the intention. Authorizing users for those transactions should have heavy warnings associated with it in tooling and UIs.
 
