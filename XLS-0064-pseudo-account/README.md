@@ -84,7 +84,11 @@ The following flags must be set on a pseudo-account's `AccountRoot` and must be 
 | `lsfDisableMaster` | `0x00040000` | Disables the master key pair, ensuring no entity can sign transactions directly for this account. Control is ceded entirely to protocol rules.                                     |
 | `lsfDepositAuth`   | `0x01000000` | Requires authorization for deposits, typically meaning that funds can only be sent to this account via specific protocol transactions rather than standard `Payment` transactions. |
 
-#### 3.1.4. Reserves
+#### 3.1.4. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.1.5. Reserves
 
 The cost of creating a pseudo-account depends on whether it is owned and controlled by another account.
 
@@ -92,11 +96,11 @@ The cost of creating a pseudo-account depends on whether it is owned and control
 
 - **Unowned Pseudo-Accounts:** For objects like an `AMM` that are not owned by any account, the creation transaction must charge a special, higher-than-normal transaction fee. This fee must be at least the value of one incremental owner reserve (currently **2 XRP**, subject to change via Fee Voting). This amount is burned, compensating for the permanent ledger space without tying the reserve to a specific owner.
 
-#### 3.1.5. Deletion
+#### 3.1.6. Deletion
 
 A pseudo-account must be deleted together with the associated object.
 
-#### 3.1.6. Freeze/Lock
+#### 3.1.7. Freeze/Lock
 
 Freeze semantics for pseudo-accounts differ from those of regular accounts. Protocols using a pseudo-account must enforce the following rules for any transaction that moves assets into or out of the pseudo-account.
 
@@ -143,7 +147,7 @@ For Multi-Purpose Tokens (MPTs), the `lsfMPTLocked` flag on either the `MPTokenI
 
 The issuer exemption applies to MPTs in the same way as IOUs — a withdrawal to the asset issuer bypasses all lock checks.
 
-#### 3.1.7. Invariants
+#### 3.1.8. Invariants
 
 The following invariants must hold true for any `AccountRoot` entry functioning as a pseudo-account:
 
@@ -155,7 +159,11 @@ The following invariants must hold true for any `AccountRoot` entry functioning 
 - A `RegularKey` must not be set.
 - `fixCleanup3_5_0`: Every entry a transaction adds to the pseudo-account's owner directory belongs to the AMM, Vault or LoanBroker the pseudo-account was created for. See [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md).
 
-#### 3.1.8. Example JSON
+#### 3.1.9. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.1.10. Example JSON
 
 TODO: content pass.
 
