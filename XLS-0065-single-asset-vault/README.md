@@ -1114,13 +1114,17 @@ The Single Asset Vault does not introduce new `Payment` transaction fields. Howe
 
 The Single Asset Vault does not introduce or modify any `Payment` transaction fields. Refer to the existing [Payment transaction fields](https://xrpl.org/docs/references/protocol/transactions/types/payment).
 
-#### 3.8.2. Failure Conditions
+#### 3.8.2. Transaction Fee
 
-##### 3.8.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.8.3. Failure Conditions
+
+##### 3.8.3.1. Data Verification
 
 _None._
 
-##### 3.8.2.2. Protocol-Level Failures
+##### 3.8.3.2. Protocol-Level Failures
 
 1. If `Payment.Amount` is a `Vault` share AND:
    1. The `Vault` `lsfVaultPrivate` flag is set and the `Payment.Destination` account is not a member of the permissioned domain specified at `MPTokenIssuance(Vault.ShareMPTID).DomainID`.
@@ -1139,11 +1143,11 @@ _None._
       3. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the destination account.
       4. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the `pseudo-account`.
 
-#### 3.8.3. State Changes
+#### 3.8.4. State Changes
 
 1. If `MPToken`object for shares does not exist for the destination account, create one.
 
-#### 3.8.4. Example JSON
+#### 3.8.5. Example JSON
 
 A payment of vault shares:
 
