@@ -3,14 +3,14 @@
   title: Pseudo-Account Owned Entries
   description: Restricts the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker
   author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-11-25
-  updated: 2026-11-25
+  updated: 2026-11-30
 </pre>
 
-# Pseudo-Account Owned Entries
+# 64.2 Pseudo-Account Owned Entries
 
 ## 1. Abstract
 
