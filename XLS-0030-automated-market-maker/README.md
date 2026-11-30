@@ -124,7 +124,11 @@ $$EP_{A}^{B} = \frac{\Delta_B}{\Delta_A} \tag{III}$$
 
 ### 3.2. Ledger Entry: `AccountRoot`
 
-#### 3.2.1. Fields
+#### 3.2.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.2.2. Fields
 
 We introduce a new field called `AMMID` to the `AccountRoot` object. It provides an easy link to the corresponding `AMM` object and a way to identify the AMM `AccountRoot`.
 
@@ -132,7 +136,19 @@ We introduce a new field called `AMMID` to the `AccountRoot` object. It provides
 | ---------- | -------- | -------- | ------------- | ------------- | ---------------------------------------------------------------------------------- |
 | AMMID      | TODO     | Yes      | UINT256       | N/A           | Specifies the `AMMID` as described in [Object Identifier](#331-object-identifier). |
 
-#### 3.2.2. Pseudo-Account
+#### 3.2.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.2.4. Reserves
+
+TODO: content pass.
+
+#### 3.2.5. Deletion
+
+TODO: content pass.
+
+#### 3.2.6. Pseudo-Account
 
 **Uses Pseudo-Account:** Yes
 
@@ -144,11 +160,15 @@ We introduce a new field called `AMMID` to the `AccountRoot` object. It provides
       - else, return `AccountRootID`
 - **Capabilities:** Once the AMM **`AccountRoot`** object is created, we make sure that no further transactions can originate from this account. Conceptually, it is an account that is not owned by anyone. So every possible way of signing the transaction for this account MUST be automatically disabled.
 
-#### 3.2.3. Invariants
+#### 3.2.7. Invariants
 
 TODO: content pass.
 
-#### 3.2.4. Example JSON
+#### 3.2.8. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.2.9. Example JSON
 
 TODO: content pass.
 
@@ -700,11 +720,15 @@ $$ SendMax = X \* Amount$$
 
 where `X` is equal to the `LimitSpotPrice` for the trade, i.e. the threshold on the spot-price of asset out after trade.
 
-#### 3.8.3. Failure Conditions
+#### 3.8.3. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.8.4. Failure Conditions
 
 TODO: content pass.
 
-#### 3.8.4. State Changes
+#### 3.8.5. State Changes
 
 **On Success (`tesSUCCESS`):**
 
@@ -713,7 +737,7 @@ TODO: content pass.
 3. The pool composition is updated as described below.
 4. AMM instance never pays the [transfer fee](https://xrpl.org/transfer-fees.html). Transfer Fee will automatically apply to `Payments` transaction and conditionally in offer-crossing through `OfferCreate`.
 
-##### 3.8.4.1. Swap computation
+##### 3.8.5.1. Swap computation
 
 Let the following represent the pool composition of the AMM instance before a swap.
 
@@ -760,9 +784,9 @@ The following is the updated pool composition after a successful transaction:
 
 Note that the conservation function is preserved, however the ratio of the two assets and hence their relative pricing changes after a successful swap.
 
-#### 3.8.5. Example JSON
+#### 3.8.6. Example JSON
 
-TODO: content pass.
+The JSON format of this transaction does not change.
 
 ### 3.9. Transaction: `AMMVote`
 
