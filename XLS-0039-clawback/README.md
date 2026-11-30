@@ -3,10 +3,11 @@
   title: Clawback Support
   description: Enabling clawback for IOUs to meet regulatory requirements
   author: Nikolaos D. Bougalis <nikb@bougalis.net>, Shawn Xie <shawnxie@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/94
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/94
   created: 2023-03-04
+  updated: 2026-11-30
 </pre>
 
 ## 1. Abstract
@@ -45,11 +46,15 @@ Jurisdictions may require issuers of digital assets to have a way to recover fun
 
 ## 3. Specification
 
-### 3.1. On-Ledger Data Structures
-
 This proposal introduces no new on ledger structures.
 
-### 3.2. Account Root modifications
+### 3.1. Ledger Entry: `AccountRoot`
+
+#### 3.1.1. Fields
+
+TODO: content pass.
+
+#### 3.1.2. Flags
 
 This proposal introduces 1 additional flag for the `Flags` field of `AccountRoot`:
 
@@ -61,11 +66,17 @@ Clawback is disabled by default. The account must set this flag through an `Acco
 
 If the account attempts to set `lsfAllowTrustLineClawback` while `lsfNoFreeze` is set, the transaction will return `tecNO_PERMISSION` because clawback cannot be enabled on an account that has already disclaimed the ability to freeze trustlines. Reversely, if an account attempts to set `lsfNoFreeze` while `lsfAllowTrustLineClawback` is set, the transaction will also return `tecNO_PERMISSION`.
 
-### 3.3. Transactions
+#### 3.1.3. Invariants
+
+TODO: content pass.
+
+#### 3.1.4. Example JSON
+
+TODO: content pass.
+
+### 3.2. Transaction: `Clawback`
 
 This proposal introduces one new transaction: `Clawback`
-
-#### 3.3.1. `Clawback` transaction
 
 The **`Clawback`** transaction modifies a trustline object, by adjusting the balance accordingly and, if instructed to, by changing relevant flags. If possible (i.e. if the `Clawback` transaction would leave the trustline is in the "default" state), the transaction will also remove the trustline.
 
@@ -73,7 +84,7 @@ The **`Clawback`** transaction modifies a trustline object, by adjusting the bal
 
 The transaction supports all the existing "common" fields for a transaction.
 
-##### Transaction-specific Fields
+#### 3.2.1. Fields
 
 | Field Name        |     Required?      | JSON Type | Internal Type |
 | ----------------- | :----------------: | :-------: | :-----------: |
@@ -111,7 +122,15 @@ If there doesn't exist a trustline with the counterparty or that trustline's bal
 
 ---
 
-#### 3.3.2. Example **`Clawback`** transaction
+#### 3.2.2. Failure Conditions
+
+TODO: content pass.
+
+#### 3.2.3. State Changes
+
+TODO: content pass.
+
+#### 3.2.4. Example JSON
 
 ```
 {
@@ -137,9 +156,21 @@ If there doesn't exist a trustline with the counterparty or that trustline's bal
 
 In execution, this transaction would claw back at most **314.159 FOO** issued by `rp6abvbTbjoce8ZDJkT6snvxTZSYMBCC9S` and held by `rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW`. If `rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW` did not have a trustline set up or that trustline's balance is `0` then the error `tecNO_LINE` would be returned and a fee would be consumed.
 
-### 3.4. Amendment
+### 3.3. Amendment
 
 This transaction will require an amendment. The proposed name is `Clawback`.
+
+### 3.4. Compatibility with Automated Market Maker (XLS-30)
+
+The Automated Market Maker (AMM) gives an account the ability to deposit issued tokens into AMM instance pool, in the form of `LPToken`. As of the current `Clawback` spec, it only allows an issuer to claw back the funds that are _spendable_. This would mean that the `AMMCreate` transaction will error if either of the tokens' issuers enabled the `lsfAllowTrustLineClawback` flag on their account.
+
+If clawing back from an AMM instance pool is required, such change will need a separate specification.
+
+### 3.5. Compatibility with Escrow & Paychannels (XLS-34)
+
+The XLS-34 gives an account the ability to "lock" issued tokens into an escrow or paychannel, in the form of `LockedBalance`. As of the current `Clawback` spec, it only allows an issuer to claw back the funds that are _spendable_. This would mean that the funds deposited into an Escrow or Paychannel cannot be clawed back.
+
+If clawing back tokens from an Escrow or Paychannel is required, such change will need a separate specification.
 
 ---
 
@@ -155,7 +186,7 @@ No backward compatbility issues found
 
 ---
 
-## 6. Test Cases
+## 6. Test Plan
 
 Test cases need to ensure the following:
 
@@ -165,14 +196,6 @@ Test cases need to ensure the following:
 - The issuer is only able to claw back the specific amount of funds that specified in the transaction, but can't exceed the maximum amount of funds the holder has
 - Test that the `Clawback` feature does not interfere with any other features of the token, such as Offers
 
-## 7. Compatibility with Automated Market Maker (XLS-30)
+## 7. Security Considerations
 
-The Automated Market Maker (AMM) gives an account the ability to deposit issued tokens into AMM instance pool, in the form of `LPToken`. As of the current `Clawback` spec, it only allows an issuer to claw back the funds that are _spendable_. This would mean that the `AMMCreate` transaction will error if either of the tokens' issuers enabled the `lsfAllowTrustLineClawback` flag on their account.
-
-If clawing back from an AMM instance pool is required, such change will need a separate specification.
-
-## 8. Compatibility with Escrow & Paychannels (XLS-34)
-
-The XLS-34 gives an account the ability to "lock" issued tokens into an escrow or paychannel, in the form of `LockedBalance`. As of the current `Clawback` spec, it only allows an issuer to claw back the funds that are _spendable_. This would mean that the funds deposited into an Escrow or Paychannel cannot be clawed back.
-
-If clawing back tokens from an Escrow or Paychannel is required, such change will need a separate specification.
+TODO: content pass.
