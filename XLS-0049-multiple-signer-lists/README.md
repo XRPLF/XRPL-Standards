@@ -68,12 +68,28 @@ One problem: `Payment` has transaction type `0`, which would conflict with the g
 
 Each additional `SignerList` that an account owns will, of course, cost an additional owner reserve (2 XRP at the time of writing).
 
-#### 3.1.3. Invariants
+#### 3.1.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.1.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.1.5. Deletion
+
+TODO: content pass.
+
+#### 3.1.6. Invariants
 
 - `<entry>.SignerQuorum > 0` implies `<entry>.SignerEntries` is non-empty and the sum of all `SignerWeight` values in `<entry>.SignerEntries` is greater than or equal to `<entry>.SignerQuorum`, and likewise for `<entry>'`.
 - For any update to an existing `SignerList` entry, `<entry>.SignerListID == <entry>'.SignerListID`; the scope of a signer list (global vs. per-transaction-type) does not change in-place.
 
-#### 3.1.4. Example JSON
+#### 3.1.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.1.8. Example JSON
 
 ```json
 {
@@ -113,17 +129,21 @@ For the existing fields and validation rules, see the canonical [`SignerListSet`
 
 This field accepts a bitmask of transaction types, much like the [`HookOn` field](https://xrpl-hooks.readme.io/docs/hookon-field). A `0` bit is "on" and a `1` bit is "off". A value of `0` changes the global signer list (`SignerListID = 0`). All other values change the many signer lists of the transactions they apply to, so that it is easier to modify many signer lists at once. The JSON representation shows this field as a list of transaction types.
 
-#### 3.2.2. Failure Conditions
+#### 3.2.2. Transaction Fee
 
-##### 3.2.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.2.3. Failure Conditions
+
+##### 3.2.3.1. Data Verification
 
 1. `TransactionTypeBitmask` is present but is not an array, contains elements that are not valid transaction type identifiers, or decodes to a malformed bitmask (implementation-defined `tem`-class error code).
 
-##### 3.2.2.2. Protocol-Level Failures
+##### 3.2.3.2. Protocol-Level Failures
 
 1. Applying the requested changes would require creating additional `SignerList` entries but the account does not hold enough XRP to meet the resulting owner reserve requirement for all affected lists (implementation-defined `tec`-class error code).
 
-#### 3.2.3. State Changes
+#### 3.2.4. State Changes
 
 On success (`tesSUCCESS`):
 
@@ -131,7 +151,7 @@ On success (`tesSUCCESS`):
 - If `TransactionTypeBitmask` is present, the transaction creates, updates, or removes one or more `SignerList` ledger entries whose `SignerListID` values are derived from the selected transaction types (for example, `SignerListID = 1 + TxType` for each enabled transaction type).
 - The account's owner directory and owner reserve are updated to reflect any newly created or deleted `SignerList` entries.
 
-#### 3.2.4. Example JSON
+#### 3.2.5. Example JSON
 
 ```json
 {
