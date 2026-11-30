@@ -193,12 +193,28 @@ The list has a minimum size of 1 and a maximum size of 8 credentials.
 | Issuer         | Yes      | string    | ACCOUNT       | The issuer of the credential.                                             |
 | CredentialType | Yes      | string    | BLOB          | A (hex-encoded) value to identify the type of credential from the issuer. |
 
-#### 3.2.3. Invariants
+#### 3.2.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.2.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.2.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.2.6. Invariants
 
 1. A `DepositPreauth` ledger object always has exactly one of the `Authorize` field and the `AuthorizeCredentials` field.
 2. If the `AuthorizeCredentials` field is included, the array contains between 1 and 8 credentials.
 
-#### 3.2.4. Example JSON
+#### 3.2.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.2.8. Example JSON
 
 TODO: content pass.
 
@@ -380,32 +396,36 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ty
 
 These fields follow the same rules outlined in [section 3.2.2.1](#3221-authorizecredentials) for the `DepositPreauth` object's `AuthorizeCredentials` field.
 
-#### 3.6.2. Failure Conditions
+#### 3.6.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.6.3. Failure Conditions
 
 Existing failure conditions for `DepositPreauth` will still be obeyed.
 
-##### 3.6.2.1. Data Verification
+##### 3.6.3.1. Data Verification
 
 1. None or more than one of `Authorize`, `Unauthorize`, `AuthorizeCredentials`, and `UnauthorizeCredentials` are included (i.e. there must be exactly one of these fields included). (TODO: content pass — result code.)
 2. If authorizing/unauthorizing a credential, the array is too long (i.e. has more than 8 credentials). (TODO: content pass — result code.)
 3. If authorizing/unauthorizing a credential, the array is empty (i.e. has no credentials). (TODO: content pass — result code.)
 4. If authorizing/unauthorizing a credential, there are duplicates in the list provided. (TODO: content pass — result code.)
 
-##### 3.6.2.2. Protocol-Level Failures
+##### 3.6.3.2. Protocol-Level Failures
 
 1. If authorizing/unauthorizing a credential, the issuer of a credential doesn't exist. (TODO: content pass — result code.)
 2. If `UnauthorizeCredentials` is included in the transaction, the credentials are not currently authorized. (TODO: content pass — result code.)
 3. If `AuthorizeCredentials` is included in the transaction, the credentials are already authorized. (TODO: content pass — result code.)
 4. If authorizing/unauthorizing a credential, the account doesn't have enough reserve for the object. (TODO: content pass — result code.)
 
-#### 3.6.3. State Changes
+#### 3.6.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
 1. The `DepositPreauth` object is created or deleted.
 2. The `DepositPreauth` object will store a sorted list of credentials.
 
-#### 3.6.4. Example JSON
+#### 3.6.5. Example JSON
 
 Verity sets up her account to only interact with accounts that Isabel has KYC'd.
 
@@ -443,15 +463,19 @@ These fields apply to any transaction affected by Deposit Authorization. The tra
 
 The credentials included must not be expired. If there are duplicates provided in the list, they will be silently de-duped.
 
-#### 3.7.2. Failure Conditions
+#### 3.7.2. Transaction Fee
+
+The fee for transactions does not change.
+
+#### 3.7.3. Failure Conditions
 
 If a credential isn't valid, the transaction fails.
 
-##### 3.7.2.1. Data Verification
+##### 3.7.3.1. Data Verification
 
 1. There are duplicates in the list of `CredentialIDs`. (TODO: content pass — result code.)
 
-##### 3.7.2.2. Protocol-Level Failures
+##### 3.7.3.2. Protocol-Level Failures
 
 1. Any of the `CredentialIDs` isn't an object that exists. (TODO: content pass — result code.)
 2. Any of the `CredentialIDs` isn't a `Credential` object. (TODO: content pass — result code.)
@@ -466,12 +490,12 @@ _Note: the transaction will still fail if too many credentials are included. The
 
 _Note: the transaction will succeed if (non-expired) credentials are included, but the account does not have Deposit Auth enabled._
 
-#### 3.7.3. State Changes
+#### 3.7.4. State Changes
 
 1. If a credential is expired, the credential is deleted.
 2. If the transaction is pre-authorized (either via account or via credential), the transaction will succeed.
 
-#### 3.7.4. Example JSON
+#### 3.7.5. Example JSON
 
 This transaction will succeed, since Alice has attached the authorized credential from Isabel.
 
