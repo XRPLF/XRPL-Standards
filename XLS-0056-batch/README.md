@@ -3,16 +3,16 @@
   title: Atomic/Batch Transactions
   description: A design to allow multiple transactions to be packaged together and executed as a single atomic unit
   author: Mayukha Vadari <mvadari@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2023-12-13
-  updated: 2026-08-14
+  updated: 2026-11-30
 </pre>
 
 # Atomic/Batch Transactions
 
-## Abstract
+## 1. Abstract
 
 The XRP Ledger has a robust set of built-in features, enabling fast and efficient transactions without the need for complex smart contracts on every step. However, a key limitation exists: multiple transactions cannot be executed atomically. This means that if a complex operation requires several transactions, a failure in one can leave the system in an incomplete or unexpected state. Imagine building a house: you wouldn't want to lay the foundation and build the walls, and then discover you can't afford the roof, leaving you with an unfinished and unusable structure.
 
@@ -29,21 +29,55 @@ Some use-cases that may be enabled by batch transactions include (but are certai
 - Flash loans: Borrowing funds, using them, and returning them all in the same transaction.
 - Withdrawing accounts (multi-account): Attempt a withdrawal from your checking account, and if that fails, withdraw from your savings account instead.
 
-## 1. Overview
+## 2. Specification
+
+### 2.1. Overview
 
 This spec adds one new transaction: `Batch`. It also adds an addition to the common fields of all transactions. It will not require any new ledger objects, nor modifications to existing ledger objects. It will require an amendment.
 
 The rough idea of this design is that users can include "sub-transactions" inside `Batch`, and these transactions are processed atomically. The design also supports transactions from different accounts in the same `Batch` wrapper transaction.
 
-### 1.1. Terminology
+#### 2.1.1. Terminology
 
 - **Inner transaction**: the sub-transactions included in the `Batch` transaction, that are executed atomically.
 - **Outer transaction**: the wrapper `Batch` transaction itself.
-- **Batch mode** or **mode**: the "mode" of batch processing that the transaction uses. See section 2.2 for more details.
+- **Batch mode** or **mode**: the "mode" of batch processing that the transaction uses. See section 2.3.3 for more details.
 
-## 2. Transaction: `Batch`
+### 2.2. Transaction Common Fields
 
-### 2.1. Fields
+#### 2.2.1. Flags
+
+This standard adds another global transaction flag:
+
+| Flag Name         | Value        |
+| ----------------- | ------------ |
+| `tfInnerBatchTxn` | `0x40000000` |
+
+This flag should only be used if a transaction is an inner transaction in a `Batch` transaction. This signifies that the transaction shouldn't be signed. Any normal transaction that includes this flag should be rejected.
+
+#### 2.2.2. Transaction Fee
+
+Any transaction with `tfInnerBatchTxn` should have a `Fee` of `0` (the fee will be paid as a part of the outer `Batch` transaction).
+
+#### 2.2.3. Failure Conditions
+
+##### 2.2.3.1. Data Verification
+
+- A transaction with `tfInnerBatchTxn`:
+  - Is not in a `Batch` transaction (`temINVALID_INNER_BATCH`).
+  - Has a non-zero or non-XRP `Fee` (`temBAD_FEE`).
+  - Has a `TxnSignature` field included (`temBAD_SIGNATURE`).
+  - Has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+  - Has a `Signers` field included (`temBAD_SIGNER`).
+  - `TicketSequence` is set and `Sequence` is non-zero, or `TicketSequence` is not set and `Sequence` is 0 (`temSEQ_AND_TICKET`).
+
+A standalone (non-batch) transaction that sets `tfInnerBatchTxn` is rejected. This prevents an attacker from submitting an unsigned inner transaction directly. A transaction applied via the batch path that does not set `tfInnerBatchTxn` is also rejected (this should not occur in practice; it indicates a programming error).
+
+In addition, each inner transaction must pass its own local checks (`passesLocalChecks`) as part of the outer `Batch`'s local checks at submit and relay time. A `Batch` whose inner transaction fails them is rejected before it reaches the transaction engine, so no result code is returned.
+
+### 2.3. Transaction: `Batch`
+
+#### 2.3.1. Fields
 
 | Field Name        | Required? | JSON Type | Internal Type | Description                                                                                                                        |
 | ----------------- | --------- | --------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,54 +85,23 @@ The rough idea of this design is that users can include "sub-transactions" insid
 | `RawTransactions` | ✔️        | `array`   | `STArray`     | The list of inner transactions that will be applied. (Minimum 2, Maximum 8)                                                        |
 | `BatchSigners`    |           | `array`   | `STArray`     | An array of objects that represent signatures for a multi-account Batch transaction, signifying authorization of this transaction. |
 
-#### 2.1.1. `Flags`
-
-The `Flags` field represents the **batch mode** of the transaction. Exactly one must be specified in a `Batch` transaction.
-
-This spec supports four modes:
-
-- `ALLORNOTHING` or `tfAllOrNothing` (with a value of `0x00010000`)
-- `ONLYONE` or `tfOnlyOne` (with a value of `0x00020000`)
-- `UNTILFAILURE` or `tfUntilFailure` (with a value of `0x00040000`)
-- `INDEPENDENT` or `tfIndependent` (with a value of `0x00080000`)
-
-A transaction will be considered a failure if it receives any result that is not `tesSUCCESS`.
-
-##### 2.1.1.1. `ALLORNOTHING`
-
-All or nothing. All transactions must succeed for any of them to succeed.
-
-##### 2.1.1.2. `ONLYONE`
-
-The first transaction to succeed will be the only one to succeed; all other transactions either failed or were never tried.
-
-While this can sort of be done by submitting multiple transactions with the same sequence number, there is no guarantee that the transactions are processed in the same order they are sent.
-
-##### 2.1.1.3. `UNTILFAILURE`
-
-All transactions will be applied until the first failure, and all transactions after the first failure will not be applied.
-
-##### 2.1.1.4. `INDEPENDENT`
-
-All transactions will be applied, regardless of failure.
-
-#### 2.1.2. `RawTransactions`
+##### 2.3.1.1. `RawTransactions`
 
 `RawTransactions` contains the list of transactions that will be applied. There can be up to 8 transactions included. There must be at least 2 transactions. These transactions can come from one account or multiple accounts.
 
 Each inner transaction:
 
-- **Must** contain the `tfInnerBatchTxn` flag (see section 3 for details).
+- **Must** contain the `tfInnerBatchTxn` flag (see section 2.2 for details).
 - **Must not** have a fee. It must use a fee value of `"0"`.
 - **Must not** be signed (the global transaction is already signed by all relevant parties). They must instead have an empty string (`""`) in the `SigningPubKey` field, and the `TxnSignature` field must be omitted.
 
 _Note: the 8 transaction limit can be relaxed in the future._
 
-#### 2.1.3. `BatchSigners`
+##### 2.3.1.2. `BatchSigners`
 
 This field operates similarly to [multi-signing](https://xrpl.org/docs/concepts/accounts/multi-signing/) on the XRPL. It is only needed if multiple accounts' transactions are included in the `Batch` transaction; otherwise, the normal transaction signature provides the same security guarantees.
 
-This field must be provided if any account other than the account signing the outer transaction is required to authorize an inner transaction. In that case, this field must contain a signature from every such account, excluding the account signing the outer transaction (if applicable). The set of required signers is exactly the set of accounts that would ordinarily have to sign the inner transactions (see [section 2.1.3.1](#2131-account)), and the `BatchSigners` array must match that set exactly — no missing entries, and no extra entries.
+This field must be provided if any account other than the account signing the outer transaction is required to authorize an inner transaction. In that case, this field must contain a signature from every such account, excluding the account signing the outer transaction (if applicable). The set of required signers is exactly the set of accounts that would ordinarily have to sign the inner transactions (see [section 2.3.1.2.1](#23121-account)), and the `BatchSigners` array must match that set exactly — no missing entries, and no extra entries.
 
 The entries in `BatchSigners` **must be sorted in strictly ascending order by `Account`**. Duplicate entries are not permitted.
 
@@ -113,13 +116,13 @@ Each object in this array contains the following fields:
 
 Either the `SigningPubKey` and `TxnSignature` fields must be included, or the `Signers` field.
 
-##### 2.1.3.1. `Account`
+###### 2.3.1.2.1. `Account`
 
 This is an account that would ordinarily have to sign at least one of the inner transactions. This includes the account that submits an inner transaction, the delegate that signs a delegated inner transaction (in which case the delegate, not the account holder, is the required signer), and any other account whose signature the inner transaction would normally require (e.g. a co-signer).
 
 Since a single inner transaction can require more than one signer, the number of entries in `BatchSigners` is not bounded by the number of inner transactions.
 
-##### 2.1.3.2. Signing Payload
+###### 2.3.1.2.2. Signing Payload
 
 The data signed by a `BatchSigner` (whether single-sign or multi-sign) is the serialization of:
 
@@ -137,15 +140,46 @@ Followed by the signer-specific suffix:
 
 Binding the outer `Account` and outer sequence into the signed payload prevents a signed `BatchSigners` entry from being replayed against a different outer transaction.
 
-##### 2.1.3.3. `SigningPubKey` and `TxnSignature`
+###### 2.3.1.2.3. `SigningPubKey` and `TxnSignature`
 
 These fields are included if the account is signing with a single signature (as opposed to multi-sign).
 
-##### 2.1.3.4. `Signers`
+###### 2.3.1.2.4. `Signers`
 
 This field is included if the account is signing with multi-sign (as opposed to a single signature). It operates equivalently to the [`Signers` field](https://xrpl.org/docs/references/protocol/transactions/common-fields/#signers-field) used in standard transaction multi-sign.
 
-### 2.2. Transaction Fee
+#### 2.3.2. Flags
+
+The `Flags` field represents the **batch mode** of the transaction. Exactly one must be specified in a `Batch` transaction.
+
+This spec supports four modes:
+
+- `ALLORNOTHING` or `tfAllOrNothing` (with a value of `0x00010000`)
+- `ONLYONE` or `tfOnlyOne` (with a value of `0x00020000`)
+- `UNTILFAILURE` or `tfUntilFailure` (with a value of `0x00040000`)
+- `INDEPENDENT` or `tfIndependent` (with a value of `0x00080000`)
+
+A transaction will be considered a failure if it receives any result that is not `tesSUCCESS`.
+
+##### 2.3.2.1. `ALLORNOTHING`
+
+All or nothing. All transactions must succeed for any of them to succeed.
+
+##### 2.3.2.2. `ONLYONE`
+
+The first transaction to succeed will be the only one to succeed; all other transactions either failed or were never tried.
+
+While this can sort of be done by submitting multiple transactions with the same sequence number, there is no guarantee that the transactions are processed in the same order they are sent.
+
+##### 2.3.2.3. `UNTILFAILURE`
+
+All transactions will be applied until the first failure, and all transactions after the first failure will not be applied.
+
+##### 2.3.2.4. `INDEPENDENT`
+
+All transactions will be applied, regardless of failure.
+
+#### 2.3.3. Transaction Fee
 
 The fee for the outer transaction is:
 
@@ -156,7 +190,7 @@ In other words, the fee is twice the base fee (a total of 20 drops when there is
 
 The fees for the individual inner transactions are paid here instead of in the inner transaction itself, to ensure that fee escalation is calculated on the total cost of the transaction instead of just the overhead.
 
-### 2.3. Failure Conditions
+#### 2.3.4. Failure Conditions
 
 The standard transaction failure conditions still apply here.
 
@@ -197,11 +231,11 @@ The standard transaction failure conditions still apply here.
       5. The `SigningPubKey` field is not the `Account`'s master or regular key (`tefBAD_SIGNATURE`).
       6. There is not enough signing weight to meet the `SignerQuorum` (`tefBAD_QUORUM`).
 
-### 2.4. State Changes
+#### 2.3.5. State Changes
 
 The state changes for the outer transaction are the same as for a normal transaction. The state changes for the inner transactions are the same as if they were submitted as normal transactions.
 
-### 2.5. Metadata
+#### 2.3.6. Metadata
 
 The inner transactions will be committed separately to the ledger and will therefore have separate metadata. This is to ensure better backwards compatibility for legacy systems, so they can support `Batch` transactions without needing any changes to their systems.
 
@@ -215,23 +249,23 @@ For example, a ledger that only has one `Batch` transaction containing 2 inner t
 ]
 ```
 
-#### 2.5.1. Outer Transactions
+##### 2.3.6.1. Outer Transactions
 
 Each outer transaction will only contain the metadata for its sequence and fee processing, not for the inner transaction processing. The error code will also only be based on the outer transaction processing (e.g. sequence and fee), and it will return a `tesSUCCESS` error even if the inner transaction processing fails.
 
-#### 2.5.2. Inner Transactions
+##### 2.3.6.2. Inner Transactions
 
 Each inner transaction will contain the metadata for its own processing. Only the inner transactions that were actually committed to the ledger will be included. This makes it easier for legacy systems to still be able to process `Batch` transactions as if they were normal.
 
 There will also be a pointer back to the parent outer transaction (`ParentBatchID`).
 
-### 2.6. Example JSONs
+#### 2.3.7. Example JSON
 
-#### 2.6.1. One Account
+##### 2.3.7.1. One Account
 
 In this example, the user is creating an offer while trading on a DEX UI, and the second transaction is a platform fee.
 
-##### 2.6.1.1. Sample Transaction
+###### 2.3.7.1.1. Sample Transaction
 
 <details open>
 <summary>
@@ -284,7 +318,7 @@ The inner transactions are not signed, and the `BatchSigners` field is not neede
 
 </details>
 
-##### 2.6.1.2. Sample Ledger
+###### 2.3.7.1.2. Sample Ledger
 
 <details open>
 <summary>
@@ -366,11 +400,11 @@ Note that the inner transactions are committed as normal transactions.
 
 </details>
 
-#### 2.6.2. Multiple Accounts
+##### 2.3.7.2. Multiple Accounts
 
 In this example, two users are atomically swapping their tokens, XRP for GKO.
 
-##### 2.6.2.1. Sample Transaction
+###### 2.3.7.2.1. Sample Transaction
 
 <details open>
 <summary>
@@ -432,7 +466,7 @@ The inner transactions are still not signed, but the `BatchSigners` field is nee
 
 </details>
 
-##### 2.6.2.2. Sample Ledger
+###### 2.3.7.2.2. Sample Ledger
 
 <details open>
 <summary>
@@ -525,43 +559,11 @@ Note that the inner transactions are committed as normal transactions.
 
 </details>
 
-## 3. Transaction Common Fields
-
-### 3.1. Flags
-
-This standard adds another global transaction flag:
-
-| Flag Name         | Value        |
-| ----------------- | ------------ |
-| `tfInnerBatchTxn` | `0x40000000` |
-
-This flag should only be used if a transaction is an inner transaction in a `Batch` transaction. This signifies that the transaction shouldn't be signed. Any normal transaction that includes this flag should be rejected.
-
-### 3.2. Transaction Fee
-
-Any transaction with `tfInnerBatchTxn` should have a `Fee` of `0` (the fee will be paid as a part of the outer `Batch` transaction).
-
-### 3.3. Failure Conditions
-
-#### 3.3.1. Data Verification
-
-- A transaction with `tfInnerBatchTxn`:
-  - Is not in a `Batch` transaction (`temINVALID_INNER_BATCH`).
-  - Has a non-zero or non-XRP `Fee` (`temBAD_FEE`).
-  - Has a `TxnSignature` field included (`temBAD_SIGNATURE`).
-  - Has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-  - Has a `Signers` field included (`temBAD_SIGNER`).
-  - `TicketSequence` is set and `Sequence` is non-zero, or `TicketSequence` is not set and `Sequence` is 0 (`temSEQ_AND_TICKET`).
-
-A standalone (non-batch) transaction that sets `tfInnerBatchTxn` is rejected. This prevents an attacker from submitting an unsigned inner transaction directly. A transaction applied via the batch path that does not set `tfInnerBatchTxn` is also rejected (this should not occur in practice; it indicates a programming error).
-
-In addition, each inner transaction must pass its own local checks (`passesLocalChecks`) as part of the outer `Batch`'s local checks at submit and relay time. A `Batch` whose inner transaction fails them is rejected before it reaches the transaction engine, so no result code is returned.
-
-## 4. Rationale
+## 3. Rationale
 
 The design of batch transactions prioritizes flexibility, security, and backward compatibility with the existing XRP Ledger infrastructure.
 
-### 4.1. Multiple Batch Modes
+### 3.1. Multiple Batch Modes
 
 Four distinct batch modes (`ALLORNOTHING`, `ONLYONE`, `UNTILFAILURE`, `INDEPENDENT`) were chosen to accommodate a wide range of use cases:
 
@@ -572,19 +574,52 @@ Four distinct batch modes (`ALLORNOTHING`, `ONLYONE`, `UNTILFAILURE`, `INDEPENDE
 
 Alternatives considered included a simpler single-mode design, but this would have forced users to work around limitations for their specific use cases.
 
-### 4.2. Separate Metadata for Inner Transactions
+### 3.2. Separate Metadata for Inner Transactions
 
 Inner transactions are committed separately to the ledger with their own metadata rather than being embedded within the outer transaction's metadata. This design choice ensures backward compatibility with legacy systems that can continue processing transactions without understanding or adding special support for the `Batch` transaction type. A more compact design with nested metadata was considered but rejected due to the extensive changes it would require for existing infrastructure.
 
-### 4.3. Transaction Limits
+### 3.3. Transaction Limits
 
 The current limit of 8 inner transactions and a minimum of 2 was chosen to balance utility against potential abuse vectors and performance concerns. This limit can be relaxed in future amendments as the community gains experience with how batch transactions are used in practice.
 
-### 4.4. Inner Transaction Safety
+### 3.4. Inner Transaction Safety
 
 Requiring the `tfInnerBatchTxn` flag, prohibiting signatures, and mandating zero fees on inner transactions creates a clear separation between inner and outer transactions. This prevents inner transactions from being extracted and submitted independently, which would bypass the atomicity guarantees and potentially enable theft in multi-account scenarios.
 
-## 5. Security
+## 4. Integration Considerations
+
+- An outer `Batch` transaction will return `tesSUCCESS` if the outer transaction succeeds, even if the inner transactions fail. The inner transaction metadata and result codes must be used to determine the actual outcome of each inner transaction.
+  - The inner transactions, if validated, **will** be in the same ledger. If it is not in the same ledger, then it is likely a fraud attempt.
+- An inner `Batch` transaction will not be validated on its own.
+- Systems that don't specifically handle `Batch` transactions should be able to support them without any changes, since each inner transaction will be a valid transaction on its own.
+  - All inner transactions that have a `tes` (success) or `tec` result code will be accessible via standard transaction-fetching mechanisms (such as `tx` and `account_tx`).
+- Since only the inner transactions and batch mode flags are signed in a multi-account `Batch` transaction, the relayer (submitter of the outer transaction) can adjust the sequence number and fee of the outer transaction as needed, without needing to coordinate with the other parties.
+
+### 4.1. Client Libraries
+
+- `Batch` transactions have a special fee calculation that includes the sum of the inner transaction fees. Client libraries should provide a helper method to calculate the fee for a `Batch` transaction.
+- Multi-account `Batch` transactions require a special signing flow where one party signs the outer transaction and the other parties sign the inner transactions. Client libraries should provide a helper method to construct a multi-account `Batch` transaction.
+- When auto-filling a `Batch` transaction, the inner transactions must have their `Fee` set to 0 and the `SigningPubKey` and `TxnSignature` fields must be empty. Client libraries should provide a helper method to auto-fill a `Batch` transaction.
+
+### 4.2. Wallets
+
+Wallets should:
+
+- Clearly display all inner transactions to users before requesting a signature, so users understand the full scope of what they are approving.
+- For multi-account `Batch` transactions, provide a workflow for users to review and sign their portion of the batch, then export it for other parties to sign.
+- Warn users if they are signing a `Batch` transaction that includes inner transactions from other accounts, as they are approving the entire batch.
+- Display the batch mode (`ALLORNOTHING`, `ONLYONE`, `UNTILFAILURE`, `INDEPENDENT`) and explain its implications.
+- Not auto-increment sequence numbers after successes/failures, since it depends on what/how many transactions are validated.
+
+### 4.3. Explorers and Indexers
+
+Explorers and indexers should:
+
+- Display the relationship between outer `Batch` transactions and their inner transactions using the `ParentBatchID` field.
+- Show inner transactions in context with their parent `Batch` transaction, rather than as standalone transactions.
+- Consider grouping inner transactions with their outer transaction in transaction lists for clarity.
+
+## 5. Security Considerations
 
 ### 5.1. Trust Assumptions
 
@@ -610,39 +645,6 @@ Namely:
 
 - Inner transactions may not be broadcast (and won't be accepted if they happen to be broadcast, e.g. from a malicious node). They must be generated from the `Batch` outer transaction instead.
 - Inner transactions may not be directly submitted via the `submit` RPC.
-
-## 6. Integration Considerations
-
-- An outer `Batch` transaction will return `tesSUCCESS` if the outer transaction succeeds, even if the inner transactions fail. The inner transaction metadata and result codes must be used to determine the actual outcome of each inner transaction.
-  - The inner transactions, if validated, **will** be in the same ledger. If it is not in the same ledger, then it is likely a fraud attempt.
-- An inner `Batch` transaction will not be validated on its own.
-- Systems that don't specifically handle `Batch` transactions should be able to support them without any changes, since each inner transaction will be a valid transaction on its own.
-  - All inner transactions that have a `tes` (success) or `tec` result code will be accessible via standard transaction-fetching mechanisms (such as `tx` and `account_tx`).
-- Since only the inner transactions and batch mode flags are signed in a multi-account `Batch` transaction, the relayer (submitter of the outer transaction) can adjust the sequence number and fee of the outer transaction as needed, without needing to coordinate with the other parties.
-
-### 6.1. Client Libraries
-
-- `Batch` transactions have a special fee calculation that includes the sum of the inner transaction fees. Client libraries should provide a helper method to calculate the fee for a `Batch` transaction.
-- Multi-account `Batch` transactions require a special signing flow where one party signs the outer transaction and the other parties sign the inner transactions. Client libraries should provide a helper method to construct a multi-account `Batch` transaction.
-- When auto-filling a `Batch` transaction, the inner transactions must have their `Fee` set to 0 and the `SigningPubKey` and `TxnSignature` fields must be empty. Client libraries should provide a helper method to auto-fill a `Batch` transaction.
-
-### 6.2. Wallets
-
-Wallets should:
-
-- Clearly display all inner transactions to users before requesting a signature, so users understand the full scope of what they are approving.
-- For multi-account `Batch` transactions, provide a workflow for users to review and sign their portion of the batch, then export it for other parties to sign.
-- Warn users if they are signing a `Batch` transaction that includes inner transactions from other accounts, as they are approving the entire batch.
-- Display the batch mode (`ALLORNOTHING`, `ONLYONE`, `UNTILFAILURE`, `INDEPENDENT`) and explain its implications.
-- Not auto-increment sequence numbers after successes/failures, since it depends on what/how many transactions are validated.
-
-### 6.3. Explorers and Indexers
-
-Explorers and indexers should:
-
-- Display the relationship between outer `Batch` transactions and their inner transactions using the `ParentBatchID` field.
-- Show inner transactions in context with their parent `Batch` transaction, rather than as standalone transactions.
-- Consider grouping inner transactions with their outer transaction in transaction lists for clarity.
 
 # Appendix
 
