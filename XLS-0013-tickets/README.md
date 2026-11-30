@@ -132,23 +132,43 @@ TODO: content pass.
 
 ### 3.2. Ledger Entry: `AccountRoot`
 
-#### 3.2.1. Fields
+#### 3.2.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.2.2. Fields
 
 | Field Name  | Constant | Required | Internal Type | Default Value | Description                               |
 | ----------- | -------- | -------- | ------------- | ------------- | ----------------------------------------- |
 | TicketCount | No       | No       | UINT32        | `0`           | The number of `Ticket`s the account owns. |
 
-##### 3.2.1.1. `TicketCount`
+##### 3.2.2.1. `TicketCount`
 
 To track the number of `Ticket`s an account owns, a new unsigned 32-bit optional `TicketCount` field is added to the `AccountRoot`. If an account has one or more `Ticket`s the `TicketCount` is maintained to reflect the total owned. If the number of owned `Ticket`s ever drops to zero, then the (optional) field is removed from the `AccountRoot`.
 
-#### 3.2.2. Invariants
+#### 3.2.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.2.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.2.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.2.6. Invariants
 
 1. `<AccountRoot>.TicketCount` equals the number of `Ticket` entries the account owns.
 2. `<AccountRoot>.TicketCount`, if present, is not zero.
 3. `<AccountRoot>.TicketCount` is at most 250.
 
-#### 3.2.3. Example JSON
+#### 3.2.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.2.8. Example JSON
 
 TODO: content pass.
 
@@ -191,20 +211,24 @@ Similarly, if a transaction uses a `TicketSequence` with a number that is equal 
 1. If both transactions have `TicketSequence`s then the `TicketSequence` with the smaller number goes to the front. If either transaction has no `TicketSequence` or if the `TicketSequence` numbers are the same, then...
 1. The smaller transaction ID goes in front. There should never be equal transaction IDs.
 
-#### 3.3.2. Failure Conditions
+#### 3.3.2. Transaction Fee
 
-##### 3.3.2.1. Data Verification
+The fee for transactions does not change.
+
+#### 3.3.3. Failure Conditions
+
+##### 3.3.3.1. Data Verification
 
 1. The `Sequence` field is omitted. The transaction is malformed. (TODO: content pass — result code.)
 2. The transaction includes both a non-zero `Sequence` number and a `TicketSequence` field. The transaction is malformed and returns a `tem` code. (TODO: content pass — exact result code.)
 3. The transaction uses a `TicketSequence` and also includes an `AccountTxnID` field (`temINVALID`).
 
-##### 3.3.2.2. Protocol-Level Failures
+##### 3.3.3.2. Protocol-Level Failures
 
 1. The transaction uses a `TicketSequence`, the `Ticket` is not in the ledger, and the account root `Sequence` is past the `TicketSequence`. The transaction can never succeed; it fails with a `tef` code and is never forwarded to the network. (TODO: content pass — exact result code.)
 2. The transaction uses a `TicketSequence` that is equal to or higher than the account root `Sequence`, and the `Ticket` is not in the local ledger. The transaction is retried locally and is not forwarded to the network. (TODO: content pass — result code.)
 
-#### 3.3.3. State Changes
+#### 3.3.4. State Changes
 
 Every transaction that operates on an `Account` leaves some kind of artifact in the ledger. Without `Ticket`s, at a minimum, every transaction on an `Account` causes the `Sequence` of that account root to increment. With `Ticket`s we lose that guarantee of the `Sequence` increment, but there are still guaranteed changes to the ledger, including to the account root.
 
@@ -219,7 +243,7 @@ When a transaction that uses a `TicketSequence` is applied to the ledger, with e
 7. Typically the account root `Balance` field changes due to the fee, but this too is not required. If the transaction does not require a fee (for example, a [Key Reset Transaction](https://xrpl.org/transaction-cost.html#key-reset-transaction)) then no fee is consumed. Or, say with a `CheckCash` transaction, the transaction could bring just enough XRP into the account to counterbalance the fee. If this were to occur, then the `Balance` would not change.
 8. Ledger objects that use the transaction's `Sequence` in their ledger index use the `TicketSequence` in its place. `Offer` and `Check` store the `TicketSequence` in their `Sequence` field and use it to build their ledger index. `Escrow` and `PayChannel` use it to build their ledger index but do not store it.
 
-#### 3.3.4. Example JSON
+#### 3.3.5. Example JSON
 
 A transaction using a `Ticket` with `TicketSequence` 12:
 
@@ -455,7 +479,7 @@ All of these behaviors are affected by the presence of `Ticket`s in transactions
 
 ### 4.2. Unique Transaction Hash
 
-A transaction that uses a `Ticket` has a different hash from the same transaction using a `Sequence` number. Compare the [Example JSON](#334-example-json) in Transaction: Common Fields with the same transaction using a `Sequence` number:
+A transaction that uses a `Ticket` has a different hash from the same transaction using a `Sequence` number. Compare the [Example JSON](#335-example-json) in Transaction: Common Fields with the same transaction using a `Sequence` number:
 
 ```
 {
