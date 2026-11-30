@@ -450,25 +450,29 @@ This standard doesn't add any new field to the [transaction common fields](https
 
 This flag should only be used if a transaction is submitted from a smart contract. This signifies that the transaction shouldn't be signed.
 
-#### 3.7.2. Failure Conditions
-
-##### 3.7.2.1. Data Verification
-
-1. Any transaction that is submitted normally that includes the `tfContractSubmittedTxn` flag should be rejected. (TODO: content pass — result code.)
-
-##### 3.7.2.2. Protocol-Level Failures
+#### 3.7.2. Transaction Fee
 
 TODO: content pass.
 
-#### 3.7.3. State Changes
+#### 3.7.3. Failure Conditions
+
+##### 3.7.3.1. Data Verification
+
+1. Any transaction that is submitted normally that includes the `tfContractSubmittedTxn` flag should be rejected. (TODO: content pass — result code.)
+
+##### 3.7.3.2. Protocol-Level Failures
+
+TODO: content pass.
+
+#### 3.7.4. State Changes
 
 Contract-submitted transactions will be processed in a method very similar to [Batch inner transactions](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0056-batch) - i.e. executed within the `ContractCall` processing, rather than as a separate independent transaction. This allows the smart contract code to take actions based on whether the transaction was successful.
 
-#### 3.7.4. Metadata Fields
+#### 3.7.5. Metadata Fields
 
 Every contract-submitted transaction will contain an extra metadata field, `ParentContractCallId`, containing the hash of the `ContractCall` transaction that triggered its submission.
 
-#### 3.7.5. Example JSON
+#### 3.7.6. Example JSON
 
 TODO: content pass.
 
