@@ -3,15 +3,16 @@
   title: Automated Market Maker on XRPL
   description: Non-custodial automated market maker as a native feature to the XRPL DEX with unique auction mechanism for trading advantages
   author: Aanchal Malhotra <amalhotra@ripple.com>, David J. Schwartz <david@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2022-06-30
+  updated: 2026-11-30
 </pre>
 
 # Automated Market Maker on XRP Ledger
 
-### Abstract
+## 1. Abstract
 
 The XRPL decentralized exchange (DEX) currently provides liquidity exclusively by manual market making and order books. This proposal adds non-custodial automated market maker (AMM) as a native feature to the XRPL DEX in a way that provides increased returns to those who provide liquidity for the AMM and minimizes the risk of losses due to volatility.
 
@@ -23,7 +24,7 @@ The AMM instances also provide governance rights to the largest share holders of
 
 XRPL's AMM based DEX interacts with XRPL's limit order book (LOB)-based DEX so that users of AMM pools have access to all order flow and liquidity on LOB DEX, and vice versa. The payment and order placement transactors automatically determine whether swapping within a liquidity pool or through the order book will provide the best price for the user and execute accordingly. Pathfinding considers paths with both order books and AMMs in various combinations to improve the overall exchange rate.
 
-### 1. Introduction
+## 2. Motivation
 
 AMMs are agents that pool liquidity and make it available to traders according to a predetermined algorithm. This is a proposal for geometric mean market maker (GM3)-based DEX as a native XRPL feature. GM3 algorithmically discovers a fair exchange value, stabilized by arbitrage, to automatically produce liquidity. On XRPL, this would provide liquidity pools between XRP and issued assets as well as between any two issued assets. Arbitrageurs play a significant role in keeping the AMM DEX in a stable state with respect to external markets.
 
@@ -37,7 +38,7 @@ Several things that contribute to the costs that trading imposes on AMM pools ar
 
 AMMs are more effective and lucrative when transactions execute quickly, cheaply, and fairly. This means that XRPL AMM could provide more liquidity at lower prices, yet still provide a compelling return.
 
-#### 1.1. Terminology
+### 2.1. Terminology
 
 1. **Conservation Function**: We propose a weighted geometric mean market maker (GM3) for AMM price discovery:
 
@@ -70,7 +71,7 @@ $$EP_{A}^{B} = \frac{\Delta_B}{\Delta_A} \tag{III}$$
 
 6. **Slippage**: Slippage is defined as the percentage change in the effective price of a trade relative to the pre-swap spot-price.
 
-#### 1.2. Overview of XRPL AMM features
+### 2.2. Overview of XRPL AMM features
 
 **AMM Instance Representation**
 
@@ -114,17 +115,17 @@ As slot holder will have significant advantages for arbitrage, it’s expected t
   - Narrows time windows in which the pool suffers decreased trading volume
   - Liquidity providers additionally reap a share of profits that would otherwise go JUST to arbitrageurs
 
-## 2. Creating AMM instance on XRPL
+## 3. Specification
 
-### 2.1. On-Ledger Objects
+### 3.1. On-Ledger Objects
 
 We propose the existing **`AccountRoot`** object together with a new ledger object **`AMM`** to represent an AMM instance. Currently, the **`AccountRoot`** object type describes a single account, its settings, and XRP balance on the XRP ledger. The **`AccountRoot`** and the **`AMM`** objects that represent an AMM instance can be created using the new **`AMMCreate`** transaction. XRP balance of the AMM instance pools is always tracked via the existing `Balance` field of the **`AccountRoot`** object. The issued asset balances of the AMM instance pools and **`LPTokens`** are automatically tracked via trust lines. The AMM can be traded against using the new **`AMMDeposit`** and **`AMMWithdraw`** and the existing **`Payment`** transactions. Additionally, the AMM instance in "empty" state can be deleted using the `AMMDelete` transaction.
 
 Note that in this version, only equal-weighted two asset pools are supported. However, differing weighted pools could be supported in future versions.
 
-#### 2.1.1. Ledger Entries representing AMM instance
+### 3.2. Ledger Entry: `AccountRoot`
 
-##### **`AccountRoot`** ledger entry
+#### 3.2.1. Fields
 
 We introduce a new field called `AMMID` to the `AccountRoot` object. It provides an easy link to the corresponding `AMM` object and a way to identify the AMM `AccountRoot`.
 
@@ -134,6 +135,8 @@ We introduce a new field called `AMMID` to the `AccountRoot` object. It provides
 
 `AMMID` specifies the `AMMID` as described below.
 
+#### 3.2.2. Pseudo-Account
+
 The unique ID of the **`AccountRoot`** object, a.k.a. **`AccountRootID`** is computed as follows:
 
 - for (i = 0; i <= 256; i--)
@@ -141,7 +144,17 @@ The unique ID of the **`AccountRoot`** object, a.k.a. **`AccountRootID`** is com
   - If the computed `AccountRootID` exists, repeat
     - else, return `AccountRootID`
 
-#### **`AMM`** ledger entry
+#### 3.2.3. Invariants
+
+TODO: content pass.
+
+#### 3.2.4. Example JSON
+
+TODO: content pass.
+
+### 3.3. Ledger Entry: `AMM`
+
+#### 3.3.1. Object Identifier
 
 The unique ID of the new **`AMM`** object , a.k.a **`AMMID`** is computed as follows:
 
@@ -153,6 +166,8 @@ The unique ID of the new **`AMM`** object , a.k.a **`AMMID`** is computed as fol
   <!-- `XRP` if the `Balance` field exists, i.e. if one of the assets is XRP "GT: why is this needed? We just use issuer/currency of each asset. XRP defaults both to 0."-->
 
 The order of the fields to compute the hash is decided canonically. The **`AMMID`** associated with this **`AccountRootID`** is this hash to ensure the uniqueness of the AMM instance. The applications can look-up the **`AccountRootID`** for a specific AMM instance by providing the asset pair for that instance.
+
+#### 3.3.2. Fields
 
 The **`AMM`** ledger entry contains the following fields for the **`AccountRoot`** object that represents the AMM instance.
 
@@ -168,7 +183,35 @@ The **`AMM`** ledger entry contains the following fields for the **`AccountRoot`
 
 Once the AMM **`AccountRoot`** object is created, we make sure that no further transactions can originate from this account. Conceptually, it is an account that is not owned by anyone. So every possible way of signing the transaction for this account MUST be automatically disabled.
 
-### 2.2. Transaction for creating AMM instance
+#### 3.3.3. Ownership
+
+TODO: content pass.
+
+#### 3.3.4. Reserves
+
+TODO: content pass.
+
+#### 3.3.5. Deletion
+
+On final withdraw (i.e. when `LPTokens` balance is 0) the AMM instance automatically deletes up to 512 trust lines. If there are fewer then 512 trustlines then `AMM`, `AccountRoot` and `DirecotoryNode` objects are deleted.
+
+However, if there are more than 512 trustlines then AMM instance remains in empty state (`LPTokens` balance is 0). To handle cleaning this up, we introduce a new transaction type `AMMDelete` to delete the remaining trustlines. Anyone can call the `AMMDelete` transactor. `AMMDelete` also has a limit of 512 trustlines and deletes the `AMM`, `AccountRoot` and `DirectoryNode` objects only if there are fewer than 512 trustlines at the time it executes. If there are more trustlines to delete, then `AMMDelete` returns the `tecINCOMPLETE` result code and the user should submit another `AMMDelete` to delete more entries.
+
+In order to avoid destroying assets of the AMM instance, the implementation of the `AMMWithdraw` transaction MUST guarantee that the AMM instance has no asset reserves if no account owns its `LPTokens`.
+
+#### 3.3.6. Invariants
+
+TODO: content pass.
+
+#### 3.3.7. RPC Name
+
+TODO: content pass.
+
+#### 3.3.8. Example JSON
+
+TODO: content pass.
+
+### 3.4. Transaction: `AMMCreate`
 
 We define a new transaction **`AMMCreate`** specifically for creating a new AMM instance represented by an **`AccountRoot`** object and the corresponding **`AMM`** object.
 
@@ -177,7 +220,7 @@ Notes:
 - **`AMMCreate`** is not allowed with `LPTokens`
 - **`AMMCreate`** is not allowed if the token’s issuer has `DefaultRipple` flag disabled.
 
-#### 2.2.1. Transaction fields for **`AMMCreate`** transaction
+#### 3.4.1. Fields
 
 | Field Name        |     Required?      | JSON Type | Internal Type |
 | ----------------- | :----------------: | :-------: | :-----------: |
@@ -223,11 +266,19 @@ Both `Amount` and `Amount2` that represent issued assets MUST have `value` subfi
 
 ---
 
+#### 3.4.2. Transaction Fee
+
+Unlike other objects in the XRPL, there is no reserve for the `AccountRoot` and `AMM` ledger entries created by an `AMMCreate` transaction. Instead there is a higher `Fee` (~ 1 reserve) for `AMMCreate` transaction in XRP which is burned as a special transaction cost.
+
+#### 3.4.3. Failure Conditions
+
 The `AMMCreate` transaction MUST fail if the account issuing this transaction:
 
 i. does not have sufficient balances, OR
 
 ii. is NOT the `issuer` of either token AND the `RequireAuth` flag for the corresponding token is set AND the account initiating the transaction is not authorized.
+
+#### 3.4.4. State Changes
 
 If the transaction is successful,
 
@@ -237,7 +288,7 @@ ii. The regular key for the **`AccountRoot`** ledger entry is set to account zer
 
 iii. New trust lines are created.
 
-#### 2.2.2. Trustlines
+##### 3.4.4.1. Trustlines
 
 A successful `AMMCreate` transaction will automatically create the following trust lines:
 
@@ -265,19 +316,13 @@ Initially by default, $W_{A}$ = $W_{B}$ = 0.5
 
 <NOTE to self: Address the cases when authorization behaviours change on a trustline.>
 
-#### 2.2.3. Cost of creating AMM instance `AccountRoot` and `AMM` ledger entries
+#### 3.4.5. Example JSON
 
-Unlike other objects in the XRPL, there is no reserve for the `AccountRoot` and `AMM` ledger entries created by an `AMMCreate` transaction. Instead there is a higher `Fee` (~ 1 reserve) for `AMMCreate` transaction in XRP which is burned as a special transaction cost.
+TODO: content pass.
 
-### 2.3. Deleting the AMM instance `AccountRoot`, `AMM` and `DirectoryNode` ledger entries
+### 3.5. Transaction: `AMMDelete`
 
-On final withdraw (i.e. when `LPTokens` balance is 0) the AMM instance automatically deletes up to 512 trust lines. If there are fewer then 512 trustlines then `AMM`, `AccountRoot` and `DirecotoryNode` objects are deleted.
-
-However, if there are more than 512 trustlines then AMM instance remains in empty state (`LPTokens` balance is 0). To handle cleaning this up, we introduce a new transaction type `AMMDelete` to delete the remaining trustlines. Anyone can call the `AMMDelete` transactor. `AMMDelete` also has a limit of 512 trustlines and deletes the `AMM`, `AccountRoot` and `DirectoryNode` objects only if there are fewer than 512 trustlines at the time it executes. If there are more trustlines to delete, then `AMMDelete` returns the `tecINCOMPLETE` result code and the user should submit another `AMMDelete` to delete more entries.
-
-In order to avoid destroying assets of the AMM instance, the implementation of the `AMMWithdraw` transaction MUST guarantee that the AMM instance has no asset reserves if no account owns its `LPTokens`.
-
-#### 2.3.1. Fields of AMMDelete Transaction
+#### 3.5.1. Fields
 
 ---
 
@@ -317,7 +362,23 @@ If the asset is XRP, then the issuer subfield is not mentioned.
 |  `issuer`  | :heavy_check_mark: | specifies the unique XRPL account address of the entity issuing the currency |
 | `currency` | :heavy_check_mark: | arbitrary code for currency to issue                                         |
 
-### 2.4. AMM trade transactions
+#### 3.5.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.5.3. Failure Conditions
+
+TODO: content pass.
+
+#### 3.5.4. State Changes
+
+TODO: content pass.
+
+#### 3.5.5. Example JSON
+
+TODO: content pass.
+
+### 3.6. AMM trade transactions
 
 Users can trade against specific AMM instances using the new transactions **`AMMDeposit`** and **`AMMWithdraw`**, and the existing **`Payment`** transaction.
 
@@ -325,14 +386,14 @@ Users can trade against specific AMM instances using the new transactions **`AMM
 2. `AMMWithdraw`: The withdraw transaction is used to remove liquidity from the AMM instance pool, thus redeeming some share of the pools that one owns in the form of `LPTokens`.
 3. `Payment`: The payment transaction is used to exchange one asset of the AMM instance for the other.
 
-#### 2.4.1. AMMDeposit transaction
+### 3.7. Transaction: `AMMDeposit`
 
 With **`AMMDeposit`** transaction, XRPL AMM allows for both:
 
 - **all assets** liquidity provision
 - **single asset** liquidity provision
 
-##### 2.4.1.1 Fields for AMMDeposit transaction
+#### 3.7.1. Fields
 
 | Field Name        |     Required?      | JSON Type | Internal Type |
 | ----------------- | :----------------: | :-------: | :-----------: |
@@ -428,7 +489,7 @@ Let the following represent the assets being deposited as a part of **`AMMDeposi
 
 And let $TFee$ represent the trading fee paid by the account that initiated the transaction to the AMM instance's account. This fee is added to the corresponding AMM instance pool and is proportionally divided among the `LPToken` holders.
 
-#### 2.4.1.2. All assets deposit (pure liquidity provision)
+#### 3.7.2. All assets deposit (pure liquidity provision)
 
 If the trader deposits proportional values of both assets without changing their relative pricing, no trading fee is charged on the transaction. If $A$
 and $B$ are the assets being deposited in return for
@@ -446,7 +507,7 @@ Following is the updated pool composition of the AMM instance after successful t
 - $\Gamma_{B} = \Gamma_{B} + \Delta_{B}$: Current new balance of asset $B$
 - $\Gamma_{LPTokens} = \Gamma_{LPTokens} + \Delta_{LPTokens}$: Current new balance of outstanding `LPTokens`
 
-#### 2.4.1.3 Single asset deposit
+#### 3.7.3. Single asset deposit
 
 Let $B$ be the only asset being deposited in return for $\Delta_{LPTokens}$, then this is executed as a combination of _equal asset_ deposit and a _swap_ transaction. The trading fee is only charged on the _amount_ of asset being swapped.
 
@@ -467,7 +528,7 @@ Following is the updated pool composition of the AMM instance after successful t
 - $\Gamma_{B} = \Gamma_{B} + \Delta_{B}$: Current new balance of asset $B$
 - $\Gamma_{LPTokens} = \Gamma_{LPTokens} + \Delta_{LPTokens}$: Current new balance of outstanding `LPTokens`
 
-#### 2.4.1.4. Specifying different parameters
+#### 3.7.4. Flags
 
 The proposal allows for traders to specify different combinations of the above mentioned fields for **`AMMDeposit`** transaction. The implementation will determine the best possible sub operations based on trader's specifications.
 We introduce the following flags to the `AMMDeposit` transaction to identify valid parameter combinations.
@@ -530,6 +591,16 @@ b. The effective-price of the `LPTokenOut` traded out does not exceed the specif
 
 Such a transaction assumes proportional deposit of pool assets in the empty state.
 
+#### 3.7.5. Transaction Fee
+
+TODO: content pass.
+
+#### 3.7.6. Failure Conditions
+
+TODO: content pass.
+
+#### 3.7.7. State Changes
+
 Following updates after a successful `AMMDeposit` transaction:
 
 - The deposited asset, if XRP, is transferred from the account that initiated the transaction to the AMM instance account, thus changing the `Balance` field of each account
@@ -539,14 +610,18 @@ Following updates after a successful `AMMDeposit` transaction:
 
 For more details refer to Appendix A.
 
-### 2.4.2. **`AMMWithdraw`** transaction
+#### 3.7.8. Example JSON
+
+TODO: content pass.
+
+### 3.8. Transaction: `AMMWithdraw`
 
 With `AMMWithdraw` transaction, this proposal allows for both the following:
 
 - **all assets** liquidity withdrawal
 - **single asset** liquidity withdrawal
 
-#### 2.4.2.1 Fields
+#### 3.8.1. Fields
 
 | Field Name        |     Required?      | JSON Type | Internal Type |
 | ----------------- | :----------------: | :-------: | :-----------: |
@@ -626,7 +701,7 @@ Let following represent the assets being withdrawn as a part of `AMMWithdraw` tr
 
 Let $TFee$ represent the trading fee paid by the trader to the AMM instance, if applicable. The fee is added to the appropriate pool and is distributed proportionally among the `LPToken` holders upon liquidity withdrawal.
 
-#### 2.4.2.1 All assets withdrawal (Pure liquidity withdrawal)
+#### 3.8.2. All assets withdrawal (Pure liquidity withdrawal)
 
 If the trader withdraws proportional values of both assets without changing their relative pricing, no trading fee is charged on the transaction.
 If $A$ and $B$ are the assets being withdrawn by redeeming $\Delta_{LPTokens}$, then
@@ -643,7 +718,7 @@ Following is the updated pool composition of the AMM instance after successful t
 - $\Gamma_{B} = \Gamma_{B} - \Delta_{B}$: Current new balance of asset $B$
 - $\Gamma_{LPTokens} = \Gamma_{LPTokens} - \Delta_{LPTokens}$: Current new balance of outstanding `LPTokens`
 
-#### 2.4.2.2. Single asset withdrawal
+#### 3.8.3. Single asset withdrawal
 
 Single asset withdrawal can be conceptualized as two sub trades of _equal_ asset withdrawal and a _swap_. Let asset $B$
 be the only asset being withdrawn to redeem $\Delta_{LPTokens}$ and let
@@ -660,7 +735,7 @@ Following is the updated pool composition of the AMM instance after successful t
 - $\Gamma_B = \Gamma_B - \Delta_{B}$: Current new balance of asset $B$
 - $\Gamma_{LPTokens} = \Gamma_{LPTokens} - \Delta_{LPTokens}$: Current new balance of outstanding `LPTokens`
 
-#### 2.4.2.3. Specifying different parameters
+#### 3.8.4. Flags
 
 The proposal allows for traders to specify different combinations of the above mentioned fields for `AMMWithdraw` transaction. The implementation will figure out the best possible operations based on trader's specifications.
 
@@ -710,6 +785,16 @@ a. amount of asset1 if specified in `Amount` specifies the minimum amount of ass
 
 b. The effective price of asset traded out does not exceed the amount specified in `EPrice`
 
+#### 3.8.5. Transaction Fee
+
+TODO: content pass.
+
+#### 3.8.6. Failure Conditions
+
+TODO: content pass.
+
+#### 3.8.7. State Changes
+
 Following updates after a successful transaction:
 
 - The withdrawn asset, if XRP, is transferred from AMM instance account to the account that initiated the transaction, thus changing the `Balance` field of each account
@@ -719,7 +804,11 @@ Following updates after a successful transaction:
 
 For more details refer to Appendix B.
 
-### 2.5. `AMM Swap`
+#### 3.8.8. Example JSON
+
+TODO: content pass.
+
+### 3.9. Transaction: `Payment` (`AMM Swap`)
 
 In order to exchange one asset of the AMM instance's pools for another, we DO NOT introduce a new transaction. Instead, we propose to use the existing [**`Payment`**](https://xrpl.org/payment.html) transaction.
 
@@ -768,13 +857,7 @@ The following is the updated pool composition after a successful transaction:
 
 Note that the conservation function is preserved, however the ratio of the two assets and hence their relative pricing changes after a successful swap.
 
-Following updates after a successful transaction:
-
-- The swapped asset, if XRP, is transferred from AMM instance account to the account that initiated the transaction or vice-versa, thus changing the `Balance` field of each account
-- The swapped asset, if token, is balanced between the AMM instance account and the issuer account.
-- The pool composition is updated.
-
-#### 2.5.1. Interpreting **`Payment`** transaction for an AMM swap
+#### 3.9.1. Fields
 
 An XRPL **`Payment`** transaction represents a transfer of value from one account to another. This transaction type can be used for several types of payments. One can accomplish an equivalent of a swap with the **`Payment`** transaction. Following are the relevant fields of a **`Payment`** transaction.
 
@@ -796,7 +879,7 @@ An XRPL **`Payment`** transaction represents a transfer of value from one accoun
 
 `SendMax` field is used to specify the maximum amount of currency that the trader is willing to send from the account issuing the transaction. For an AMM swap, this is the amount of currency that the trader is willing to swap into the pool.
 
-#### 2.5.2. Flags
+#### 3.9.2. Flags
 
 The `tfLimitQuality` flag is used to specify the **quality** of trade. This is defined as the ratio of the amount in to amount out. In other words, it is the ratio of amounts in `Amount` and `SendMax` fields of a `Payment` transaction.
 
@@ -805,13 +888,29 @@ $$ SendMax = X \* Amount$$
 
 where `X` is equal to the `LimitSpotPrice` for the trade, i.e. the threshold on the spot-price of asset out after trade.
 
-#### 2.5.3. Transfer Fee
+#### 3.9.3. Transfer Fee
 
 We propose that the [transfer fee](https://xrpl.org/transfer-fees.html) is not applied to `AMMCreate`, `AMMDeposit` and `AMMWithdraw` transactions.
 
 AMM instance never pays the transfer fee. Transfer Fee will automatically apply to `Payments` transaction and conditionally in offer-crossing through `OfferCreate`.
 
-## 3. Governance: Trading Fee Voting Mechanism
+#### 3.9.4. Failure Conditions
+
+TODO: content pass.
+
+#### 3.9.5. State Changes
+
+Following updates after a successful transaction:
+
+- The swapped asset, if XRP, is transferred from AMM instance account to the account that initiated the transaction or vice-versa, thus changing the `Balance` field of each account
+- The swapped asset, if token, is balanced between the AMM instance account and the issuer account.
+- The pool composition is updated.
+
+#### 3.9.6. Example JSON
+
+TODO: content pass.
+
+### 3.10. Governance: Trading Fee Voting Mechanism
 
 This proposal allows for the `TradingFee` of the AMM instance be a votable parameter. Any account that holds the corresponding `LPTokens` can cast a vote using the new `AMMVote` transaction.
 
@@ -823,7 +922,7 @@ We introduce a new field `VoteSlots` associated with each AMM instance in the **
 
 `VoteSlots` is an array of `VoteEntry` objects representing the LPs and their vote on the `TradingFee` for this AMM instance.
 
-### 3.1. Vote Entry object
+#### 3.10.1. Vote Entry object
 
 Each member of the `VoteSlots` field is an object that describes the vote for the trading fee by the LP of that instance. A `VoteEntry` object has the following fields:
 
@@ -857,11 +956,11 @@ $$TradingFee = \frac{\sum_{i=1}^{8}(w_i * fee_i)}{\sum_{i=1}^{8}(w_i)}$$
 
 where $w_i$ and $fee_i$ represents the `VoteWeight` and the `FeeVal` of the corresponding `VoteEntry`.
 
-### 3.2. **`AMMVote`** transaction
+### 3.11. Transaction: `AMMVote`
 
 We introduce the new **`AMMVote`** transaction. Any XRPL account that holds `LPTokens` for an AMM instance may submit this transaction to vote for the trading fee for that instance.
 
-#### 3.2.1. Fields
+#### 3.11.1. Fields
 
 | Field Name |     Required?      | JSON Type | Internal Type |
 | ---------- | :----------------: | :-------: | :-----------: |
@@ -903,7 +1002,7 @@ We introduce the new **`AMMVote`** transaction. Any XRPL account that holds `LPT
 
 ---
 
-### 3.3. How does **`AMMVote`** transaction work?
+#### 3.11.2. How does **`AMMVote`** transaction work?
 
 **`AMMVote`** transaction _always_ checks if all `VoteEntry` objects in the `VoteSlots` array are up-to-date, i.e. check if there is a change in the number of `LPTokens` owned by an account in the `VoteEntry` and do the following:
 
@@ -918,11 +1017,27 @@ We introduce the new **`AMMVote`** transaction. Any XRPL account that holds `LPT
    - If all eight `VoteEntry` slots are full, but this account holds more `LPTokens`, i.e. higher `VoteWeight` than the `VoteEntry` object with the lowest `VoteWeight`, this vote will replace the `VoteEntry` with the lowest `VoteWeight`. (Followed by same steps as above.)
    - If the account that submitted the transaction already holds a vote, then update that `VoteEntry` and `TradingFee` based on the transaction fields.
 
-## 4. Continuous Auction Mechanism
+#### 3.11.3. Transaction Fee
+
+TODO: content pass.
+
+#### 3.11.4. Failure Conditions
+
+TODO: content pass.
+
+#### 3.11.5. State Changes
+
+TODO: content pass.
+
+#### 3.11.6. Example JSON
+
+TODO: content pass.
+
+### 3.12. Continuous Auction Mechanism
 
 We introduce a novel mechanism for an AMM instance to auction-off the trading advantages to users (arbitrageurs) at a **discounted** `TradingFee` for a 24 hour slot. Any account that owns corresponding `LPTokens` can bid for the auction slot of that AMM instance. This is a continuous auction, any account can bid for the slot any time. Part of the proceeds from the auction, i.e. `LPTokens` are refunded to the current slot-holder computed on a pro rata basis. Remaining part of the proceeds - in the units of `LPTokens`- is burnt, thus effectively increasing the LPs shares.
 
-### 4.1. Mechanics
+#### 3.12.1. Mechanics
 
 The bid price to purchase the slot must adjust dynamically to function as an auction. If the slot is full, i.e. if an account owns the auction slot, the following should hold:
 
@@ -936,7 +1051,7 @@ The complex mechanism is how the price to buy the slot should drop as the occupi
 2. How is the additional amount shared between the pool and the account losing its slot?
 3. What is the amount per unit time for a slot when the slot is empty?
 
-#### 4.1.1. Slot pricing
+##### 3.12.1.1. Slot pricing
 
 The minimum price to buy a slot for 24-hour period is called `MinSlotPrice` (`M`). Total slot time of 24-hours is divided into 20 equal intervals. An auction slot can be in one of the following states at any given time:
 
@@ -948,7 +1063,7 @@ The minimum price to buy a slot for 24-hour period is called `MinSlotPrice` (`M`
 
 The slot-holder owns the slot privileges when in State 2 or 3.
 
-#### Slot pricing scheduling algorithm
+##### 3.12.1.2. Slot pricing scheduling algorithm
 
 I. Slot state - **Empty** or **Tailing**, then
 
@@ -994,7 +1109,7 @@ The remaining `LPTokens` are burnt/deleted, effectively increasing the LPs share
 We implement the following as the **MinSlotPrice**:
 $$M = LPTokens * \frac{tradingFee}{25}$$
 
-#### 4.1.2. `AuctionSlot` field
+##### 3.12.1.3. `AuctionSlot` field
 
 We introduce a new object field `AuctionSlot` in the **`AMM`** object associated with each AMM instance. The `AuctionSlot` field has the following subfields:
 
@@ -1038,7 +1153,9 @@ We introduce a new object field `AuctionSlot` in the **`AMM`** object associated
 
 ---
 
-#### 4.1.3. **`AMMBid`** transaction
+### 3.13. Transaction: `AMMBid`
+
+#### 3.13.1. Fields
 
 We introduce a new transaction **`AMMBid`** to place a bid for the auction slot. The transaction may have the following optional and required fields:
 
@@ -1098,9 +1215,42 @@ We introduce a new transaction **`AMMBid`** to place a bid for the auction slot.
 
 ---
 
-## Appendices
+#### 3.13.2. Transaction Fee
 
-### Appendix A. Specifying different parameters for **`AMMDeposit`** transaction
+TODO: content pass.
+
+#### 3.13.3. Failure Conditions
+
+TODO: content pass.
+
+#### 3.13.4. State Changes
+
+TODO: content pass.
+
+#### 3.13.5. Example JSON
+
+TODO: content pass.
+
+## 4. Rationale
+
+TODO: content pass.
+
+## 5. Reference Implementation
+
+The reference implementation of this spec can be found in `rippled`:
+
+- https://github.com/XRPLF/rippled/pull/4294
+- https://github.com/XRPLF/rippled/pull/4626
+- https://github.com/XRPLF/rippled/pull/4674
+- https://github.com/XRPLF/rippled/pull/4682
+
+## 6. Security Considerations
+
+TODO: content pass.
+
+# Appendix
+
+## Appendix A: Specifying different parameters for **`AMMDeposit`** transaction
 
 The proposal allows for traders to specify different combinations of the fields for **`AMMDeposit`** transaction. The implementation will figure out the best possible sub operations based on trader's specifications. Here are the recommended valid combinations. Other invalid combinations may result in the failure of transaction.
 
@@ -1192,7 +1342,7 @@ Following updates after a successful **`AMMDeposit`** transaction:
 - The `LPTokenOut` are issued by the AMM instance account to the account that initiated the transaction and a new trustline is created, if there does not exist one.
 - The pool composition is updated. Note that the conservation function is not preserved in case of liquidity provision (and is not expected to.)
 
-### Appendix B. Specifying different parameters for **`AMMWithdraw`** transaction
+## Appendix B: Specifying different parameters for **`AMMWithdraw`** transaction
 
 The proposal allows for traders to specify different combinations of the above mentioned fields for **`AMMWithdraw`** transaction. The implementation will figure out the best possible operations based on trader's specifications. Here are the recommended possible combinations. Other invalid combinations may result in the failure of transaction.
 
@@ -1277,12 +1427,3 @@ Following updates after a successful **`AMMWithdraw`** transaction:
 - The withdrawn asset, if token, is balanced between the AMM instance account and the issuer account.
 - The `LPTokens` ~ $\Delta_{LPTokenIn}$ are balanced between the AMM instance account and the account that initiated the transaction.
 - The pool composition is updated. Conservation function is not preserved in case of liquidity withdrawal (and is not expected to.)
-
-## Implementation
-
-The reference implementation of this spec can be found in `rippled`:
-
-- https://github.com/XRPLF/rippled/pull/4294
-- https://github.com/XRPLF/rippled/pull/4626
-- https://github.com/XRPLF/rippled/pull/4674
-- https://github.com/XRPLF/rippled/pull/4682
