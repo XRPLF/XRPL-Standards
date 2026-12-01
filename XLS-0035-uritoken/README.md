@@ -138,7 +138,7 @@ TODO: content pass.
 
 ##### 3.2.4.2. Protocol-Level Failures
 
-1. The `Account` has already issued a `URIToken` with the same `URI`. An issuer can only issue one `URIToken` per URI (see [Object Identifier](#311-object-identifier)). (TODO: content pass — result code.)
+1. A `URIToken` with the same `Issuer` and `URI` exists in the ledger, because the object identifier is derived from these two values (see [Object Identifier](#311-object-identifier)). (TODO: content pass — result code.)
 
 #### 3.2.5. State Changes
 
