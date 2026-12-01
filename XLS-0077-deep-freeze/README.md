@@ -105,7 +105,7 @@ The fee for this transaction does not change.
 
 ##### 3.2.4.1. Protocol-Level Failures
 
-1. The transaction sets `tfSetDeepFreeze`, but the holder is not already frozen (indicated by `lsfLowFreeze`/`lsfHighFreeze` on the trust line) and `tfSetFreeze` is not also set in the same `TrustSet` transaction. Deep-freeze _requires that the issuer must have "regularly frozen" the trust line before they can enact a deep-freeze_: a `TrustSet` transaction trying to set `tfSetDeepFreeze` will succeed if and only if one of these is true. (TODO: content pass — result code.)
+1. The transaction sets `tfSetDeepFreeze`, but the holder is not already frozen (indicated by `lsfLowFreeze`/`lsfHighFreeze` on the trust line) and `tfSetFreeze` is not also set in the same `TrustSet` transaction. Deep-freeze _requires that the issuer must have "regularly frozen" the trust line before they can enact a deep-freeze_. (TODO: content pass — result code.)
 2. The transaction sets `tfSetDeepFreeze`, and the issuer has enabled No Freeze on their account. The issuer cannot enact a deep-freeze if they have enabled No Freeze. (TODO: content pass — result code.)
 3. The trust line is deep-frozen by the issuer (indicated by `lsfLowDeepFreeze`/`lsfHighDeepFreeze`), and the issuer sets the `tfClearFreeze` flag without also setting the `tfClearDeepFreeze` flag. In other words, the issuer cannot clear the regular freeze on a trust line unless they also clear the deep-freeze. (TODO: content pass — result code.)
 
@@ -164,9 +164,10 @@ The fee for this transaction does not change.
 ##### 3.4.3.1. Protocol-Level Failures
 
 1. Rippling: **the receipt of funds in a deep-frozen trust line as a result of a rippling step will fail.** (TODO: content pass — result code.)
-2. Order book: **if the offer owner has been deep-frozen for the `TakerPays` token (buy amount), the offer is considered to be _unfunded_ and the step fails.** (TODO: content pass — result code.)
 
 #### 3.4.4. State Changes
+
+1. Order book: **if the offer owner has been deep-frozen for the `TakerPays` token (buy amount), the offer is considered to be _unfunded_ and the step fails.** This is not a failure of the `Payment`: the payment engine handles the offer as it handles any other unfunded offer.
 
 TODO: content pass.
 
