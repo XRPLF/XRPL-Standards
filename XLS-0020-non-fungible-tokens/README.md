@@ -465,7 +465,7 @@ TODO: content pass.
 
 ##### 3.5.3.2. Protocol-Level Failures
 
-1. The `Account` is not the present `owner` of the token or, if the **`lsfBurnable`** flag is set in the **`NFToken`**, either the `issuer` account or an account authorized by the issuer, i.e., `NFTokenMinter`. (TODO: content pass — result code.)
+1. The `Account` is none of these: the present `owner` of the token; or, if the **`lsfBurnable`** flag is set in the **`NFToken`**, the `issuer` account or an account authorized by the issuer, i.e., `NFTokenMinter`. (TODO: content pass — result code.)
 
 #### 3.5.4. State Changes
 
