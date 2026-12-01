@@ -434,8 +434,9 @@ TODO: content pass.
 
 **On Success (`tesSUCCESS`):**
 
-1. Changes the `SignatureReward` and the `MinAccountCreateAmount` of the `Bridge` ledger object.
-2. If `tfClearAccountCreateAmount` is set, clears the `MinAccountCreateAmount` of the bridge.
+1. If `SignatureReward` is present, sets the `SignatureReward` of the `Bridge` ledger object to it. If it is absent, the `SignatureReward` does not change.
+2. If `MinAccountCreateAmount` is present, sets the `MinAccountCreateAmount` of the `Bridge` ledger object to it. If it is absent, the `MinAccountCreateAmount` does not change.
+3. If `tfClearAccountCreateAmount` is set, clears the `MinAccountCreateAmount` of the bridge.
 
 #### 3.6.6. Example JSON
 
@@ -730,7 +731,7 @@ TODO: content pass.
 3. If the signature list changes between the time the signature was submitted and the quorum is reached, the new signature set is used and some of the currently collected signatures may be removed.
 4. The reward is only sent to accounts that have keys on the current list.
 5. When there is a quorum of witness attestations, the funds are automatically transferred to the new account on the destination chain. The rewards are also automatically distributed to the witness servers’ accounts on the destination chain.
-6. Increments the `XChainAccountClaimCount` of the `Bridge` ledger object.
+6. When the account is created (item 5), increments the `XChainAccountClaimCount` of the `Bridge` ledger object (see [`XChainAccountClaimCount`](#3224-xchainaccountclaimcount)). An attestation that does not complete a quorum, or a claim that cannot execute yet because of ordering, leaves it unchanged.
 
 Since `XChainOwnedCreateAccountClaimID` is ordered, it's possible for this object to collect a quorum of signatures but not be able to execute yet. As a result, the witness servers are designed to always deliver attestations in order. Therefore, in practice, this object should not be able to collect a quorum of attestations without being able to execute yet.
 However, if this situation should occur (e.g. via a buggy witness server), then the object will not execute yet and another attestation will need to be sent to the object in order to execute it. In this case, it is okay to send an attestation that is already on the object.
