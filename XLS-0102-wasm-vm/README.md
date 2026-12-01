@@ -91,7 +91,14 @@ Using [Smart Escrows](../XLS-0100-smart-escrows/README.md) as an example:
 
 ### 3.2. VM Runtime
 
-All validators MUST run WASM code with the same runtime and configuration: the [Wasmi](https://github.com/wasmi-labs/wasmi) runtime, at a fixed version, in interpreted compile mode. A different runtime, version, or compile mode can give different gas costs for the same code (see [Why the Runtime Must Be Fixed](#23-why-the-runtime-must-be-fixed)), so all validators must agree on all three.
+All validators MUST run WASM code with the same runtime and configuration: the [Wasmi](https://github.com/wasmi-labs/wasmi) runtime, version 2.0.0, in its interpreted `LazyTranslation` compilation mode, with fuel metering on. A different runtime, version, or compile mode can give different gas costs for the same code (see [Why the Runtime Must Be Fixed](#23-why-the-runtime-must-be-fixed)), so all validators must agree on all three.
+
+The runtime accepts only the WebAssembly 1.0 instruction set, without floating point:
+
+- Floating-point instructions and types (`f32`, `f64`) are disabled.
+- These WebAssembly proposals are disabled: import and export of mutable globals, multi-value, sign extension, saturating float-to-int, bulk memory, reference types, tail calls, extended constants, multiple memories, custom page sizes, 64-bit memory, and wide arithmetic.
+- A module MUST NOT have a start function.
+- Custom sections are ignored.
 
 #### 3.2.1. Gas
 
@@ -102,6 +109,8 @@ Gas will accumulate from:
 - Execution of individual WASM instructions
 - Memory operations (e.g. `grow_memory`)
 - Calling host functions (e.g. accessing ledger data)
+
+Gas is Wasmi fuel. Instructions are charged at Wasmi 2.0.0's default fuel costs, plus these fixed per-byte rates: 1 fuel per 64 bytes copied, 7 fuel per byte translated, and 2 fuel per byte validated. A host function call is charged the gas cost in its table in [§3.5](#35-extension-host-functions) before the function runs.
 
 Exceeding the provided gas budget triggers immediate execution halting, with a deterministic failure consistent across implementations.
 
@@ -123,8 +132,10 @@ In this design, the caller is responsible for allocating memory in advance, and 
 
 There are:
 
-- 1 MiB limit, per host function call, on total data transfer across the WASM boundary (between `xrpld` and WASM code)
-- 1 KiB limit on the amount of data that can be read from or written to the ledger in a single host function call
+- 1 MiB limit, per WASM execution, on the total data that host functions write into WASM memory. A host function call that would go over this limit returns `OutOfTransferLimit`.
+- 1 KiB limit on any single value that crosses the WASM boundary (between `xrpld` and WASM code), in either direction. A larger value gives `DataFieldTooLarge`.
+- 128 pages (8 MiB) limit on linear memory. A `memory.grow` past this limit traps. A module that exports a memory with an initial size over this limit is invalid.
+- 1024-element limit on a table. A module that exports a table with an initial size over this limit is invalid.
 
 ### 3.5. Extension Host Functions
 
@@ -134,19 +145,44 @@ This spec only covers Smart Escrow host functions at this time.
 
 These host functions will be accessible from extensions and smart contracts.
 
-Note: all these functions return an `i32`, unless otherwise noted (or there is no buffer parameter). If the value is positive, it's a length. If it's negative, it's an error code.
+WASM code imports all host functions from the `host_lib` module.
+
+Note: all these functions return an `i32`, unless otherwise noted (or there is no buffer parameter). If the value is positive, it's a length. If it's negative, it's an error code:
+
+| Code  | Name                    |
+| :---- | :---------------------- |
+| `-2`  | `FieldNotFound`         |
+| `-3`  | `BufferTooSmall`        |
+| `-4`  | `NoArray`               |
+| `-5`  | `NotLeafField`          |
+| `-6`  | `LocatorMalformed`      |
+| `-7`  | `SlotOutRange`          |
+| `-8`  | `SlotsFull`             |
+| `-9`  | `EmptySlot`             |
+| `-10` | `LedgerObjNotFound`     |
+| `-11` | `OutOfTransferLimit`    |
+| `-12` | `DataFieldTooLarge`     |
+| `-13` | `PointerOutOfBounds`    |
+| `-15` | `InvalidParams`         |
+| `-16` | `InvalidAccount`        |
+| `-17` | `InvalidField`          |
+| `-18` | `IndexOutOfBounds`      |
+| `-19` | `FloatInputMalformed`   |
+| `-20` | `FloatComputationError` |
+
+Codes `-1` (`Unimplemented`), `-14` (`NoMemExported`), and `-2147483648` (`InternalFatal`) are reserved. WASM code never receives them: these conditions stop the execution instead.
 
 #### 3.5.1. General Ledger Data
 
 This section includes ledger header data, amendments, and fees.
 
-| Function Signature                                                                           | Description                                       | Gas Cost |
-| :------------------------------------------------------------------------------------------- | :------------------------------------------------ | :------- |
-| `ldgr_index(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`          | Get the index number of the last ledger.          | 60       |
-| `parent_ldgr_time(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`    | Get the time (in Ripple Time) of the last ledger. | 60       |
-| `parent_ldgr_hash(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`    | Get the hash of the last ledger.                  | 60       |
-| `amendment_enabled(`<br/>&emsp;`amendment_ptr: i32,`<br/>&emsp;`amendment_len: i32`<br />`)` | Check if a given amendment is enabled.            | 100      |
-| `base_fee(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`            | Get the current transaction base fee.             | 60       |
+| Function Signature                                                                           | Description                                        | Gas Cost |
+| :------------------------------------------------------------------------------------------- | :------------------------------------------------- | :------- |
+| `ldgr_index(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`          | Get the sequence number of the ledger being built. | 60       |
+| `parent_ldgr_time(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`    | Get the time (in Ripple Time) of the last ledger.  | 60       |
+| `parent_ldgr_hash(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`    | Get the hash of the last ledger.                   | 60       |
+| `amendment_enabled(`<br/>&emsp;`amendment_ptr: i32,`<br/>&emsp;`amendment_len: i32`<br />`)` | Check if a given amendment is enabled.             | 100      |
+| `base_fee(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`            | Get the current transaction base fee.              | 60       |
 
 #### 3.5.2. Current Ledger Object data
 
@@ -161,7 +197,7 @@ The current ledger object is the ledger object that the extension lives on - for
 
 ##### 3.5.2.1. Locators
 
-A Locator allows a WASM developer to reference any field in any object (even inner fields) by specifying a `slot_num` (1 byte); a `locator_field_type` (1 byte); then one of an `sfield` (4 bytes) or an `index` (4 bytes).
+A Locator allows a WASM developer to reference any field in any object (even inner fields). It is a list of steps, each a 4-byte little-endian `i32`, so its length MUST be a non-zero multiple of 4 (else `LocatorMalformed`). The first step is the field code of a top-level field (the same value as the `field` parameter of the `*_field` functions). Each later step is a field code if the current field is an object, or a zero-based index if the current field is an array or a `Vector256`. A step after a field that is not an object, array, or `Vector256` gives `LocatorMalformed`.
 
 #### 3.5.3. Current Transaction Data
 
@@ -178,13 +214,13 @@ The current transaction is the `EscrowFinish` that is executing the WASM logic
 
 Fetch data from any other ledger object
 
-| Function Signature                                                                                                                                                        | Description                                                    | Gas Cost |
-| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------- | :------- |
-| `cache_le(`<br/>&emsp;`index_ptr: i32,`<br/>&emsp;`index_len: i32,`<br/>&emsp;`cache_num: i32`<br />`)`                                                                   | Cache a ledger object so that it can be used later.            | 5000     |
-| `le_field(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`field: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                     | Get a top-level field from any ledger object.                  | 70       |
-| `le_inner(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)` | Get an inner field from any ledger object.                     | 110      |
-| `le_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`field: i32`<br />`)`                                                                                                 | Get the length of an array field from any ledger object.       | 40       |
-| `le_inner_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32`<br />`)`                                                       | Get the length of an inner array field from any ledger object. | 70       |
+| Function Signature                                                                                                                                                        | Description                                                                                                                                                       | Gas Cost |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| `cache_le(`<br/>&emsp;`index_ptr: i32,`<br/>&emsp;`index_len: i32,`<br/>&emsp;`cache_num: i32`<br />`)`                                                                   | Cache a ledger object so that it can be used later. There are 256 slots, numbered from 1; a `cache_num` of `0` uses the first free slot. Returns the slot number. | 5000     |
+| `le_field(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`field: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                     | Get a top-level field from any ledger object.                                                                                                                     | 70       |
+| `le_inner(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)` | Get an inner field from any ledger object.                                                                                                                        | 110      |
+| `le_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`field: i32`<br />`)`                                                                                                 | Get the length of an array field from any ledger object.                                                                                                          | 40       |
+| `le_inner_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32`<br />`)`                                                       | Get the length of an inner array field from any ledger object.                                                                                                    | 70       |
 
 #### 3.5.5. Ledger Entry IDs
 
@@ -239,7 +275,7 @@ Miscellaneous utility functions.
 | Function Signature                                                                                                                                                                                          | Description                                                                                                              | Gas Cost |
 | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------- |
 | `check_sig(`<br/>&emsp;`message_ptr: i32,`<br/>&emsp;`message_len: i32,`<br/>&emsp;`signature_ptr: i32,`<br/>&emsp;`signature_len: i32,`<br/>&emsp;`pubkey_ptr: i32,`<br/>&emsp;`pubkey_len: i32,`<br />`)` | Check the validity of a signature. Returns a `0` for invalid and `1` for valid. Supports both `ED25519` and `SECP256K1.` | 35000    |
-| `sha512_half(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                  | Calculate the `sha512` half hash of provided data.                                                                       | 1500     |
+| `sha512_half(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                  | Calculate the `sha512` half hash of provided data.                                                                       | 2000     |
 
 #### 3.5.8. Floats
 
@@ -251,18 +287,20 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 
 | Function Signature                                                                                                                                                                                                         | Description                                                                                                                                                                                               | Gas Cost |
 | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| `float_from_int(`<br/>&emsp;`in_int: i64,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                                                    | Create a float in xrpld format from a 64-bit signed integer.                                                                                                                                              | 100      |
 | `float_from_uint(`<br/>&emsp;`in_uint_ptr: i32,`<br/>&emsp;`in_uint_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                | Create a float in xrpld format from a 64-bit unsigned integer with little-endian encoding.                                                                                                                | 130      |
 | `float_from_iou_value(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32`<br />`)`                                                                                      | Load a float from the 8-byte IOU amount field of a serialized STAmount.                                                                                                                                   | 150      |
 | `float_from_mant_exp(`<br/>&emsp;`mantissa: i64,`<br/>&emsp;`exponent: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                  | Create a float in xrpld format from a mantissa and an exponent.                                                                                                                                           | 100      |
 | `float_to_mant_exp(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`mantissa_out_buf: i32,`<br/>&emsp;`mantissa_out_len: i32,`<br/>&emsp;`exponent_out_buf: i32,`<br/>&emsp;`exponent_out_len: i32`<br />`)` | Extract the mantissa (i64) and exponent (i32) from a float, both little-endian.                                                                                                                           | 130      |
+| `float_to_int(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                             | Convert a float in xrpld format to a 64-bit signed integer, rounded with `rounding_modes`, with little-endian encoding.                                                                                   | 130      |
 | `float_cmp(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32`<br />`)`                                                                                               | Compare two floats in xrpld format. Returns `0` if the two are equal, `1` if the first is greater than the second, and `2` if the first is less than the second. On error, returns a negative error code. | 80       |
 | `float_add(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`          | Add two floats in xrpld format.                                                                                                                                                                           | 160      |
 | `float_sub(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`          | Subtract two floats in xrpld format.                                                                                                                                                                      | 160      |
-| `float_mul(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`          | Multiply two floats in xrpld format.                                                                                                                                                                      | 300      |
+| `float_mult(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`         | Multiply two floats in xrpld format.                                                                                                                                                                      | 300      |
 | `float_div(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`          | Divide two floats in xrpld format.                                                                                                                                                                        | 300      |
 | `float_pow(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`pow: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                          | Compute the nth power of a float in xrpld format.                                                                                                                                                         | 5500     |
 
-The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint` and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§3.5.8.2](#3582-xfloat-serialization-format), nor to `float_from_iou_value`'s `in_buf`, which carries the on-ledger `STAmount` IOU value encoding (also big-endian, unchanged from the existing ledger format). The `mantissa`/`exponent` arguments of `float_from_mant_exp` and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
+The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint`, `float_to_int`, and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§3.5.8.2](#3582-xfloat-serialization-format), nor to `float_from_iou_value`'s `in_buf`, which carries the on-ledger `STAmount` IOU value encoding (also big-endian, unchanged from the existing ledger format). The `in_int` argument of `float_from_int`, the `mantissa`/`exponent` arguments of `float_from_mant_exp`, and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
 
 ##### 3.5.8.1. The XFloat Type
 
@@ -326,17 +364,29 @@ The 12-byte XFloat format is strictly an in-memory buffer convention for passing
 
 #### 3.5.9. Trace
 
-Output debug info to the `xrpld` debug log (if trace logging is enabled). The maximum size of data that can be passed into these functions is 1024 bytes (attempting to pass in more will trigger an error).
+Output debug info to the `xrpld` debug log (if trace logging is enabled).
 
-Each of these host functions will return `0` on success and a negative value on failure.
+`trace` has no return value, so the WASM code is not told of any error. If the message and data together are more than 1024 bytes, nothing is logged. `data_type` selects how `data` is written to the log:
 
-| Function Signature                                                                                                                                  | Description                                           | Gas Cost |
-| :-------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------- | :------- |
-| `trace(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`as_hex: i32`<br />`)` | A logging helper function.                            | 500      |
-| `trace_num(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`number:  i64`<br />`)`                                                  | A logging helper function for numbers.                | 500      |
-| `trace_xfloat(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`xfloat_ptr: i32,`<br/>&emsp;`xfloat_len: i32`<br />`)`               | A logging helper function for floats in xrpld format. | 500      |
-| `trace_acct(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`account_ptr: i32,`<br/>&emsp;`account_len: i32`<br />`)`               | A logging helper function for accounts.               | 500      |
-| `trace_amt(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`amount_ptr: i32,`<br/>&emsp;`amount_len: i32`<br />`)`                  | A logging helper function for amounts.                | 500      |
+| `data_type` | Data                                                  |
+| :---------- | :---------------------------------------------------- |
+| `1`         | 8 little-endian bytes, written as a signed integer    |
+| `2`         | 8 little-endian bytes, written as an unsigned integer |
+| `3`         | A 12-byte `XFloat`                                    |
+| `4`         | A 20-byte account ID, written in base58               |
+| `5`         | A serialized `STAmount`                               |
+| `6`         | Raw bytes, written in hex                             |
+| `7`         | Raw bytes, written as text                            |
+
+Each of the other host functions in this section returns `0` on success and a negative value on failure.
+
+| Function Signature                                                                                                                                     | Description                                           | Gas Cost |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------- | :------- |
+| `trace(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`data_type: i32,`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32`<br />`)` | A logging helper function.                            | 30       |
+| `trace_num(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`number:  i64`<br />`)`                                                     | A logging helper function for numbers.                | 500      |
+| `trace_xfloat(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`xfloat_ptr: i32,`<br/>&emsp;`xfloat_len: i32`<br />`)`                  | A logging helper function for floats in xrpld format. | 500      |
+| `trace_acct(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`account_ptr: i32,`<br/>&emsp;`account_len: i32`<br />`)`                  | A logging helper function for accounts.               | 500      |
+| `trace_amt(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`amount_ptr: i32,`<br/>&emsp;`amount_len: i32`<br />`)`                     | A logging helper function for amounts.                | 500      |
 
 #### 3.5.10. Updating Fields
 
@@ -415,7 +465,7 @@ To ensure that all of this is the case, thorough testing across platforms and ar
 
 ### 8.2. Mitigations for Bugs
 
-If there happens to be a bug in the WASM execution layer, the UNL can shut down all usage of WASM code by setting the computation limit to 0.
+If there happens to be a bug in the WASM execution layer, the UNL can shut down all usage of WASM code by setting the computation limit (`GasLimit`) to 0.
 
 ### 8.3. Data Security
 
@@ -585,12 +635,12 @@ Yes. Unlike XRP drop amounts, the `XFloat` mantissa is a signed 8-byte (`i64`) i
 There is no dedicated `float_negate` host function. The simplest approach is to multiply by negative one:
 
 - Allocate a 12-byte output buffer for negative one, and call `float_from_mant_exp` with a mantissa of `-1` and an exponent of `0` to produce an `XFloat` equal to `-1`.
-- Allocate a second 12-byte output buffer for the result, and call `float_mul`, passing the `XFloat` you want to negate as the first buffer/length pair and the `-1` `XFloat` from the previous step as the second buffer/length pair.
+- Allocate a second 12-byte output buffer for the result, and call `float_mult`, passing the `XFloat` you want to negate as the first buffer/length pair and the `-1` `XFloat` from the previous step as the second buffer/length pair.
 - The output buffer now holds the negated `XFloat`.
 
 Calling `float_sub` with a zero `XFloat` as the first operand and the value to negate as the second operand works just as well.
 
-**Note:** `xrpl-wasm-stdlib` will provide a helper function (e.g. implementing Rust's `Neg` trait) that performs this multiply-by-negative-one sequence internally, so most contract developers won't need to call `float_from_mant_exp`/`float_mul` directly.
+**Note:** `xrpl-wasm-stdlib` will provide a helper function (e.g. implementing Rust's `Neg` trait) that performs this multiply-by-negative-one sequence internally, so most contract developers won't need to call `float_from_mant_exp`/`float_mult` directly.
 
 ### C.12: How do I check if an XFloat is negative?
 
@@ -733,7 +783,7 @@ FF FF FF F1   <- exponent: -15 (i32 big-endian: 0xFFFFFFF1)
 
 ## Appendix E: Amendment Gating Example
 
-This is what it might look like to add a new host function:
+This example is from an earlier C++ implementation. It shows what it might look like to add a new host function:
 
 ```c
 WASM_IMPORT_FUNC2(i, didindex, "did_index", hfs,     350);
@@ -745,3 +795,5 @@ if (rules.enabled(featureLendingProtocol))
 _(in `WasmVM.cpp`)_
 
 This ensures that smart escrows cannot use the `loan_index` host function at all before the `LendingProtocol` amendment is activated, as the amendment process ensures that all nodes and validators have the code before it is run.
+
+The current reference implementation declares each host function in `crates/xrpl-host-functions/src/lib.rs` in rippled, and does not gate any individual host function by an amendment.
