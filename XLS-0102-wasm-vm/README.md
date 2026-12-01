@@ -114,6 +114,18 @@ Gas is Wasmi fuel. Instructions are charged at Wasmi 2.0.0's default fuel costs,
 
 Exceeding the provided gas budget triggers immediate execution halting, with a deterministic failure consistent across implementations.
 
+#### 3.2.2. Module Validation
+
+A transaction that carries WASM code is checked before it is applied. The transaction fails with `temINVALID_BYTECODE` if the module:
+
+- Does not compile with the runtime configuration in [§3.2](#32-vm-runtime). This includes Wasmi's strict limits: at most 1000 globals, 10000 functions, 100 tables, 1000 element segments, 1000 data segments, and 1 memory; at most 32 parameters and 32 results per function; and, when the function bodies total 1000 bytes or more, an average body size of at least 40 bytes.
+- Has more than 2048 entries in its type section, 256 imports, or 256 exports, or an import or export name longer than 256 bytes.
+- Imports anything other than a function from the `host_lib` module that is defined in [§3.5](#35-extension-host-functions), or imports a host function with a signature other than the one defined there.
+- Does not export the entry point as a function with no parameters and one `i32` result. The extension defines the name of the entry point.
+- Exports a memory or a table with an initial size over the limits in [§3.4.1](#341-memory-limits).
+
+A memory or table that the module does not export is not checked at this step. If it is over the limits, instantiation fails, and the transaction fails with `tecFAILED_PROCESSING`.
+
 ### 3.3. Execution Limits
 
 There are three methods of ensuring that the WASM code does not take too many resources. Each is a field of the `FeeSettings` ledger entry defined in [XLS-100](../XLS-0100-smart-escrows/README.md):
@@ -289,7 +301,8 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | `float_from_int(`<br/>&emsp;`in_int: i64,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                                                    | Create a float in xrpld format from a 64-bit signed integer.                                                                                                                                              | 100      |
 | `float_from_uint(`<br/>&emsp;`in_uint_ptr: i32,`<br/>&emsp;`in_uint_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                | Create a float in xrpld format from a 64-bit unsigned integer with little-endian encoding.                                                                                                                | 130      |
-| `float_from_iou_value(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32`<br />`)`                                                                                      | Load a float from the 8-byte IOU amount field of a serialized STAmount.                                                                                                                                   | 150      |
+| `float_from_stamount(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                      | Create a float in xrpld format from a serialized `STAmount` (XRP, IOU, or MPT). `in_buf` must hold exactly one `STAmount`, else the function returns `InvalidParams`.                                     | 150      |
+| `float_from_stnumber(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                      | Create a float in xrpld format from a serialized `STNumber`. `in_buf` must hold exactly one `STNumber`, else the function returns `InvalidParams`.                                                        | 150      |
 | `float_from_mant_exp(`<br/>&emsp;`mantissa: i64,`<br/>&emsp;`exponent: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                  | Create a float in xrpld format from a mantissa and an exponent.                                                                                                                                           | 100      |
 | `float_to_mant_exp(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`mantissa_out_buf: i32,`<br/>&emsp;`mantissa_out_len: i32,`<br/>&emsp;`exponent_out_buf: i32,`<br/>&emsp;`exponent_out_len: i32`<br />`)` | Extract the mantissa (i64) and exponent (i32) from a float, both little-endian.                                                                                                                           | 130      |
 | `float_to_int(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                             | Convert a float in xrpld format to a 64-bit signed integer, rounded with `rounding_modes`, with little-endian encoding.                                                                                   | 130      |
@@ -300,7 +313,7 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 | `float_div(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`          | Divide two floats in xrpld format.                                                                                                                                                                        | 300      |
 | `float_pow(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`pow: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                          | Compute the nth power of a float in xrpld format.                                                                                                                                                         | 5500     |
 
-The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint`, `float_to_int`, and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§3.5.8.2](#3582-xfloat-serialization-format), nor to `float_from_iou_value`'s `in_buf`, which carries the on-ledger `STAmount` IOU value encoding (also big-endian, unchanged from the existing ledger format). The `in_int` argument of `float_from_int`, the `mantissa`/`exponent` arguments of `float_from_mant_exp`, and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
+The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint`, `float_to_int`, and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§3.5.8.2](#3582-xfloat-serialization-format), nor to the `in_buf` of `float_from_stamount` and `float_from_stnumber`, which holds the value in its existing ledger serialization format. The `in_int` argument of `float_from_int`, the `mantissa`/`exponent` arguments of `float_from_mant_exp`, and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
 
 ##### 3.5.8.1. The XFloat Type
 
@@ -360,7 +373,7 @@ The on-ledger wire format of any floating point numbers is unchanged. However, t
 [STAmount amount field: 8 bytes][Currency: 20 bytes][Issuer: 20 bytes] = 48 bytes total
 ```
 
-The 12-byte XFloat format is strictly an in-memory buffer convention for passing values to and from WASM host functions. Values stored in ledger objects continue to use their existing serialization formats; the host function `float_from_iou_value` bridges the IOU amount format to WASM floating point numbers. `STNumber` values are decoded in Rust by `xrpl-wasm-stdlib` — for the IOU-precision case, the decoded 8-byte value is layout-identical to an `IouNumber` and is passed to `float_from_iou_value` directly, without a dedicated host function.
+The 12-byte XFloat format is strictly an in-memory buffer convention for passing values to and from WASM host functions. Values stored in ledger objects continue to use their existing serialization formats; the host functions `float_from_stamount` and `float_from_stnumber` convert `STAmount` and `STNumber` values to XFloat.
 
 #### 3.5.9. Trace
 
@@ -378,15 +391,9 @@ Output debug info to the `xrpld` debug log (if trace logging is enabled).
 | `6`         | Raw bytes, written in hex                             |
 | `7`         | Raw bytes, written as text                            |
 
-Each of the other host functions in this section returns `0` on success and a negative value on failure.
-
-| Function Signature                                                                                                                                     | Description                                           | Gas Cost |
-| :----------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------- | :------- |
-| `trace(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`data_type: i32,`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32`<br />`)` | A logging helper function.                            | 30       |
-| `trace_num(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`number:  i64`<br />`)`                                                     | A logging helper function for numbers.                | 500      |
-| `trace_xfloat(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`xfloat_ptr: i32,`<br/>&emsp;`xfloat_len: i32`<br />`)`                  | A logging helper function for floats in xrpld format. | 500      |
-| `trace_acct(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`account_ptr: i32,`<br/>&emsp;`account_len: i32`<br />`)`                  | A logging helper function for accounts.               | 500      |
-| `trace_amt(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`amount_ptr: i32,`<br/>&emsp;`amount_len: i32`<br />`)`                     | A logging helper function for amounts.                | 500      |
+| Function Signature                                                                                                                                     | Description                | Gas Cost |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------- | :------- |
+| `trace(`<br/>&emsp;`msg_ptr: i32,`<br/>&emsp;`msg_len: i32,`<br/>&emsp;`data_type: i32,`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32`<br />`)` | A logging helper function. | 30       |
 
 #### 3.5.10. Updating Fields
 
@@ -404,7 +411,8 @@ The following rules govern the lifecycle of all host functions in this specifica
 
 1. **New host functions MAY be added** at any time without breaking existing contracts. Contracts that do not call a new function are unaffected.
 2. **Host functions MAY be deprecated** with appropriate notice, but deprecated functions MUST remain callable for backward compatibility. Deployed contracts may rely on any host function that was available at deployment time. Deprecation does not remove or change the function — it signals to new contract authors that a function is discouraged, so documentation and tooling (e.g. `xrpl-wasm-stdlib`) can steer new development away from it even though it remains available for existing contracts.
-3. **Host functions MUST be permanently backwards compatible.** Once a host function is deployed, its name, parameter types, parameter order, and observable behavior for all previously valid inputs are permanently fixed. This includes buffer sizes, since contracts hardcode allocation sizes (e.g., 20 bytes for an account ID, 12 bytes for an `XFloat`). If a change cannot be made backwards compatibly — for example, a required buffer size grows — a new host function with a different name MUST be introduced instead.
+3. **Host functions MUST be permanently backwards compatible.** Once a host function is deployed, its name, parameter types, parameter order, and observable behavior for all previously valid inputs are permanently fixed. This includes buffer sizes, since contracts hardcode allocation sizes (e.g., 20 bytes for an account ID, 12 bytes for an `XFloat`). If a change cannot be made backwards compatibly — for example, a required buffer size grows — a new host function with a different name MUST be introduced instead. The gas cost is not part of this guarantee (see rule 4).
+4. **The gas cost of an existing host function MAY change**, gated by an amendment. An increase MUST be made with great care: a contract that ran within its gas limit can go over it after the increase, and a contract that cannot be changed (for example, the code of an existing escrow) can then never succeed.
 
 These rules ensure that WASM code compiled and deployed today will continue to execute correctly on future versions of the platform.
 
@@ -439,7 +447,7 @@ The code size limit, computation limit, and gas price are votable parameters rat
 The host functions defined by this spec form a **stable ABI**. Once a host function is shipped under an amendment, its name, semantics, parameter list, and return type _must remain backwards compatible forever_, as there may always be a deployed Smart Escrow (or other extension) that depends on it. The following kinds of changes _are_ permitted, but must be gated by amendments:
 
 - **Adding a new host function.** Existing extensions are unaffected; new extensions opt in by importing the new name only after the amendment is enabled.
-- **Adjusting the gas cost of an existing host function.** The function's signature and behavior are unchanged; only the metered cost moves.
+- **Adjusting the gas cost of an existing host function.** The function's signature and behavior are unchanged; only the metered cost moves. An increase can make existing contracts go over their gas limit and fail permanently, so it must be made with great care (see [§3.5.11](#3511-host-function-versioning-rules) rule 4).
 
 Backwards-incompatible changes to a host function's observable behavior are not on this list — per [§3.5.11](#3511-host-function-versioning-rules) rule 3, any such change requires introducing a new host function with a new name; the amendment gates adoption of the new function, not a change to the old one.
 
@@ -614,7 +622,7 @@ An alternative considered was adopting `STNumber`'s 14-byte layout directly as t
 
 ### C.8: Why are ledger serialization formats unchanged by XFloat?
 
-The 12-byte `XFloat` format is exclusively a host-function buffer convention. Existing ledger serialization formats — including the 8-byte `IouNumber` encoding in `STAmount` — are unchanged by this specification. `float_from_iou_value` exists to load values from that on-ledger format into `XFloat` for in-contract computation, without touching how those values are stored or transmitted on the wire. `STNumber` values reuse the same host function after `xrpl-wasm-stdlib` decodes the `STNumber` bytes in Rust (see [C.16](#c16-how-do-i-get-an-xfloat-from-an-stnumber)).
+The 12-byte `XFloat` format is exclusively a host-function buffer convention. Existing ledger serialization formats — including the 8-byte `IouNumber` encoding in `STAmount` — are unchanged by this specification. `float_from_stamount` and `float_from_stnumber` load values from those on-ledger formats into `XFloat` for in-contract computation, without touching how those values are stored or transmitted on the wire.
 
 ### C.9: Why is host function immutability required?
 
@@ -654,23 +662,17 @@ Use `float_cmp` against a zero `XFloat`:
 
 ### C.13: How do I get an XFloat from an STAmount?
 
-The approach depends on the `STAmount`'s underlying type:
+Use `float_from_stamount` (see [§3.5.8](#358-floats)). It takes the whole serialized `STAmount`, for XRP, IOU, and MPT amounts:
 
-**IOU amounts:** Use `float_from_iou_value` (see [§3.5.8](#358-floats)). This function does not take the whole 48-byte `STAmount` (amount + currency + issuer) — it takes only the 8-byte IOU amount field. Parse the `STAmount` down to its `IOUNumber` amount bytes first, then pass those 8 bytes in:
-
-- Extract the 8-byte IOU amount field from the parsed `STAmount`.
-- Allocate a 12-byte output buffer, and call `float_from_iou_value`, passing the 8-byte IOU amount field as the input buffer/length pair and the output buffer/length pair to receive the result.
+- Put the serialized `STAmount` in a buffer. For an IOU amount, this is the 48 bytes of amount, currency, and issuer.
+- Allocate a 12-byte output buffer, and call `float_from_stamount`, passing the `STAmount` as the input buffer/length pair, the output buffer/length pair to receive the result, and a rounding mode.
 - The output buffer now holds the `XFloat` representation of that amount.
 
-`float_from_stamount` was the earlier name for this function; it has been renamed to `float_from_iou_value` to make clear that it operates on the 8-byte IOU amount value, not the whole `STAmount` structure.
-
-**XRP and MPT amounts:** These are plain integers rather than the packed IOU encoding, so use `float_from_mant_exp` instead — pass the amount as the mantissa and `0` as the exponent.
-
-**Note:** `xrpl-wasm-stdlib` will provide a helper function that performs the appropriate extraction and conversion internally for each `STAmount` type, so most contract developers won't need to parse `STAmount` bytes or choose the right host function directly.
+**Note:** `xrpl-wasm-stdlib` will provide a helper function for this conversion, so most contract developers won't need to handle `STAmount` bytes directly.
 
 ### C.14: How do I create an STAmount or STNumber from an XFloat?
 
-There is currently no host function to go the other direction for either format — no `float_to_iou_number_amount` and no `float_to_stnumber`. This is a known gap: contracts today don't need to emit transactions or ledger data requiring the raw `STAmount`/`IOUNumber` or `STNumber` byte format, since `XFloat` is only used for in-contract computation ([§3.5.8.1](#3581-the-xfloat-type)). As a result, a value that started as an `STAmount`, was converted to an `XFloat` via `float_from_iou_value`, and then had arithmetic applied to it (see [C.15](#c15-how-do-i-add-two-stamounts-together)) has no way to be converted back into the 8-byte value the ledger expects; the same is true for `STNumber`, which is decoded via `xrpl-wasm-stdlib` and `float_from_iou_value` (see [C.16](#c16-how-do-i-get-an-xfloat-from-an-stnumber)).
+There is currently no host function to go the other direction for either format — no `float_to_iou_number_amount` and no `float_to_stnumber`. This is a known gap: contracts today don't need to emit transactions or ledger data requiring the raw `STAmount`/`IOUNumber` or `STNumber` byte format, since `XFloat` is only used for in-contract computation ([§3.5.8.1](#3581-the-xfloat-type)). As a result, a value that started as an `STAmount`, was converted to an `XFloat` via `float_from_stamount`, and then had arithmetic applied to it (see [C.15](#c15-how-do-i-add-two-stamounts-together)) has no way to be converted back into the format the ledger expects; the same is true for an `STNumber` converted via `float_from_stnumber` (see [C.16](#c16-how-do-i-get-an-xfloat-from-an-stnumber)).
 
 This gap is expected to be addressed if transaction emissions ever becomes a supported feature in the WASM layer — at which point `float_to_iou_number_amount` and/or `float_to_stnumber` could be added as new host functions.
 
@@ -678,10 +680,9 @@ This gap is expected to be addressed if transaction emissions ever becomes a sup
 
 ### C.15: How do I add two STAmounts together?
 
-Convert each `STAmount`'s 8-byte IOU amount field to an `XFloat` via `float_from_iou_value`, then use `float_add`:
+Convert each `STAmount` to an `XFloat` via `float_from_stamount`, then use `float_add`:
 
-- Extract the 8-byte IOU amount field from each of the two `STAmount`s.
-- Allocate a 12-byte output buffer for each, and call `float_from_iou_value` once per amount to produce two `XFloat`s.
+- Allocate a 12-byte output buffer for each, and call `float_from_stamount` once per serialized `STAmount` to produce two `XFloat`s.
 - Allocate a third 12-byte output buffer, and call `float_add`, passing the two `XFloat`s as the first and second buffer/length pairs and the third buffer/length pair to receive the sum.
 - The output buffer now holds the sum as an `XFloat`.
 
@@ -689,13 +690,11 @@ As noted in [C.14](#c14-how-do-i-create-an-stamount-or-stnumber-from-an-xfloat),
 
 ### C.16: How do I get an XFloat from an STNumber?
 
-`STNumber` is decoded in Rust by `xrpl-wasm-stdlib`, not by a dedicated host function. For the IOU-precision case, the stdlib types the decoded 8-byte value as `NarrowNumber` — a Rust type that is layout-identical to the `IouNumber` type used in `STAmount`'s IOU amount field. Once decoded to a `NarrowNumber`, use `float_from_iou_value` (see [§3.5.8](#358-floats)) exactly as you would for an `STAmount`'s IOU amount field:
+Use `float_from_stnumber` (see [§3.5.8](#358-floats)):
 
-- Decode the `STNumber` bytes to a `NarrowNumber` using `xrpl-wasm-stdlib`.
-- Allocate a 12-byte output buffer, and call `float_from_iou_value`, passing the `NarrowNumber`'s 8 bytes as the input buffer/length pair and the output buffer/length pair to receive the result.
+- Put the serialized `STNumber` in a buffer.
+- Allocate a 12-byte output buffer, and call `float_from_stnumber`, passing the `STNumber` as the input buffer/length pair, the output buffer/length pair to receive the result, and a rounding mode.
 - The output buffer now holds the `XFloat` representation of that value.
-
-There is no dedicated `float_from_stnumber` host function — decoding happens entirely in Rust, and only the resulting `NarrowNumber` bytes cross into a host function call.
 
 **Note:** `xrpl-wasm-stdlib` will provide helper functions that perform these conversions and the addition internally, so most contract developers will use an idiomatic Rust API (e.g. adding two amount types directly) rather than manipulating buffers and pointers themselves.
 
@@ -709,12 +708,13 @@ There is no dedicated `float_from_stnumber` host function — decoding happens e
 
 #[unsafe(no_mangle)]
 pub extern "C" fn finish() -> i32 {
-  // Load an XFloat from a serialized STAmount (IOU variant, 8 bytes)
-  let iou_amount_bytes = [0u8; 8]; // obtained from transaction or ledger object
+  // Load an XFloat from a serialized STAmount (IOU: amount, currency, issuer)
+  let amount_bytes = [0u8; 48]; // obtained from transaction or ledger object
   let mut xfloat_a = [0u8; 12];
-  if float_from_iou_value(
-    iou_amount_bytes.as_ptr(), 8,
+  if float_from_stamount(
+    amount_bytes.as_ptr(), 48,
     xfloat_a.as_mut_ptr(), 12,
+    0, // TO_NEAREST
   ) < 0 {
     return 0; // error
   }
