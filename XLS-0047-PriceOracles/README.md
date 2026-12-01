@@ -204,23 +204,23 @@ TODO: content pass.
 3. The `URI` field length exceeds 256 bytes. (TODO: content pass — result code.)
 4. The `Provider` field length exceeds 256 bytes. (TODO: content pass — result code.)
 5. The `AssetClass` field length exceeds 16 bytes. (TODO: content pass — result code.)
+6. Transaction's `PriceDataSeries` array size is empty when creating a new Oracle instance. (TODO: content pass — result code.)
+7. Transaction's `PriceDataSeries` array size exceeds ten when creating a new Oracle instance. (TODO: content pass — result code.)
 
 ##### 3.3.3.2. Protocol-Level Failures
 
 1. XRP reserve is insufficient (see [Reserves](#324-reserves)). (TODO: content pass — result code.)
-2. Transaction's `PriceDataSeries` array size is empty when creating a new Oracle instance. (TODO: content pass — result code.)
-3. Transaction's `PriceDataSeries` array size exceeds ten when creating a new Oracle instance. (TODO: content pass — result code.)
-4. Oracle's instance `PriceDataSeries` array size exceeds ten after updating the Oracle instance. (TODO: content pass — result code.)
-5. `PriceDataSeries` has array elements with missing `AssetPrice` and the token pair not matching an existing token pair. (TODO: content pass — result code.)
-6. The `Account` account doesn't exist. (TODO: content pass — result code.)
-7. The `Account` is not equal to the `Owner` field when updating the Oracle instance. (TODO: content pass — result code.)
-8. The transaction is not signed by the `Account` account or the account's multi signers. (TODO: content pass — result code.)
-9. `Provider` is not included when creating a new instance of `PriceOracle`. (TODO: content pass — result code.)
-10. `AssetClass` is not included when creating a new instance of `PriceOracle`. (TODO: content pass — result code.)
-11. The `Provider` field doesn't match the current `Provider` field on update. (TODO: content pass — result code.)
-12. The `AssetClass` field doesn't match the current `AssetClass` field on update. (TODO: content pass — result code.)
-13. The `LastUpdateTime` field is less than the previous `LastUpdateTime`. (TODO: content pass — result code.)
-14. The `LastUpdateTime` field is not in the range of the last close time minus/plus 300 seconds. (TODO: content pass — result code.)
+2. Oracle's instance `PriceDataSeries` array size exceeds ten after updating the Oracle instance. (TODO: content pass — result code.)
+3. `PriceDataSeries` has array elements with missing `AssetPrice` and the token pair not matching an existing token pair. (TODO: content pass — result code.)
+4. The `Account` account doesn't exist. (TODO: content pass — result code.)
+5. The `Account` is not equal to the `Owner` field when updating the Oracle instance. (TODO: content pass — result code.)
+6. The transaction is not signed by the `Account` account or the account's multi signers. (TODO: content pass — result code.)
+7. `Provider` is not included when creating a new instance of `PriceOracle`. (TODO: content pass — result code.)
+8. `AssetClass` is not included when creating a new instance of `PriceOracle`. (TODO: content pass — result code.)
+9. The `Provider` field doesn't match the current `Provider` field on update. (TODO: content pass — result code.)
+10. The `AssetClass` field doesn't match the current `AssetClass` field on update. (TODO: content pass — result code.)
+11. The `LastUpdateTime` field is less than the previous `LastUpdateTime`. (TODO: content pass — result code.)
+12. The `LastUpdateTime` field is not in the range of the last close time minus/plus 300 seconds. (TODO: content pass — result code.)
 
 #### 3.3.4. State Changes
 
