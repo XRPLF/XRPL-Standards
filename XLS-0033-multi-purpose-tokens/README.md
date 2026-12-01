@@ -748,7 +748,7 @@ TODO: content pass.
 
 1. Submitted by a holder without `tfMPTUnauthorize`: a new `MPToken` object is created with an initial zero balance, owned by the holder account.
 2. Submitted by a holder with `tfMPTUnauthorize`: the holder's `MPToken` object, which has a zero balance, is deleted.
-3. Submitted by the issuer with `MPTokenHolder`: the `lsfMPTAuthorized` flag is set on the holder's `MPToken`.
+3. Submitted by the issuer with `MPTokenHolder` and without `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is set on the holder's `MPToken`.
 4. Submitted by the issuer with `MPTokenHolder` and `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is unset on the holder's `MPToken`.
 
 #### 3.7.6. Example JSON
