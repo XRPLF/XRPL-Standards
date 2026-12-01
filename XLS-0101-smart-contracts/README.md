@@ -303,11 +303,11 @@ TODO: content pass.
 | ----------------------- | -------- | -------- | ----------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | LedgerEntryType         | Yes      | Yes      | UINT16            | TODO          | The ledger entry's type (`Contract`).                                                                                          |
 | ContractAccount         | TODO     | Yes      | ACCOUNT           | N/A           | The pseudo-account that hosts this contract.                                                                                   |
-| Owner                   | No       | Yes      | ACCOUNT           | N/A           | The owner of the contract, which defaults to the account that deployed the contract.                                           |
+| Owner                   | TODO     | Yes      | ACCOUNT           | N/A           | The owner of the contract, which defaults to the account that deployed the contract.                                           |
 | Flags                   | No       | Yes      | UINT32            | N/A           | Flags that may be on this ledger entry.                                                                                        |
 | Sequence                | TODO     | Yes      | UINT16            | N/A           | The ledger entry's type (`ContractSource`).                                                                                    |
-| ContractHash            | No       | Yes      | HASH256           | N/A           | The hash of the contract's code.                                                                                               |
-| InstanceParameterValues | No       | No       | STParameterValues | N/A           | The parameters that are provided by this deployment of the contract.                                                           |
+| ContractHash            | TODO     | Yes      | HASH256           | N/A           | The hash of the contract's code.                                                                                               |
+| InstanceParameterValues | TODO     | No       | STParameterValues | N/A           | The parameters that are provided by this deployment of the contract.                                                           |
 | URI                     | TODO     | No       | BLOB              | N/A           | A URI that points to the source code of this contract, to make it easier for tooling to find the source code for the contract. |
 
 _TODO: should the `URI` field live on `ContractSource` or `Contract`?_
@@ -528,12 +528,13 @@ Similar to `AMMCreate`, 1 object reserve fee (+ fees for running the `init` code
 ##### 3.8.4.1. Data Verification
 
 1. The `ContractCode` provided is invalid. (TODO: content pass — result code.)
-2. The ABI provided in `Functions` doesn't match the code. (TODO: content pass — result code.)
+2. `ContractCode` is provided and the ABI provided in `Functions` doesn't match it. (TODO: content pass — result code.)
 
 ##### 3.8.4.2. Protocol-Level Failures
 
 1. `ContractHash` is provided but there is no existing corresponding `ContractSource` ledger entry. (TODO: content pass — result code.)
 2. `InstanceParameters` don't match what's in the existing `ContractSource` ledger entry. (TODO: content pass — result code.)
+3. `ContractHash` is provided and the ABI provided in `Functions` doesn't match the code in the existing `ContractSource` ledger entry. (TODO: content pass — result code.)
 
 #### 3.8.5. State Changes
 
