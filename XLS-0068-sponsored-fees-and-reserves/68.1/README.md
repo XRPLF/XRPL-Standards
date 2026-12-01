@@ -139,7 +139,9 @@ The all-zero `Destination` is rejected with `temDST_NEEDED`, as `Payment` reject
 
 ## 5. Security Considerations
 
-The sponsor's exposure is bounded by the transaction: one base reserve for the new account, one object reserve for the `Sponsorship` object, and `FeeAmount`. `MaxFee` caps what a single sponsored transaction may draw from `FeeAmount`, and the reserve-checking failure in [§3.1.4.2](#3142-protocol-level-failures) ensures the sponsor stays above its own reserve after paying them.
+At creation, the sponsor takes on one base reserve for the new account and, if a `Sponsorship` object is created, one object reserve for it. `FeeAmount`, if present, is deducted from the sponsor's balance and stored in that object. `MaxFee`, when present, caps what a single sponsored transaction may draw from `FeeAmount`. The reserve check in [§3.1.4.2](#3142-protocol-level-failures) ensures the sponsor meets this creation-time reserve requirement after any transaction fee it pays and `FeeAmount` are deducted.
+
+`RemainingOwnerCount` additionally authorizes up to that many future object reserves. Because the `Sponsorship` object's require-sign flags are unset ([§3.1.5](#315-state-changes)), the new account can use this allowance without further sponsor signatures. Each use increases the sponsor's `SponsoringOwnerCount` ([XLS-68 §3.6.4.2](../README.md#3642-reserve-sponsorship-state-changes)), and therefore its reserve ([XLS-68 §3.4.2](../README.md#342-account-reserve-calculation)). This allowance is not reserved at creation: the sponsor's reserve is checked each time it is used ([XLS-68 §3.6.3.3](../README.md#3633-reserve-sponsorship-failures)). A sponsor should therefore count `RemainingOwnerCount` object reserves, in addition to the creation-time amounts, as XRP the new account may lock.
 
 As with `Payment`, `Destination` does not sign. Any account can create a sponsored account at an unfunded address. The new account's `Sponsor` field binds the reserve to the sponsor: if the account is later deleted, `AccountDelete` must send its remaining XRP to the sponsor ([XLS-68 §3.4.1.1](../README.md#3411-sponsor)).
 
