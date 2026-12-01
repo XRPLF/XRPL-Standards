@@ -138,9 +138,9 @@ The object identifier of this ledger entry does not change.
 
 #### 3.2.2. Fields
 
-| Field Name  | Constant | Required | Internal Type | Default Value | Description                               |
-| ----------- | -------- | -------- | ------------- | ------------- | ----------------------------------------- |
-| TicketCount | No       | No       | UINT32        | `0`           | The number of `Ticket`s the account owns. |
+| Field Name  | Constant | Required    | Internal Type | Default Value | Description                                                                                    |
+| ----------- | -------- | ----------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------- |
+| TicketCount | No       | Conditional | UINT32        | `0`           | The number of `Ticket`s the account owns. Present when the account owns one or more `Ticket`s. |
 
 ##### 3.2.2.1. `TicketCount`
 
@@ -236,7 +236,7 @@ When a transaction that uses a `TicketSequence` is applied to the ledger, with e
 
 1. The consumed `Ticket` is removed from the ledger.
 2. The `Ticket` is removed from the account's directory.
-3. The account root `Sequence` does not change. This also applies to a transaction that generates a `tec` code: instead of advancing the account root `Sequence`, the `Ticket` that was in the transaction is removed from the ledger.
+3. Consuming the `Ticket` does not advance the account root `Sequence`. This also applies to a transaction that generates a `tec` code: instead of advancing the account root `Sequence`, the `Ticket` that was in the transaction is removed from the ledger. A `TicketCreate` that uses a `Ticket` still sets the account root `Sequence` as [TicketCreate State Changes](#345-state-changes) describes.
 4. The `PreviousTxnID` field in the account root is modified to contain the hash of the transaction that consumed the `Ticket`.
 5. The account root `TicketCount` is decremented, and removed if it reaches zero.
 6. Typically the `OwnerCount` field in the account root decreases, but that is not required. If the transaction adds one entry to the account's directory, then the removed `Ticket` is counter-balanced by the added directory entry (say an `Offer`) which could cause the `OwnerCount` field to be left unchanged.
