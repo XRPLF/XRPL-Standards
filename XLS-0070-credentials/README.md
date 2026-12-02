@@ -80,7 +80,7 @@ This ledger object is an on-chain representation of a credential.
 
 #### 3.1.1. Object Identifier
 
-**Key Space:** `0x0044` (`'D'`)
+**Key Space:** `'D'`
 
 **ID Calculation Algorithm:** The ID of this object will be a hash that incorporates the `Subject`, `Issuer`, and `CredentialType` fields, combined with a unique space key for `Credential` objects (`D`).
 
