@@ -125,7 +125,7 @@ The reserves of this ledger entry do not change.
 
 #### 2.3.5. Deletion
 
-The deletion rules of this ledger entry do not change.
+TODO: content pass.
 
 #### 2.3.6. Invariants
 
@@ -197,7 +197,11 @@ The fee for this transaction does not change.
 
 #### 2.5.3. Failure Conditions
 
-##### 2.5.3.1. Protocol-Level Failures
+##### 2.5.3.1. Data Verification
+
+TODO: content pass.
+
+##### 2.5.3.2. Protocol-Level Failures
 
 1. **Issuer is the Source:** The source account is the issuer of the token (`tecNO_PERMISSION`).
 2. **Issuer Does Not Allow Token Escrow (IOU Tokens):** The issuer's account does not have the `lsfAllowTrustLineLocking` flag set. This flag must be set by the token issuer account before any escrows can be created with their IOUs (`tecNO_PERMISSION`).
@@ -234,7 +238,11 @@ The fee for this transaction does not change.
 
 #### 2.6.3. Failure Conditions
 
-##### 2.6.3.1. Protocol-Level Failures
+##### 2.6.3.1. Data Verification
+
+TODO: content pass.
+
+##### 2.6.3.2. Protocol-Level Failures
 
 1. **Destination Not Authorized to Hold Token:** Authorization is required and the destination is not authorized (`tecNO_AUTH`).
 2. **Destination Lacks Trustline (IOU Tokens):** The destination lacks a trustline with the issuer (`tecNO_LINE`).
@@ -287,7 +295,11 @@ The fee for this transaction does not change.
 
 #### 2.7.3. Failure Conditions
 
-##### 2.7.3.1. Protocol-Level Failures
+##### 2.7.3.1. Data Verification
+
+TODO: content pass.
+
+##### 2.7.3.2. Protocol-Level Failures
 
 1. **Source Not Authorized to Hold Token:** Authorization is required and the source is not authorized (`tecNO_AUTH`).
 2. **Source Lacks Trustline (IOU Tokens):** The source lacks a trustline with the issuer (`tecNO_LINE`).
