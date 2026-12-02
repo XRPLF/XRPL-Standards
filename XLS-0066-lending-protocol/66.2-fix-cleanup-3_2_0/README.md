@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # 66.2 Lending Protocol Cleanup 3.2.0
@@ -83,9 +83,9 @@ When `fixCleanup3_2_0` is enabled, the fee destination test in parent §3.11.5 s
 
 #### 3.6.2. Amortization
 
-When `fixCleanup3_2_0` is enabled, the following change Appendix A-2 and A-3.3 of the parent. When it is not enabled, the parent text applies.
+When `fixCleanup3_2_0` is enabled, the following change Appendix B and Appendix C.3 of the parent. When it is not enabled, the parent text applies.
 
-1. **Payment factor.** In the periodic payment factor (A-2 equation 6) and the principal derived from a periodic payment, `(1 + r)^n - 1` is computed as follows: if `n × r >= 10^-9`, as `(1 + r)^n - 1`; otherwise as the binomial sum `n·r + C(n,2)·r^2 + …`, stopping when the next term no longer changes the sum. The factor is `r × (1 + r)^n / ((1 + r)^n - 1)`.
+1. **Payment factor.** In the periodic payment factor (Appendix B equation 6) and the principal derived from a periodic payment, `(1 + r)^n - 1` is computed as follows: if `n × r >= 10^-9`, as `(1 + r)^n - 1`; otherwise as the binomial sum `n·r + C(n,2)·r^2 + …`, stopping when the next term no longer changes the sum. The factor is `r × (1 + r)^n / ((1 + r)^n - 1)`.
 2. **Periodic payment target.** In `compute_payment_due`, the target principal is rounded up (`UP`) and the target interest is rounded down (`DOWN`) to `Loan.LoanScale`. The target value and the target management fee are still rounded to nearest.
 3. **Overpayment amount.** In `make_payment` STEP 4, the overpayment amount is rounded down to `Loan.LoanScale`. If the result is zero, no overpayment is made.
 4. **Overpayment principal.** In `try_overpayment`, after the preserved rounding errors are added, the principal of `newTheoreticalState` is set to `loan.principalOutstanding - overpaymentComponents.trackedPrincipalDelta`, and its management fee is set to `(valueOutstanding - principalOutstanding) × managementFeeRate`, where `valueOutstanding` is the value of `newTheoreticalState`. The interest is derived from these values.

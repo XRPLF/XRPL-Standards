@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # 66.1 Lending Protocol Cleanup 3.1.3
@@ -39,7 +39,7 @@ Parent §3.11.4.2 check 3 (`tfLoanOverpayment` is set and `lsfLoanOverpayment` i
 
 #### 3.1.3. State Changes
 
-When `fixCleanup3_1_3` is enabled, after the periodic payments of a regular payment are made, `Amount` is rounded toward zero to `Loan.LoanScale` before the remaining overpayment amount is computed (Appendix A-3.3, STEP 4). When `fixCleanup3_1_3` is not enabled, the unrounded `Amount` is used.
+When `fixCleanup3_1_3` is enabled, after the periodic payments of a regular payment are made, `Amount` is rounded toward zero to `Loan.LoanScale` before the remaining overpayment amount is computed (Appendix C.3, STEP 4). When `fixCleanup3_1_3` is not enabled, the unrounded `Amount` is used.
 
 ### 3.2. Transaction: `LoanManage`
 

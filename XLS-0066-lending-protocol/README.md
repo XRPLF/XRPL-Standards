@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   requires: XLS-65, XLS-64
   created: 2024-10-18
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Lending Protocol
@@ -83,7 +83,7 @@ There are three basic interest rates associated with a Loan:
 - **`Late Interest Rate`**: A higher interest rate charged for a late payment.
 - **`Full Payment Rate`**: An interest rate charged for repaying the total Loan early.
 
-See [Appendix A-3](#a-3-loanpay-implementation-reference) for detailed formulas on how these rates are applied during payment processing.
+See [Appendix C](#appendix-c-loanpay-implementation-reference) for detailed formulas on how these rates are applied during payment processing.
 
 ### 2.4. Fees
 
@@ -105,7 +105,7 @@ The lending protocol charges a number of fees that the Loan Broker can configure
 - **`Default`**: The failure by the Borrower to meet the obligations of a loan, such as missing payments.
 - **`First-Loss Capital`**: The portion of capital that absorbs initial losses in case of a Default, protecting the Vault from loss.
 - **`Term`**: The period over which a Borrower must repay the Loan.
-- **`Amortization`**: The gradual repayment of a loan through scheduled payments that cover both interest and principal over time. For the complete amortization formula and implementation details, see [Appendix A-3.1](#a-31-conceptual-loan-value).
+- **`Amortization`**: The gradual repayment of a loan through scheduled payments that cover both interest and principal over time. For the complete amortization formula and implementation details, see [Appendix C.1](#c1-conceptual-loan-value).
 - **`Repayment Schedule`**: A detailed plan that outlines when and how much a borrower must pay to repay the Loan funds.
 - **`Grace Period`**: A set period after the Loan's due date after which the Loan Broker can default the Loan
 
@@ -260,33 +260,7 @@ After every transaction, each `LoanBroker` that the transaction modified, or who
 
 `LendingProtocolV1_1` adds deletion invariants ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)). `LendingProtocolV1_2` adds flag and `DomainID` invariants ([XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md)).
 
-#### 3.1.9. RPC Name
-
-TODO: content pass.
-
-#### 3.1.10. Example JSON
-
-```json
-{
-  "LedgerEntryType": "LoanBroker",
-  "Flags": 0,
-  "PreviousTxnID": "6FCDB5135BBEA61BC2A2B07013CB9EB3015684D4536195A85D847370DECF8D0A",
-  "PreviousTxnLgrSeq": 3964034,
-  "Sequence": 3964022,
-  "LoanSequence": 2,
-  "OwnerNode": "0",
-  "VaultNode": "0",
-  "VaultID": "4AF1FD30BFAB1CDF10CF6783B37BA96873CBB7C4CE5DDFC89D9B8DB50BD29F54",
-  "Account": "rhYWLRMWzrdSM5U2jPArbpH8kPuyVuWze4",
-  "Owner": "rDNs1puRWQh4ezekGfVmtoEHAJ6fWbqCEA",
-  "OwnerCount": 1,
-  "DebtTotal": "1000.003710049006",
-  "CoverAvailable": "500",
-  "index": "18D3057DC8297940B1790354455A9108BA15760B3FBD85748137751FB781C311"
-}
-```
-
-#### 3.1.11. Accounting
+#### 3.1.9. Accounting
 
 This section describes Legacy Vaults (no `LEVersion`). For Vaults with `LEVersion` 1 or later, `DebtTotal` holds principal only and interest is recognized when paid; see [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md).
 
@@ -374,7 +348,7 @@ Lending Protocol:
 - DebtTotal = DebtTotal − PaymentPrincipalPortion − (PaymentInterestPortion − (PaymentInterestPortion × ManagementFeeRate))
   = 1,090 − 500 − (50 − (50 × 0.1)) = **545 Tokens**
 
-#### 3.1.12. First-Loss Capital
+#### 3.1.10. First-Loss Capital
 
 The First-Loss Capital is an optional mechanism to protect the Vault depositors from incurring a loss in case of a Loan default by absorbing some of the loss. The following parameters control this mechanism:
 
@@ -439,6 +413,32 @@ Lending Protocol:
   = 1,090 − (1,000 + 90) = **0 Tokens**
 - CoverAvailable = CoverAvailable − DefaultCovered
   = 1,000 − 10.9 = **989.1 Tokens**
+
+#### 3.1.11. RPC Name
+
+TODO: content pass.
+
+#### 3.1.12. Example JSON
+
+```json
+{
+  "LedgerEntryType": "LoanBroker",
+  "Flags": 0,
+  "PreviousTxnID": "6FCDB5135BBEA61BC2A2B07013CB9EB3015684D4536195A85D847370DECF8D0A",
+  "PreviousTxnLgrSeq": 3964034,
+  "Sequence": 3964022,
+  "LoanSequence": 2,
+  "OwnerNode": "0",
+  "VaultNode": "0",
+  "VaultID": "4AF1FD30BFAB1CDF10CF6783B37BA96873CBB7C4CE5DDFC89D9B8DB50BD29F54",
+  "Account": "rhYWLRMWzrdSM5U2jPArbpH8kPuyVuWze4",
+  "Owner": "rDNs1puRWQh4ezekGfVmtoEHAJ6fWbqCEA",
+  "OwnerCount": 1,
+  "DebtTotal": "1000.003710049006",
+  "CoverAvailable": "500",
+  "index": "18D3057DC8297940B1790354455A9108BA15760B3FBD85748137751FB781C311"
+}
+```
 
 ### 3.2. Ledger Entry: `Loan`
 
@@ -548,11 +548,44 @@ After every transaction, each `Loan` that the transaction created or modified sa
 
 Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
 
-#### 3.2.8. RPC Name
+#### 3.2.8. Loan Total Value
+
+The loan's financial state is tracked through three key components:
+
+- **PrincipalOutstanding**: Represents the remaining principal balance that the borrower must repay to satisfy the original loan amount.
+- **TotalValueOutstanding**: Encompasses the complete remaining loan obligation, comprising the outstanding principal, all scheduled interest payments based on the original amortization schedule and the management fee paid on the interest. This value excludes any additional interest charges resulting from late payments, overpayments of full payments.
+- **InterestOutstanding**: The total scheduled interest (including fee) remaining on the loan, derived as `TotalValueOutstanding - PrincipalOutstanding`.
+
+**Asset-Specific Precision Handling**: Different asset types on the XRP Ledger have varying levels of precision that directly impact loan value calculations:
+
+- **XRP (Drops)**: Only supports whole number values (1 drop = 0.000001 XRP)
+- **MPTs (Multi-Purpose Tokens)**: Only support whole number values
+- **IOUs**: Support up to 16 significant decimal digits
+
+For loans denominated in discrete asset types (XRP drops and MPTs), all monetary values must be rounded to whole numbers. This rounding requirement means that:
+
+1. **`TotalValueOutstanding`** is always rounded **up** to the nearest precision unit of an asset. This ensures the borrower pays at least the full theoretical value, preventing the loan from becoming underfunded due to rounding losses.
+
+2. **`PrincipalOutstanding`** and **`ManagementFeeOutstanding`** are rounded to the nearest even number after each payment to avoid over-deducting from the borrower.
+
+3. Due to the cumulative effect of rounding across multiple payment cycles, these on-ledger values may deviate by up to one asset unit from their theoretical mathematical values at any given time.
+
+**Important**: Implementations must **not** recalculate these values from the theoretical formulas during payment processing. The stored ledger values are the authoritative source of truth. The pseudo-code in [Appendix C](#appendix-c-loanpay-implementation-reference) demonstrates how to properly handle these rounding discrepancies while maintaining loan integrity.
+
+**Late Payment Interest Treatment**: Late payment penalties and additional interest charges are calculated and collected separately from the core loan value. These charges do not modify the `TotalValueOutstanding` calculation, which remains anchored to the original scheduled payment terms.
+
+#### 3.2.9. Impairment
+
+Impairment allows the Loan Broker to register a "paper loss" with the Vault by increasing `Vault.LossUnrealized`. If the Borrower makes a payment, the impairment status is automatically cleared.
+
+- Before `fixCleanup3_4_0`: A Loan can be impaired before its payment is overdue. Impairing while `Loan.NextPaymentDueDate` is still greater than the current ledger close time moves `Loan.NextPaymentDueDate` to the current ledger close time. Unimpairing rewrites `Loan.NextPaymentDueDate` to `max(Loan.PreviousPaymentDueDate, Loan.StartDate) + Loan.PaymentInterval` when that value is still greater than the current ledger close time, otherwise to the current ledger close time plus `Loan.PaymentInterval`.
+- `fixCleanup3_4_0`: A Loan can be impaired only when the current ledger close time is greater than `Loan.NextPaymentDueDate`; equality is not late. Impair and unimpair do not modify `Loan.NextPaymentDueDate`.
+
+#### 3.2.10. RPC Name
 
 TODO: content pass.
 
-#### 3.2.9. Example JSON
+#### 3.2.11. Example JSON
 
 ```json
 {
@@ -578,39 +611,6 @@ TODO: content pass.
   "index": "A85F331533BFD21557C30F92DC3432BDEBEC85436A937C41FFCBB21EA9C07AED"
 }
 ```
-
-#### 3.2.10. Loan Total Value
-
-The loan's financial state is tracked through three key components:
-
-- **PrincipalOutstanding**: Represents the remaining principal balance that the borrower must repay to satisfy the original loan amount.
-- **TotalValueOutstanding**: Encompasses the complete remaining loan obligation, comprising the outstanding principal, all scheduled interest payments based on the original amortization schedule and the management fee paid on the interest. This value excludes any additional interest charges resulting from late payments, overpayments of full payments.
-- **InterestOutstanding**: The total scheduled interest (including fee) remaining on the loan, derived as `TotalValueOutstanding - PrincipalOutstanding`.
-
-**Asset-Specific Precision Handling**: Different asset types on the XRP Ledger have varying levels of precision that directly impact loan value calculations:
-
-- **XRP (Drops)**: Only supports whole number values (1 drop = 0.000001 XRP)
-- **MPTs (Multi-Purpose Tokens)**: Only support whole number values
-- **IOUs**: Support up to 16 significant decimal digits
-
-For loans denominated in discrete asset types (XRP drops and MPTs), all monetary values must be rounded to whole numbers. This rounding requirement means that:
-
-1. **`TotalValueOutstanding`** is always rounded **up** to the nearest precision unit of an asset. This ensures the borrower pays at least the full theoretical value, preventing the loan from becoming underfunded due to rounding losses.
-
-2. **`PrincipalOutstanding`** and **`ManagementFeeOutstanding`** are rounded to the nearest even number after each payment to avoid over-deducting from the borrower.
-
-3. Due to the cumulative effect of rounding across multiple payment cycles, these on-ledger values may deviate by up to one asset unit from their theoretical mathematical values at any given time.
-
-**Important**: Implementations must **not** recalculate these values from the theoretical formulas during payment processing. The stored ledger values are the authoritative source of truth. The pseudo-code in [Appendix A-3](#a-3-loanpay-implementation-reference) demonstrates how to properly handle these rounding discrepancies while maintaining loan integrity.
-
-**Late Payment Interest Treatment**: Late payment penalties and additional interest charges are calculated and collected separately from the core loan value. These charges do not modify the `TotalValueOutstanding` calculation, which remains anchored to the original scheduled payment terms.
-
-#### 3.2.11. Impairment
-
-Impairment allows the Loan Broker to register a "paper loss" with the Vault by increasing `Vault.LossUnrealized`. If the Borrower makes a payment, the impairment status is automatically cleared.
-
-- Before `fixCleanup3_4_0`: A Loan can be impaired before its payment is overdue. Impairing while `Loan.NextPaymentDueDate` is still greater than the current ledger close time moves `Loan.NextPaymentDueDate` to the current ledger close time. Unimpairing rewrites `Loan.NextPaymentDueDate` to `max(Loan.PreviousPaymentDueDate, Loan.StartDate) + Loan.PaymentInterval` when that value is still greater than the current ledger close time, otherwise to the current ledger close time plus `Loan.PaymentInterval`.
-- `fixCleanup3_4_0`: A Loan can be impaired only when the current ledger close time is greater than `Loan.NextPaymentDueDate`; equality is not late. Impair and unimpair do not modify `Loan.NextPaymentDueDate`.
 
 ### 3.3. Transaction: `LoanBrokerSet`
 
@@ -1470,16 +1470,16 @@ The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invaria
 
 ### 3.11. Transaction: `LoanPay`
 
-The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For complete payment processing logic, formulas, and implementation pseudo-code, see [Appendix A-3](#a-3-loanpay-implementation-reference).
+The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For complete payment processing logic, formulas, and implementation pseudo-code, see [Appendix C](#appendix-c-loanpay-implementation-reference).
 
 #### 3.11.1. Fields
 
-| Field Name        | Required |      JSON Type       | Internal Type | Default Value | Description                                                                                                                                          |
-| ----------------- | :------: | :------------------: | :-----------: | :-----------: | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TransactionType` |   Yes    |       `string`       |   `UINT16`    |     `83`      | The transaction type.                                                                                                                                |
-| `LoanID`          |   Yes    |       `string`       |   `HASH256`   |     `N/A`     | The ID of the Loan object to be paid to.                                                                                                             |
-| `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The maximum amount the borrower can be charged. The amount actually charged can be lower; see [Appendix A-3](#a-3-loanpay-implementation-reference). |
-| `Flags`           |    No    |       `number`       |   `UINT32`    |       0       | Specifies the flags for the Loan Payment.                                                                                                            |
+| Field Name        | Required |      JSON Type       | Internal Type | Default Value | Description                                                                                                                                               |
+| ----------------- | :------: | :------------------: | :-----------: | :-----------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TransactionType` |   Yes    |       `string`       |   `UINT16`    |     `83`      | The transaction type.                                                                                                                                     |
+| `LoanID`          |   Yes    |       `string`       |   `HASH256`   |     `N/A`     | The ID of the Loan object to be paid to.                                                                                                                  |
+| `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The maximum amount the borrower can be charged. The amount actually charged can be lower; see [Appendix C](#appendix-c-loanpay-implementation-reference). |
+| `Flags`           |    No    |       `number`       |   `UINT32`    |       0       | Specifies the flags for the Loan Payment.                                                                                                                 |
 
 #### 3.11.2. Flags
 
@@ -1489,7 +1489,7 @@ The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For 
 | `tfLoanFullPayment` | `0x00020000` | Indicates that the borrower is making a full early repayment.                |
 | `tfLoanLatePayment` | `0x00040000` | Indicates that the borrower is making a late loan payment.                   |
 
-For detailed processing logic for each flag, see: [Late Payment](#a-322-late-payment), [Full Payment](#a-324-early-full-repayment), and [Overpayment](#a-323-loan-overpayment).
+For detailed processing logic for each flag, see: [Late Payment](#c22-late-payment), [Full Payment](#c24-early-full-repayment), and [Overpayment](#c23-loan-overpayment).
 
 #### 3.11.3. Transaction Fee
 
@@ -1543,7 +1543,7 @@ Before `fixCleanup3_4_0`, the payment also fails if the Vault _pseudo-account_ (
 
 #### 3.11.5. State Changes
 
-Upon successful validation, the `LoanPay` transaction is processed according to the logic defined in [Appendix A-3](#a-3-loanpay-implementation-reference). This process yields four key results: `principalPaid`, `interestPaid`, `feePaid`, and `valueChange`. These values are then used to apply the following state changes.
+Upon successful validation, the `LoanPay` transaction is processed according to the logic defined in [Appendix C](#appendix-c-loanpay-implementation-reference). This process yields four key results: `principalPaid`, `interestPaid`, `feePaid`, and `valueChange`. These values are then used to apply the following state changes.
 
 **1. High-Level Accounting**
 
@@ -1689,17 +1689,17 @@ The protocol makes strong trust assumptions between Vault Depositors, LoanBroker
 
 # Appendix
 
-## A-1 F.A.Q.
+## Appendix A: F.A.Q.
 
-### A-1.1. What is the `LoanBroker.LoanSequence` field?
+### A.1. What is the `LoanBroker.LoanSequence` field?
 
 A sequential identifier for Loans associated with a LoanBroker object. This value increments with each new Loan created by the broker. Unlike `LoanBroker.OwnerCount`, which tracks the number of currently active Loans, `LoanBroker.LoanSequence` reflects the total number of Loans ever created. It guarantees that every `Loan` has a unique identifier.
 
-### A-1.2. Why can't the `LoanBrokerCoverClawback` clawback the full LoanBroker.CoverAvailable amount?
+### A.2. Why can't the `LoanBrokerCoverClawback` clawback the full LoanBroker.CoverAvailable amount?
 
 The `LoanBrokerCoverClawback` transaction allows the Issuer to clawback the `LoanBroker` First-Loss Capital, specifically the `LoanBroker.CoverAvailable` amount. The transaction cannot claw back the full CoverAvailable amount because the LoanBroker must maintain a minimum level of first-loss capital to protect depositors. This minimum is calculated as `LoanBroker.DebtTotal * LoanBroker.CoverRateMinimum`. When a `LoanBroker` has active loans, a complete clawback would leave depositors vulnerable to unexpected losses. Therefore, the system ensures that a minimum amount of first-loss capital is always maintained.
 
-## A-2 Equation Glossary
+## Appendix B: Equation Glossary
 
 <!--
 
@@ -1755,7 +1755,7 @@ $$
 secondsSinceLastPayment = lastLedgerCloseTime - \max(Loan.PreviousPaymentDueDate, Loan.StartDate) \quad \text{(4)}
 $$
 
-**Usage:** Calculates the time elapsed since the last payment was due (or since loan origination, whichever is later). Used in early full payment calculations ([Section 5.1](#51-total-due-components)).
+**Usage:** Calculates the time elapsed since the last payment was due (or since loan origination, whichever is later). Used in early full payment calculations ([Section 6.1](#61-total-due-components)).
 
 **Why `max()`?**
 
@@ -1815,7 +1815,7 @@ $$
 
 - `factor` is defined by formula (6)
 
-**Usage:** This inverse formula is used in the pseudo-code to calculate the "true" principal outstanding before applying rounding adjustments. See [Appendix A-3.3](#a-33-pseudo-code) `principal_outstanding_from_periodic()` function.
+**Usage:** This inverse formula is used in the pseudo-code to calculate the "true" principal outstanding before applying rounding adjustments. See [Appendix C.3](#c3-pseudo-code) `principal_outstanding_from_periodic()` function.
 
 **Special Cases:**
 
@@ -1959,7 +1959,7 @@ $$
 
 #### 5.3 Re-amortization Value Change
 
-The pseudo-code in [Appendix A-3.3](#a-33-pseudo-code) handles re-amortization by preserving historical rounding errors while applying the overpayment to reduce the principal. The process follows these logical steps:
+The pseudo-code in [Appendix C.3](#c3-pseudo-code) handles re-amortization by preserving historical rounding errors while applying the overpayment to reduce the principal. The process follows these logical steps:
 
 **1. Calculate the "true" pre-overpayment state** (using formulas 10, 31-34):
 
@@ -2134,13 +2134,13 @@ $$
 3. Return covered amount to vault: `FundsReturned = DefaultCovered` using formula (37)
 4. Decrease first-loss capital: `CoverAvailable -= DefaultCovered`
 
-## A-3 LoanPay Implementation Reference
+## Appendix C: LoanPay Implementation Reference
 
 This appendix provides the complete payment processing logic and implementation pseudo-code for the `LoanPay` transaction.
 
 The rippled implementation is authoritative for `LoanPay` behavior. The prose in this specification and the pseudo-code in this appendix describe that implementation. Where either disagrees with rippled, rippled's behavior applies and the specification is in error.
 
-### A-3.1 Conceptual Loan Value
+### C.1. Conceptual Loan Value
 
 The value of a loan is based on the present value of its future payments. Conceptually, this can be understood through the standard amortization formulas.
 
@@ -2176,11 +2176,11 @@ $$
 
 **Important Note**: These formulas describe the theoretical financial model. The actual values stored on the `Loan` ledger object (`TotalValueOutstanding`, `PrincipalOutstanding`, `ManagementFeeOutstanding`) are continuously adjusted during payment processing to account for asset-specific rounding rules. Therefore, implementations **must not** rely on these formulas to derive the live state of a loan. The stored ledger fields are the single source of truth.
 
-### A-3.2 Payment Processing
+### C.2. Payment Processing
 
 A `LoanPay` transaction is processed according to a defined workflow that evaluates the payment's timing, amount, and any specified flags. This determines how the funds are applied to the loan's principal, interest, and associated fees.
 
-**Source of Truth**: The formulas in this section describe the financial theory for a conceptual understanding. The [pseudo-code](#a-33-pseudo-code) describes the implementation logic, which includes critical adjustments for rounding. Where the pseudo-code disagrees with rippled, rippled applies (see [A-3](#a-3-loanpay-implementation-reference)).
+**Source of Truth**: The formulas in this section describe the financial theory for a conceptual understanding. The [pseudo-code](#c3-pseudo-code) describes the implementation logic, which includes critical adjustments for rounding. Where the pseudo-code disagrees with rippled, rippled applies (see [Appendix C](#appendix-c-loanpay-implementation-reference)).
 
 **Payment Rounding**: The `Loan.PeriodicPayment` field stores a high-precision value. However, payments must be made in the discrete, indivisible units of the loan's asset (e.g., XRP drops, whole MPTs, or the smallest unit of an IOU). Therefore, the borrower is expected to make a periodic payment that is rounded **up** to the asset's scale.
 
@@ -2207,11 +2207,11 @@ The system follows these steps to process a payment:
     - **On-time Minimum**: `periodicPayment + serviceFee`
 
 3.  **Scenario Handling**: Based on the timing and transaction flags, the system proceeds with one of the following paths:
-    - **A) Late Payment Processing**: If the payment is late, it must be for at least the amount calculated by the [late payment formula](#a-322-late-payment).
+    - **A) Late Payment Processing**: If the payment is late, it must be for at least the amount calculated by the [late payment formula](#c22-late-payment).
       - **Constraint**: Overpayments are not permitted on late payments. Any amount beyond the exact total due is not charged.
 
     - **B) On-Time Payment Processing**: If the payment is on-time, the system checks for special repayment scenarios before handling standard periodic payments.
-      - **i. Full Early Repayment**: If the `tfLoanFullPayment` flag is set, the loan is closed by the [full payment formula](#a-324-early-full-repayment). The transaction fails with `tecKILLED` if only one payment remains, and with `tecINSUFFICIENT_PAYMENT` if the amount does not cover the full payment. It does not fall back to periodic payments.
+      - **i. Full Early Repayment**: If the `tfLoanFullPayment` flag is set, the loan is closed by the [full payment formula](#c24-early-full-repayment). The transaction fails with `tecKILLED` if only one payment remains, and with `tecINSUFFICIENT_PAYMENT` if the amount does not cover the full payment. It does not fall back to periodic payments.
       - **ii. Sequential Periodic Payments**: If it is not a full repayment, the system applies the funds to as many complete periodic payment cycles as possible. A single cycle consists of the `periodicPayment` plus the `serviceFee`.
       - **iii. Overpayment Application**: After all possible full periodic cycles are paid, any remaining amount is treated as an overpayment and applied to the principal.
         - **Constraint**: This step only occurs for on-time payments and requires two flags to be set: `lsfLoanOverpayment` on the `Loan` object and `tfLoanOverpayment` on the `LoanPay` transaction. If these conditions are not met, the excess amount is ignored.
@@ -2228,7 +2228,7 @@ The `valueChange` is a critical accounting mechanism that represents the change 
 
 This `valueChange` is always split between the Vault (as a change in its net interest) and the Loan Broker (as a change in the `managementFee`).
 
-#### A-3.2.1 Regular Payment
+#### C.2.1. Regular Payment
 
 For a standard, on-time payment, the total amount due from the borrower is the sum of the calculated periodic payment and applicable service fee.
 
@@ -2290,7 +2290,7 @@ Example (integer-only MPT):
 
 Therefore, implementations must detect the single remaining payment case and substitute the outstanding value to guarantee full extinguishment of the debt.
 
-#### A-3.2.2 Late Payment
+#### C.2.2. Late Payment
 
 When a Borrower makes a payment after `NextPaymentDueDate`, they must pay the standard `periodicPayment` plus a nominal `latePaymentFee` and additional penalty interest (`latePaymentInterest`) for the overdue period.
 
@@ -2328,7 +2328,7 @@ $$
 
 This `valueChange` represents the net increase in the loan's value, which must be reflected in `Vault.AssetsTotal`. However, this value change is not reflected in `Loan.TotalValueOutstanding` and `LoanBroker.DebtTotal` fields. It is an unanticipated increase in value. Note that `valueChange > 0` for late payments.
 
-#### A-3.2.3 Loan Overpayment
+#### C.2.3. Loan Overpayment
 
 An overpayment occurs when an on-time payment exceeds the amount required for one or more periodic payments. The excess amount is used to pay down the principal early, which reduces the total future interest owed. This process involves two key calculations: charging fees on the overpayment itself and re-amortizing the loan.
 
@@ -2368,7 +2368,7 @@ If `principalPortion` is zero, the overpayment is skipped and the borrower is no
 
 Applying the `principalPortion` to the loan reduces the `PrincipalOutstanding`, which in turn changes the amortization schedule and the total interest that will be paid over the remainder of the loan's term. This change in total future interest is the primary `valueChange`.
 
-The system performs the following logical steps (as detailed in the `try_overpayment` [pseudo-code](#a-33-pseudo-code)):
+The system performs the following logical steps (as detailed in the `try_overpayment` [pseudo-code](#c3-pseudo-code)):
 
 1.  The `principalPortion` is subtracted from the current `PrincipalOutstanding` to get a `newPrincipalOutstanding`.
 2.  A `newPeriodicPayment` is calculated using the standard amortization formula based on the `newPrincipalOutstanding` and the `paymentsRemaining`.
@@ -2394,7 +2394,7 @@ The new periodic payment and total value must also be positive, and the new mana
 
 Note, that an overpayment typically decreases the overall value of the loan, as the reduction in future interest from re-amortization outweighs interest charged on the overpayment amount itself. However, it is possible for an overpayment to increase the value, if the overpayment interest portion is greater than the value change caused by re-amortization.
 
-#### A-3.2.4 Early Full Repayment
+#### C.2.4. Early Full Repayment
 
 A Borrower can close a Loan early by submitting the total amount needed to do so. This amount is the sum of the outstanding principal, any interest accrued since the last payment, a prepayment penalty, and a fixed prepayment fee.
 
@@ -2435,7 +2435,7 @@ The `valueChange` for an early repayment can be either positive or negative, dep
 
 This change in value must be reflected in `Vault.AssetsTotal` and `LoanBroker.DebtTotal`, accounting for the corresponding change in the `managementFee`.
 
-### A-3.3 Pseudo-code
+### C.3. Pseudo-code
 
 The following is the pseudo-code for handling a Loan payment transaction.
 
@@ -2904,7 +2904,7 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
     )
 ```
 
-## A-4 Changelog
+## Appendix D: Changelog
 
 - [XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`: `LoanPay` fee cap, overpayment error code and amount truncation, and a `LoanBroker` cover invariant.
 - [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`: first-loss capital precision, minimum cover rounding, cover withdrawal transferability, `LoanBrokerDelete` freeze check, and amortization rounding.
