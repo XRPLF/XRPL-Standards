@@ -6,9 +6,9 @@
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
-  requires: [XLS-33](../XLS-0033-multi-purpose-tokens/README.md)
+  requires: XLS-33
   created: 2024-04-12
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Single Asset Vault
@@ -1388,32 +1388,32 @@ The matching strategy depends on the asset type:
 
 #### 3.10.1. Request Fields
 
-| Field Name     |     Required?      |     JSON Type      | Description                                                                                                                                                                                          |
-| -------------- | :----------------: | :----------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asset`        | :heavy_check_mark: | `string or object` | The asset to search for. Supports three formats: **XRP** — `{ "currency": "XRP" }`; **IOU** — `{ "currency": "<code>", "issuer": "<address>" }`; **MPT** — `{ "mpt_issuance_id": "<UINT192 hex>" }`. |
-| `ledger_hash`  |                    |      `string`      | A 20-byte hex string for the ledger version to use.                                                                                                                                                  |
-| `ledger_index` |                    | `string or number` | The ledger index of the ledger to use, or a shortcut string to choose a ledger automatically.                                                                                                        |
-| `limit`        |                    |      `number`      | Limit the number of Vaults returned. Min `10`, max `400`, default `200`.                                                                                                                             |
-| `marker`       |                    |      `string`      | Value from a previous paginated response. Resume retrieving data where that response left off.                                                                                                       |
+| Field Name     | Required |     JSON Type      | Description                                                                                                                                                                                          |
+| -------------- | :------: | :----------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `asset`        |   Yes    | `string or object` | The asset to search for. Supports three formats: **XRP** — `{ "currency": "XRP" }`; **IOU** — `{ "currency": "<code>", "issuer": "<address>" }`; **MPT** — `{ "mpt_issuance_id": "<UINT192 hex>" }`. |
+| `ledger_hash`  |    No    |      `string`      | A 20-byte hex string for the ledger version to use.                                                                                                                                                  |
+| `ledger_index` |    No    | `string or number` | The ledger index of the ledger to use, or a shortcut string to choose a ledger automatically.                                                                                                        |
+| `limit`        |    No    |      `number`      | Limit the number of Vaults returned. Min `10`, max `400`, default `200`.                                                                                                                             |
+| `marker`       |    No    |      `string`      | Value from a previous paginated response. Resume retrieving data where that response left off.                                                                                                       |
 
 #### 3.10.2. Response Fields
 
-| Field Name              | Required? | JSON Type          | Description                                                                                                          |
-| ----------------------- | --------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `asset`                 | `yes`     | `string or object` | The asset provided in the request, echoed back.                                                                      |
-| `ledger_hash`           | `yes`     | `string`           | The identifying hash of the ledger version used to generate this response.                                           |
-| `ledger_index`          | `yes`     | `number`           | The ledger index of the ledger version used to generate this response.                                               |
-| `validated`             | `yes`     | `boolean`          | If `true`, the information comes from a validated ledger version.                                                    |
-| `limit`                 | `yes`     | `number`           | The limit used in the request (after clamping).                                                                      |
-| `marker`                | `no`      | `string`           | Server-defined value indicating the response is paginated. Pass this to the next call to resume where this left off. |
-| `vaults`                | `yes`     | `array`            | Array of vault summary objects.                                                                                      |
-| `vaults[].vault_id`     | `yes`     | `string`           | Unique index of the `Vault` ledger entry (hex).                                                                      |
-| `vaults[].account`      | `yes`     | `string`           | The address of the Vault's _pseudo-account_.                                                                         |
-| `vaults[].owner`        | `yes`     | `string`           | The account address of the Vault Owner.                                                                              |
-| `vaults[].total_assets` | `yes`     | `string`           | The total value of the vault (`AssetsTotal`).                                                                        |
-| `vaults[].total_shares` | `yes`     | `number`           | Total outstanding shares issued (`OutstandingAmount` from the share `MPTokenIssuance`).                              |
-| `vaults[].status`       | `yes`     | `string`           | Status of the vault. `"active"` if flags are `0`, otherwise `"modified"`.                                            |
-| `vaults[].flags`        | `yes`     | `number`           | Bit-field flags associated with the vault.                                                                           |
+| Field Name              | Always Present? | JSON Type          | Description                                                                                                          |
+| ----------------------- | --------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `asset`                 | Yes             | `string or object` | The asset provided in the request, echoed back.                                                                      |
+| `ledger_hash`           | Yes             | `string`           | The identifying hash of the ledger version used to generate this response.                                           |
+| `ledger_index`          | Yes             | `number`           | The ledger index of the ledger version used to generate this response.                                               |
+| `validated`             | Yes             | `boolean`          | If `true`, the information comes from a validated ledger version.                                                    |
+| `limit`                 | Yes             | `number`           | The limit used in the request (after clamping).                                                                      |
+| `marker`                | No              | `string`           | Server-defined value indicating the response is paginated. Pass this to the next call to resume where this left off. |
+| `vaults`                | Yes             | `array`            | Array of vault summary objects.                                                                                      |
+| `vaults[].vault_id`     | Yes             | `string`           | Unique index of the `Vault` ledger entry (hex).                                                                      |
+| `vaults[].account`      | Yes             | `string`           | The address of the Vault's _pseudo-account_.                                                                         |
+| `vaults[].owner`        | Yes             | `string`           | The account address of the Vault Owner.                                                                              |
+| `vaults[].total_assets` | Yes             | `string`           | The total value of the vault (`AssetsTotal`).                                                                        |
+| `vaults[].total_shares` | Yes             | `number`           | Total outstanding shares issued (`OutstandingAmount` from the share `MPTokenIssuance`).                              |
+| `vaults[].status`       | Yes             | `string`           | Status of the vault. `"active"` if flags are `0`, otherwise `"modified"`.                                            |
+| `vaults[].flags`        | Yes             | `number`           | Bit-field flags associated with the vault.                                                                           |
 
 #### 3.10.3. Failure Conditions
 
