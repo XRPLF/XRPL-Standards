@@ -427,26 +427,26 @@ With **`AMMDeposit`** transaction, XRPL AMM allows for both:
 
 #### 3.6.1. Fields
 
-| Field Name      | Required | JSON Type        | Internal Type | Default Value | Description                                                                                                                                          |
-| --------------- | -------- | ---------------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TransactionType | Yes      | string           | UINT16        | `AMMDeposit`  | Specifies the new transaction type **`AMMDeposit`**. The integer value is 36.                                                                        |
-| Asset           | Yes      | object           | ISSUE         | N/A           | Specifies one of the assets of the AMM instance against which the transaction is to be executed. See [`Asset` and `Asset2`](#3511-asset-and-asset2). |
-| Asset2          | Yes      | object           | ISSUE         | N/A           | Specifies the other asset of the AMM instance against which the transaction is to be executed.                                                       |
-| Amount          | No       | string or object | AMOUNT        | N/A           | Specifies the amount of one of the pools assets. See [`Amount`](#3611-amount).                                                                       |
-| Amount2         | No       | string or object | AMOUNT        | N/A           | Specifies the details of other pool asset that the trader is willing to add.                                                                         |
-| EPrice          | No       | string           | AMOUNT        | N/A           | Specifies the effective-price of the token out after successful execution of the transaction. See [`EPrice`](#3612-eprice).                          |
-| LPTokenOut      | No       | string           | AMOUNT        | N/A           | Specifies the amount of shares of the AMM instance pools.                                                                                            |
-| TradingFee      | No       | string           | UINT8         | N/A           | Specifies the trading fee for the AMM instance. See [`TradingFee`](#3613-tradingfee).                                                                |
+| Field Name      | Required    | JSON Type        | Internal Type | Default Value | Description                                                                                                                                                                  |
+| --------------- | ----------- | ---------------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType | Yes         | string           | UINT16        | `AMMDeposit`  | Specifies the new transaction type **`AMMDeposit`**. The integer value is 36.                                                                                                |
+| Asset           | Yes         | object           | ISSUE         | N/A           | Specifies one of the assets of the AMM instance against which the transaction is to be executed. See [`Asset` and `Asset2`](#3511-asset-and-asset2).                         |
+| Asset2          | Yes         | object           | ISSUE         | N/A           | Specifies the other asset of the AMM instance against which the transaction is to be executed.                                                                               |
+| Amount          | Conditional | string or object | AMOUNT        | N/A           | Specifies the amount of one of the pools assets. See [`Amount`](#3611-amount). Required by some flags; see [Flags](#362-flags).                                              |
+| Amount2         | Conditional | string or object | AMOUNT        | N/A           | Specifies the details of other pool asset that the trader is willing to add. Required by some flags; see [Flags](#362-flags).                                                |
+| EPrice          | Conditional | string           | AMOUNT        | N/A           | Specifies the effective-price of the token out after successful execution of the transaction. See [`EPrice`](#3612-eprice). Required by some flags; see [Flags](#362-flags). |
+| LPTokenOut      | Conditional | string           | AMOUNT        | N/A           | Specifies the amount of shares of the AMM instance pools. Required by some flags; see [Flags](#362-flags).                                                                   |
+| TradingFee      | No          | string           | UINT8         | N/A           | Specifies the trading fee for the AMM instance. See [`TradingFee`](#3613-tradingfee).                                                                                        |
 
 ##### 3.6.1.1. `Amount`
 
 If the asset is XRP, then the `Amount` is a `string` specifying the number of drops. Otherwise it is an `object` with the following subfields:
 
-| Field Name | Required | Description                                                                                                 |
-| ---------- | -------- | ----------------------------------------------------------------------------------------------------------- |
-| issuer     | Yes      | specifies the unique XRPL account address of the entity issuing the currency                                |
-| currency   | Yes      | arbitrary code for currency to issue                                                                        |
-| value      | No       | specifies the maximum amount of this currency, in decimal representation, that the trader is willing to add |
+| Field Name | Required    | Description                                                                                                                                                                                                              |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| issuer     | Yes         | specifies the unique XRPL account address of the entity issuing the currency                                                                                                                                             |
+| currency   | Yes         | arbitrary code for currency to issue                                                                                                                                                                                     |
+| value      | Conditional | specifies the maximum amount of this currency, in decimal representation, that the trader is willing to add. Required with `tfSingleAsset` when the asset is a token (see [Data Verification](#3641-data-verification)). |
 
 ##### 3.6.1.2. `EPrice`
 
@@ -578,15 +578,15 @@ With `AMMWithdraw` transaction, this proposal allows for both the following:
 
 #### 3.7.1. Fields
 
-| Field Name      | Required | JSON Type        | Internal Type | Default Value | Description                                                                                                                 |
-| --------------- | -------- | ---------------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| TransactionType | Yes      | string           | UINT16        | `AMMWithdraw` | Specifies the new transaction type **`AMMWithdraw`**. The integer value is 37.                                              |
-| Asset           | Yes      | object           | ISSUE         | N/A           | Specifies one of the assets of the AMM instance against which the transaction is to be executed.                            |
-| Asset2          | Yes      | object           | ISSUE         | N/A           | Specifies the other asset of the AMM instance against which the transaction is to be executed.                              |
-| Amount          | No       | object or string | AMOUNT        | N/A           | Specifies one of the pools assets that the trader wants to remove. See [`Amount`](#3711-amount).                            |
-| Amount2         | No       | string or object | AMOUNT        | N/A           | Specifies the other asset that the trader wants to remove.                                                                  |
-| EPrice          | No       | object           | AMOUNT        | N/A           | Specifies the effective-price of the token out after successful execution of the transaction. See [`EPrice`](#3712-eprice). |
-| LPTokenIn       | No       | object           | AMOUNT        | N/A           | Specifies the amount of shares of the AMM instance pools that the trader wants to redeem or trade in.                       |
+| Field Name      | Required    | JSON Type        | Internal Type | Default Value | Description                                                                                                                                                                  |
+| --------------- | ----------- | ---------------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType | Yes         | string           | UINT16        | `AMMWithdraw` | Specifies the new transaction type **`AMMWithdraw`**. The integer value is 37.                                                                                               |
+| Asset           | Yes         | object           | ISSUE         | N/A           | Specifies one of the assets of the AMM instance against which the transaction is to be executed.                                                                             |
+| Asset2          | Yes         | object           | ISSUE         | N/A           | Specifies the other asset of the AMM instance against which the transaction is to be executed.                                                                               |
+| Amount          | Conditional | object or string | AMOUNT        | N/A           | Specifies one of the pools assets that the trader wants to remove. See [`Amount`](#3711-amount). Required by some flags; see [Flags](#372-flags).                            |
+| Amount2         | Conditional | string or object | AMOUNT        | N/A           | Specifies the other asset that the trader wants to remove. Required by some flags; see [Flags](#372-flags).                                                                  |
+| EPrice          | Conditional | object           | AMOUNT        | N/A           | Specifies the effective-price of the token out after successful execution of the transaction. See [`EPrice`](#3712-eprice). Required by some flags; see [Flags](#372-flags). |
+| LPTokenIn       | Conditional | object           | AMOUNT        | N/A           | Specifies the amount of shares of the AMM instance pools that the trader wants to redeem or trade in. Required by some flags; see [Flags](#372-flags).                       |
 
 ##### 3.7.1.1. `Amount`
 
