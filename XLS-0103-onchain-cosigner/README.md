@@ -90,6 +90,12 @@ A proposal exists as a ledger object only until it is cancelled or cleaned up. I
 - **No new quorum model.** Quorum, weights, and the "applicable `SignerList`" are inherited unchanged from the existing multi-sign machinery — the account's `SignerList`.
 - **Every collected signature is pre-validated.** The ledger verifies each signature (correct key, valid over the proposed transaction, signer on the `SignerList`) as it is added, so a complete proposal is guaranteed to be a submittable transaction.
 
+#### 3.1.4. Composability
+
+- **Batch (XLS-56):** The proposed transaction may be a `Batch`, enabling multi-account, atomic, multi-signed settlement (e.g. end-of-day repo netting, flash-style capital operations). The outer account is authorized by `SigningFor` = the outer account (into `ProposedTransaction.Signers`); each participant account by `SigningFor` = that participant — single-signature (its own key) or multi-sign (§3.4.1). A signer authorized on several of the batch's accounts produces one `ProposalSignature` per account, since each signature is bound to its owning account. Once every participant's requirement is met the completed batch executes atomically. This is the primary motivating case for On-Chain Cosigner, since multi-account Batches otherwise require the most off-chain signature coordination.
+- **Lending protocols:** A borrower can post a `LoanSet` (or equivalent) as a proposal; the lender signs on-chain as counterparty (`SigningFor` = the lender, §3.4.1) — single-key or multi-signed — which the ledger records in the proposed transaction's own `CounterpartySignature` field, while the borrower's account is authorized through `ProposedTransaction.Signers`. This turns loan origination into a trustless, asynchronous flow with no synchronous coordination.
+- **Sponsored fees & reserves (XLS-68):** A user posts a transaction carrying `Sponsor`/`SponsorFlags`; the sponsor signs on-chain (`SigningFor` = the sponsor, §3.4.1) — single-key or multi-signed — which the ledger records in the proposed transaction's own `SponsorSignature` field, co-authorizing the fee/reserve sponsorship. This is the same auxiliary-co-signature mechanism used for a `LoanSet` counterparty, and the two can be collected on the same proposal (e.g. a sponsored `LoanSet`).
+
 ### 3.2. Ledger Entry: `TransactionProposal`
 
 This object represents a pending multi-signature proposal. It holds the unsigned proposed transaction and the signatures collected for it so far.
@@ -181,11 +187,11 @@ A terminal proposal exists in ledger state only until it is cleaned up.
 
 **Deletion Conditions:** The object is deleted when any one of the following occurs:
 
-- **Owner cancellation (non-terminal):** while the proposal is not terminal, the **`Owner`** (the proposer) may delete it via `TransactionProposalCancel` (result `tesSUCCESS`).
-- **Target-account cancellation (any time):** the **target account** may delete any proposal made for it via `TransactionProposalCancel`, whether or not it is terminal and no matter how many signatures have been collected (result `tesSUCCESS`). See §3.5.2.
-- **Permissionless cleanup (terminal):** once the proposal is terminal, **any** account may delete it via `TransactionProposalCancel` (result `tesSUCCESS`, since deletion is that transaction's intended action).
-- **Incidental cleanup by a late signer:** a `TransactionProposalSign` submitted against a terminal proposal **fails** with `tecEXPIRED` — its intended action (recording a signature) cannot happen — but, as a side effect of that claimed-fee result, it deletes the terminal proposal and releases the reserve (see §3.4.4).
-- **Automatic cleanup when the proposed transaction executes:** the reserved `TicketSequence` can only be consumed by the proposal's own proposed transaction (§3.2.2.1), so this is the only way a ticket consumption deletes a proposal — running the completed transaction spends the ticket, and the ledger looks up `hash(<space key>, Account, <consumed ticket>)` (§3.2.1) and deletes the matching proposal, refunding the `Owner`'s reserve.
+1. **Owner cancellation (non-terminal):** while the proposal is not terminal, the **`Owner`** (the proposer) may delete it via `TransactionProposalCancel` (result `tesSUCCESS`).
+2. **Target-account cancellation (any time):** the **target account** may delete any proposal made for it via `TransactionProposalCancel`, whether or not it is terminal and no matter how many signatures have been collected (result `tesSUCCESS`). See §3.5.2.
+3. **Permissionless cleanup (terminal):** once the proposal is terminal, **any** account may delete it via `TransactionProposalCancel` (result `tesSUCCESS`, since deletion is that transaction's intended action).
+4. **Incidental cleanup by a late signer:** a `TransactionProposalSign` submitted against a terminal proposal **fails** with `tecEXPIRED` — its intended action (recording a signature) cannot happen — but, as a side effect of that claimed-fee result, it deletes the terminal proposal and releases the reserve (see §3.4.4).
+5. **Automatic cleanup when the proposed transaction executes:** the reserved `TicketSequence` can only be consumed by the proposal's own proposed transaction (§3.2.2.1), so this is the only way a ticket consumption deletes a proposal — running the completed transaction spends the ticket, and the ledger looks up `hash(<space key>, Account, <consumed ticket>)` (§3.2.1) and deletes the matching proposal, refunding the `Owner`'s reserve.
 
 This removes only the leftover object. Signatures already copied off-ledger stay valid and submittable until the `TicketSequence` is consumed (§7.4).
 
@@ -193,11 +199,11 @@ This removes only the leftover object. Signatures already copied off-ledger stay
 
 #### 3.2.6. Invariants
 
-- `Expiration` is always present and non-zero.
-- Every entry in `ProposedTransaction.Signers` is unique by `Account`, and the array is sorted by `Account` with at most 32 entries.
-- Every entry in `ProposedTransaction.BatchSigners`, if present, is unique by `Account`, and the array is sorted by `Account` with at most 24 entries.
-- Every entry in `ProposedTransaction.Signers` is a signature that was cryptographically valid over the proposed transaction (excluding its `Signers` field) at the time it was added.
-- Only the proposed transaction's signature fields change over the life of the proposal — its top-level `SigningPubKey`/`TxnSignature` (empty at creation; filled only when the target account signs with its own key, §3.4.1.2), `Signers`, `CounterpartySignature`, `SponsorSignature`, and `BatchSigners`. Every non-signature field is fixed at creation.
+1. `Expiration` is always present and non-zero.
+2. Every entry in `ProposedTransaction.Signers` is unique by `Account`, and the array is sorted by `Account` with at most 32 entries.
+3. Every entry in `ProposedTransaction.BatchSigners`, if present, is unique by `Account`, and the array is sorted by `Account` with at most 24 entries.
+4. Every entry in `ProposedTransaction.Signers` is a signature that was cryptographically valid over the proposed transaction (excluding its `Signers` field) at the time it was added.
+5. Only the proposed transaction's signature fields change over the life of the proposal — its top-level `SigningPubKey`/`TxnSignature` (empty at creation; filled only when the target account signs with its own key, §3.4.1.2), `Signers`, `CounterpartySignature`, `SponsorSignature`, and `BatchSigners`. Every non-signature field is fixed at creation.
 
 #### 3.2.7. RPC Name
 
@@ -269,17 +275,19 @@ Creation authorization is checked against the current ledger when the `Transacti
 
 Except for missing required fields, Data Verification failures return a `tem`-level error.
 
-1. If present, `ProposedTransaction` is not a well-formed transaction of a known type (`temMALFORMED`). `ProposedTransaction` is required by the transaction format, so if it is missing, deserialization fails before preflight; submission returns a parse error rather than a transaction result, and no fee is charged.
-2. The proposed transaction fails the **stateless format checks (preflight) for its own transaction type**. These are the same checks it would receive if submitted directly, except checks that fail because a required signature is **absent** — such as XLS-56 §2.3 rule 3.6 (a `Batch` missing a `BatchSigners` entry for a required participant) or XLS-66's check that a `LoanSet` outside a `Batch` carries a `CounterpartySignature` — which are skipped, since every signature slot is empty at creation by design (§3.2.2.1). Checks that instead fail because a signature-bearing field is unexpectedly **present** still run unchanged: XLS-56 §2.3 rules 2.5–2.7 continue to reject an inner transaction carrying `TxnSignature`, a non-empty `SigningPubKey`, or a `Signers` array (`temBAD_SIGNATURE`/`temBAD_REGKEY`/`temBAD_SIGNER`), enforcing that every inner transaction is unsigned per §3.2.2.1. If any check fails, the proposal returns the `tem` code from that transaction type's preflight. Running these checks at creation is cheap and rejects malformed payloads immediately, instead of letting an invalid proposal gather signatures only to fail later. State-dependent (preclaim) checks are **not** run here; they are evaluated when the completed transaction is submitted.
+1. If present, `ProposedTransaction` is not a well-formed transaction of a known type (`temMALFORMED`). `ProposedTransaction` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
+2. The proposed transaction fails the **stateless format checks for its own transaction type**. These are the same checks it would receive if submitted directly, except checks that fail because a required signature is **absent** — such as XLS-56 §2.3 rule 3.6 (a `Batch` missing a `BatchSigners` entry for a required participant) or XLS-66's check that a `LoanSet` outside a `Batch` carries a `CounterpartySignature` — which are skipped, since every signature slot is empty at creation by design (§3.2.2.1). Checks that instead fail because a signature-bearing field is unexpectedly **present** still run unchanged: XLS-56 §2.3 rules 2.5–2.7 continue to reject an inner transaction carrying `TxnSignature`, a non-empty `SigningPubKey`, or a `Signers` array (`temBAD_SIGNATURE`/`temBAD_REGKEY`/`temBAD_SIGNER`), enforcing that every inner transaction is unsigned per §3.2.2.1. If any check fails, the proposal returns the `tem` code from that transaction type's stateless format checks. Running these checks at creation is cheap and rejects malformed payloads immediately, instead of letting an invalid proposal gather signatures only to fail later. State-dependent checks are **not** run here; they are evaluated when the completed transaction is submitted.
 3. The proposed transaction is not unsigned. The result depends on the signature field and its contents:
    - A non-empty `SigningPubKey` returns `temINVALID`. (At creation the payload must carry no signing key at all; the target account's own key is only filled in later, by `TransactionProposalSign`, §3.4.1.2.)
    - A non-empty `TxnSignature`, or `Signers` entries carrying real signatures, returns `temINVALID`.
    - A proposed `LoanSet` whose `CounterpartySignature` holds a real signature returns `temINVALID`.
-   - A non-empty `SponsorSignature` returns `temINVALID`. (A mismatch with the payload's own `Sponsor`/`SponsorFlags` fields is already caught by its preflight, check 2 above.)
+   - A non-empty `SponsorSignature` returns `temINVALID`. (A mismatch with the payload's own `Sponsor`/`SponsorFlags` fields is already caught by its stateless format checks, check 2 above.)
 4. The proposed transaction cannot be independently submitted through the ordinary multi-sign path — it is itself a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel`; or a pseudo-transaction (`EnableAmendment`, `SetFee`, `UNLModify`) (`temINVALID`).
-5. The proposed transaction carries the `tfInnerBatchTxn` flag. If `featureBatchV1_1` is disabled, this returns `temINVALID_FLAG`; otherwise, it returns `temINVALID_INNER_BATCH`.
+5. The proposed transaction carries the `tfInnerBatchTxn` flag:
+   1. The `BatchV1_1` amendment is not enabled (`temINVALID_FLAG`).
+   2. The `BatchV1_1` amendment is enabled (`temINVALID_INNER_BATCH`).
 6. The proposed transaction does not specify `TicketSequence`, or specifies `Sequence` instead of or in addition to `TicketSequence` (`temSEQ_AND_TICKET`).
-7. `Expiration` is zero (`temBAD_EXPIRATION`). `Expiration` is required by the transaction format, so if it is missing, deserialization fails before preflight; submission returns a parse error rather than a transaction result, and no fee is charged.
+7. `Expiration` is zero (`temBAD_EXPIRATION`). `Expiration` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -296,8 +304,8 @@ Except for missing required fields, Data Verification failures return a `tem`-le
 
 **On Success (`tesSUCCESS`):**
 
-- Creates a new `TransactionProposal` ledger object whose `Owner` is the sending `Account`. The proposed transaction is stored with no signatures yet.
-- Increments the `Owner`'s `OwnerCount` by **5**, or by **10** for a `Batch` (§3.2.4), so the standard reserve formula charges the elevated reserve. Every path that deletes the proposal subtracts the same amount.
+1. Creates a new `TransactionProposal` ledger object whose `Owner` is the sending `Account`. The proposed transaction is stored with no signatures yet.
+2. Increments the `Owner`'s `OwnerCount` by **5**, or by **10** for a `Batch` (§3.2.4), so the standard reserve formula charges the elevated reserve. Every path that deletes the proposal subtracts the same amount.
 
 #### 3.3.5. Example JSON
 
@@ -381,14 +389,14 @@ The transaction does not include a flag that says whether the contribution is a 
 
 All Data Verification failures return a `tem`-level error.
 
-1. `ProposalID`, `SigningFor`, and `ProposalSignature` (with its `Account`, `SigningPubKey`, and `TxnSignature` sub-fields) are required by the transaction format, so if any is missing, deserialization fails before preflight; submission returns a parse error rather than a transaction result, and no fee is charged.
+1. `ProposalID`, `SigningFor`, and `ProposalSignature` (with its `Account`, `SigningPubKey`, and `TxnSignature` sub-fields) are required by the transaction format, so if any is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
 2. `ProposalID` is present but malformed (`temMALFORMED`).
 3. `ProposalSignature.SigningPubKey` is not a well-formed public key (`temBAD_SIGNATURE`). Only the encoding is checked here. Whether that key is _authorized_ for `SigningFor`, and whether `TxnSignature` verifies, both need the ledger — the key has to be matched against a live regular key or `SignerList`, and the data the signature covers is the stored `ProposedTransaction`, which `TransactionProposalSign` does not carry.
 
 ##### 3.4.3.2. Protocol-Level Failures
 
 1. No `TransactionProposal` object exists with the given `ProposalID` (`tecNO_ENTRY`).
-2. The proposal is terminal — its `Expiration` has passed, or the proposed transaction's `LastLedgerSequence` has passed (`tecEXPIRED`). This is a claimed-fee failure: no signature is recorded, but the terminal proposal is deleted as a side effect (see §3.4.4). This condition is checked before the authorization conditions below. Unlike the other checks in this list, it is evaluated in `doApply` rather than preclaim: a `tec` result from preclaim never reaches `doApply`, so preclaim has no opportunity to delete anything. Implementing the side effect therefore requires `ltTransactionProposal` to be added to the `tecEXPIRED` persistent-deletion allow-list that `doApply` consults (alongside `ltNFTokenOffer` and `ltCredential`), not merely a preclaim-time terminal check.
+2. The proposal is terminal — its `Expiration` has passed, or the proposed transaction's `LastLedgerSequence` has passed (`tecEXPIRED`). This is a claimed-fee failure: no signature is recorded, but the terminal proposal is deleted as a side effect (see §3.4.4). This condition is checked before the authorization conditions below. See Appendix B.1.
 3. `SigningFor` is not an account the proposed transaction needs a signature from — not its `Account`/`Delegate`, `Counterparty`, or `Sponsor`, and not, for a `Batch`, a participant as defined in §3.4.1.1 (`tecNO_PERMISSION`). This includes the top-level `Account` when the proposed transaction has a `Delegate` (submission validates `Signers` against the `Delegate` alone, so a share for the plain `Account` would never be checked), and an inner account that its `Delegate` replaces: since XLS-56 requires `BatchSigners` to match the required set exactly, both are refused here instead of failing at submission.
 4. The signer is not authorized: for single-signing, `ProposalSignature.SigningPubKey` is not `SigningFor`'s master or regular key; for multi-signing, `ProposalSignature.Account` is not on `SigningFor`'s applicable `SignerList`, or `ProposalSignature.SigningPubKey` is not valid for `ProposalSignature.Account` under standard multi-sign rules (`tecNO_PERMISSION`).
 5. `ProposalSignature.TxnSignature` is not valid over any signing payload `SigningFor` owes for the stored proposed transaction (§3.4.1.1, §3.4.1.2) (`tefBAD_SIGNATURE`). This is the stateful half of §3.4.3.1.3 — the payload is only available once `ProposalID` has been resolved. The contribution is recorded in the slot whose payload it verifies against.
@@ -402,13 +410,13 @@ All Data Verification failures return a `tem`-level error.
 
 **On Success (`tesSUCCESS`):**
 
-- Validates the contribution and records it into the destination for `SigningFor`'s role and mode (§3.4.1.1, §3.4.1.2): a single-signature is written directly (top-level for the main account, or that slot's `SigningPubKey`/`TxnSignature`), and a multi-signature share is appended as a `Signer` entry into the relevant `Signers` array. Any `Signers` array is kept sorted by `Account`.
-- Re-checks the proposed transaction's `Fee` against the signatures it now carries (§3.2.2.1), so the declared fee always covers the whole set.
-- No execution occurs. Once the collected signatures satisfy every signing requirement for the proposed transaction — the target account's quorum, plus a satisfied signature for each `Counterparty`/`Sponsor` the transaction requires, or, for a `Batch`, the outer account's quorum plus a satisfied authorization for every participant account — the proposal is **complete**: the `ProposedTransaction` field is a valid signed transaction that anyone can copy and submit (see §3.4.5).
+1. Validates the contribution and records it into the destination for `SigningFor`'s role and mode (§3.4.1.1, §3.4.1.2): a single-signature is written directly (top-level for the main account, or that slot's `SigningPubKey`/`TxnSignature`), and a multi-signature share is appended as a `Signer` entry into the relevant `Signers` array. Any `Signers` array is kept sorted by `Account`.
+2. Re-checks the proposed transaction's `Fee` against the signatures it now carries (§3.2.2.1), so the declared fee always covers the whole set.
+3. No execution occurs. Once the collected signatures satisfy every signing requirement for the proposed transaction — the target account's quorum, plus a satisfied signature for each `Counterparty`/`Sponsor` the transaction requires, or, for a `Batch`, the outer account's quorum plus a satisfied authorization for every participant account — the proposal is **complete**: the `ProposedTransaction` field is a valid signed transaction that anyone can copy and submit (see §3.4.5).
 
 **On failure against a terminal proposal (`tecEXPIRED`):**
 
-- No signature is recorded. The terminality check runs in `doApply` (§3.4.3.2 #2), so the `tec` result it produces still reaches the ledger-modification step: the terminal proposal object is deleted and the `Owner`'s `OwnerCount` is decremented by 5, or 10 for a `Batch` (§3.2.4), releasing the reserve as a side effect. This requires `TransactionProposal` to be added to the small set of ledger entry types `doApply` is permitted to delete on a `tecEXPIRED` result. A signer whose `TransactionProposalSign` arrives after the proposal has expired therefore both fails and cleans up in one step.
+1. No signature is recorded. The `tec` result of the terminality check (§3.4.3.2 #2) still reaches the ledger-modification step: the terminal proposal object is deleted and the `Owner`'s `OwnerCount` is decremented by 5, or 10 for a `Batch` (§3.2.4), releasing the reserve as a side effect. See Appendix B.2. A signer whose `TransactionProposalSign` arrives after the proposal has expired therefore both fails and cleans up in one step.
 
 #### 3.4.5. Submitting the completed transaction
 
@@ -828,7 +836,8 @@ Cancellation is only fully effective before a proposal is complete. If a quorum-
 
 ##### 3.5.4.1. Data Verification
 
-1. `ProposalID` is required by the transaction format, so if it is missing, deserialization fails before preflight; submission returns a parse error rather than a transaction result, and no fee is charged. If present but malformed, returns `temMALFORMED`.
+1. `ProposalID` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
+2. `ProposalID` is present but malformed (`temMALFORMED`).
 
 ##### 3.5.4.2. Protocol-Level Failures
 
@@ -839,8 +848,8 @@ Cancellation is only fully effective before a proposal is complete. If a quorum-
 
 **On Success (`tesSUCCESS`):**
 
-- Deletes the `TransactionProposal` object.
-- Decrements the `Owner`'s `OwnerCount` by 5, or by 10 for a `Batch` (§3.2.4), releasing the reserve.
+1. Deletes the `TransactionProposal` object.
+2. Decrements the `Owner`'s `OwnerCount` by 5, or by 10 for a `Batch` (§3.2.4), releasing the reserve.
 
 #### 3.5.6. Example JSON
 
@@ -862,13 +871,13 @@ Returns a `TransactionProposal` by ID, or by the target account and proposed tra
 
 #### 3.6.1. Request Fields
 
-| Field          | Type             | Required | Description                                                                                                                                                           |
-| -------------- | ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `proposal_id`  | string           | No       | The `ProposalID` (§3.2.1). Required unless `account` and `ticket_seq` are provided.                                                                                   |
-| `account`      | string           | No       | The target account. Used with `ticket_seq` to derive the `ProposalID`. Required unless `proposal_id` is provided.                                                     |
-| `ticket_seq`   | number           | No       | The proposed transaction's `TicketSequence`. Used with `account` to derive the `ProposalID`. Required unless `proposal_id` is provided. Numeric strings are accepted. |
-| `ledger_hash`  | string           | No       | A 32-byte hex string identifying the ledger to query.                                                                                                                 |
-| `ledger_index` | string or number | No       | The ledger index, or a shortcut such as `"validated"`.                                                                                                                |
+| Field Name     | Required | JSON Type        | Description                                                                                                                                                           |
+| -------------- | -------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proposal_id`  | No       | string           | The `ProposalID` (§3.2.1). Required unless `account` and `ticket_seq` are provided.                                                                                   |
+| `account`      | No       | string           | The target account. Used with `ticket_seq` to derive the `ProposalID`. Required unless `proposal_id` is provided.                                                     |
+| `ticket_seq`   | No       | number           | The proposed transaction's `TicketSequence`. Used with `account` to derive the `ProposalID`. Required unless `proposal_id` is provided. Numeric strings are accepted. |
+| `ledger_hash`  | No       | string           | A 32-byte hex string identifying the ledger to query.                                                                                                                 |
+| `ledger_index` | No       | string or number | The ledger index, or a shortcut such as `"validated"`.                                                                                                                |
 
 `account` + `ticket_seq` is the same addressing `ledger_entry` accepts for a `transaction_proposal` object; the two methods accept identical field types and return identical error codes for malformed addressing.
 
@@ -876,26 +885,26 @@ Returns a `TransactionProposal` by ID, or by the target account and proposed tra
 
 The response returns the raw ledger object plus **computed convenience fields** so a client does not have to join the collected signatures against live `SignerList`s itself:
 
-| Field             | Type   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `proposal_id`     | string | The ID of the `TransactionProposal`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `proposal`        | object | The raw `TransactionProposal` ledger object.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `proposal_status` | string | Where the proposal is in its lifecycle: `"pending"`, `"complete"`, or `"expired"` (see below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `signing_status`  | array  | One entry per required authorization (§3.6.3.1), in a stable order: the `account` row first, then auxiliary co-signers, then batch participants.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `tx_blob`         | string | Present whenever every `signing_status` row is satisfied — **regardless of `proposal_status`** — the stored `ProposedTransaction` serialized in submit-ready binary form, so a client does not have to reassemble and re-serialize it. This includes an `expired` proposal whose signatures reached quorum before it expired (§7.4): the proposal object is dead and cleanable, but the signed transaction it held remains independently submittable, and this field is how a client gets it without re-deriving completeness itself. Providing it implies nothing beyond §3.6.3.4. |
+| Field Name        | Always Present? | JSON Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | --------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proposal_id`     | Yes             | string    | The ID of the `TransactionProposal`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `proposal`        | Yes             | object    | The raw `TransactionProposal` ledger object.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `proposal_status` | Yes             | string    | Where the proposal is in its lifecycle: `"pending"`, `"complete"`, or `"expired"` (see below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `signing_status`  | Yes             | array     | One entry per required authorization (§3.6.3.1), in a stable order: the `account` row first, then auxiliary co-signers, then batch participants.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `tx_blob`         | Conditional     | string    | Present whenever every `signing_status` row is satisfied — **regardless of `proposal_status`** — the stored `ProposedTransaction` serialized in submit-ready binary form, so a client does not have to reassemble and re-serialize it. This includes an `expired` proposal whose signatures reached quorum before it expired (§7.4): the proposal object is dead and cleanable, but the signed transaction it held remains independently submittable, and this field is how a client gets it without re-deriving completeness itself. Providing it implies nothing beyond §3.6.3.4. |
 
 > The field is named `proposal_status`, not `status`, because `status` is already the RPC envelope's success/error indicator and the two would collide in the same JSON object.
 
 Each `signing_status` entry:
 
-| Field           | Type    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `account`       | string  | The account whose authorization is required.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `signed`        | boolean | Whether the signature material collected so far currently authorizes this account on the queried ledger (§3.6.3.2).                                                                                                                                                                                                                                                                                                                                                                            |
-| `reason`        | string  | Present only when `signed` is `false`: why (see below).                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `signed_weight` | number  | (Optional, present on Accounts with SignerList only) Present only when a `Signers` array has been collected for this row: its weight against the account's live `SignerList`.                                                                                                                                                                                                                                                                                                                  |
-| `quorum`        | number  | (Optional, present on Accounts with SignerList only) Present only when the account has a live `SignerList`: its `SignerQuorum`.                                                                                                                                                                                                                                                                                                                                                                |
-| `signers`       | array   | (Optional, present on Accounts with SignerList only) Present only when the account has a live `SignerList`: one entry per list member — `{account, weight, signed}` — where `signed` is whether a currently-valid signature from that member has been collected. This is the list a wallet chases: every member with `signed: false` is a candidate next signer. Collected signatures from accounts _not_ on the live list do not appear here; they surface as `reason: "invalid_signer_set"`. |
+| Field Name      | Always Present? | JSON Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | --------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `account`       | Yes             | string    | The account whose authorization is required.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `signed`        | Yes             | boolean   | Whether the signature material collected so far currently authorizes this account on the queried ledger (§3.6.3.2).                                                                                                                                                                                                                                                                                                                                                                            |
+| `reason`        | Conditional     | string    | Present only when `signed` is `false`: why (see below).                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `signed_weight` | Conditional     | number    | (Optional, present on Accounts with SignerList only) Present only when a `Signers` array has been collected for this row: its weight against the account's live `SignerList`.                                                                                                                                                                                                                                                                                                                  |
+| `quorum`        | Conditional     | number    | (Optional, present on Accounts with SignerList only) Present only when the account has a live `SignerList`: its `SignerQuorum`.                                                                                                                                                                                                                                                                                                                                                                |
+| `signers`       | Conditional     | array     | (Optional, present on Accounts with SignerList only) Present only when the account has a live `SignerList`: one entry per list member — `{account, weight, signed}` — where `signed` is whether a currently-valid signature from that member has been collected. This is the list a wallet chases: every member with `signed: false` is a candidate next signer. Collected signatures from accounts _not_ on the live list do not appear here; they surface as `reason: "invalid_signer_set"`. |
 
 There is one row per signature slot, not per account, so an account can appear twice: a proposed `Batch`'s fee sponsor who is also an inner participant owes two authorizations, one through `SponsorSignature` and one through `BatchSigners`, and each succeeds or fails on its own. Rows carry no slot identifier — they are told apart by the stable order above: the `account` row, then auxiliary co-signers, then batch participants.
 
@@ -969,12 +978,12 @@ For the most accurate result, invoke this RPC against the **most recent validate
 
 #### 3.6.4. Failure Conditions
 
-- Neither `proposal_id` nor both `account` and `ticket_seq` are present, or `proposal_id` is combined with them (`invalidParams`).
-- `proposal_id` is not a 256-bit hex string (`malformedRequest`).
-- `account` is not a valid account address (`malformedAddress`).
-- `ticket_seq` is not a number or numeric string (`malformedRequest`).
-- No `TransactionProposal` exists at the derived ID in the queried ledger — including when the index names a ledger entry of a different type (`entryNotFound`).
-- The requested ledger is not available (`lgrNotFound`).
+1. Neither `proposal_id` nor both `account` and `ticket_seq` are present, or `proposal_id` is combined with them (`invalidParams`).
+2. `proposal_id` is not a 256-bit hex string (`malformedRequest`).
+3. `account` is not a valid account address (`malformedAddress`).
+4. `ticket_seq` is not a number or numeric string (`malformedRequest`).
+5. No `TransactionProposal` exists at the derived ID in the queried ledger — including when the index names a ledger entry of a different type (`entryNotFound`).
+6. The requested ledger is not available (`lgrNotFound`).
 
 #### 3.6.5. Example Request
 
@@ -987,7 +996,7 @@ For the most accurate result, invoke this RPC against the **most recent validate
 }
 ```
 
-#### 3.6.6. Example Responses
+#### 3.6.6. Example Response
 
 An ordinary (non-batch) proposal mid-collection — the target multi-signs, two of six weight collected:
 
@@ -1078,12 +1087,6 @@ A proposed `Batch` — the motivating case for this design. The outer account ha
   "validated": true
 }
 ```
-
-### 3.7. Composability
-
-- **Batch (XLS-56):** The proposed transaction may be a `Batch`, enabling multi-account, atomic, multi-signed settlement (e.g. end-of-day repo netting, flash-style capital operations). The outer account is authorized by `SigningFor` = the outer account (into `ProposedTransaction.Signers`); each participant account by `SigningFor` = that participant — single-signature (its own key) or multi-sign (§3.4.1). A signer authorized on several of the batch's accounts produces one `ProposalSignature` per account, since each signature is bound to its owning account. Once every participant's requirement is met the completed batch executes atomically. This is the primary motivating case for On-Chain Cosigner, since multi-account Batches otherwise require the most off-chain signature coordination.
-- **Lending protocols:** A borrower can post a `LoanSet` (or equivalent) as a proposal; the lender signs on-chain as counterparty (`SigningFor` = the lender, §3.4.1) — single-key or multi-signed — which the ledger records in the proposed transaction's own `CounterpartySignature` field, while the borrower's account is authorized through `ProposedTransaction.Signers`. This turns loan origination into a trustless, asynchronous flow with no synchronous coordination.
-- **Sponsored fees & reserves (XLS-68):** A user posts a transaction carrying `Sponsor`/`SponsorFlags`; the sponsor signs on-chain (`SigningFor` = the sponsor, §3.4.1) — single-key or multi-signed — which the ledger records in the proposed transaction's own `SponsorSignature` field, co-authorizing the fee/reserve sponsorship. This is the same auxiliary-co-signature mechanism used for a `LoanSet` counterparty, and the two can be collected on the same proposal (e.g. a sponsored `LoanSet`).
 
 ## 4. Rationale
 
@@ -1201,3 +1204,13 @@ As described in §3.4.1.1/§3.2.2.2: each required party is named in its own `Tr
 ### A.11: Does this replace off-chain multi-sign?
 
 No. Off-chain multi-sign and standard `SignerListSet` continue to work unchanged. On-Chain Cosigner is an additive, opt-in coordination layer for accounts that want the ledger to be the meeting room.
+
+## Appendix B: Implementation Notes
+
+### B.1: Deleting a terminal proposal on `tecEXPIRED`
+
+This note applies to `TransactionProposalSign` Protocol-Level Failure 2 (§3.4.3.2). Unlike the other checks in this list, it is evaluated in `doApply` rather than preclaim: a `tec` result from preclaim never reaches `doApply`, so preclaim has no opportunity to delete anything. Implementing the side effect therefore requires `ltTransactionProposal` to be added to the `tecEXPIRED` persistent-deletion allow-list that `doApply` consults (alongside `ltNFTokenOffer` and `ltCredential`), not merely a preclaim-time terminal check.
+
+### B.2: `tecEXPIRED` deletion allow-list
+
+This note applies to the `TransactionProposalSign` `tecEXPIRED` state changes (§3.4.4). Deleting the proposal requires `TransactionProposal` to be added to the small set of ledger entry types `doApply` is permitted to delete on a `tecEXPIRED` result.
