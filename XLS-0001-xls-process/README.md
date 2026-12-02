@@ -1,16 +1,16 @@
-# Meta XLS: XLS Process and Guidelines
-
 <pre>
   xls: 1
   title: XLS Process and Guidelines
   description: Formalizes the process and structure for XRP Ledger Standards
   author: Mayukha Vadari (@mvadari), Vito Tumas (@Tapanito)
-  status: Living
   category: Meta
+  status: Living
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/340
   created: 2025-09-22
-  updated: 2026-11-25
+  updated: 2026-11-30
 </pre>
+
+# XLS Process and Guidelines
 
 ## 1. Abstract
 
@@ -362,7 +362,7 @@ For each new API added (or modified), these sections should be included:
 - **JSON Type**: The JSON type of the field (e.g., `string`, `number`, `object`, `array`).
 - **Description**: Succinct description of the field.
 
-###### 4.4.3.4.2. Response Fields
+###### 4.4.3.5.2. Response Fields
 
 - **Field Name:** The column indicates the field's name. Fields follow the `PascalCase` naming convention. For existing field names (and their associated types), please refer to `sfields.macro`. A rule of thumb is to reuse already existing fields whenever possible and sensible.
 - **Always Present?**:
@@ -576,9 +576,9 @@ Some previous conversations on this topic in this repo, in no particular order:
 - https://github.com/XRPLF/XRPL-Standards/discussions/21
 - https://github.com/XRPLF/XRPL-Standards/discussions/32
 
-## Appendix
+# Appendix
 
-### Appendix A: Changelog from the Existing System
+## Appendix A: Changelog from the Existing System
 
 - The post-PR process of finalizing an XLS is more standardized.
 - The role of the XLS Editor (i.e. those that maintain this repo) is more formalized.
@@ -587,26 +587,26 @@ Some previous conversations on this topic in this repo, in no particular order:
 - XLS discussions and drafts can become stale/stagnant if a certain amount of time passes without any progress.
 - Later amendments to an existing Amendment XLS are nested patches under that XLS (`x.y` / `x.y.z`), not new XLS numbers. Fix amendments use one file; feature amendments use one file per independent patch.
 
-### Appendix B: FAQ
+## Appendix B: FAQ
 
-#### B.1: How can I create a PR for a new XLS if I don’t know the number?
+### B.1: How can I create a PR for a new XLS if I don’t know the number?
 
 With EIPs, the PR author creates a PR with a document titled `eip-draft.md`, and there is a bot that informs the author what number they have been assigned. This repo can implement a similar setup (e.g. create `XLS-draft/README.md`).
 
 The initial rollout of this system will probably involve a maintainer assigning numbers instead of a bot.
 
-#### B.2: What do we do about the unused numbers in the middle, like XLS-36?
+### B.2: What do we do about the unused numbers in the middle, like XLS-36?
 
 They are simply skipped. This way, XLS numbers are roughly incrementing in order of time of assignment.
 
-#### B.3: What will happen to existing XLS numbers that Discussions have already claimed?
+### B.3: What will happen to existing XLS numbers that Discussions have already claimed?
 
 Those will remain with those discussions, to avoid confusion. The process proposed in this document will, if consensus agrees, be applied to future `Proposal`s and `Idea`s.
 
-#### B.4: A later amendment changes an existing spec. Do I open a new XLS?
+### B.4: A later amendment changes an existing spec. Do I open a new XLS?
 
 No. Document it as a nested patch under the parent Amendment XLS, as specified in [§4.4.4](#444-subsequent-amendments). A new XLS number is for a new protocol primitive (or a new Amendment XLS that is not a follow-on to an existing one).
 
-#### B.5: What will happen to XLSes that have already been written and merged into the repo?
+### B.5: What will happen to XLSes that have already been written and merged into the repo?
 
 They will be grandfathered in for now. Ideally someone (perhaps with the help of an AI) will go back and update them to match the desired format.
