@@ -110,7 +110,7 @@ Gas will accumulate from:
 - Memory operations (e.g. `grow_memory`)
 - Calling host functions (e.g. accessing ledger data)
 
-Gas is Wasmi fuel. Instructions are charged at Wasmi 2.0.0's default fuel costs, plus these fixed per-byte rates: 1 fuel per 64 bytes copied, 7 fuel per byte translated, and 2 fuel per byte validated. A host function call is charged the gas cost in its table in [§3.5](#35-extension-host-functions) before the function runs.
+Gas is Wasmi fuel. Instructions are charged at Wasmi 2.0.0's default fuel costs, plus these fixed per-byte rates: 1 fuel per 64 bytes copied and 7 fuel per byte translated. The runtime is also configured with 2 fuel per byte validated, but in `LazyTranslation` mode Wasmi validates each function when the module is compiled, before the gas budget is set, so no validation fuel is charged. A host function call is charged the gas cost in its table in [§3.5](#35-extension-host-functions) before the function runs.
 
 Exceeding the provided gas budget triggers immediate execution halting, with a deterministic failure consistent across implementations.
 
@@ -144,7 +144,7 @@ In this design, the caller is responsible for allocating memory in advance, and 
 
 There are:
 
-- 1 MiB limit, per WASM execution, on the total data that host functions write into WASM memory. A host function call that would go over this limit returns `OutOfTransferLimit`.
+- 1 MiB limit, per WASM execution, on the total data that host functions write into WASM memory plus the data passed to `set_data`. A host function call that would go over this limit returns `OutOfTransferLimit`.
 - 1 KiB limit on any single value that crosses the WASM boundary (between `xrpld` and WASM code), in either direction. A larger value gives `DataFieldTooLarge`.
 - 128 pages (8 MiB) limit on linear memory. A `memory.grow` past this limit traps. A module that exports a memory with an initial size over this limit is invalid.
 - 1024-element limit on a table. A module that exports a table with an initial size over this limit is invalid.
@@ -209,7 +209,7 @@ The current ledger object is the ledger object that the extension lives on - for
 
 ##### 3.5.2.1. Locators
 
-A Locator allows a WASM developer to reference any field in any object (even inner fields). It is a list of steps, each a 4-byte little-endian `i32`, so its length MUST be a non-zero multiple of 4 (else `LocatorMalformed`). The first step is the field code of a top-level field (the same value as the `field` parameter of the `*_field` functions). Each later step is a field code if the current field is an object, or a zero-based index if the current field is an array or a `Vector256`. A step after a field that is not an object, array, or `Vector256` gives `LocatorMalformed`.
+A Locator allows a WASM developer to reference any field in any object (even inner fields). It is a list of steps, each a 4-byte little-endian `i32`, so its length MUST be a non-zero multiple of 4 (else `LocatorMalformed`). The first step is the field code of a top-level field (the same value as the `field` parameter of the `*_field` functions). Each later step is a field code if the current field is an object, or a zero-based index if the current field is an array or a `Vector256`. A step after a field that is not an object, array, or `Vector256` gives `LocatorMalformed`. An index into a `Vector256` ends the locator: the function returns the selected 32-byte value and ignores any steps after it.
 
 #### 3.5.3. Current Transaction Data
 
@@ -455,9 +455,9 @@ Updates to the `wasmi` package may also need to be gated by an amendment - every
 
 [Appendix E](#appendix-e-amendment-gating-example) shows an example of how a new host function can be gated by an amendment.
 
-## 8. Security Considerations
+## 6. Security Considerations
 
-### 8.1. Consensus
+### 6.1. Consensus
 
 The WASM VM and spec guarantees that all WASM code will run identically on all machines (though, of course, a lot of testing will be done to ensure that this is the case).
 
@@ -471,11 +471,11 @@ To that end:
 
 To ensure that all of this is the case, thorough testing across platforms and architectures will be conducted. Any divergence will be considered a critical consensus-breaking bug.
 
-### 8.2. Mitigations for Bugs
+### 6.2. Mitigations for Bugs
 
 If there happens to be a bug in the WASM execution layer, the UNL can shut down all usage of WASM code by setting the computation limit (`GasLimit`) to 0.
 
-### 8.3. Data Security
+### 6.3. Data Security
 
 User-provided WASM code is executed within a strict sandbox. It has no access to system-level resources and can only interact with the XRP Ledger via an explicitly defined host function interface. These host functions enforce strict boundaries on what ledger data is visible and what operations are permitted. For example, there is no way for user-provided WASM code to directly modify a ledger object (to e.g. transfer XRP between accounts without permission).
 
@@ -483,7 +483,7 @@ A new WASM VM instance will be created for each WASM module execution. This ensu
 
 WASM code cannot directly traverse arbitrary ledger directories or iterate through global ledger state. All access must be via bounded, predefined inputs (e.g., indexes or account IDs passed into the subroutine). This design ensures that malicious WASM code cannot manipulate or exfiltrate ledger state beyond the narrow scope allowed by the host API.
 
-### 8.4. Resource Limiting
+### 6.4. Resource Limiting
 
 As discussed above, there is a strict gas limit and exceeding it will result in execution being immediately terminated with an exception.
 
