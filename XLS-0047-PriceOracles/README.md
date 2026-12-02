@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/129
   created: 2023-08-18
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Price Oracles on XRP Ledger
@@ -35,7 +35,7 @@ A new type, `STI_CURRENCY`, is introduced to support `BaseAsset` and `QuoteAsset
 
 #### 3.1.1. SType Value
 
-**Value:** `26`
+TODO: content pass.
 
 #### 3.1.2. JSON Representation
 
@@ -498,7 +498,7 @@ The `get_aggregate_price` fails if:
 
 TODO: content pass.
 
-## 8. Security Considerations
+## 5. Security Considerations
 
 TODO: content pass.
 
