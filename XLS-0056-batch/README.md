@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2023-12-13
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Atomic/Batch Transactions
@@ -41,7 +41,7 @@ The rough idea of this design is that users can include "sub-transactions" insid
 
 - **Inner transaction**: the sub-transactions included in the `Batch` transaction, that are executed atomically.
 - **Outer transaction**: the wrapper `Batch` transaction itself.
-- **Batch mode** or **mode**: the "mode" of batch processing that the transaction uses. See section 2.3.3 for more details.
+- **Batch mode** or **mode**: the "mode" of batch processing that the transaction uses. See section 2.3.2 for more details.
 
 ### 2.2. Transaction Common Fields
 
@@ -79,11 +79,11 @@ In addition, each inner transaction must pass its own local checks (`passesLocal
 
 #### 2.3.1. Fields
 
-| Field Name        | Required? | JSON Type | Internal Type | Description                                                                                                                        |
-| ----------------- | --------- | --------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `Flags`           | ✔️        | `number`  | `UInt32`      | A bit-map of boolean flags enabled for this transaction. These flags represent the batch mode of the transaction.                  |
-| `RawTransactions` | ✔️        | `array`   | `STArray`     | The list of inner transactions that will be applied. (Minimum 2, Maximum 8)                                                        |
-| `BatchSigners`    |           | `array`   | `STArray`     | An array of objects that represent signatures for a multi-account Batch transaction, signifying authorization of this transaction. |
+| Field Name      | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                        |
+| --------------- | ----------- | --------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Flags           | Yes         | number    | UINT32        | N/A           | A bit-map of boolean flags enabled for this transaction. These flags represent the batch mode of the transaction.                  |
+| RawTransactions | Yes         | array     | ARRAY         | N/A           | The list of inner transactions that will be applied. (Minimum 2, Maximum 8)                                                        |
+| BatchSigners    | Conditional | array     | ARRAY         | N/A           | An array of objects that represent signatures for a multi-account Batch transaction, signifying authorization of this transaction. |
 
 ##### 2.3.1.1. `RawTransactions`
 
@@ -107,12 +107,12 @@ The entries in `BatchSigners` **must be sorted in strictly ascending order by `A
 
 Each object in this array contains the following fields:
 
-| FieldName       | Required? | JSON Type | Internal Type |
-| :-------------- | :-------- | :-------- | :------------ |
-| `Account`       | ✔️        | `string`  | `STAccount`   |
-| `SigningPubKey` |           | `string`  | `STBlob`      |
-| `TxnSignature`  |           | `string`  | `STBlob`      |
-| `Signers`       |           | `array`   | `STArray`     |
+| Field Name    | Required    | JSON Type | Internal Type |
+| ------------- | ----------- | --------- | ------------- |
+| Account       | Yes         | string    | ACCOUNT       |
+| SigningPubKey | Conditional | string    | BLOB          |
+| TxnSignature  | Conditional | string    | BLOB          |
+| Signers       | Conditional | array     | ARRAY         |
 
 Either the `SigningPubKey` and `TxnSignature` fields must be included, or the `Signers` field.
 
@@ -194,6 +194,8 @@ The fees for the individual inner transactions are paid here instead of in the i
 
 The standard transaction failure conditions still apply here.
 
+##### 2.3.4.1. Data Verification
+
 1. The `Flags` field is not set to exactly one of the supported batch modes (`temINVALID_FLAG`).
 1. Inner transactions
    1. There are fewer than 2 transactions in the `RawTransactions` field (`temARRAY_EMPTY`).
@@ -217,19 +219,23 @@ The standard transaction failure conditions still apply here.
    5. The `BatchSigners` field contains a signature from an account that is not a required signer of any inner transaction (`temBAD_SIGNER`).
    6. The `BatchSigners` field is missing a signature from an account that is a required signer of an inner transaction (`temBAD_SIGNER`). This includes the case where the `BatchSigners` field is required but is not present at all.
    7. The `BatchSigners` field contains an invalid signature (`temINVALID`). Batch signer signatures are verified as part of standard transaction signature checking, alongside the outer transaction's own signature, so a bad batch signature surfaces the same way any bad signature does.
-1. Preclaim/doApply errors
-   1. The public key for a signer is not a valid public key (`tefBAD_AUTH`). (This should be caught by preflight checks, but it is an additional backup check just in case).
-   2. A `BatchSigners` entry references a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (`tefBAD_AUTH`). Pseudo-accounts cannot sign batch entries.
-   3. The batch signer is single-signing:
-      1. The public key for a signer is not valid for the account (`tefBAD_AUTH`).
-      2. The account is signing with the account's master key, but the master key is disabled (`tefMASTER_DISABLED`).
-   4. The batch signer is multi-signing:
-      1. The account does not have a signer list (`tefNOT_MULTI_SIGNING`).
-      2. The signing account is not a signer on the signer list (`tefBAD_SIGNATURE`).
-      3. The `SigningPubKey` field in a `SignerEntry` field is empty or not a valid public key (`tefBAD_SIGNATURE`).
-      4. The signing account is signing with the account's master key, but the master key is disabled (`tefMASTER_DISABLED`).
-      5. The `SigningPubKey` field is not the `Account`'s master or regular key (`tefBAD_SIGNATURE`).
-      6. There is not enough signing weight to meet the `SignerQuorum` (`tefBAD_QUORUM`).
+
+##### 2.3.4.2. Protocol-Level Failures
+
+Preclaim/doApply errors:
+
+1. The public key for a signer is not a valid public key (`tefBAD_AUTH`). (This should be caught by preflight checks, but it is an additional backup check just in case).
+2. A `BatchSigners` entry references a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (`tefBAD_AUTH`). Pseudo-accounts cannot sign batch entries.
+3. The batch signer is single-signing:
+   1. The public key for a signer is not valid for the account (`tefBAD_AUTH`).
+   2. The account is signing with the account's master key, but the master key is disabled (`tefMASTER_DISABLED`).
+4. The batch signer is multi-signing:
+   1. The account does not have a signer list (`tefNOT_MULTI_SIGNING`).
+   2. The signing account is not a signer on the signer list (`tefBAD_SIGNATURE`).
+   3. The `SigningPubKey` field in a `SignerEntry` field is empty or not a valid public key (`tefBAD_SIGNATURE`).
+   4. The signing account is signing with the account's master key, but the master key is disabled (`tefMASTER_DISABLED`).
+   5. The `SigningPubKey` field is not the `Account`'s master or regular key (`tefBAD_SIGNATURE`).
+   6. There is not enough signing weight to meet the `SignerQuorum` (`tefBAD_QUORUM`).
 
 #### 2.3.5. State Changes
 
