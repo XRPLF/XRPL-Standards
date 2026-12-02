@@ -6,9 +6,9 @@
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
-  requires: [XLS-70](../XLS-0070-credentials/README.md), [XLS-80](../XLS-0080-permissioned-domains/README.md)
+  requires: XLS-70, XLS-80
   created: 2024-09-12
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Permissioned DEXes
@@ -70,13 +70,38 @@ This feature will require an amendment, tentatively titled `featurePermissionedD
 
 The `Offer` object tracks an offer placed on the CLOB DEX. This object type already exists on the XRPL, but is being extended as a part of this spec to also support permissioned DEX domains.
 
+A permissioned offer will only be filled by valid domain offers.
+
+An open offer can be filled by any open offer on the open DEX, but cannot be filled by a permissioned offer. Likewise, any permissioned offer cannot be filled by an open offer.
+
 #### 3.1.1. Object Identifier
 
 The object identifier of this ledger entry does not change.
 
 #### 3.1.2. Fields
 
+<details>
+<summary>
+
 As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/offer) are the existing fields for the `Offer` object.
+
+</summary>
+
+| Field Name          | Required? | JSON Type | Internal Type | Description                                                                                                                                   |
+| ------------------- | --------- | --------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Account`           | ✔️        | `string`  | `AccountID`   | The address of the account that owns this offer.                                                                                              |
+| `BookDirectory`     | ✔️        | `string`  | `Hash256`     | The ID of the offer directory that links to this offer.                                                                                       |
+| `BookNode`          | ✔️        | `string`  | `UInt64`      | A hint indicating which page of the offer directory links to this entry, in case the directory consists of multiple pages.                    |
+| `Expiration`        |           | `number`  | `UInt32`      | Indicates the time after which this offer is considered unfunded.                                                                             |
+| `LedgerEntryType`   | ✔️        | `string`  | `UInt16`      | The value `0x006F`, mapped to the string `Offer`, indicates that this is an offer entry.                                                      |
+| `OwnerNode`         | ✔️        | `string`  | `UInt64`      | A hint indicating which page of the owner directory links to this entry, in case the directory consists of multiple pages.                    |
+| `PreviousTxnID`     | ✔️        | `string`  | `Hash256`     | The identifying hash of the transaction that most recently modified this entry.                                                               |
+| `PreviousTxnLgrSeq` | ✔️        | `number`  | `UInt32`      | The ledger index that contains the transaction that most recently modified this object.                                                       |
+| `Sequence`          | ✔️        | `number`  | `UInt32`      | The `Sequence` value of the `OfferCreate` transaction that created this offer. Used in combination with the `Account` to identify this offer. |
+| `TakerPays`         | ✔️        | `object`  | `Amount`      | The remaining amount and type of currency requested by the offer creator.                                                                     |
+| `TakerGets`         | ✔️        | `object`  | `Amount`      | The remaining amount and type of currency being provided by the offer creator.                                                                |
+
+</details>
 
 This spec proposes adding the following fields:
 
@@ -120,7 +145,12 @@ The reserves of this ledger entry do not change.
 
 #### 3.1.6. Deletion
 
-TODO: content pass.
+A permissioned offer on the orderbook can become invalid if:
+
+1. The domain specified by the `DomainID` field is deleted.
+2. The credential that allows the offer's owner to be a member of the domain expires or is deleted.
+
+An invalid offer will be processed similarly to an unfunded offer, where it is deleted if and when processed/crossed.
 
 #### 3.1.7. Invariants
 
@@ -179,7 +209,27 @@ If the DirectoryNode is not the first page in the directory, it has an ID that i
 
 #### 3.2.2. Fields
 
+<details>
+<summary>
+
 As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/directorynode#directorynode-fields) are the existing fields for the `DirectoryNode` object.
+
+</summary>
+
+| Field Name          | Required? | JSON Type | Internal Type | Description                                                                                                                                        |
+| ------------------- | --------- | --------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Flags`             | ✔️        | `number`  | `UInt32`      | A bit-map of boolean flags enabled for this object. Currently, the protocol defines no flags for `DirectoryNode` objects. The value is always `0`. |
+| `Indexes`           | ✔️        | `array`   | `Vector256`   | The contents of this directory: an array of IDs of other objects.                                                                                  |
+| `IndexNext`         |           | `number`  | `UInt64`      | If this directory consists of multiple pages, this ID links to the next object in the chain, wrapping around at the end.                           |
+| `IndexPrevious`     |           | `number`  | `UInt64`      | If this directory consists of multiple pages, this ID links to the previous object in the chain, wrapping around at the beginning.                 |
+| `LedgerEntryType`   | ✔️        | `string`  | `UInt16`      | The value `0x0064`, mapped to the string `DirectoryNode`, indicates that this object is part of a directory.                                       |
+| `RootIndex`         | ✔️        | `string`  | `Hash256`     | The ID of root object for this directory.                                                                                                          |
+| `TakerGetsCurrency` | ✔️        | `string`  | `Hash160`     | The currency code of the `TakerGets` amount from the offers in this directory.                                                                     |
+| `TakerGetsIssuer`   | ✔️        | `string`  | `Hash160`     | The issuer of the `TakerGets` amount from the offers in this directory.                                                                            |
+| `TakerPaysCurrency` | ✔️        | `string`  | `Hash160`     | The currency code of the `TakerPays` amount from the offers in this directory.                                                                     |
+| `TakerPaysIssuer`   | ✔️        | `string`  | `Hash160`     | The issuer of the `TakerPays` amount from the offers in this directory.                                                                            |
+
+</details>
 
 This spec proposes these additions:
 
@@ -221,7 +271,21 @@ The `OfferCreate` transaction creates an offer on the CLOB DEX. This transaction
 
 #### 3.3.1. Fields
 
+<details>
+<summary>
+
 As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/types/offercreate) are the existing fields for the `OfferCreate` transaction.
+
+</summary>
+
+| Field Name      | Required? | JSON Type | Internal Type | Description                                                                        |
+| --------------- | --------- | --------- | ------------- | ---------------------------------------------------------------------------------- |
+| `Expiration`    |           | `number`  | `UInt32`      | Time after which the offer is no longer active, in seconds since the Ripple Epoch. |
+| `OfferSequence` |           | `number`  | `UInt32`      | An offer to delete first, specified in the same way as `OfferCancel`.              |
+| `TakerGets`     | ✔️        | `string`  | `Amount`      | The amount and type of currency being sold.                                        |
+| `TakerPays`     | ✔️        | `string`  | `Amount`      | The amount and type of currency being bought.                                      |
+
+</details>
 
 We propose a new field:
 
@@ -259,14 +323,7 @@ The existing set of failure conditions for `OfferCreate` will continue to exist.
 The existing set of state changes for `OfferCreate` will continue to exist.
 
 1. If the `DomainID` is included in the `OfferCreate` transaction, the DEX will use the domain-specific orderbook to process the offer. This applies to hybrid offers as well - hybrid offers will only use the domain-specific order book by default for offer crossing in the execution of that transaction (it can be crossed by open offers later).
-2. A permissioned offer will only be filled by valid domain offers.
-3. An open offer can be filled by any open offer on the open DEX, but cannot be filled by a permissioned offer. Likewise, any permissioned offer cannot be filled by an open offer.
-4. If the offer owner is no longer part of the domain, the offer will be treated as "unfunded" whenever it is attempted to be crossed. Like existing unfunded offers, it will be automatically removed.
-5. A permissioned offer on the orderbook can become invalid if:
-   - The domain specified by the `DomainID` field is deleted.
-   - The credential that allows the offer's owner to be a member of the domain expires or is deleted.
-
-   An invalid offer will be processed similarly to an unfunded offer, where it is deleted if and when processed/crossed.
+2. If the offer owner is no longer part of the domain, the offer will be treated as "unfunded" whenever it is attempted to be crossed. Like existing unfunded offers, it will be automatically removed.
 
 #### 3.3.6. Example JSON
 
@@ -342,7 +399,24 @@ A `Payment` transaction represents a transfer of value from one account to anoth
 
 #### 3.4.1. Fields
 
+<details>
+<summary>
+
 As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/types/payment) are the existing fields for the `Payment` transaction.
+
+</summary>
+
+| Field Name       | Required? | JSON Type            | Internal Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------- | --------- | -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Amount`         | ✔️        | `string`             | `Amount`      | The maximum amount of currency to deliver. For non-XRP amounts, the nested field names MUST be lower-case. If the `tfPartialPayment` flag is set, deliver _up to_ this amount instead.                                                                                                                                                                                                                                               |
+| `DeliverMin`     |           | `string`             | `Amount`      | The minimum amount of destination currency this transaction should deliver. Only valid if this is a partial payment. For non-XRP amounts, the nested field names are lower-case.                                                                                                                                                                                                                                                     |
+| `Destination`    | ✔️        | `string`             | `AccountID`   | The unique address of the account receiving the payment.                                                                                                                                                                                                                                                                                                                                                                             |
+| `DestinationTag` |           | `number`             | `UInt32`      | An arbitrary tag that identifies the reason for the payment to the destination, or a hosted recipient to pay.                                                                                                                                                                                                                                                                                                                        |
+| `InvoiceID`      |           | `string`             | `Hash256`     | An arbitrary 256-bit hash representing a specific reason or identifier for this payment.                                                                                                                                                                                                                                                                                                                                             |
+| `Paths`          |           | `array`              | `PathSet`     | Array of payment paths to be used for this transaction. Must be omitted for XRP-to-XRP transactions.                                                                                                                                                                                                                                                                                                                                 |
+| `SendMax`        |           | `string` or `object` | `Amount`      | Highest amount of source currency this transaction is allowed to cost, including transfer fees, exchange rates, and [slippage](http://en.wikipedia.org/wiki/Slippage_%28finance%29). Does not include the XRP destroyed as a cost for submitting the transaction. For non-XRP amounts, the nested field names MUST be lower-case. Must be supplied for cross-currency/cross-issue payments. Must be omitted for XRP-to-XRP payments. |
+
+</details>
 
 We propose these additions:
 
