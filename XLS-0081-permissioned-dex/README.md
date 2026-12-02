@@ -105,10 +105,10 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 This spec proposes adding the following fields:
 
-| Field Name      | Constant | Required    | Internal Type | Default Value | Description                                                                                                                     |
-| --------------- | -------- | ----------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| DomainID        |          | Conditional | HASH256       | N/A           | The domain that the offer must be a part of.                                                                                    |
-| AdditionalBooks |          | Conditional | ARRAY         | N/A           | An additional list of order book directories that this offer belongs to. Currently this field only applicable to hybrid offers. |
+| Field Name      | Constant            | Required    | Internal Type | Default Value | Description                                                                                                                     |
+| --------------- | ------------------- | ----------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| DomainID        | TODO: content pass. | Conditional | HASH256       | N/A           | The domain that the offer must be a part of.                                                                                    |
+| AdditionalBooks | TODO: content pass. | Conditional | ARRAY         | N/A           | An additional list of order book directories that this offer belongs to. Currently this field only applicable to hybrid offers. |
 
 ##### 3.1.2.1. `DomainID`
 
@@ -233,9 +233,9 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 This spec proposes these additions:
 
-| Field Name | Constant | Required    | Internal Type | Default Value | Description                                       |
-| ---------- | -------- | ----------- | ------------- | ------------- | ------------------------------------------------- |
-| DomainID   |          | Conditional | HASH256       | N/A           | The domain that the offer directory is a part of. |
+| Field Name | Constant            | Required    | Internal Type | Default Value | Description                                       |
+| ---------- | ------------------- | ----------- | ------------- | ------------- | ------------------------------------------------- |
+| DomainID   | TODO: content pass. | Conditional | HASH256       | N/A           | The domain that the offer directory is a part of. |
 
 ##### 3.2.2.1. `DomainID`
 
