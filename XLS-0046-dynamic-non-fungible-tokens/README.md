@@ -6,9 +6,9 @@
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/130
-  requires: [XLS-20](../XLS-0020-non-fungible-tokens/README.md)
+  requires: XLS-20
   created: 2023-08-18
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Dynamic Non Fungible Tokens (dNFTs)
@@ -19,7 +19,7 @@ This proposal aims to provide support for XLS-20 NFTs to modify/upgrade token pr
 
 ## 2. Motivation
 
-[XLS-20](../XLS-0020-non-fungible-tokens/README.md) provides [Non-Fungible Token](link to docs) support, these tokens are immutable and don’t allow any changes. Currently NFTs can’t be modified, resulting often in new mints, which leads to ledger bloat that eat valuable resources as well as experimental approaches to use website endpoints to mimic dynamic abilities.
+[XLS-20](../XLS-0020-non-fungible-tokens/README.md) provides [Non-Fungible Token](https://xrpl.org/docs/concepts/tokens/nfts) support, these tokens are immutable and don’t allow any changes. Currently NFTs can’t be modified, resulting often in new mints, which leads to ledger bloat that eat valuable resources as well as experimental approaches to use website endpoints to mimic dynamic abilities.
 
 Apart from the use of immutable NFTs, there is a wide range of use cases around dNFTs (Dynamic Non-Fungible Tokens) which are considered mutable NFTs. The goal is to provide both options to developers and users to cover all aspects of non fungibility, while choosing the least invasive approach to achieve this functionality.
 
