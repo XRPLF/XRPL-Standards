@@ -8,7 +8,7 @@
   category: Amendment
   requires: XLS-65, XLS-64
   created: 2024-10-18
-  updated: 2026-11-25
+  updated: 2026-12-02
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
 </pre>
 
@@ -145,6 +145,9 @@ The parent protocol is `LendingProtocol` (`featureLendingProtocol`). Amendment c
   - [66.7.1 Fixed-Precision Loans](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md): for Vaults with `LEVersion` 2, `LoanBroker` and `Loan` amounts stay on the Vault's fixed precision grid, and new Loans and cover deposits are bounded by the Vault's capacity zones.
   - [66.7.2 Private Loan Broker](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md): adds a private `LoanBroker` that only lends to members of a Permissioned Domain.
   - [66.7.3 Lending Transactions in Batch](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md): allows the nine Lending Protocol transactions as `Batch` inner transactions.
+- `fixLending1_2_0`, as described in [XLS-66.8](./66.8-fix-lending-1_2_0/README.md):
+  - counts each Loan on the `MPTokenIssuance` of its `MPT` asset in `ReferenceCount` and marks a counted Loan with `lsfLoanAssetReferenced`.
+  - [XLS-33.1](../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md) defines `ReferenceCount` and fails `MPTokenIssuanceDestroy` while the count is non-zero.
 
 ## 3. Specification
 
@@ -508,11 +511,12 @@ The periodic payment amount represents the precise sum the Borrower must pay dur
 
 The `Loan` object supports the following flags:
 
-| Flag Name            |  Flag Value  | Modifiable? |                      Description                       |
-| -------------------- | :----------: | :---------: | :----------------------------------------------------: |
-| `lsfLoanDefault`     | `0x00010000` |    `No`     |     If set, indicates that the Loan is defaulted.      |
-| `lsfLoanImpaired`    | `0x00020000` |    `Yes`    |      If set, indicates that the Loan is impaired.      |
-| `lsfLoanOverpayment` | `0x00040000` |    `No`     | If set, indicates that the Loan supports overpayments. |
+| Flag Name                |  Flag Value  | Modifiable? |                                                                              Description                                                                               |
+| ------------------------ | :----------: | :---------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| `lsfLoanDefault`         | `0x00010000` |    `No`     |                                                             If set, indicates that the Loan is defaulted.                                                              |
+| `lsfLoanImpaired`        | `0x00020000` |    `Yes`    |                                                              If set, indicates that the Loan is impaired.                                                              |
+| `lsfLoanOverpayment`     | `0x00040000` |    `No`     |                                                         If set, indicates that the Loan supports overpayments.                                                         |
+| `lsfLoanAssetReferenced` | `0x00080000` |    `No`     | `fixLending1_2_0`: if set, the Loan is counted in the `ReferenceCount` of the `MPTokenIssuance` it is denominated in ([XLS-66.8](./66.8-fix-lending-1_2_0/README.md)). |
 
 #### 3.2.4 Ownership
 
@@ -541,6 +545,8 @@ After every transaction, each `Loan` that the transaction created or modified sa
 - The `lsfLoanOverpayment` flag does not change.
 - `Loan.LoanServiceFee`, `Loan.LatePaymentFee`, `Loan.ClosePaymentFee`, `Loan.PrincipalOutstanding`, `Loan.TotalValueOutstanding` and `Loan.ManagementFeeOutstanding` are not negative.
 - `Loan.PeriodicPayment > 0`.
+- `fixLending1_2_0`: A Loan that the transaction creates has `lsfLoanAssetReferenced` set if `Vault.Asset` is an `MPT` ([XLS-66.8](./66.8-fix-lending-1_2_0/README.md)).
+- `fixLending1_2_0`: `lsfLoanAssetReferenced` does not change after the Loan is created ([XLS-66.8](./66.8-fix-lending-1_2_0/README.md)).
 
 Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
 
@@ -1210,6 +1216,8 @@ The account specified in the `Account` field pays the transaction fee.
 #### 3.8.6 State Changes
 
 1. Create the `Loan` object with computed fields (`TotalValueOutstanding`, `PeriodicPayment`, `ManagementFeeOutstanding`, `LoanScale`, etc.).
+   - Before `fixLending1_2_0`: `ReferenceCount` is not changed and `lsfLoanAssetReferenced` is not set.
+   - `fixLending1_2_0`: If `Vault.Asset` is an `MPT`, increase `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1 and set `lsfLoanAssetReferenced` on the Loan. See [XLS-66.8](./66.8-fix-lending-1_2_0/README.md).
 2. Increment `AccountRoot(Borrower).OwnerCount` by `1`.
 3. Create asset holding for the Borrower if one does not exist:
    - If `Vault.Asset` is an `IOU`: Create a `RippleState` object between the `Issuer` and the `Borrower`.
@@ -1246,6 +1254,8 @@ The account specified in the `Account` field pays the transaction fee.
 #### 3.8.7 Invariants
 
 Under `LendingProtocolV1_1`, no closed-ended `LoanSet` succeeds outside the Investment phase or with `StartDate + (PaymentInterval × PaymentTotal) + LOAN_REDEMPTION_BUFFER > Vault.RedemptionDate`. This maturity bound is checked at origination only.
+
+`fixLending1_2_0`: Only `LoanSet` increases a `ReferenceCount`. A transaction that creates a Loan with `lsfLoanAssetReferenced` set increases `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1 ([XLS-66.8](./66.8-fix-lending-1_2_0/README.md)).
 
 #### 3.8.8 Example JSON
 
@@ -1310,6 +1320,7 @@ This transaction uses the standard transaction fee.
 1. Remove `LoanID` from the `OwnerDirectory` of the `LoanBroker` _pseudo-account_ (using `LoanBrokerNode`).
 2. Remove `LoanID` from the `OwnerDirectory` of the `Borrower` (using `OwnerNode`).
 3. Delete the `Loan` object.
+   - If `lsfLoanAssetReferenced` is set on the Loan, decrease `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1. See [XLS-66.8](./66.8-fix-lending-1_2_0/README.md).
 4. Decrement `LoanBroker.OwnerCount` by `1`.
 5. If `LoanBroker.OwnerCount == 0` and `LoanBroker.DebtTotal != 0`:
    - Set `LoanBroker.DebtTotal = 0` (forgive any remaining rounding dust).
@@ -1318,6 +1329,7 @@ This transaction uses the standard transaction fee.
 #### 3.9.5 Invariants
 
 - If `Loan.PaymentRemaining = 0` then `Loan.PrincipalOutstanding = 0 && Loan.TotalValueOutstanding = 0`
+- `fixLending1_2_0`: Only `LoanDelete` decreases a `ReferenceCount`. A transaction that deletes a Loan with `lsfLoanAssetReferenced` set decreases `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1 ([XLS-66.8](./66.8-fix-lending-1_2_0/README.md)).
 
 #### 3.9.6 Example JSON
 
@@ -1678,6 +1690,8 @@ The management fee is calculated as a percentage of interest earned rather than 
 ## 5. Security Considerations
 
 The protocol makes strong trust assumptions between Vault Depositors, LoanBrokers, and Borrowers. The protocol does not offer on-chain algorithmic protection against default, thus all protocol participants must perform their due diligence and necessary off-chain checks.
+
+`fixLending1_2_0`: A Loan denominated in an `MPT` prevents `MPTokenIssuanceDestroy` on that asset until the Loan is deleted. A Loan created before the amendment does not. See [XLS-66.8](./66.8-fix-lending-1_2_0/README.md) and [XLS-33.1](../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md).
 
 # Appendix
 
@@ -2905,3 +2919,4 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
 - [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`: stops early impairment and due-date rewrites on `LoanManage`, makes the payment due-date and default grace-period boundaries exclusive, and relaxes authorization, holding and freeze-invariant checks.
 - [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`: range checks on value fields and the `LoanBrokerDelete` cover payout.
 - [XLS-66.7](./66.7-lending-protocol-v1_2/README.md): `LendingProtocolV1_2` Lending changes: [66.7.1 Fixed-Precision Loans](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md), [66.7.2 Private Loan Broker](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md), [66.7.3 Lending Transactions in Batch](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
+- [XLS-66.8](./66.8-fix-lending-1_2_0/README.md): `fixLending1_2_0`: `LoanSet` and `LoanDelete` maintain the `ReferenceCount` of the `MPTokenIssuance` a Loan is denominated in, and `lsfLoanAssetReferenced` marks a counted Loan. [XLS-33.1](../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md) defines the field and the `MPTokenIssuanceDestroy` check.

@@ -1,0 +1,103 @@
+<pre>
+  xls: 33.1
+  title: MPTokenIssuance Reference Count
+  description: Adds a ReferenceCount field to MPTokenIssuance and refuses to destroy the issuance while the count is non-zero
+  author: Jingchen Wu (@a1q123456)
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
+  status: Draft
+  category: Amendment
+  created: 2026-12-02
+  updated: 2026-12-02
+</pre>
+
+# 33.1 MPTokenIssuance Reference Count
+
+## 1. Abstract
+
+The `fixLending1_2_0` amendment keeps an `MPTokenIssuance` on the ledger while another ledger entry depends on it:
+
+1. The `MPTokenIssuance` gains a `ReferenceCount` field that holds the number of entries that reference the issuance.
+2. `MPTokenIssuanceDestroy` fails while the count is non-zero.
+
+The specification of the referencing entry states which transactions change the count. Under `fixLending1_2_0` the only referencing entry is the `Loan` ([XLS-66.8](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md)).
+
+This patch changes the parent [XLS-33](../README.md) `MPTokenIssuance` ledger entry and `MPTokenIssuanceDestroy` transaction only. All other parent behavior is unchanged.
+
+## 2. Motivation
+
+`MPTokenIssuanceDestroy` requires only that no account holds a balance of the `MPT`.
+
+A ledger entry may depend on the issuance without holding a balance:
+
+- A Loan denominated in the `MPT` records its debt as a number on the `Loan`, the `LoanBroker` and the `Vault`.
+- The issuer can therefore destroy the issuance while the Loan is outstanding. The Loan can then never be repaid.
+
+[XLS-66.8 section 2](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md#2-motivation) gives the full sequence.
+
+## 3. Specification
+
+### 3.1. Ledger Entry: `MPTokenIssuance`
+
+#### 3.1.1. Fields
+
+Add to the `MPTokenIssuance` fields of parent [section 2.1.1.2](../README.md#2112-fields):
+
+| Field Name       | Required | JSON Type | Internal Type | Default Value | Description                                                                                                               |
+| ---------------- | :------: | :-------: | :-----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------- |
+| `ReferenceCount` |    No    | `string`  |   `UINT64`    |       0       | The number of ledger entries that reference this issuance. The value is a hexadecimal string. The field is absent when 0. |
+
+#### 3.1.2. Invariants
+
+The parent defines no invariants for the `MPTokenIssuance` of [section 2.1.1](../README.md#211-the-mptokenissuance-object). Add the following:
+
+- Before `fixLending1_2_0`: The checks do not apply.
+- `fixLending1_2_0`:
+  1. A newly created `MPTokenIssuance` has no `ReferenceCount`.
+  2. A transaction changes the `ReferenceCount` of an existing `MPTokenIssuance` by at most 1.
+  3. A `ReferenceCount` does not drop below 0. A transaction does not decrease a count that is 0 or absent.
+  4. An `MPTokenIssuance` is not deleted if its `ReferenceCount` is non-zero before or after the transaction.
+  5. A transaction changes a `ReferenceCount` only as the specification of the referencing entry allows.
+
+Each specification lists its transactions under `fixLending1_2_0`:
+
+| Referencing entry | Transactions that change the count | Specified in                                                                                      |
+| :---------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------ |
+| `Loan`            | `LoanSet`, `LoanDelete`            | [XLS-66.8](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md) sections 3.2 and 3.3 |
+
+### 3.2. Transaction: `MPTokenIssuanceDestroy`
+
+#### 3.2.1. Failure Conditions
+
+Parent [section 3.2](../README.md#32-the-mptokenissuancedestroy-transaction) requires that the `MPT` has no holders. Add the following condition:
+
+- Before `fixLending1_2_0`: The check does not apply.
+- `fixLending1_2_0`: `MPTokenIssuance.ReferenceCount` is non-zero. (`tecHAS_OBLIGATIONS`)
+
+## 4. Rationale
+
+**`OutstandingAmount` cannot carry the reference.** The borrowed amount of a Loan is already part of `OutstandingAmount` while the borrower holds it. Three rules also rely on the present meaning of the field:
+
+- An invariant requires its change to equal the sum of the changes in the holders' balances.
+- The issuer may issue only `MaximumAmount - OutstandingAmount`. A debt held in `OutstandingAmount` could prevent the issuer from issuing the amount that the borrower needs to repay.
+- Clients read it as the amount in circulation.
+
+**`LockedAmount` cannot carry the reference.** An invariant requires `OutstandingAmount >= LockedAmount`. A borrower who pays part of the borrowed amount to the issuer would violate it.
+
+**A flag on the `MPTokenIssuance` is not sufficient.** A flag cannot record when the last referencing entry is deleted. It could never be cleared, and the issuance could never be destroyed.
+
+**The referencing specification lists its transactions.** A later entry type that depends on an issuance changes only its own specification and the table in section 3.1.2.
+
+## 5. Security Considerations
+
+**A referencing entry blocks the destruction of the issuance until that entry releases the count.**
+
+- The issuer cannot remove the count.
+- An issuer with `lsfMPTCanClawback` can no longer make the issuance destroyable by clawing back every balance. Clawback does not remove a referencing entry.
+- [XLS-66.8 section 5](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md#5-security-considerations) states who can release the count of a Loan.
+
+**The count protects the existence of the issuance only.**
+
+- It does not oblige the issuer to issue any amount.
+- It does not change the issuer's ability to lock or claw back the `MPT`.
+
+**The invariants bound the count.** A transaction that the referencing specification does not list cannot change it.
