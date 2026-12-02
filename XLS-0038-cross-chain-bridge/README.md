@@ -569,7 +569,7 @@ TODO: content pass.
 
 1. The signature is not from one of the keys on the door's signer list at the time the signature was provided. (TODO: content pass — result code.)
 2. The `XChainOwnedClaimID` does not exist. To add an attestation to a `XChainOwnedClaimID`, that ledger object must already exist. (TODO: content pass — result code.)
-3. The attestation is not for the `XChainCommit` sent by the `OtherChainSource` account specified on the `XChainOwnedClaimID`. Only the attestations from this transaction are accepted on the `XChainOwnedClaimID` (see [Transaction Replay Attacks](#82-transaction-replay-attacks)). (TODO: content pass — result code.)
+3. The attestation is not for the `XChainCommit` sent by the `OtherChainSource` account specified on the `XChainOwnedClaimID`. Only the attestations from this transaction are accepted on the `XChainOwnedClaimID` (see [Transaction Replay Attacks](#62-transaction-replay-attacks)). (TODO: content pass — result code.)
 
 #### 3.9.4. State Changes
 
@@ -731,7 +731,7 @@ TODO: content pass.
 3. If the signature list changes between the time the signature was submitted and the quorum is reached, the new signature set is used and some of the currently collected signatures may be removed.
 4. The reward is only sent to accounts that have keys on the current list.
 5. When there is a quorum of witness attestations, the funds are automatically transferred to the new account on the destination chain. The rewards are also automatically distributed to the witness servers’ accounts on the destination chain.
-6. When the account is created (item 5), increments the `XChainAccountClaimCount` of the `Bridge` ledger object (see [`XChainAccountClaimCount`](#3224-xchainaccountclaimcount)). An attestation that does not complete a quorum, or a claim that cannot execute yet because of ordering, leaves it unchanged.
+6. When a claim with a quorum of attestations is processed in order (item 5), sets the `XChainAccountClaimCount` of the `Bridge` ledger object to that claim's `XChainAccountCreateCount` (see [`XChainAccountClaimCount`](#3224-xchainaccountclaimcount)). This happens even if the funds cannot be delivered (for example, `tecDST_TAG_NEEDED`), so a failed claim does not block later claims. It does not happen if processing fails with `tecINTERNAL`, `tecUNFUNDED_PAYMENT`, or a `tef` code. An attestation that does not complete a quorum, or a claim that cannot execute yet because of ordering, leaves it unchanged.
 
 Since `XChainOwnedCreateAccountClaimID` is ordered, it's possible for this object to collect a quorum of signatures but not be able to execute yet. As a result, the witness servers are designed to always deliver attestations in order. Therefore, in practice, this object should not be able to collect a quorum of attestations without being able to execute yet.
 However, if this situation should occur (e.g. via a buggy witness server), then the object will not execute yet and another attestation will need to be sent to the object in order to execute it. In this case, it is okay to send an attestation that is already on the object.
@@ -772,19 +772,19 @@ Since the destination may be specified in the `XChainCommit` transaction, if the
 
 This also allows us to limit the number of attestations that would be considered valid, since we know which account will send the `XChainCommit` transaction. This also allows tracking only a single set of signatures.
 
-## 7. Reference Implementation
+## 5. Reference Implementation
 
 A proposed implementation is available here: https://github.com/XRPLF/rippled/pull/4292
 
 An in-development version of a witness server is available here: https://github.com/seelabs/xbridge_witness
 
-## 8. Security Considerations
+## 6. Security Considerations
 
-### 8.1. Trust Assumptions
+### 6.1. Trust Assumptions
 
 The witness servers are trusted, and if a quorum of them collude they can steal funds from the door account. See [Use of the Signer List](#41-use-of-the-signer-list).
 
-### 8.2. Transaction Replay Attacks
+### 6.2. Transaction Replay Attacks
 
 Normally, account sequence numbers prevent transaction replay on the XRP Ledger. However, this bridge design allows funds to move from an account via transactions not sent by that account (namely, the attestations submitted by the witness servers). All the information to replay these transactions are publicly available. This section describes how the different transactions prevent certain attacks - including transaction replay attacks.
 
@@ -794,25 +794,25 @@ To successfully create an account with the `XChainAccountCreateCommit` transacti
 
 Since the `XChainCommit` can contain an optional destination account on the destination chain, and the funds will move when the destination chain collects enough signatures, one attack would be for an account to watch for a `XChainCommit` to be sent and then send their own `XChainCommit` for a smaller amount. This attack doesn't steal funds, but it does result in the original sender losing their funds. To prevent this, when a `XChainOwnedClaimID` is created on the destination chain, the account that will send the `XChainCommit` on the source chain must be specified. Only the attestations from this transaction will be accepted on the `XChainOwnedClaimID`.
 
-### 8.3. Error Handling
+### 6.3. Error Handling
 
-#### 8.3.1. Error Handling for Cross-Chain Transfers
+#### 6.3.1. Error Handling for Cross-Chain Transfers
 
 Error handling for cross-chain transfers is straightforward. The `XChainOwnedClaimID` is only destroyed when a claim succeeds. If it fails for any reason (for example, if the destination account doesn't exist or has deposit auth set), then an explicit `XChainClaim` transaction may be submitted to redirect the funds.
 
-#### 8.3.2. Error Handling for Cross-Chain Account Creates
+#### 6.3.2. Error Handling for Cross-Chain Account Creates
 
 If a cross-chain account create fails, the recovery of funds must happen outside the rules of the bridge system. The only way to recover them would be if the witness servers created a `Payment` transaction themselves. This is unlikely to happen and should not be relied upon. The `MinAccountCreateAmount` on the `Bridge` object is meant to prevent these transactions from failing due to having too little XRP.
 
-#### 8.3.3. Error Handling for Signature Reward Delivery
+#### 6.3.3. Error Handling for Signature Reward Delivery
 
 Signature reward delivery failures are handled in the State Changes of [`XChainAddClaimAttestation`](#394-state-changes) and [`XChainClaim`](#3104-state-changes).
 
-### 8.4. Blocking Bridge Creation
+### 6.4. Blocking Bridge Creation
 
 The `tecDUPLICATE` constraint on [`XChainCreateBridge`](#35-transaction-xchaincreatebridge) might appear to allow an account to try to block bridge creation by creating the other side of bridge accounts themselves. However, this would require them to either have the secret key for the door account or allow them to replay transactions (sidechains should have network ids that prevent transaction replay).
 
-### 8.5. Blocking Account Creation
+### 6.5. Blocking Account Creation
 
 **IMPORTANT:** The `XChainAccountCreateCommit` transaction should only be enabled if the witness attestations will be reliably delivered to the destination chain. If the signatures are not delivered, then account creation will be blocked until the one waiting on attestations receives its attestations. This could be used maliciously. To disable this transaction on XRP-XRP bridges, the bridge's `MinAccountCreateAmount` should not be present.
 
