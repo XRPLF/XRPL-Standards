@@ -42,7 +42,7 @@ _[If your specification introduces new ledger entry objects, document each entry
 
 _[If your specification introduces new ledger entry common fields, you can have a section called `Transaction: Common Fields` before listing out any specific transactions.]_
 
-_[**Note for existing ledger entries:** If you are documenting changes to an existing ledger entry type (e.g., AccountRoot, RippleState, Offer), include every subsection below. For a subsection whose aspect the specification does not change, write one line saying so, for example "The fields of this ledger entry do not change."]_
+_[**Note for existing ledger entries:** If you are documenting changes to an existing ledger entry type (e.g., AccountRoot, RippleState, Offer), include every required subsection below. For a subsection whose aspect the specification does not change, write one line saying so, for example "The fields of this ledger entry do not change."]_
 
 ### 2.1. Object Identifier
 
@@ -167,7 +167,7 @@ _[If your specification introduces new transactions, document each transaction i
 
 _[If your specification introduces new transaction common fields, you can have a section called `Transaction: Common Fields` before listing out any specific transactions.]_
 
-> **Note for Existing Transactions:** If you are documenting changes to an existing transaction type, include every subsection below. For a subsection whose aspect the specification does not change, write one line saying so, for example "The fee for this transaction does not change."
+> **Note for Existing Transactions:** If you are documenting changes to an existing transaction type, include every required subsection below. For a subsection whose aspect the specification does not change, write one line saying so, for example "The fee for this transaction does not change."
 
 > **Naming Convention:** Transaction names should follow the pattern `<LedgerEntryName><Verb>` (e.g., `ExampleSet`, `ExampleDelete`). Most specifications will need at least:
 >

@@ -350,6 +350,11 @@ class ValidatorSubsectionTest(unittest.TestCase):
         self.assertEqual(self.missing(["Failure Conditions"]),
                          ["Fields", "Transaction Fee", "State Changes", "Example JSON"])
 
+    def test_a_longer_title_ending_in_the_name_does_not_count(self):
+        self.assertIn("Fields", self.missing(["Metadata Fields", "Transaction Fee",
+                                              "Failure Conditions", "State Changes",
+                                              "Example JSON"]))
+
     def test_no_change_lines_satisfy_the_check(self):
         self.assertEqual(self.missing(["Fields", "Transaction Fee", "Failure Conditions",
                                        "State Changes", "Example JSON"]), [])

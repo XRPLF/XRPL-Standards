@@ -618,7 +618,11 @@ class XLSTemplateValidator:
         # Check for required subsections
         for sub_title in required_subsections:
             # Find this subsection by title
-            found = any(sub_title in s.title for s in subsections)
+            # Match at the start of the title so "Metadata Fields" does not
+            # count as "Fields".
+            found = any(re.match(rf"(?:[\d.]+\s+)?{re.escape(sub_title)}\b",
+                                 s.title, re.IGNORECASE)
+                        for s in subsections)
 
             if not found:
                 self.errors.append(ValidationError(
