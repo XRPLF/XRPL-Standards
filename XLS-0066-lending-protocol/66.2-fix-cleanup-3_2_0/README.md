@@ -65,7 +65,12 @@ When `fixCleanup3_2_0` is not enabled, check 8 rounds the minimum cover up witho
 
 #### 3.4.1. Failure Conditions
 
-Parent §3.4.3.2 check 6: when `fixCleanup3_2_0` is enabled, `LoanBroker.CoverAvailable > 0` and the broker _pseudo-account_ is frozen for the `Vault.Asset`. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs) When `fixCleanup3_2_0` is not enabled, the check does not apply.
+Parent §3.4.3.2 check 6: when `fixCleanup3_2_0` is enabled, `LoanBroker.CoverAvailable > 0` and the broker _pseudo-account_ is frozen for the `Vault.Asset`:
+
+1. For IOUs. (`tecFROZEN`)
+2. For MPTs. (`tecLOCKED`)
+
+When `fixCleanup3_2_0` is not enabled, the check does not apply.
 
 ### 3.5. Transaction: `LoanSet`
 

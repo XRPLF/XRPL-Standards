@@ -204,9 +204,10 @@ The `LoanBroker` object costs two owner reserve for the account creating it.
 
 #### 3.1.5. Deletion
 
-- All Loans associated with the LoanBroker must be deleted first.
-- The LoanBroker must have no outstanding debt owed to the Vault.
-- Any remaining First-Loss Capital is automatically transferred back to the broker owner upon deletion. The deletion will fail if the broker owner is deep frozen for the asset, preventing the return of funds.
+1. All Loans associated with the LoanBroker must be deleted first.
+2. The LoanBroker must have no outstanding debt owed to the Vault.
+
+Any remaining First-Loss Capital is automatically transferred back to the broker owner upon deletion. The deletion will fail if the broker owner is deep frozen for the asset, preventing the return of funds.
 
 **Account Deletion Blocker:** Yes. This object must be deleted before its owner account can be deleted.
 
@@ -249,14 +250,14 @@ The `LoanBroker` _pseudo-account_ can be frozen or locked by the asset Issuer. T
 
 After every transaction, each `LoanBroker` that the transaction modified, or whose _pseudo-account_ holding of the `Vault.Asset` it modified, satisfies:
 
-- If `LoanBroker.OwnerCount = 0`, the _pseudo-account_ `DirectoryNode` has at most one node (the root), which holds at most one entry, a `RippleState` or an `MPToken`.
-- `LoanBroker.LoanSequence` does not decrease.
-- `LoanBroker.DebtTotal >= 0`.
-- `LoanBroker.CoverAvailable >= 0`.
-- The `Vault` referenced by `LoanBroker.VaultID` exists.
-- `LoanBroker.CoverAvailable` is not less than the _pseudo-account_ balance of the `Vault.Asset`.
-- Before `fixCleanup3_1_3`: there is no upper bound on `LoanBroker.CoverAvailable`.
-- `fixCleanup3_1_3`: `LoanBroker.CoverAvailable` is not greater than the _pseudo-account_ balance of the `Vault.Asset`, except in `LoanBrokerDelete`. See [XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md).
+1. If `LoanBroker.OwnerCount = 0`, the _pseudo-account_ `DirectoryNode` has at most one node (the root), which holds at most one entry, a `RippleState` or an `MPToken`.
+2. `LoanBroker.LoanSequence` does not decrease.
+3. `LoanBroker.DebtTotal >= 0`.
+4. `LoanBroker.CoverAvailable >= 0`.
+5. The `Vault` referenced by `LoanBroker.VaultID` exists.
+6. `LoanBroker.CoverAvailable` is not less than the _pseudo-account_ balance of the `Vault.Asset`.
+7. Before `fixCleanup3_1_3`: there is no upper bound on `LoanBroker.CoverAvailable`.
+8. `fixCleanup3_1_3`: `LoanBroker.CoverAvailable` is not greater than the _pseudo-account_ balance of the `Vault.Asset`, except in `LoanBrokerDelete`. See [XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md).
 
 `LendingProtocolV1_1` adds deletion invariants ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)). `LendingProtocolV1_2` adds flag and `DomainID` invariants ([XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md)).
 
@@ -531,8 +532,8 @@ The `Loan` object costs one owner reserve for the `Borrower`.
 
 #### 3.2.6. Deletion
 
-- The Loan must be fully paid or defaulted. A Loan with remaining payments cannot be deleted.
-- Either the Borrower or the LoanBroker owner may submit the deletion.
+1. The Loan must be fully paid or defaulted. A Loan with remaining payments cannot be deleted.
+2. Either the Borrower or the LoanBroker owner may submit the deletion.
 
 **Account Deletion Blocker:** Yes. This object must be deleted before the Borrower's account can be deleted.
 
@@ -540,11 +541,11 @@ The `Loan` object costs one owner reserve for the `Borrower`.
 
 After every transaction, each `Loan` that the transaction created or modified satisfies:
 
-- If `Loan.PaymentRemaining = 0`, then `Loan.TotalValueOutstanding`, `Loan.PrincipalOutstanding` and `Loan.ManagementFeeOutstanding` are all `0`.
-- If `Loan.PaymentRemaining != 0`, then `Loan.TotalValueOutstanding`, `Loan.PrincipalOutstanding` and `Loan.ManagementFeeOutstanding` are not all `0`.
-- The `lsfLoanOverpayment` flag does not change.
-- `Loan.LoanServiceFee`, `Loan.LatePaymentFee`, `Loan.ClosePaymentFee`, `Loan.PrincipalOutstanding`, `Loan.TotalValueOutstanding` and `Loan.ManagementFeeOutstanding` are not negative.
-- `Loan.PeriodicPayment > 0`.
+1. If `Loan.PaymentRemaining = 0`, then `Loan.TotalValueOutstanding`, `Loan.PrincipalOutstanding` and `Loan.ManagementFeeOutstanding` are all `0`.
+2. If `Loan.PaymentRemaining != 0`, then `Loan.TotalValueOutstanding`, `Loan.PrincipalOutstanding` and `Loan.ManagementFeeOutstanding` are not all `0`.
+3. The `lsfLoanOverpayment` flag does not change.
+4. `Loan.LoanServiceFee`, `Loan.LatePaymentFee`, `Loan.ClosePaymentFee`, `Loan.PrincipalOutstanding`, `Loan.TotalValueOutstanding` and `Loan.ManagementFeeOutstanding` are not negative.
+5. `Loan.PeriodicPayment > 0`.
 
 Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
 
@@ -657,7 +658,9 @@ This transaction uses the standard transaction fee.
 1. `Vault` object with the specified `VaultID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. The submitter `AccountRoot.Account != Vault(VaultID).Owner`. (`tecNO_PERMISSION`)
 3. Cannot add asset holding for the `Vault.Asset` (e.g., MPToken or TrustLine issues). (`tecNO_PERMISSION`)
-4. The Vault _pseudo-account_ is frozen for the `Vault.Asset`. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+4. The Vault _pseudo-account_ is frozen for the `Vault.Asset`.
+   1. For IOUs. (`tecFROZEN`)
+   2. For MPTs. (`tecLOCKED`)
 5. The submitter does not have sufficient reserve for the `LoanBroker` object and _pseudo-account_ (requires 2 owner reserves). (`tecINSUFFICIENT_RESERVE`)
 6. - `LendingProtocol (parent)`: The check does not apply.
    - `LendingProtocolV1_1`: `Vault.VaultKind` is not `ClosedEnded`. (`tecNO_PERMISSION`)
@@ -750,9 +753,13 @@ This transaction uses the standard transaction fee.
 2. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
 3. `LoanBroker.OwnerCount != 0` (has outstanding loans). (`tecHAS_OBLIGATIONS`)
 4. `LoanBroker.DebtTotal` rounds to non-zero after scaling (defensive check—should have been cleared by last `LoanDelete`). (`tecHAS_OBLIGATIONS`)
-5. `LoanBroker.CoverAvailable > 0` and the broker owner is deep frozen for the `Vault.Asset`. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+5. `LoanBroker.CoverAvailable > 0` and the broker owner is deep frozen for the `Vault.Asset`.
+   1. For IOUs. (`tecFROZEN`)
+   2. For MPTs. (`tecLOCKED`)
 6. - Before `fixCleanup3_2_0`: The check does not apply.
-   - `fixCleanup3_2_0`: `LoanBroker.CoverAvailable > 0` and the broker _pseudo-account_ is frozen for the `Vault.Asset`. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs) See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
+   - `fixCleanup3_2_0`: `LoanBroker.CoverAvailable > 0` and the broker _pseudo-account_ is frozen for the `Vault.Asset`. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
+     1. For IOUs. (`tecFROZEN`)
+     2. For MPTs. (`tecLOCKED`)
 7. - Before `fixCleanup3_5_0`: The check does not apply.
    - `fixCleanup3_5_0`: `LoanBroker.CoverAvailable > 0` and the cover cannot be paid to the broker owner: the transfer check fails, the owner is not authorized for the asset, or the owner has no holding and one cannot be added. These checks run before check 5. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
@@ -779,7 +786,7 @@ This transaction uses the standard transaction fee.
 
 #### 3.4.5. Invariants
 
-- If `LoanBroker.OwnerCount = 0` the `DirectoryNode` will have at most one node (the root), which will hold at most one entry, a `RippleState` or an `MPToken`.
+1. If `LoanBroker.OwnerCount = 0` the `DirectoryNode` will have at most one node (the root), which will hold at most one entry, a `RippleState` or an `MPToken`.
 
 #### 3.4.6. Example JSON
 
@@ -822,10 +829,16 @@ This transaction uses the standard transaction fee.
 1. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
 3. `Amount` asset does not match the `Vault(LoanBroker(LoanBrokerID).VaultID).Asset`. (`tecWRONG_ASSET`)
-4. The asset is not transferable (e.g., MPT without `lsfMPTCanTransfer`). (`tecNO_AUTH` for MPTs, `terNO_RIPPLE` for IOUs)
-5. - Before `fixCleanup3_3_0`: The submitting account is frozen for the asset. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+4. The asset is not transferable (e.g., MPT without `lsfMPTCanTransfer`).
+   1. For MPTs. (`tecNO_AUTH`)
+   2. For IOUs. (`terNO_RIPPLE`)
+5. - Before `fixCleanup3_3_0`: The submitting account is frozen for the asset.
+     1. For IOUs. (`tecFROZEN`)
+     2. For MPTs. (`tecLOCKED`)
    - `fixCleanup3_3_0`: Replaced; see [XLS-66.3](./66.3-fix-cleanup-3_3_0/README.md).
-6. - Before `fixCleanup3_3_0`: The broker _pseudo-account_ is deep frozen for the asset. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+6. - Before `fixCleanup3_3_0`: The broker _pseudo-account_ is deep frozen for the asset.
+     1. For IOUs. (`tecFROZEN`)
+     2. For MPTs. (`tecLOCKED`)
    - `fixCleanup3_3_0`: Replaced; see [XLS-66.3](./66.3-fix-cleanup-3_3_0/README.md).
 7. The submitting account is not authorized for the asset. (`tecNO_AUTH`)
 8. - Before `fixCleanup3_2_0`: The check does not apply.
@@ -901,16 +914,22 @@ This transaction uses the standard transaction fee.
 2. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 3. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
 4. `Amount.asset` does not match `Vault.Asset`. (`tecWRONG_ASSET`)
-5. The asset cannot be transferred from the broker _pseudo-account_ to the destination. (`tecNO_AUTH` for MPTs, `terNO_RIPPLE` for IOUs)
+5. The asset cannot be transferred from the broker _pseudo-account_ to the destination.
+   1. For MPTs. (`tecNO_AUTH`)
+   2. For IOUs. (`terNO_RIPPLE`)
    - Before `fixCleanup3_2_0`: An MPT without `lsfMPTCanTransfer` fails this check unless the destination is the `Issuer`.
    - `fixCleanup3_2_0`: `lsfMPTCanTransfer` is not checked. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 6. If `Destination` is a third party, the destination account does not exist on the ledger. (`tecNO_DST`)
 7. If `Destination` is a third party, the destination account requires a destination tag (`lsfRequireDestTag`) and no `DestinationTag` is provided. (`tecDST_TAG_NEEDED`)
 8. If `Destination` is a third party, the destination account has deposit authorization (`lsfDepositAuth`) enabled and no preauthorization exists for the submitter. (`tecNO_PERMISSION`)
 9. The destination account is not authorized for the asset (e.g., missing trust line or MPToken). (`tecNO_AUTH`)
-10. - Before `fixCleanup3_3_0`: The broker _pseudo-account_ is frozen for the asset (unless sending to the `Issuer`). (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+10. - Before `fixCleanup3_3_0`: The broker _pseudo-account_ is frozen for the asset (unless sending to the `Issuer`).
+      1. For IOUs. (`tecFROZEN`)
+      2. For MPTs. (`tecLOCKED`)
     - `fixCleanup3_3_0`: Replaced; see [XLS-66.3](./66.3-fix-cleanup-3_3_0/README.md).
-11. - Before `fixCleanup3_3_0`: The destination account is deep frozen for the asset (unless sending to the `Issuer`). (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+11. - Before `fixCleanup3_3_0`: The destination account is deep frozen for the asset (unless sending to the `Issuer`).
+      1. For IOUs. (`tecFROZEN`)
+      2. For MPTs. (`tecLOCKED`)
     - `fixCleanup3_3_0`: Replaced; see [XLS-66.3](./66.3-fix-cleanup-3_3_0/README.md).
 12. `LoanBroker.CoverAvailable` < `Amount`. (`tecINSUFFICIENT_FUNDS`)
 13. `LoanBroker.CoverAvailable - Amount` < `LoanBroker.DebtTotal * LoanBroker.CoverRateMinimum`, where the product is rounded up to the precision of `LoanBroker.DebtTotal`. (`tecINSUFFICIENT_FUNDS`)
@@ -948,8 +967,8 @@ This transaction uses the standard transaction fee.
 
 No transaction-specific invariant. The `LoanBroker` invariants of [§3.1.8](#318-invariants) apply.
 
-- Before `fixCleanup3_2_0`: The MPT transfer invariant applies its `lsfMPTCanTransfer` rule to this transaction without a waiver.
-- `fixCleanup3_2_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for this transaction, matching the waiver in check 5. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
+1. Before `fixCleanup3_2_0`: The MPT transfer invariant applies its `lsfMPTCanTransfer` rule to this transaction without a waiver.
+2. `fixCleanup3_2_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for this transaction, matching the waiver in check 5. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 
 #### 3.6.6. Example JSON
 
@@ -1183,10 +1202,18 @@ The account specified in the `Account` field pays the transaction fee.
 8. Cannot add asset holding for the `Vault.Asset` (e.g., MPToken or TrustLine issues). (`tecNO_PERMISSION`)
    - Before `fixCleanup3_4_0`: The check always runs.
    - `fixCleanup3_4_0`: The check runs only if the Borrower has no holding, or if `LoanOriginationFee` is non-zero and the `LoanBroker.Owner` has no holding. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
-9. The Vault _pseudo-account_ is frozen for the asset. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
-10. The LoanBroker _pseudo-account_ is deep frozen for the asset. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
-11. The Borrower is frozen for the asset. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
-12. The `LoanBroker.Owner` is deep frozen for the asset. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+9. The Vault _pseudo-account_ is frozen for the asset.
+   1. For IOUs. (`tecFROZEN`)
+   2. For MPTs. (`tecLOCKED`)
+10. The LoanBroker _pseudo-account_ is deep frozen for the asset.
+    1. For IOUs. (`tecFROZEN`)
+    2. For MPTs. (`tecLOCKED`)
+11. The Borrower is frozen for the asset.
+    1. For IOUs. (`tecFROZEN`)
+    2. For MPTs. (`tecLOCKED`)
+12. The `LoanBroker.Owner` is deep frozen for the asset.
+    1. For IOUs. (`tecFROZEN`)
+    2. For MPTs. (`tecLOCKED`)
 13. `Vault.AssetsAvailable < PrincipalRequested` (insufficient assets in the Vault). (`tecINSUFFICIENT_FUNDS`)
 14. `Vault.AssetsMaximum != 0` and `Vault.AssetsTotal + InterestDue > Vault.AssetsMaximum` (expected interest would exceed vault assets cap). (`tecLIMIT_EXCEEDED`)
     - `LendingProtocolV1_1`: The check does not apply to a Vault with `LEVersion` 1 or later. See [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md).
@@ -1325,7 +1352,7 @@ This transaction uses the standard transaction fee.
 
 #### 3.9.5. Invariants
 
-- If `Loan.PaymentRemaining = 0` then `Loan.PrincipalOutstanding = 0 && Loan.TotalValueOutstanding = 0`
+1. If `Loan.PaymentRemaining = 0` then `Loan.PrincipalOutstanding = 0 && Loan.TotalValueOutstanding = 0`
 
 #### 3.9.6. Example JSON
 
@@ -1450,10 +1477,10 @@ This transaction uses the standard transaction fee.
 
 The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invariants of [§3.1.8](#318-invariants) apply. In addition:
 
-- `Vault.LossUnrealized` changes only in `LoanManage` and `LoanPay`.
-- `LendingProtocolV1_1`: `lsfLoanDefault` changes only in `LoanManage` and is never cleared, and `lsfLoanImpaired` changes only in `LoanManage` or `LoanPay`. See [XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md).
-- `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
-- `fixCleanup3_4_0`: The freeze and lock invariants exempt the First-Loss Capital transfer of a default. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
+1. `Vault.LossUnrealized` changes only in `LoanManage` and `LoanPay`.
+2. `LendingProtocolV1_1`: `lsfLoanDefault` changes only in `LoanManage` and is never cleared, and `lsfLoanImpaired` changes only in `LoanManage` or `LoanPay`. See [XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md).
+3. `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
+4. `fixCleanup3_4_0`: The freeze and lock invariants exempt the First-Loss Capital transfer of a default. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 
 #### 3.10.7. Example JSON
 
@@ -1521,11 +1548,17 @@ The transaction fee depends on the number of periodic payments the `Amount` can 
    - `fixCleanup3_1_3`: (`tecNO_PERMISSION`) See [XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md).
 4. `Loan.PaymentRemaining == 0` or `Loan.PrincipalOutstanding == 0` (loan is already fully paid). (`tecKILLED`)
 5. `Amount.asset` does not match `Vault.Asset`. (`tecWRONG_ASSET`)
-6. The Borrower is frozen for the asset. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
-7. The Vault _pseudo-account_ is deep frozen for the asset. (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+6. The Borrower is frozen for the asset.
+   1. For IOUs. (`tecFROZEN`)
+   2. For MPTs. (`tecLOCKED`)
+7. The Vault _pseudo-account_ is deep frozen for the asset.
+   1. For IOUs. (`tecFROZEN`)
+   2. For MPTs. (`tecLOCKED`)
 8. The Borrower is not authorized for the asset. (`tecNO_AUTH`)
 9. The Borrower has insufficient funds to pay `Amount`. (`tecINSUFFICIENT_FUNDS`)
-10. The fee is directed to the `LoanBroker` _pseudo-account_ (see [State Changes](#3115-state-changes) step 1: the cover is below the minimum, or the `LoanBroker.Owner` is deep frozen or not authorized for the asset) and the _pseudo-account_ is deep frozen for the asset (no valid fee destination). (`tecFROZEN` for IOUs, `tecLOCKED` for MPTs)
+10. The fee is directed to the `LoanBroker` _pseudo-account_ (see [State Changes](#3115-state-changes) step 1: the cover is below the minimum, or the `LoanBroker.Owner` is deep frozen or not authorized for the asset) and the _pseudo-account_ is deep frozen for the asset (no valid fee destination).
+    1. For IOUs. (`tecFROZEN`)
+    2. For MPTs. (`tecLOCKED`)
 11. Late payment without `tfLoanLatePayment` (`tecEXPIRED`):
     - `Before fixCleanup3_4_0`: The `tfLoanLatePayment` flag is not specified and `currentTime >= Loan.NextPaymentDueDate`.
     - `fixCleanup3_4_0`: The `tfLoanLatePayment` flag is not specified and `currentTime > Loan.NextPaymentDueDate`.
@@ -1622,10 +1655,10 @@ These transfers are performed according to the asset type:
 
 The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invariants of [§3.1.8](#318-invariants) apply. In addition:
 
-- `Vault.LossUnrealized` changes only in `LoanManage` and `LoanPay`; `LoanPay` changes it when it unimpairs the Loan.
-- `LendingProtocolV1_1`: A successful `LoanPay` that leaves payments remaining must reduce `Loan.PrincipalOutstanding` or `Loan.TotalValueOutstanding`, must not increase either, must reduce `Loan.PaymentRemaining`, and must advance `Loan.NextPaymentDueDate` by a positive multiple of `Loan.PaymentInterval`. See [XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md).
-- `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
-- `fixCleanup3_2_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for this transaction. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
+1. `Vault.LossUnrealized` changes only in `LoanManage` and `LoanPay`; `LoanPay` changes it when it unimpairs the Loan.
+2. `LendingProtocolV1_1`: A successful `LoanPay` that leaves payments remaining must reduce `Loan.PrincipalOutstanding` or `Loan.TotalValueOutstanding`, must not increase either, must reduce `Loan.PaymentRemaining`, and must advance `Loan.NextPaymentDueDate` by a positive multiple of `Loan.PaymentInterval`. See [XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md).
+3. `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
+4. `fixCleanup3_2_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for this transaction. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 
 #### 3.11.7. Example JSON
 

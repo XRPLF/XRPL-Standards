@@ -7,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # 66.6 Lending Protocol Cleanup 3.5.0
@@ -22,42 +22,9 @@ A value field above the largest amount of the asset (for example, an XRP amount 
 
 ## 3. Specification
 
-### 3.1. Transaction: `LoanBrokerSet`
+### 3.1. Ledger Entry: `LoanBroker`
 
-#### 3.1.1. Failure Conditions
-
-When `fixCleanup3_5_0` is enabled, parent §3.3.3.2 check 11 also fails if a value field is outside the range of the `Vault.Asset` type. (`tecPRECISION_LOSS`)
-
-### 3.2. Transaction: `LoanSet`
-
-#### 3.2.1. Failure Conditions
-
-When `fixCleanup3_5_0` is enabled, parent §3.8.5.2 check 7 also fails if a value field is outside the range of the `Vault.Asset` type. (`tecPRECISION_LOSS`)
-
-### 3.3. Transaction: `LoanBrokerDelete`
-
-#### 3.3.1. Failure Conditions
-
-Parent §3.4.3.2 check 7: when `fixCleanup3_5_0` is enabled and `LoanBroker.CoverAvailable > 0`, the following run before parent check 5:
-
-- The asset cannot be transferred from the broker _pseudo-account_ to the owner. `lsfMPTCanTransfer` is not checked. (`tecNO_AUTH` for MPTs, `terNO_RIPPLE` for IOUs)
-- The owner is not authorized to hold the asset.
-- The owner has no holding of the asset, and a holding cannot be added.
-
-When `fixCleanup3_5_0` is not enabled, check 7 does not apply.
-
-#### 3.3.2. State Changes
-
-When `fixCleanup3_5_0` is enabled, parent §3.4.4 changes as follows:
-
-- Step 7 (decrement the owner's `OwnerCount` by 2) runs before step 3.
-- Before step 3, if `LoanBroker.CoverAvailable > 0` and the owner has no holding of the asset, a holding is created for the owner. The owner's reserve is checked against its balance before the transaction fee.
-
-When `fixCleanup3_5_0` is not enabled, step 7 runs after the broker _pseudo-account_ is deleted, and no holding is created; a payout of an MPT to an owner without an `MPToken` fails.
-
-### 3.4. Ledger Entry: `LoanBroker`
-
-#### 3.4.1. Pseudo-Account
+#### 3.1.1. Pseudo-Account
 
 [XLS-64.2](../../XLS-0064-pseudo-account/64.2-fix-cleanup-3_5_0/README.md) requires every entry a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. The `LoanBroker` _pseudo-account_ (the `AccountRoot` with `LoanBrokerID`) may own only:
 
@@ -65,6 +32,41 @@ When `fixCleanup3_5_0` is not enabled, step 7 runs after the broker _pseudo-acco
 - its holding of the `Vault.Asset` of the Vault the `LoanBroker` belongs to: the `RippleState` for an `IOU` or the `MPToken` for an `MPT`. `XRP` has no holding entry.
 
 This changes parent [§3.1.6](../README.md#316-pseudo-account).
+
+### 3.2. Transaction: `LoanBrokerSet`
+
+#### 3.2.1. Failure Conditions
+
+When `fixCleanup3_5_0` is enabled, parent §3.3.3.2 check 11 also fails if a value field is outside the range of the `Vault.Asset` type. (`tecPRECISION_LOSS`)
+
+### 3.3. Transaction: `LoanSet`
+
+#### 3.3.1. Failure Conditions
+
+When `fixCleanup3_5_0` is enabled, parent §3.8.5.2 check 7 also fails if a value field is outside the range of the `Vault.Asset` type. (`tecPRECISION_LOSS`)
+
+### 3.4. Transaction: `LoanBrokerDelete`
+
+#### 3.4.1. Failure Conditions
+
+Parent §3.4.3.2 check 7: when `fixCleanup3_5_0` is enabled and `LoanBroker.CoverAvailable > 0`, the following run before parent check 5:
+
+- The asset cannot be transferred from the broker _pseudo-account_ to the owner. `lsfMPTCanTransfer` is not checked.
+  1. For MPTs. (`tecNO_AUTH`)
+  2. For IOUs. (`terNO_RIPPLE`)
+- The owner is not authorized to hold the asset.
+- The owner has no holding of the asset, and a holding cannot be added.
+
+When `fixCleanup3_5_0` is not enabled, check 7 does not apply.
+
+#### 3.4.2. State Changes
+
+When `fixCleanup3_5_0` is enabled, parent §3.4.4 changes as follows:
+
+- Step 7 (decrement the owner's `OwnerCount` by 2) runs before step 3.
+- Before step 3, if `LoanBroker.CoverAvailable > 0` and the owner has no holding of the asset, a holding is created for the owner. The owner's reserve is checked against its balance before the transaction fee.
+
+When `fixCleanup3_5_0` is not enabled, step 7 runs after the broker _pseudo-account_ is deleted, and no holding is created; a payout of an MPT to an owner without an `MPToken` fails.
 
 ## 4. Rationale
 
