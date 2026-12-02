@@ -93,7 +93,7 @@ and `issuer` address.**
 
 #### 3.1.2. Fields
 
-**`MPTokenIssuance`** objects have the following required and optional fields. `UINT64` fields are represented in JSON as strings.
+**`MPTokenIssuance`** objects have the following required and optional fields.
 
 | Field Name        | Constant    | Required | Internal Type | Default Value           | Description                                                                                       |
 | ----------------- | ----------- | -------- | ------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
@@ -321,7 +321,7 @@ transactions.
 
 #### 3.2.2. Fields
 
-A **`MPToken`** object can have the following fields. `UINT64` fields are represented in JSON as strings.
+A **`MPToken`** object can have the following fields.
 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                       |
 | ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------- |
@@ -886,21 +886,21 @@ For a given `MPTokenIssuanceID`, `mpt_holders` will return all holders of an MPT
 
 | Field Name      | Always Present? | JSON Type | Description                                                                                                          |
 | --------------- | --------------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
-| mpt_issuance_id |                 | string    | Indicates the `MPTokenIssuance` we queried.                                                                          |
-| mptokens        |                 | array     | An array of `mptoken`s. Includes all relevant fields in the underlying `MPToken` object.                             |
+| mpt_issuance_id | TODO            | string    | Indicates the `MPTokenIssuance` we queried.                                                                          |
+| mptokens        | TODO            | array     | An array of `mptoken`s. Includes all relevant fields in the underlying `MPToken` object.                             |
 | marker          | No              | string    | Used to continue querying where we left off when paginating. Omitted if there are no more entries after this result. |
-| limit           |                 | number    | The limit, as specified in the request                                                                               |
-| ledger_index    |                 | number    | The index of the ledger used.                                                                                        |
+| limit           | TODO            | number    | The limit, as specified in the request                                                                               |
+| ledger_index    | TODO            | number    | The index of the ledger used.                                                                                        |
 
 A `mptoken` object has the following parameters:
 
 | Field Name    | Always Present? | JSON Type | Description                                                                  |
 | ------------- | --------------- | --------- | ---------------------------------------------------------------------------- |
-| account       |                 | string    | The account address of the holder who owns the `MPToken`.                    |
-| flags         |                 | number    | The flags of the `MPToken` object.                                           |
-| mpt_amount    |                 | string    | Hex-encoded amount of the holder's balance.                                  |
+| account       | TODO            | string    | The account address of the holder who owns the `MPToken`.                    |
+| flags         | TODO            | number    | The flags of the `MPToken` object.                                           |
+| mpt_amount    | TODO            | string    | Hex-encoded amount of the holder's balance.                                  |
 | locked_amount | No              | string    | Hex-encoded amount of the locked balance. (May be omitted if the value is 0) |
-| mptoken_index |                 | string    | Key of the `MPToken` object.                                                 |
+| mptoken_index | TODO            | string    | Key of the `MPToken` object.                                                 |
 
 #### 3.11.3. Failure Conditions
 
