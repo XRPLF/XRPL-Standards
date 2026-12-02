@@ -6,9 +6,9 @@
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/228
-  requires: [XLS-70](../XLS-0070-credentials/README.md)
+  requires: XLS-70
   created: 2024-09-12
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Permissioned Domains
@@ -40,25 +40,25 @@ This object represents a permissioned domain.
 
 #### 3.1.1. Object Identifier
 
-**Key Space:** `0x006D`
+**Key Space:** TODO: content pass.
 
-**ID Calculation Algorithm:** The ID of this object is a hash that incorporates the `Owner` and `Sequence` fields, combined with the unique space key for `PermissionedDomain` objects.
+**ID Calculation Algorithm:** The ID of this object will be a hash that incorporates the `Owner` and `Sequence` fields, combined with a unique space key for `PermissionedDomain` objects, which will be defined during implementation.
 
 This value will be used wherever a `DomainID` is required.
 
 #### 3.1.2. Fields
 
-| Field Name          | Constant | Required | Internal Type | Default Value | Description                                                                                                                                               |
-| ------------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LedgerIndex         | Yes      | Yes      | HASH256       | N/A           | The unique ID of the ledger object.                                                                                                                       |
-| Flags               |          | Yes      | UINT32        | N/A           | Flag values associated with this object.                                                                                                                  |
-| LedgerEntryType     | Yes      | Yes      | UINT16        | `0x0082`      | The ledger object's type (`PermissionedDomain`).                                                                                                          |
-| Owner               | Yes      | Yes      | ACCOUNT       | N/A           | The account that controls the settings of the domain.                                                                                                     |
-| OwnerNode           | No       | Yes      | UINT64        | N/A           | A hint indicating which page of the sender's owner directory links to this object, in case the directory consists of multiple pages.                      |
-| Sequence            | Yes      | Yes      | UINT32        | N/A           | The `Sequence` value of the `PermissionedDomainSet` transaction that created this domain. Used in combination with the `Account` to identify this domain. |
-| AcceptedCredentials | No       | Yes      | ARRAY         | N/A           | The credentials that are accepted by the domain. Ownership of one of these credentials automatically makes you a member of the domain.                    |
-| PreviousTxnID       | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this entry.                                                                           |
-| PreviousTxnLgrSeq   | No       | Yes      | UINT32        | N/A           | The ledger index that contains the transaction that most recently modified this object.                                                                   |
+| Field Name          | Constant | Required | Internal Type | Default Value       | Description                                                                                                                                               |
+| ------------------- | -------- | -------- | ------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LedgerIndex         | Yes      | Yes      | HASH256       | N/A                 | The unique ID of the ledger object.                                                                                                                       |
+| Flags               |          | Yes      | UINT32        | N/A                 | Flag values associated with this object.                                                                                                                  |
+| LedgerEntryType     | Yes      | Yes      | UINT16        | TODO: content pass. | The ledger object's type (`PermissionedDomain`).                                                                                                          |
+| Owner               | Yes      | Yes      | ACCOUNT       | N/A                 | The account that controls the settings of the domain.                                                                                                     |
+| OwnerNode           | No       | Yes      | UINT64        | N/A                 | A hint indicating which page of the sender's owner directory links to this object, in case the directory consists of multiple pages.                      |
+| Sequence            | Yes      | Yes      | UINT32        | N/A                 | The `Sequence` value of the `PermissionedDomainSet` transaction that created this domain. Used in combination with the `Account` to identify this domain. |
+| AcceptedCredentials | No       | Yes      | ARRAY         | N/A                 | The credentials that are accepted by the domain. Ownership of one of these credentials automatically makes you a member of the domain.                    |
+| PreviousTxnID       | No       | Yes      | HASH256       | N/A                 | The identifying hash of the transaction that most recently modified this entry.                                                                           |
+| PreviousTxnLgrSeq   | No       | Yes      | UINT32        | N/A                 | The ledger index that contains the transaction that most recently modified this object.                                                                   |
 
 ##### 3.1.2.1. `AcceptedCredentials`
 
