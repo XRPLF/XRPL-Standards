@@ -6,9 +6,9 @@
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
-  requires: [XLS-33](../XLS-0033-multi-purpose-tokens/README.md)
+  requires: XLS-33
   created: 2024-11-07
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Token-Enabled Escrows
@@ -35,9 +35,9 @@ The `Escrow` ledger object is updated as follows:
 
 | Field Name     | Constant | Required | Internal Type | Default Value | Description                                                                                                                                                          |
 | -------------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Amount`       |          |          | AMOUNT        | N/A           | The amount to be delivered by the held payment. Can represent XRP, an IOU token, or an MPT. Must always be a positive value. JSON type: object or string.            |
-| `TransferRate` |          |          | UINT32        | N/A           | The transfer rate or fee at which the funds are escrowed, stored at creation and used during settlement. Applicable to both IOUs and MPTs. JSON type: number.        |
-| `IssuerNode`   |          | No       | UINT64        | N/A           | The ledger index of the issuer's directory node associated with the `Escrow`. Used when the issuer is neither the source nor destination account. JSON type: number. |
+| `Amount`       | TODO     | TODO     | AMOUNT        | N/A           | The amount to be delivered by the held payment. Can represent XRP, an IOU token, or an MPT. Must always be a positive value. JSON type: object or string.            |
+| `TransferRate` | TODO     | TODO     | UINT32        | N/A           | The transfer rate or fee at which the funds are escrowed, stored at creation and used during settlement. Applicable to both IOUs and MPTs. JSON type: number.        |
+| `IssuerNode`   | TODO     | No       | UINT64        | N/A           | The ledger index of the issuer's directory node associated with the `Escrow`. Used when the issuer is neither the source nor destination account. JSON type: number. |
 
 #### 2.1.3. Ownership
 
@@ -75,7 +75,7 @@ The `MPToken` ledger object is updated as follows:
 
 | Field Name     | Constant | Required | Internal Type | Default Value | Description                                                                |
 | -------------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------- |
-| `LockedAmount` |          | No       | UINT64        | N/A           | The total of all outstanding escrows for this issuance. JSON type: string. |
+| `LockedAmount` | TODO     | No       | UINT64        | N/A           | The total of all outstanding escrows for this issuance. JSON type: string. |
 
 #### 2.2.3. Ownership
 
@@ -113,7 +113,7 @@ The `MPTokenIssuance` ledger object is updated as follows:
 
 | Field Name     | Constant | Required | Internal Type | Default Value | Description                                                                |
 | -------------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------- |
-| `LockedAmount` |          | No       | UINT64        | N/A           | The total of all outstanding escrows for this issuance. JSON type: string. |
+| `LockedAmount` | TODO     | No       | UINT64        | N/A           | The total of all outstanding escrows for this issuance. JSON type: string. |
 
 #### 2.3.3. Ownership
 
@@ -244,14 +244,15 @@ The fee for this transaction does not change.
 6. **Destination Account is Frozen (IOU Tokens):** The token is deep frozen (`tecFROZEN`).
 7. **Token is Locked (MPTs):** The token is locked (**Lock Conditions**, equivalent to Deep Freeze) (`tecFROZEN`).
 
+**Global/Individual Freeze (IOU Tokens):** The transaction succeeds despite the token being globally or individually frozen.
+
 #### 2.6.4. State Changes
 
-1. **Global/Individual Freeze (IOU Tokens):** The transaction succeeds despite the token being globally or individually frozen.
-2. **Auto create Trustline or MPToken:** A new trustline or MPT holding may be created during `EscrowFinish` if authorization is not required.
+1. **Auto create Trustline or MPToken:** A new trustline or MPT holding may be created during `EscrowFinish` if authorization is not required.
    1. **IOU Tokens**: If the IOU does not require authorization and the account submitting the transaction is the recipient, then a trustline will be created.
    2. **MPTs**: If the MPT does not require authorization and the account submitting the transaction is the recipient, then the MPT will be created.
-3. **Adjustment from Issuer to Destination (IOU Tokens):** The escrow `Amount` is added to the destination's trustline balance.
-4. **Adjustment from Issuer to Destination (MPTs):**
+2. **Adjustment from Issuer to Destination (IOU Tokens):** The escrow `Amount` is added to the destination's trustline balance.
+3. **Adjustment from Issuer to Destination (MPTs):**
    1. If the escrow sender is the issuer of the asset that was escrowed and the destination is not the issuer, then:
       1. The `LockedAmount` on the `MPTokenIssuance` of the asset that was held in escrow is decreased by `Amount`.
       2. The `Amount` on the destination's `MPToken` is increased by the escrow's `Amount`.
@@ -265,10 +266,10 @@ The fee for this transaction does not change.
       2. The `LockedAmount` on the source's `MPToken` is decreased by the escrow `Amount`.
       3. The `Amount` on the destination's `MPToken` is increased by the escrow `Amount`.
       4. The `OutstandingAmount` on the `MPTokenIssuance` of the asset that was held in escrow is unchanged.
-5. **Transfer Rates and Fees:**
+4. **Transfer Rates and Fees:**
    1. **Locked Transfer Rate (IOU Tokens):** The `TransferRate` stored in the `Escrow` object is used during `EscrowFinish`, even if the issuer changes it later. The escrowed amount is adjusted according to the `TransferRate` upon settlement, potentially reducing the final amount credited to the destination.
    2. **Locked Transfer Fee (MPTs):** The `TransferFee` stored in the `Escrow` object, similar to IOUs, is used during settlement. The escrowed amount is adjusted according to the `TransferFee` upon settlement, potentially reducing the final amount credited to the destination.
-6. **Deletion of Escrow Object:** The `Escrow` object is deleted after successful settlement.
+5. **Deletion of Escrow Object:** The `Escrow` object is deleted after successful settlement.
 
 #### 2.6.5. Example JSON
 
@@ -294,18 +295,16 @@ The fee for this transaction does not change.
 4. **Cannot Create Trustline or MPT Holding:** Unable to create it due to lack of authorization (`tecNO_AUTH`).
 5. **Cannot Create Trustline or MPT Holding:** Unable to create it due to lack of reserves (`tecINSUFFICIENT_RESERVE`).
 
+**Source Account is Frozen or Token is Locked:** The transaction succeeds, allowing the escrow to be canceled, in each of these cases: IOU Tokens with Deep Freeze, IOU Tokens with Global/Individual Freeze, and MPTs with Lock Conditions (Deep Freeze Equivalent).
+
 #### 2.7.4. State Changes
 
-1. **Source Account is Frozen or Token is Locked:** The transaction succeeds, allowing the escrow to be canceled, in each of these cases:
-   1. **IOU Tokens, Deep Freeze**.
-   2. **IOU Tokens, Global/Individual Freeze**.
-   3. **MPTs, Lock Conditions (Deep Freeze Equivalent)**.
-2. **Auto create Trustline or MPToken:** A new trustline or MPT holding may be created during `EscrowCancel` if authorization is not required.
+1. **Auto create Trustline or MPToken:** A new trustline or MPT holding may be created during `EscrowCancel` if authorization is not required.
    1. **IOU Tokens**: If the IOU does not require authorization and the account submitting the transaction is the recipient, then a trustline will be created.
    2. **MPTs**: If the MPT does not require authorization and the account submitting the transaction is the recipient, then the MPT will be created.
-3. **Adjustment from Issuer to Source (IOU Tokens):** The escrow `Amount` is added to the source's trustline balance.
-4. **Adjustment from Issuer to Source (MPTs):** The escrow `Amount` is added to the source's MPT balance. The `OutstandingAmount` of the MPT issuance remains unchanged. The `LockedAmount` is decreased on both the source's MPT and the MPT issuance.
-5. **Deletion of Escrow Object:** The `Escrow` object is deleted after successful cancellation.
+2. **Adjustment from Issuer to Source (IOU Tokens):** The escrow `Amount` is added to the source's trustline balance.
+3. **Adjustment from Issuer to Source (MPTs):** The escrow `Amount` is added to the source's MPT balance. The `OutstandingAmount` of the MPT issuance remains unchanged. The `LockedAmount` is decreased on both the source's MPT and the MPT issuance.
+4. **Deletion of Escrow Object:** The `Escrow` object is deleted after successful cancellation.
 
 #### 2.7.5. Example JSON
 
@@ -355,6 +354,8 @@ To enable trust line locking for an issuer account:
 
 ## 3. Rationale
 
+TODO: content pass.
+
 ### 3.1. Consistent Fee Application
 
 Both IOUs and MPTs use the transfer rate or fee stored at escrow creation, ensuring predictability for the destination.
@@ -364,8 +365,6 @@ Both IOUs and MPTs use the transfer rate or fee stored at escrow creation, ensur
 1. Clawback: XLS-85 currently does not provide a direct “clawback” mechanism within an active Escrow. If your use case requires clawback, you can either finish or cancel the Escrow (as appropriate) and then perform a clawback of the funds outside of the Escrow context. In other words, once the token amount returns to the issuer or source account, the existing clawback features for IOUs or MPTs can be used on those returned funds.
 
 2. Issuer as Source: XLS-85 currently does not allow the issuer to be the source of the Escrow. If your use case requires this functionality, you should create a new account, send the MPT or IOU to that account, and then Escrow the token.
-
-TODO: content pass.
 
 ## 4. Security Considerations
 
