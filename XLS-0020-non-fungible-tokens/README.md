@@ -60,8 +60,8 @@ For example, applying the `low96` function to the NFT described before, which ha
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                                                                                                                                    |
 | ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | LedgerEntryType   | Yes      | Yes      | UINT16        | `0x0050`      | Identifies the type of ledger object. This proposal recommends the value `0x0050` as the reserved ledger entry type.                                                                                                           |
-| PreviousPageMin   |          | No       | UINT256       | N/A           | The locator of the previous page, if any. Details about this field and how it should be used are outlined in [Appendix D](#appendix-d-nftokenpage-operations), after the construction of the **`NFTokenPageID`** is explained. |
-| NextPageMin       |          | No       | UINT256       | N/A           | The locator of the next page, if any. Details about this field and how it should be used are outlined in [Appendix D](#appendix-d-nftokenpage-operations), after the construction of the **`NFTokenPageID`** is explained.     |
+| PreviousPageMin   | TODO     | No       | UINT256       | N/A           | The locator of the previous page, if any. Details about this field and how it should be used are outlined in [Appendix D](#appendix-d-nftokenpage-operations), after the construction of the **`NFTokenPageID`** is explained. |
+| NextPageMin       | TODO     | No       | UINT256       | N/A           | The locator of the next page, if any. Details about this field and how it should be used are outlined in [Appendix D](#appendix-d-nftokenpage-operations), after the construction of the **`NFTokenPageID`** is explained.     |
 | PreviousTxnID     | No       | No       | HASH256       | N/A           | Identifies the transaction ID of the transaction that most recently modified this **`NFTokenPage`** object.                                                                                                                    |
 | PreviousTxnLgrSeq | No       | No       | UINT32        | N/A           | The sequence of the ledger that contains the transaction that most recently modified this **`NFTokenPage`** object.                                                                                                            |
 | NFTokens          | No       | Yes      | TOKEN         | N/A           | The collection of **`NFToken`** objects contained in this **`NFTokenPage`** object. See [`NFTokens`](#3121-nftokens).                                                                                                          |
@@ -170,7 +170,14 @@ Each **`NFTokenPage`** costs an incremental reserve to the owner account. This s
 
 #### 3.1.5. Deletion
 
-TODO: content pass.
+**Deletion Transactions:** `NFTokenBurn`. TODO: content pass — other transactions that remove an **`NFToken`** from a page.
+
+**Deletion Conditions:**
+
+1. The removal of an **`NFToken`** empties the **`NFTokenPage`** (see [`NFTokenBurn` State Changes](#354-state-changes)).
+2. The number of **`NFTokens`** in the page goes below a certain threshhold, and the page is consolidated with a `previous` or subsequent page (see [Appendix D.4](#d4-removing-an-nftoken-object)).
+
+**Account Deletion Blocker:** TODO: content pass.
 
 #### 3.1.6. Invariants
 
@@ -227,16 +234,16 @@ A buyer must _explicitly_ choose to accept an **`NFTokenOffer`** that offers to 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                                                                                                           |
 | ----------------- | -------- | -------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LedgerEntryType   | Yes      | Yes      | UINT16        | `0x0074`      | Indicates the type of ledger object. This proposal recommends using the value `0x0074`.                                                                                                               |
-| Owner             |          | Yes      | ACCOUNT       | N/A           | Indicates the `Owner` of the account that is creating and owns the offer. See [`Owner`](#3221-owner).                                                                                                 |
-| Flags             |          | Yes      | UINT32        | N/A           | A set of flags associated with this object, used to specify various options or settings. See [Flags](#323-flags).                                                                                     |
+| Owner             | TODO     | Yes      | ACCOUNT       | N/A           | Indicates the `Owner` of the account that is creating and owns the offer. See [`Owner`](#3221-owner).                                                                                                 |
+| Flags             | TODO     | Yes      | UINT32        | N/A           | A set of flags associated with this object, used to specify various options or settings. See [Flags](#323-flags).                                                                                     |
 | PreviousTxnID     | No       | Yes      | HASH256       | N/A           | Indicates the identifying hash of the transaction that most recently modified this object.                                                                                                            |
 | PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | Indicates the index of the ledger that contains the transaction that most recently modified this object.                                                                                              |
-| NFTokenID         |          | Yes      | UINT256       | N/A           | Specifies the **`NFTokenID`** of the **`NFToken`** object being referenced by this offer.                                                                                                             |
-| Amount            |          | Yes      | AMOUNT        | N/A           | Indicates the amount expected or offered for the **`NFToken`**. See [`Amount`](#3222-amount).                                                                                                         |
-| Expiration        |          | No       | UINT32        | N/A           | Indicates the time after which the offer is no longer active. The value is the number of seconds since the [Ripple Epoch](https://xrpl.org/basic-data-types.html#specifying-time).                    |
-| Destination       |          | No       | ACCOUNT       | N/A           | Only allowed if the `lsfSellToken` flag is set. Indicates the `AccountID` that this sell offer is intended for (either a buyer or a broker). If present, only that account can accept the sell offer. |
-| OwnerNode         |          | No       | UINT64        | N/A           | Internal bookkeeping, indicating the page inside the owner directory where this token is being tracked. This field allows of the efficient deletion of offers.                                        |
-| NFTokenOfferNode  |          | No       | UINT64        | N/A           | Internal bookkeeping, indicating the page inside the token buy or sell offer directory, as appropriate, where this token is being tracked. This field allows of the efficient deletion of offers.     |
+| NFTokenID         | TODO     | Yes      | UINT256       | N/A           | Specifies the **`NFTokenID`** of the **`NFToken`** object being referenced by this offer.                                                                                                             |
+| Amount            | TODO     | Yes      | AMOUNT        | N/A           | Indicates the amount expected or offered for the **`NFToken`**. See [`Amount`](#3222-amount).                                                                                                         |
+| Expiration        | TODO     | No       | UINT32        | N/A           | Indicates the time after which the offer is no longer active. The value is the number of seconds since the [Ripple Epoch](https://xrpl.org/basic-data-types.html#specifying-time).                    |
+| Destination       | TODO     | No       | ACCOUNT       | N/A           | Only allowed if the `lsfSellToken` flag is set. Indicates the `AccountID` that this sell offer is intended for (either a buyer or a broker). If present, only that account can accept the sell offer. |
+| OwnerNode         | TODO     | No       | UINT64        | N/A           | Internal bookkeeping, indicating the page inside the owner directory where this token is being tracked. This field allows of the efficient deletion of offers.                                        |
+| NFTokenOfferNode  | TODO     | No       | UINT64        | N/A           | Internal bookkeeping, indicating the page inside the token buy or sell offer directory, as appropriate, where this token is being tracked. This field allows of the efficient deletion of offers.     |
 
 ##### 3.2.2.1. `Owner`
 
@@ -271,7 +278,15 @@ Each **`NFTokenOffer`** object costs the account placing the offer one increment
 
 #### 3.2.6. Deletion
 
-TODO: content pass.
+**Deletion Transactions:** `NFTokenCancelOffer`, `NFTokenOfferAccept`, `NFTokenBurn`
+
+**Deletion Conditions:**
+
+1. An `NFTokenCancelOffer` transaction lists the offer, and its account may cancel the offer (see [`NFTokenCancelOffer` Protocol-Level Failures](#3732-protocol-level-failures)).
+2. The offer is accepted by an `NFTokenOfferAccept` transaction.
+3. An `NFTokenBurn` transaction burns the **`NFToken`** of the offer. The transaction deletes up to a maximum of 500 `buy`/`sell` **`NFTokenOffer`** objects for the burnt **`NFToken`** (see [`NFTokenBurn` State Changes](#354-state-changes)).
+
+**Account Deletion Blocker:** TODO: content pass.
 
 #### 3.2.7. Invariants
 
@@ -535,11 +550,14 @@ TODO: content pass.
 
 ##### 3.6.4.2. Protocol-Level Failures
 
-TODO: content pass.
+1. The offer is to sell a token and `Account` is not the current `Owner` of the **`NFToken`**. Only the current `Owner` of an **`NFToken`** can create an offer to sell it (see [`Owner`](#3221-owner)). (TODO: content pass — result code.)
+2. The **`NFToken`** has the `lsfOnlyXRP` flag set and the `Amount` is not specified in XRP (see [`Amount`](#3222-amount)). (TODO: content pass — result code.)
 
 #### 3.6.5. State Changes
 
-If successful, the **`NFTokenCreateOffer`** transaction results in the creation of an **`NFTokenOffer`** object. Each offer costs one incremental reserve.
+If successful:
+
+1. The **`NFTokenCreateOffer`** transaction creates an **`NFTokenOffer`** object. Each offer costs one incremental reserve.
 
 #### 3.6.6. Example JSON
 
@@ -576,7 +594,11 @@ TODO: content pass.
 
 #### 3.7.4. State Changes
 
-This transaction removes the listed **`NFTokenOffer`** object from the ledger, if present, and adjusts the reserve requirements accordingly. It is not an error if the **`NFTokenOffer`** cannot be found, and the transaction should complete successfully if that is the case.
+If successful:
+
+1. This transaction removes the listed **`NFTokenOffer`** object from the ledger, if present, and adjusts the reserve requirements accordingly.
+
+It is not an error if the **`NFTokenOffer`** cannot be found, and the transaction should complete successfully if that is the case.
 
 #### 3.7.5. Example JSON
 
@@ -669,7 +691,10 @@ If the transaction is executed successfully then:
 
 ##### 3.8.4.2. Brokered Mode
 
-If both offers are for the same asset, it is possible that the order in which funds are transferred might cause a transaction that would succeed to fail due to an apparent lack of funds. To ensure deterministic transaction execution and maximimize the chances of successful execution, this proposal requires that the account attempting to buy the **`NFToken`** is debited first and that funds due to the broker are credited _before_ crediting the seller or issuer.
+If both offers are for the same asset, it is possible that the order in which funds are transferred might cause a transaction that would succeed to fail due to an apparent lack of funds. To ensure deterministic transaction execution and maximimize the chances of successful execution, this proposal requires that:
+
+1. The account attempting to buy the **`NFToken`** is debited first.
+2. Funds due to the broker are credited _before_ crediting the seller or issuer.
 
 #### 3.8.5. Example JSON
 
