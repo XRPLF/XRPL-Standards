@@ -1,7 +1,7 @@
 <pre>
   xls: 66.8
   title: Loan Reference Count on an MPT Asset
-  description: Counts the Loans denominated in an MPT in the ReferenceCount of its MPTokenIssuance and marks each counted Loan with lsfLoanAssetReferenced
+  description: Counts the Loans denominated in an MPT in the ReferenceCount of its MPTokenIssuance
   author: Jingchen Wu (@a1q123456)
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   status: Draft
@@ -17,12 +17,12 @@
 The `fixLending1_2_0` amendment keeps an `MPTokenIssuance` on the ledger while a Loan is denominated in it:
 
 1. [XLS-33.1](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md) adds a `ReferenceCount` field to the `MPTokenIssuance` and makes `MPTokenIssuanceDestroy` fail while the count is non-zero.
-2. `LoanSet` increases the count and sets `lsfLoanAssetReferenced` on the new Loan.
-3. `LoanDelete` decreases the count for a Loan that has `lsfLoanAssetReferenced` set.
+2. `LoanSet` increases the count when the new Loan is denominated in an `MPT`.
+3. `LoanDelete` decreases the count when the deleted Loan is denominated in an `MPT`.
 
 A Loan is denominated in the `Asset` of the Vault that its `LoanBroker` belongs to.
 
-This patch specifies items 2 and 3. It changes the parent [XLS-66](../README.md) `Loan` ledger entry and the `LoanSet` and `LoanDelete` transactions only.
+This patch specifies items 2 and 3. It changes the parent [XLS-66](../README.md) `LoanSet` and `LoanDelete` transactions only. No field or flag is added to the `Loan`.
 
 ## 2. Motivation
 
@@ -44,36 +44,31 @@ A Loan in an `IOU` does not have this problem:
 
 ## 3. Specification
 
-### 3.1 Ledger Entry: `Loan`
+### 3.1 Transaction: `LoanSet`
 
-#### 3.1.1 Fields
+#### 3.1.1 Failure Conditions
 
-No fields are added or removed.
+No failure conditions are added or removed.
 
-#### 3.1.2 Flags
+#### 3.1.2 State Changes
 
-Add to parent [section 3.2.3](../README.md#323-flags):
+Extend parent [section 3.8.6](../README.md#386-state-changes) step 1:
 
-| Flag Name                |  Flag Value  | Modifiable? | Description                                                                                |
-| ------------------------ | :----------: | :---------: | ------------------------------------------------------------------------------------------ |
-| `lsfLoanAssetReferenced` | `0x00080000` |     No      | The Loan is counted in the `ReferenceCount` of the `MPTokenIssuance` it is denominated in. |
+- Before `fixLending1_2_0`: `ReferenceCount` is not changed.
+- `fixLending1_2_0`: If `Vault.Asset` is an `MPT`, increase `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1 ([XLS-33.1 section 3.1.1](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#311-fields)).
 
-The flag is set as follows:
-
-- Only `LoanSet` sets it, and only when `Vault.Asset` is an `MPT`.
-- A Loan denominated in `XRP` or an `IOU` never has it.
-- A Loan created before `fixLending1_2_0` never has it. Such a Loan is not counted.
+The share `MPTokenIssuance` of a Vault never has a `ReferenceCount`. `VaultCreate` rejects an `Asset` issued by a _pseudo-account_ ([XLS-65 section 3.2.5.2](../../XLS-0065-single-asset-vault/README.md#3252-protocol-level-failures) item 2), so no Loan is denominated in Vault shares.
 
 #### 3.1.3 Invariants
 
-Add to parent [section 3.2.7](../README.md#327-invariants):
+Add to parent [section 3.8.7](../README.md#387-invariants):
 
 - Before `fixLending1_2_0`: The checks do not apply.
 - `fixLending1_2_0`:
-  1. A Loan that the transaction creates has `lsfLoanAssetReferenced` set if `Vault.Asset` is an `MPT`.
-  2. `lsfLoanAssetReferenced` does not change after the Loan is created.
+  1. Only `LoanSet` increases a `ReferenceCount`. It increases the count of at most one `MPTokenIssuance`.
+  2. A transaction that creates a Loan whose `Vault.Asset` is an `MPT` increases `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1. A transaction that creates no such Loan increases none.
 
-### 3.2 Transaction: `LoanSet`
+### 3.2 Transaction: `LoanDelete`
 
 #### 3.2.1 Failure Conditions
 
@@ -81,49 +76,21 @@ No failure conditions are added or removed.
 
 #### 3.2.2 State Changes
 
-Extend parent [section 3.8.6](../README.md#386-state-changes) step 1:
-
-- Before `fixLending1_2_0`: `ReferenceCount` is not changed and `lsfLoanAssetReferenced` is not set.
-- `fixLending1_2_0`: If `Vault.Asset` is an `MPT`:
-  1. Increase `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1 ([XLS-33.1 section 3.1.1](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#311-fields)).
-  2. Set `lsfLoanAssetReferenced` on the new Loan.
-
-The share `MPTokenIssuance` of a Vault never has a `ReferenceCount`. `VaultCreate` rejects an `Asset` issued by a _pseudo-account_ ([XLS-65 section 3.2.5.2](../../XLS-0065-single-asset-vault/README.md#3252-protocol-level-failures) item 2), so no Loan is denominated in Vault shares.
-
-#### 3.2.3 Invariants
-
-Add to parent [section 3.8.7](../README.md#387-invariants):
-
-- Before `fixLending1_2_0`: The checks do not apply.
-- `fixLending1_2_0`:
-  1. Only `LoanSet` increases a `ReferenceCount`. It increases the count of at most one `MPTokenIssuance`.
-  2. A transaction that creates a Loan with `lsfLoanAssetReferenced` set increases `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1. A transaction that creates no such Loan increases none.
-
-### 3.3 Transaction: `LoanDelete`
-
-#### 3.3.1 Failure Conditions
-
-No failure conditions are added or removed.
-
-#### 3.3.2 State Changes
-
 Extend parent [section 3.9.4](../README.md#394-state-changes) step 3:
 
-- If `lsfLoanAssetReferenced` is set on the Loan:
+- Before `fixLending1_2_0`: `ReferenceCount` is not changed.
+- `fixLending1_2_0`: If `Vault.Asset` is an `MPT`:
   1. Decrease `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1.
   2. Remove the field if the result is 0.
-- If `lsfLoanAssetReferenced` is not set, the `MPTokenIssuance` of `Vault.Asset` is not modified.
 
-The rule depends on the flag and not on the amendment. Only `LoanSet` under `fixLending1_2_0` sets the flag.
-
-#### 3.3.3 Invariants
+#### 3.2.3 Invariants
 
 Add to parent [section 3.9.5](../README.md#395-invariants):
 
 - Before `fixLending1_2_0`: The checks do not apply.
 - `fixLending1_2_0`:
   1. Only `LoanDelete` decreases a `ReferenceCount`. It decreases the count of at most one `MPTokenIssuance`.
-  2. A transaction that deletes a Loan with `lsfLoanAssetReferenced` set decreases `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1. A transaction that deletes no such Loan decreases none.
+  2. A transaction that deletes a Loan whose `Vault.Asset` is an `MPT` decreases `MPTokenIssuance(Vault.Asset).ReferenceCount` by 1. A transaction that deletes no such Loan decreases none.
 
 ## 4. Rationale
 
@@ -149,7 +116,7 @@ The two counts also differ in who can keep an issuance on the ledger:
 
 **The count is a field of its own.** [XLS-33.1 section 4](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#4-rationale) explains why `OutstandingAmount`, `LockedAmount` and a flag cannot record the reference.
 
-**The Loan carries a flag of its own.** A Loan created before the amendment is not counted. Without `lsfLoanAssetReferenced`, deleting such a Loan would decrease a count that belongs to a different Loan.
+**The Loan carries no flag.** `fixLending1_2_0` is enabled no later than `LendingProtocol` (section 5). Every Loan in an `MPT` is therefore counted. A flag that separates counted Loans from uncounted ones is not needed.
 
 **The issuer is still allowed to borrow.** Refusing a Loan to the issuer of the asset does not prevent the sequence in the Motivation, because any other borrower can pay the borrowed amount to the issuer.
 
@@ -174,7 +141,12 @@ The consequences are as follows:
 - `lsfMPTRequireAuth` limits the case to accounts that the issuer has authorized, because `LoanSet` requires the Borrower to be authorized.
 - A Loan with payments remaining has the same effect for as long as its term runs. The protocol cannot distinguish it from a Loan that exists only to hold the count.
 
-**Loans created before the amendment are not protected.** Their asset issuance can still be destroyed as described in the Motivation. This affects only a network that enables `LendingProtocol` before `fixLending1_2_0`.
+**`fixLending1_2_0` must be enabled no later than `LendingProtocol`.** Every Loan in an `MPT` is then counted. A network that enables `LendingProtocol` first is affected as follows:
+
+- A Loan created in an `MPT` before `fixLending1_2_0` is not counted. Its asset issuance can still be destroyed as described in the Motivation.
+- After activation, `LoanDelete` on such a Loan decreases a count that the Loan did not add.
+  - If the count is 0, the transaction fails the invariant of [XLS-33.1 section 3.1.2](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#312-invariants). The Loan cannot be deleted.
+  - If the count is non-zero, it belongs to another Loan. That Loan loses its protection.
 
 **The count protects the existence of the asset only.**
 
@@ -185,5 +157,5 @@ The consequences are as follows:
 **The invariants bound the count.**
 
 - No transaction other than `LoanSet` and `LoanDelete` can change it ([XLS-33.1 section 3.1.2](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#312-invariants)).
-- `lsfLoanAssetReferenced` is immutable. A Loan can therefore release only the count that it added.
-- A Loan created in an `MPT` under `fixLending1_2_0` must carry the flag (section 3.1.3). A transaction that creates such a Loan must increase the count of `MPTokenIssuance(Vault.Asset)` (section 3.2.3). A `LoanSet` therefore fails an invariant if it omits the flag, omits the count or changes the count of a different issuance.
+- A transaction that creates a Loan in an `MPT` must increase the count of `MPTokenIssuance(Vault.Asset)` (section 3.1.3). A `LoanSet` therefore fails an invariant if it omits the count or changes the count of a different issuance.
+- A transaction that deletes a Loan in an `MPT` must decrease the same count (section 3.2.3). A Loan therefore releases only the count of its own asset.

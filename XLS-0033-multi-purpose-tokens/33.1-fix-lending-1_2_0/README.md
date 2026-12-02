@@ -62,7 +62,7 @@ Each specification lists its transactions under `fixLending1_2_0`:
 
 | Referencing entry | Transactions that change the count | Specified in                                                                                      |
 | :---------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `Loan`            | `LoanSet`, `LoanDelete`            | [XLS-66.8](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md) sections 3.2 and 3.3 |
+| `Loan`            | `LoanSet`, `LoanDelete`            | [XLS-66.8](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md) sections 3.1 and 3.2 |
 
 ### 3.2. Transaction: `MPTokenIssuanceDestroy`
 
