@@ -1,4 +1,5 @@
 <pre>
+  xls: 101
   title: XRPL Smart Contracts
   description: An L1 native implementation of Smart Contracts on the XRP Ledger
   author: Mayukha Vadari (@mvadari), Denis Angell (@dangell7)
@@ -6,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/271
   created: 2025-07-28
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # XRPL Smart Contracts
