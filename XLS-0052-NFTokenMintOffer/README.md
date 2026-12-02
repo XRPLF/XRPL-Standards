@@ -6,9 +6,9 @@
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
-  requires: [XLS-20](../XLS-0020-non-fungible-tokens/README.md)
+  requires: XLS-20
   created: 2023-11-21
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # NFTokenMintOffer
