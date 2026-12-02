@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/199
   created: 2024-03-22
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Simulating Transaction Execution
@@ -32,11 +32,11 @@ The `simulate` method applies a transaction (and returns the result and metadata
 
 #### 2.1.1. Request Fields
 
-| Field Name | JSON Type | Description                                                                                                                                                                                                                                |
-| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tx_blob`  | `string`  | The transaction to simulate, in [binary format](https://xrpl.org/docs/references/protocol/binary-format/).                                                                                                                                 |
-| `tx_json`  | `object`  | The transaction to simulate, in JSON format.                                                                                                                                                                                               |
-| `binary`   | `boolean` | If `true`, return transaction data and metadata as binary [serialized](https://xrpl.org/docs/references/protocol/binary-format/) to hexadecimal strings. If `false`, return transaction data and metadata as JSON. The default is `false`. |
+| Field Name | Required    | JSON Type | Description                                                                                                                                                                                                                                |
+| ---------- | ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tx_blob`  | Conditional | `string`  | The transaction to simulate, in [binary format](https://xrpl.org/docs/references/protocol/binary-format/).                                                                                                                                 |
+| `tx_json`  | Conditional | `object`  | The transaction to simulate, in JSON format.                                                                                                                                                                                               |
+| `binary`   | No          | `boolean` | If `true`, return transaction data and metadata as binary [serialized](https://xrpl.org/docs/references/protocol/binary-format/) to hexadecimal strings. If `false`, return transaction data and metadata as JSON. The default is `false`. |
 
 A valid request must have exactly one of `tx_blob` or `tx_json` included. The transaction **must** be unsigned. Public keys (`SigningPubKey`), if included, will be verified.
 
@@ -50,7 +50,7 @@ The shape of the return object is very similar to the [response of the `tx` meth
 | -------------- | ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `tx_json`      | If `binary` was `false` | `object`  | The transaction that was simulated, including auto-filled values. Included if `binary` was `false`.                                                                                                                                  |
 | `tx_blob`      | If `binary` was `true`  | `string`  | The serialized transaction that was simulated, including auto-filled values. Included if `binary` was `true`.                                                                                                                        |
-| `ledger_index` | ✔️                      | `number`  | The ledger index of the ledger that includes this transaction.                                                                                                                                                                       |
+| `ledger_index` | Yes                     | `number`  | The ledger index of the ledger that includes this transaction.                                                                                                                                                                       |
 | `meta`         | If `binary` was `false` | `object`  | Transaction metadata, which describes the results of the transaction. Not included if the transaction fails with a code that means it wouldn’t be included in the ledger (such as a non-TEC code). Included if `binary` was `false`. |
 | `meta_blob`    | If `binary` was `true`  | `string`  | Transaction metadata, which describes the results of the transaction. Not included if the transaction fails with a code that means it wouldn’t be included in the ledger (such as a non-TEC code). Included if `binary` was `true`.  |
 
@@ -58,9 +58,9 @@ The shape of the return object is very similar to the [response of the `tx` meth
 
 The RPC will error (i.e. not return a response in the shape described above) if:
 
-- Both (or neither) `tx_json` and `tx_blob` are included in the request.
-- Any of the fields are of an incorrect type.
-- The transaction is signed.
+1. Both (or neither) `tx_json` and `tx_blob` are included in the request.
+2. Any of the fields are of an incorrect type.
+3. The transaction is signed.
 
 #### 2.1.4. Example Request
 
