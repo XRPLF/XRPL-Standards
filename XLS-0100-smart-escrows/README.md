@@ -6,7 +6,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/270
   created: 2025-02-25
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 ## 1. Abstract
@@ -145,10 +145,10 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 We propose two additional fields:
 
-| Field Name | Required? | JSON Type | Internal Type | Description                                                                                              |
-| :--------- | :-------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------- |
-| `Bytecode` |           | `string`  | `Blob`        | Compiled WebAssembly (WASM) code that must execute correctly for the escrow to finish (size limits TBD). |
-| `Data`     |           | `string`  | `Blob`        | User-defined extra data that can be accessed and modified by the `Bytecode` (size limits TBD).           |
+| Field Name | Constant | Required | Internal Type | Default Value | Description                                                                                              |
+| ---------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------- |
+| `Bytecode` | Yes      | No       | `Blob`        | TODO          | Compiled WebAssembly (WASM) code that must execute correctly for the escrow to finish (size limits TBD). |
+| `Data`     | No       | No       | `Blob`        | TODO          | User-defined extra data that can be accessed and modified by the `Bytecode` (size limits TBD).           |
 
 ##### 3.2.2.1. `Bytecode`
 
@@ -213,11 +213,11 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 We propose three additional fields:
 
-| Field               | Required? | JSON Type | Internal Type | Description                                                                                                     |
-| :------------------ | :-------- | :-------- | :------------ | :-------------------------------------------------------------------------------------------------------------- |
-| `GasLimit`          | No        | `number`  | `UInt32`      | The maximum amount of gas that one extension can execute. The initial value is 100,000.                         |
-| `BytecodeSizeLimit` | No        | `number`  | `UInt32`      | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).                     |
-| `GasPrice`          | No        | `number`  | `UInt32`      | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000 (1 thousandth of a drop). |
+| Field Name          | Constant | Required | Internal Type | Default Value | Description                                                                                                     |
+| ------------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `GasLimit`          | No       | No       | `UInt32`      | TODO          | The maximum amount of gas that one extension can execute. The initial value is 100,000.                         |
+| `BytecodeSizeLimit` | No       | No       | `UInt32`      | TODO          | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).                     |
+| `GasPrice`          | No       | No       | `UInt32`      | TODO          | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000 (1 thousandth of a drop). |
 
 #### 3.3.3. Ownership
 
@@ -269,10 +269,10 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ty
 
 We propose two additional fields:
 
-| Field Name | Required? | JSON Type | Internal Type | Description                                                                                                        |
-| :--------- | :-------- | :-------- | :------------ | :----------------------------------------------------------------------------------------------------------------- |
-| `Bytecode` |           | `string`  | `Blob`        | Compiled WASM code that serves as an additional condition that must pass for an escrow to be finished (completed). |
-| `Data`     |           | `string`  | `Blob`        | User-defined extra data that can be accessed and modified by the `Bytecode`.                                       |
+| Field Name | Required | JSON Type | Internal Type | Default Value | Description                                                                                                        |
+| ---------- | -------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Bytecode` | No       | `string`  | `Blob`        | TODO          | Compiled WASM code that serves as an additional condition that must pass for an escrow to be finished (completed). |
+| `Data`     | No       | `string`  | `Blob`        | TODO          | User-defined extra data that can be accessed and modified by the `Bytecode`.                                       |
 
 Some rules about what conditions must be satisfied for a valid `EscrowCreate` transaction:
 
@@ -349,9 +349,9 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ty
 
 We propose one additional field:
 
-| Field Name | Required? | JSON Type | Internal Type | Description                                                                                                                                 |
-| :--------- | :-------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Gas`      |           | `number`  | `UInt32`      | The amount of gas the user is willing to pay for the execution of the Smart Escrow. Required if the `Escrow` object has a `Bytecode` field. |
+| Field Name | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                                 |
+| ---------- | ----------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Gas`      | Conditional | `number`  | `UInt32`      | TODO          | The amount of gas the user is willing to pay for the execution of the Smart Escrow. Required if the `Escrow` object has a `Bytecode` field. |
 
 #### 3.5.2. Transaction Fee
 
@@ -410,11 +410,11 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ps
 
 We propose three additional fields:
 
-| Field               | Required? | JSON Type | Internal Type | Description                                                                                                    |
-| :------------------ | :-------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------------- |
-| `GasLimit`          | No        | `number`  | `UInt32`      | The maximum amount of gas that one extension can execute. The initial value is 100,000.                        |
-| `BytecodeSizeLimit` | No        | `number`  | `UInt32`      | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb).                     |
-| `GasPrice`          | No        | `number`  | `UInt32`      | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). |
+| Field Name          | Required | JSON Type | Internal Type | Default Value | Description                                                                                                    |
+| ------------------- | -------- | --------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GasLimit`          | No       | `number`  | `UInt32`      | TODO          | The maximum amount of gas that one extension can execute. The initial value is 100,000.                        |
+| `BytecodeSizeLimit` | No       | `number`  | `UInt32`      | TODO          | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb).                     |
+| `GasPrice`          | No       | `number`  | `UInt32`      | TODO          | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). |
 
 #### 3.6.2. Transaction Fee
 
