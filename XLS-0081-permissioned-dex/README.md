@@ -289,9 +289,9 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ty
 
 We propose a new field:
 
-| Field Name | Required | JSON Type | Internal Type | Default Value | Description                                  |
-| ---------- | -------- | --------- | ------------- | ------------- | -------------------------------------------- |
-| DomainID   | No       | string    | HASH256       | N/A           | The domain that the offer must be a part of. |
+| Field Name | Required    | JSON Type | Internal Type | Default Value | Description                                                                 |
+| ---------- | ----------- | --------- | ------------- | ------------- | --------------------------------------------------------------------------- |
+| DomainID   | Conditional | string    | HASH256       | N/A           | The domain that the offer must be a part of. Required if `tfHybrid` is set. |
 
 #### 3.3.2. Flags
 
