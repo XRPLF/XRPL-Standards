@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-09-04
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # 65.5 Vault Accounting and Cap Invariants
@@ -149,10 +149,16 @@ Add to parent [§3.6.3.2](../README.md#3632-protocol-level-failures), in this or
 
 1. `CredentialIDs` is present and a listed credential does not exist, does not have the submitter as its subject, or has not been accepted ([XLS-70](../../XLS-0070-credentials/README.md)). (`tecBAD_CREDENTIALS`)
 2. The destination is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
-3. The destination is the submitter, the submitter has no holding of `Vault.Asset`, and a holding cannot be added. For an `IOU`, the issuer account does not exist (`terNO_ACCOUNT`) or lacks `lsfDefaultRipple` (`terNO_RIPPLE`). For an `MPT`, the `MPTokenIssuance` does not exist (`tecOBJECT_NOT_FOUND`) or `lsfMPTCanTransfer` is not set (`tecNO_AUTH`).
-4. The Vault has `lsfVaultPrivate` set, the destination is neither the submitter nor the issuer of `Vault.Asset`, and either the submitter or the destination is not a member of the permissioned domain on `MPTokenIssuance(Vault.ShareMPTID)`. This is the same membership check as `VaultDeposit`, but an expired credential is a failure here, not tolerated. (`tecNO_AUTH`, or the credential failure code)
+3. The destination is the submitter, the submitter has no holding of `Vault.Asset`, and a holding cannot be added:
+   1. For an `IOU`, the issuer account does not exist. (`terNO_ACCOUNT`)
+   2. For an `IOU`, the issuer account lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
+   3. For an `MPT`, the `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+   4. For an `MPT`, `lsfMPTCanTransfer` is not set. (`tecNO_AUTH`)
+4. The Vault has `lsfVaultPrivate` set, the destination is neither the submitter nor the issuer of `Vault.Asset`, and either the submitter or the destination is not a member of the permissioned domain on `MPTokenIssuance(Vault.ShareMPTID)`. This is the same membership check as `VaultDeposit`, but an expired credential is a failure here, not tolerated.
+   1. The membership check fails. (`tecNO_AUTH`)
+   2. The credential check fails. (The credential failure code. TODO: content pass.)
 
-In `doApply`, when the withdrawal does not redeem every outstanding share:
+When the transaction is applied and the withdrawal does not redeem every outstanding share:
 
 5. `Amount` is in shares, the computed $\Delta_{asset}$ is zero, and $\Gamma_{asset}$ is non-zero. (`tecPRECISION_LOSS`)
 6. $\Delta_{asset}$ is non-zero but subtracting it would leave the stored balance unchanged at its precision. On a Vault with `LEVersion` below `2` that balance is `Vault.AssetsTotal`. (`tecPRECISION_LOSS`)
@@ -164,7 +170,7 @@ When the assets are transferred, for any withdrawal:
 
 #### 3.3.3. Exchange
 
-This changes the withdraw formula of parent [§3.1.13.2.3](../README.md#311323-withdraw) when `Amount` is in the Vault asset:
+This changes the withdraw formula of parent [§3.1.11.2.3](../README.md#311123-withdraw) when `Amount` is in the Vault asset:
 
 - `SingleAssetVault`: $\Delta_{share}$ is rounded to the nearest whole share. The redeemed value can then exceed `Amount`.
 - `fixCleanup3_4_0`: $\Delta_{share}$ is truncated to whole shares, so the payout never exceeds `Amount`. A truncation to zero fails with `tecPRECISION_LOSS`.

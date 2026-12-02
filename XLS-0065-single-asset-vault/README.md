@@ -200,7 +200,16 @@ The share `MPTokenIssuance` and the _pseudo-account_'s holding of `Vault.Asset` 
 
 #### 3.1.6. Deletion
 
-TODO: content pass.
+**Deletion Transactions:** `VaultDelete` (§3.4).
+
+**Deletion Conditions** (§3.4.3.2 items 3 to 6, and §3.1.9 item 10):
+
+1. `Vault.AssetsAvailable` is zero.
+2. `Vault.AssetsTotal` is zero.
+3. `MPTokenIssuance(Vault.ShareMPTID).OutstandingAmount` is zero (no outstanding shares remain).
+4. The _pseudo-account_'s `OwnerDirectory` contains no objects after cleanup.
+
+**Account Deletion Blocker:** TODO: content pass.
 
 #### 3.1.7. Pseudo-Account
 
@@ -225,7 +234,7 @@ The issuer of the Vaults asset may enact a freeze either through a [Global Freez
 6. - `SingleAssetVault`: The check does not apply.
    - `fixCleanup3_4_0`: `Vault.LossUnrealized >= 0`, for every asset type.
 7. If `MPTokenIssuance(Vault.ShareMPTID).OutstandingAmount == 0`: `Vault.AssetsTotal == 0` and `Vault.AssetsAvailable == 0`. `LendingProtocolV1_2`: for a Vault with `LEVersion` 2, also `Vault.AssetsDeployed == 0`.
-8. The `MPTokenIssuance` identified by `Vault.ShareMPTID` must exist, and its `OutstandingAmount` must not exceed its `MaximumAmount`. `VaultCreate` leaves `MaximumAmount` absent (§3.1.12.2.1), in which case the bound is the protocol maximum `0x7FFFFFFFFFFFFFFF`.
+8. The `MPTokenIssuance` identified by `Vault.ShareMPTID` must exist, and its `OutstandingAmount` must not exceed its `MaximumAmount`. `VaultCreate` leaves `MaximumAmount` absent (§3.1.10.2.1), in which case the bound is the protocol maximum `0x7FFFFFFFFFFFFFFF`.
 9. On creation, `Vault.AssetsTotal`, `Vault.AssetsAvailable`, `Vault.LossUnrealized` and the share `MPTokenIssuance.OutstandingAmount` are all zero. The share issuance has `Issuer == Vault.Account`, and `AccountRoot(Vault.Account)` is a _pseudo-account_ whose `VaultID` points to the new vault. Only `VaultCreate` may create a `Vault`.
 10. Only `VaultDelete` may delete a `Vault`. It must also delete the share `MPTokenIssuance`, and the deleted vault must have `AssetsTotal == 0`, `AssetsAvailable == 0` and no outstanding shares.
 11. There is no invariant requiring `Vault.AssetsTotal <= Vault.AssetsMaximum` to hold on every modification of the entry, because `Vault.AssetsTotal` grows with accrued interest and interest is not a deposit. The cap is instead enforced per transaction, by the checks in items 12 and 13 and by `LoanSet` (see the [Lending Protocol](../XLS-0066-lending-protocol/README.md) §3.8.5.2):
@@ -241,66 +250,36 @@ The issuer of the Vaults asset may enact a freeze either through a [Global Freez
 17. `LendingProtocolV1_1`: A closed-ended Vault has both `SubscriptionDate` and `RedemptionDate`, and `180 <= RedemptionDate - SubscriptionDate < 946708560`.
 18. `LendingProtocolV1_2`: A Vault with `LEVersion` 2 also satisfies the invariants of [XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md) §3.3.2.
 
-#### 3.1.10. RPC Name
-
-TODO: content pass.
-
-#### 3.1.11. Example JSON
-
-```json
-{
-  "LedgerEntryType": "Vault",
-  "Account": "rKwvc1mgHLyHKY3yRUqVwffWtsxYb3QLWf",
-  "Asset": {
-    "currency": "USD",
-    "issuer": "r9cZ5oHbdL4Z9Maj6TdnfAos35nVzYuNds"
-  },
-  "AssetsAvailable": "100",
-  "AssetsMaximum": "1000000",
-  "AssetsTotal": "100",
-  "Flags": 0,
-  "LossUnrealized": "0",
-  "Owner": "rwhaYGnJMexktjhxAKzRwoCcQ2g6hvBDWu",
-  "OwnerNode": "0",
-  "PreviousTxnID": "1484794AE38DBB7C6F4E0B7536CC560B418135BEDB0F8904349F7F8A3B496826",
-  "PreviousTxnLgrSeq": 6,
-  "Scale": 6,
-  "Sequence": 5,
-  "ShareMPTID": "00000001C752C42A1EBD6BF2403134F7CFD2F1D835AFD26E",
-  "WithdrawalPolicy": 1
-}
-```
-
-#### 3.1.12. Vault Shares
+#### 3.1.10. Vault Shares
 
 Shares represent the portion of the Vault assets a depositor owns. Vault Owners set the currency code of the share and whether the token is transferable during the vault's creation. These two values are immutable. The share is represented by a [Multi-Purpose Token](../XLS-0033-multi-purpose-tokens/README.md). The MPT is issued by the vault's pseudo-account.
 
-##### 3.1.12.1. `Scale`
+##### 3.1.10.1. `Scale`
 
 The **`Scale`** field enables the vault to accurately represent fractional asset values using integer-only MPT shares, which prevents the loss of value from decimal truncation. It defines a scaling factor, calculated as $10^{\text{Scale}}$, that converts a decimal asset amount into a corresponding whole number of shares. For example, with a `Scale` of `6`, a deposit of **20.3** assets is multiplied by $10^6$ and credited as **20,300,000** shares.
 
 As a general rule, all calculations involving MPTs are executed with a precision of a single MPT, treating them as indivisible units. If a calculation results in a fractional amount, it will be rounded up, down or to the nearest whole number depending on the context. Crucially, the rounding direction is determined by the protocol and is not controlled by the transaction submitter, which may lead to unexpected results.
 
-###### 3.1.12.1.1. `IOU`
+###### 3.1.10.1.1. `IOU`
 
 When a vault holds an **`IOU`**, the `Scale` is configurable by the Vault Owner at the time of the vault's creation. The value can range from **0** to a maximum of **18**, with a default of **6**. This flexibility allows issuers to set a level of precision appropriate for their specific token.
 
 - `SingleAssetVault`: the maximum is **18**.
 - `LendingProtocolV1_2`: for a Vault created with `LEVersion` 2, the maximum is **10** ([XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md)).
 
-###### 3.1.12.1.2. `XRP`
+###### 3.1.10.1.2. `XRP`
 
 When a vault holds **`XRP`**, the `Scale` is fixed at **0**. This aligns with XRP's native structure, where one share represents one drop (the smallest unit of XRP), and one XRP equals 1,000,000 drops. Therefore, a deposit of 10 XRP to an empty Vault will result in the issuance of 10,000,000 shares ($10 \times 10^6$).
 
-###### 3.1.12.1.3. `MPT`
+###### 3.1.10.1.3. `MPT`
 
 When a vault holds `MPT`, its `Scale` is fixed at **0**. This creates a 1-to-1 relationship between deposited MPT units and the shares issued (for example, depositing 10 MPTs to an empty Vault issues 10 shares). The value of a single MPT is determined at the issuer's discretion. If an MPT is set to represent a large value, the vault owner and the depositor must be cautious. Since only whole MPT units are used in calculations, any value that is not a multiple of a single MPT's value may be lost due to rounding during a transaction.
 
-##### 3.1.12.2. `MPTokenIssuance`
+##### 3.1.10.2. `MPTokenIssuance`
 
 The `MPTokenIssuance` object represents the share on the ledger. It is created and deleted together with the `Vault` object.
 
-###### 3.1.12.2.1. `MPTokenIssuance` Values
+###### 3.1.10.2.1. `MPTokenIssuance` Values
 
 | **Field**          | **Description**                                                                                                                                  | **Value**            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
@@ -314,7 +293,7 @@ The `MPTokenIssuance` object represents the share on the ledger. It is created a
 
 `VaultCreate` omits `MaximumAmount` on the share issuance rather than storing an explicit cap. The number of shares in issue is therefore bounded by the protocol maximum for an `MPTokenIssuance`, `0x7FFFFFFFFFFFFFFF`, as defined in [XLS-33 §2.1.1.2.5](../XLS-0033-multi-purpose-tokens/README.md#21125-maximumamount).
 
-###### 3.1.12.2.2. Flags
+###### 3.1.10.2.2. Flags
 
 The following flags are set based on whether the shares are transferable and if the vault is public or private.
 
@@ -323,11 +302,11 @@ The following flags are set based on whether the shares are transferable and if 
 | **Public Vault**  | `lsfMPTCanEscrow` <br> `lsfMPTCanTrade`<br> `lsfMPTCanTransfer`                        | No Flags             |
 | **Private Vault** | `lsfMPTCanEscrow`<br> `lsfMPTCanTrade`<br> `lsfMPTCanTransfer`<br> `lsfMPTRequireAuth` | `lsfMPTRequireAuth`  |
 
-##### 3.1.12.3. `MPToken`
+##### 3.1.10.3. `MPToken`
 
 The `MPToken` object represents the amount of shares held by a depositor. It is created when the account deposits liquidity into the vault and is deleted when a depositor redeems (or transfers) all shares.
 
-###### 3.1.12.3.1. `MPToken` Values
+###### 3.1.10.3.1. `MPToken` Values
 
 The `MPToken` values should be set as per the `MPT` [specification](../XLS-0033-multi-purpose-tokens/README.md#2112-fields).
 
@@ -336,11 +315,11 @@ The `MPToken` values should be set as per the `MPT` [specification](../XLS-0033-
 | **Public Vault**  | No Flags           | `lsfMPTAuthorized`   |
 | **Private Vault** | `lsfMPTAuthorized` | `lsfMPTAuthorized`   |
 
-#### 3.1.13. Exchange Algorithm
+#### 3.1.11. Exchange Algorithm
 
 Exchange Algorithm refers to the logic that is used to exchange assets into shares and shares into assets. This logic is executed when depositing or redeeming liquidity. A Vault comes with the default exchange algorithm, which is detailed below.
 
-##### 3.1.13.1. Unrealized Loss
+##### 3.1.11.1. Unrealized Loss
 
 A well-informed depositor may learn of an incoming loss and redeem their shares early, causing the remaining depositors to bear the full loss. To discourage such behaviour, we introduce a concept of "paper loss," captured by the `Vault` object's `LossUnrealized` attribute. The "paper loss" captures a potential loss the vault may experience and thus temporarily decreases the vault value. Only a protocol connected to the `Vault` may increase or decrease the `LossUnrealized` attribute; for the [Lending Protocol](../XLS-0066-lending-protocol/README.md) that means `LoanManage` and `LoanPay` alone.
 
@@ -370,7 +349,7 @@ A depositor could deposit $100k assets at a 0.1 exchange rate and get 1.0m share
 
 To account for this problem, the Vault must use two different exchange rate models: one for depositing assets and one for withdrawing them.
 
-##### 3.1.13.2. Exchange Rate Algorithms
+##### 3.1.11.2. Exchange Rate Algorithms
 
 This section details the algorithms used to calculate the exchange between assets and shares for deposits, redemptions, and withdrawals.
 
@@ -383,7 +362,7 @@ The following are the **key variables** used in the calculations:
 - **$\iota$**: The vault's total **unrealized loss**.
 - **$\sigma$**: The scaling factor derived from `Scale`, used to convert fractional assets into integer shares.
 
-###### 3.1.13.2.1. Deposit
+###### 3.1.11.2.1. Deposit
 
 The deposit function calculates the number of shares a user receives for their assets.
 
@@ -405,14 +384,14 @@ $$\Delta_{assets'} = \frac{\Delta_{shares} \times \Gamma_{assets}}{\Gamma_{share
 - `fixCleanup3_2_0`: $\Delta_{assets}$ is `Amount` rounded toward zero at the scale of the posterior `Vault.AssetsTotal` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)).
 - `fixCleanup3_4_0`: $\Delta_{assets'}$ is further rounded down at that scale, without recomputing $\Delta_{shares}$ ([XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md)).
 
-###### 3.1.13.2.1.1. Vault State Update
+###### 3.1.11.2.1.1. Vault State Update
 
 The vault's totals are updated with the final calculated amounts.
 
 - **New Total Assets**: $\Gamma_{assets} \leftarrow \Gamma_{assets} + \Delta_{assets'}$
 - **New Total Shares**: $\Gamma_{shares} \leftarrow \Gamma_{shares} + \Delta_{shares}$
 
-###### 3.1.13.2.2. Redeem
+###### 3.1.11.2.2. Redeem
 
 The redeem function calculates the asset payout for a user burning a specific number of shares.
 
@@ -429,7 +408,7 @@ The vault's totals are reduced after the redemption.
 - **New Total Assets**: $\Gamma_{assets} \leftarrow \Gamma_{assets} - \Delta_{assets}$
 - **New Total Shares**: $\Gamma_{shares} \leftarrow \Gamma_{shares} - \Delta_{shares}$
 
-###### 3.1.13.2.3. Withdraw
+###### 3.1.11.2.3. Withdraw
 
 The withdraw function handles a request for a specific amount of assets, which involves a two-step process to determine the final payout.
 
@@ -456,20 +435,50 @@ The vault's totals are reduced by the final calculated amounts.
 - **New Total Assets**: $\Gamma_{assets} \leftarrow \Gamma_{assets} - \Delta_{assets\_out}$
 - **New Total Shares**: $\Gamma_{shares} \leftarrow \Gamma_{shares} - \Delta_{shares}$
 
-##### 3.1.13.3. Withdrawal Policy
+##### 3.1.11.3. Withdrawal Policy
 
 Withdrawal policy controls the logic used when removing liquidity from a vault. Each strategy has its own implementation, but it can be used in multiple vaults once implemented. Therefore, different vaults may have different withdrawal policies. The specification introduces the following options:
 
-###### 3.1.13.3.1. `first-come-first-serve`
+###### 3.1.11.3.1. `first-come-first-serve`
 
 The First Come, First Serve strategy treats all requests equally, allowing a depositor to redeem any amount of assets provided they have a sufficient number of shares.
 
-#### 3.1.14. Transfer Fees
+#### 3.1.12. Transfer Fees
 
 The Vault does not apply the [Transfer Fee](https://xrpl.org/docs/concepts/tokens/transfer-fees) to `VaultDeposit`, `VaultClawback` or vault share transfers made by the Vault transactions. Furthermore, whenever a protocol moves assets from or to a Vault, the `Transfer Fee` must not be charged.
 
 - `SingleAssetVault`: `VaultWithdraw` does not charge the transfer fee.
 - `fixCleanup3_5_0`: `VaultWithdraw` charges the asset's transfer fee when the destination differs from the submitter and neither is the asset issuer ([XLS-65.6](./65.6-fix-cleanup-3_5_0/README.md)).
+
+#### 3.1.13. RPC Name
+
+TODO: content pass.
+
+#### 3.1.14. Example JSON
+
+```json
+{
+  "LedgerEntryType": "Vault",
+  "Account": "rKwvc1mgHLyHKY3yRUqVwffWtsxYb3QLWf",
+  "Asset": {
+    "currency": "USD",
+    "issuer": "r9cZ5oHbdL4Z9Maj6TdnfAos35nVzYuNds"
+  },
+  "AssetsAvailable": "100",
+  "AssetsMaximum": "1000000",
+  "AssetsTotal": "100",
+  "Flags": 0,
+  "LossUnrealized": "0",
+  "Owner": "rwhaYGnJMexktjhxAKzRwoCcQ2g6hvBDWu",
+  "OwnerNode": "0",
+  "PreviousTxnID": "1484794AE38DBB7C6F4E0B7536CC560B418135BEDB0F8904349F7F8A3B496826",
+  "PreviousTxnLgrSeq": 6,
+  "Scale": 6,
+  "Sequence": 5,
+  "ShareMPTID": "00000001C752C42A1EBD6BF2403134F7CFD2F1D835AFD26E",
+  "WithdrawalPolicy": 1
+}
+```
 
 ### 3.2. Transaction: `VaultCreate`
 
@@ -546,7 +555,9 @@ The sums in check 17 must be computed without 32-bit overflow.
    3. `Asset` is an `MPT` and its `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
    4. `Asset` is an `MPT` and `lsfMPTCanTransfer` is not set on its `MPTokenIssuance`. (`tecNO_AUTH`)
 2. `Asset` is issued by a _pseudo-account_, for example the shares of another Vault. (`tecWRONG_ASSET`)
-3. `Asset` is frozen for the Vault Owner: for an `IOU`, a global freeze or a freeze on the owner's trust line (`tecFROZEN`); for an `MPT`, a global or individual lock (`tecLOCKED`).
+3. `Asset` is frozen for the Vault Owner:
+   1. For an `IOU`, a global freeze or a freeze on the owner's trust line. (`tecFROZEN`)
+   2. For an `MPT`, a global or individual lock. (`tecLOCKED`)
 4. `DomainID` is present and the `PermissionedDomain` it names does not exist. (`tecOBJECT_NOT_FOUND`)
 5. The _pseudo-account_ address derived for the new Vault is already in use. (`terADDRESS_COLLISION`)
 6. `LendingProtocolV1_1`: `VaultKind` is `ClosedEnded` and `SubscriptionDate` is not strictly after the parent ledger close time. (`tecEXPIRED`)
@@ -564,7 +575,7 @@ The sums in check 17 must be computed without 32-bit overflow.
    - `LendingProtocolV1_1`: If `VaultKind == ClosedEnded`, store all three fields; otherwise leave all three absent.
    - `SingleAssetVault`: `LEVersion` is absent.
    - `LendingProtocolV1_1`: `LEVersion` is `1` ([XLS-65.4.3](./65.4-lending-protocol-v1_1/65.4.3-cash-basis-vault.md)), or `2` under [XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md).
-2. Create a new `MPTokenIssuance` ledger object for the vault shares, issued by the _pseudo-account_, and assign its MPTID to `Vault.ShareMPTID`. Its values are as in §3.1.12.2.
+2. Create a new `MPTokenIssuance` ledger object for the vault shares, issued by the _pseudo-account_, and assign its MPTID to `Vault.ShareMPTID`. Its values are as in §3.1.10.2.
    1. If the `DomainID` is provided:
       1. `MPTokenIssuance(Vault.ShareMPTID).DomainID = DomainID` (Set the Permissioned Domain ID).
    2. Create an `MPToken` object for the Vault Owner to hold Vault Shares. If `tfVaultPrivate` is set, the _pseudo-account_ authorizes it (`lsfMPTAuthorized`).
@@ -762,7 +773,7 @@ TODO: content pass.
 
 ##### 3.5.3.2. Protocol-Level Failures
 
-> The order below reflects the evaluation order in `VaultDeposit.cpp` (preclaim, then doApply).
+> The checks below are evaluated in the order listed.
 
 1. The `Vault` object with the `VaultID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. - `SingleAssetVault`: The check does not apply.
@@ -774,9 +785,13 @@ TODO: content pass.
 
 5. Freeze checks:
    - `SingleAssetVault`:
-     1. The asset is frozen for the depositor, including a global freeze or lock. (`tecFROZEN` for an `IOU`, `tecLOCKED` for an `MPT`)
+     1. The asset is frozen for the depositor, including a global freeze or lock:
+        1. For an `IOU`. (`tecFROZEN`)
+        2. For an `MPT`. (`tecLOCKED`)
      2. The vault shares are locked for the depositor. (`tecLOCKED`)
-   - `fixCleanup3_3_0`: The asset is globally frozen, the depositor is individually frozen unless it is the issuer, or the _pseudo-account_ is individually frozen. The shares are not checked ([XLS-65.3](./65.3-fix-cleanup-3_3_0/README.md)). (`tecFROZEN` / `tecLOCKED`)
+   - `fixCleanup3_3_0`: The asset is globally frozen, the depositor is individually frozen unless it is the issuer, or the _pseudo-account_ is individually frozen. The shares are not checked ([XLS-65.3](./65.3-fix-cleanup-3_3_0/README.md)).
+     1. For an `IOU`. (`tecFROZEN`)
+     2. For an `MPT`. (`tecLOCKED`)
 
 6. If the vault has `lsfVaultPrivate` set and the depositor is not the vault owner:
    1. No `PermissionedDomain` is configured on `MPTokenIssuance(Vault.ShareMPTID)`. (`tecNO_AUTH`)
@@ -864,8 +879,8 @@ The `VaultWithdraw` transaction withdraws assets in exchange for the vault's sha
 | `DestinationTag`  |    No    | `number`  |   `UINT32`    |     Empty     | Arbitrary tag identifying the reason for the withdrawal to the destination.                                                                                 |
 | `CredentialIDs`   |    No    |  `array`  |  `VECTOR256`  |     Empty     | `fixCleanup3_4_0`: credentials of the submitter used where the destination requires deposit authorization ([XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md)). |
 
-- If `Amount` is the Vaults asset, calculate the share cost using the [**Withdraw formula**](#311323-withdraw).
-- If `Amount` is the Vaults share, calculate the assets amount using the [**Redeem formula**](#311322-redeem).
+- If `Amount` is the Vaults asset, calculate the share cost using the [**Withdraw formula**](#311123-withdraw).
+- If `Amount` is the Vaults share, calculate the assets amount using the [**Redeem formula**](#311122-redeem).
 
 In sections below assume the following variables:
 
@@ -889,7 +904,9 @@ TODO: content pass.
 2. The `Amount` field is zero or negative. (`temBAD_AMOUNT`)
 3. The `Destination` field, if provided, is zero. (`temMALFORMED`)
 4. - `SingleAssetVault`: `CredentialIDs` is present. (`temDISABLED`)
-   - `fixCleanup3_4_0`: `CredentialIDs` is present and the `Credentials` amendment is not enabled (`temDISABLED`), or `CredentialIDs` is empty, too long, or contains a zero or duplicate ID (`temMALFORMED`).
+   - `fixCleanup3_4_0`:
+     1. `CredentialIDs` is present and the `Credentials` amendment is not enabled. (`temDISABLED`)
+     2. `CredentialIDs` is empty, too long, or contains a zero or duplicate ID. (`temMALFORMED`)
 
 ##### 3.6.3.2. Protocol-Level Failures
 
@@ -900,9 +917,11 @@ TODO: content pass.
    - `LendingProtocolV1_1`: The Vault is closed-ended and `SubscriptionDate < parent ledger close time < RedemptionDate`. (`tecTOO_SOON`)
 3. The `Amount` asset is neither `Vault.Asset` nor the vault share (`Vault.ShareMPTID`). (`tecWRONG_ASSET`)
 4. The asset cannot be transferred from the _pseudo-account_ to the destination:
-   - For an `MPT`: the `MPTokenIssuance` does not exist (`tecOBJECT_NOT_FOUND`), or `lsfMPTCanTransfer` is not set (`tecNO_AUTH`).
-     - `SingleAssetVault`: `lsfMPTCanTransfer` is checked.
-     - `fixCleanup3_2_0`: `lsfMPTCanTransfer` is not checked ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)).
+   - For an `MPT`:
+     1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+     2. `lsfMPTCanTransfer` is not set. (`tecNO_AUTH`)
+        - `SingleAssetVault`: `lsfMPTCanTransfer` is checked.
+        - `fixCleanup3_2_0`: `lsfMPTCanTransfer` is not checked ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)).
    - For an `IOU`: rippling is disabled on both the _pseudo-account_'s and the destination's trust line to the issuer, or the line is absent and the issuer lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
 5. `fixCleanup3_4_0`: `CredentialIDs` is present and a listed credential does not exist, does not have the submitter as its subject, or has not been accepted ([XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md)). (`tecBAD_CREDENTIALS`)
 6. `fixCleanup3_4_0`: The destination is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
@@ -913,11 +932,23 @@ TODO: content pass.
     - `SingleAssetVault`: The check uses the transaction's `Amount`. When `Amount` is in shares it is an `MPT` amount, so the check always passes.
     - `fixCleanup3_1_3`: When `Amount` is in shares, the check uses the asset amount the shares convert to ([XLS-65.1](./65.1-fix-cleanup-3_1_3/README.md)).
 11. The destination account does not have a required authorized holding for the vault asset. (`tecNO_AUTH`)
-12. `fixCleanup3_4_0`: The destination is the submitter, it has no holding of the asset, and a holding cannot be added. (`terNO_ACCOUNT`, `terNO_RIPPLE`, `tecOBJECT_NOT_FOUND` or `tecNO_AUTH`)
-13. `fixCleanup3_4_0`: The Vault has `lsfVaultPrivate` set, the destination is neither the submitter nor the asset issuer, and the submitter or the destination is not a member of the permissioned domain. (`tecNO_AUTH`, or the credential failure code)
+12. `fixCleanup3_4_0`: The destination is the submitter, it has no holding of the asset, and a holding cannot be added ([XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md)):
+    1. For an `IOU`, the issuer account does not exist. (`terNO_ACCOUNT`)
+    2. For an `IOU`, the issuer lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
+    3. For an `MPT`, the `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+    4. For an `MPT`, `lsfMPTCanTransfer` is not set. (`tecNO_AUTH`)
+13. `fixCleanup3_4_0`: The Vault has `lsfVaultPrivate` set, the destination is neither the submitter nor the asset issuer, and the submitter or the destination is not a member of the permissioned domain:
+    1. The membership check fails. (`tecNO_AUTH`)
+    2. The credential check fails. (The credential failure code. TODO: content pass.)
 14. Freeze checks:
-    - `SingleAssetVault`: The asset is frozen for the destination, including a global freeze or lock (`tecFROZEN` / `tecLOCKED`). The vault shares are locked for the submitting account (`tecLOCKED`).
-    - `fixCleanup3_3_0`: Unless the destination is the asset issuer: the asset is globally frozen; the _pseudo-account_ is individually frozen; the submitter is individually frozen and the destination is not the submitter; or the destination is deep frozen. The shares are not checked ([XLS-65.3](./65.3-fix-cleanup-3_3_0/README.md)). (`tecFROZEN` / `tecLOCKED`)
+    - `SingleAssetVault`:
+      1. The asset is frozen for the destination, including a global freeze or lock:
+         1. For an `IOU`. (`tecFROZEN`)
+         2. For an `MPT`. (`tecLOCKED`)
+      2. The vault shares are locked for the submitting account. (`tecLOCKED`)
+    - `fixCleanup3_3_0`: Unless the destination is the asset issuer: the asset is globally frozen; the _pseudo-account_ is individually frozen; the submitter is individually frozen and the destination is not the submitter; or the destination is deep frozen. The shares are not checked ([XLS-65.3](./65.3-fix-cleanup-3_3_0/README.md)).
+      1. For an `IOU`. (`tecFROZEN`)
+      2. For an `MPT`. (`tecLOCKED`)
 15. The computed share amount for the withdrawal is zero. (`tecPRECISION_LOSS`)
 16. `LendingProtocolV1_2`: On a Vault with `LEVersion` 2, the withdrawal redeems every outstanding share while `Vault.AssetsDeployed` is non-zero ([XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md)). (`tecHAS_OBLIGATIONS`)
 17. `fixCleanup3_4_0`: The withdrawal would move shares while moving no assets: a non-zero $\Delta_{asset}$ that leaves the stored `Vault.AssetsTotal` unchanged at its precision, or that rounds down to zero at the posterior `Vault.AssetsTotal` scale, as described in [XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md). A fixed-share withdrawal whose pre-transaction `Vault.AssetsTotal == Vault.LossUnrealized` is exempt and may redeem shares for zero assets. (`tecPRECISION_LOSS`)
@@ -1040,7 +1071,9 @@ TODO: content pass.
    1. `Vault.Asset` is `XRP`. (`tecNO_PERMISSION`)
    2. The submitter is not the asset issuer. (`tecNO_PERMISSION`)
    3. The `Holder` is the submitter. (`tecNO_PERMISSION`)
-   4. If `Vault.Asset` is an `MPT`: the `MPTokenIssuance` does not exist (`tecOBJECT_NOT_FOUND`), or `lsfMPTCanClawback` is not set (`tecNO_PERMISSION`).
+   4. If `Vault.Asset` is an `MPT`:
+      1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+      2. `lsfMPTCanClawback` is not set. (`tecNO_PERMISSION`)
    5. If `Vault.Asset` is an `IOU`: the issuer does not have `lsfAllowTrustLineClawback` set, or has `lsfNoFreeze` set. (`tecNO_PERMISSION`)
 7. `Amount` is in neither `Vault.Asset` nor vault shares. (`tecWRONG_ASSET`)
 8. `LendingProtocolV1_2`: On a Vault with `LEVersion` 2, the clawback would burn every outstanding share while `Vault.AssetsDeployed` is non-zero ([XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md)). (`tecHAS_OBLIGATIONS`)
@@ -1054,7 +1087,7 @@ $\Delta_{share}$ and $\Delta_{asset}$ are derived as follows:
 
 - **Share burn.** $\Delta_{share}$ is the `Holder`'s share balance and $\Delta_{asset}$ is zero.
 - **Asset clawback.**
-  1. If `Amount` is zero, $\Delta_{share}$ is the `Holder`'s share balance and $\Delta_{asset}$ is its value under the [Redeem formula](#311322-redeem). If `Amount` is non-zero, $\Delta_{share}$ is `Amount` converted with the [Withdraw formula](#311323-withdraw), and $\Delta_{asset}$ is the redeem value of $\Delta_{share}$.
+  1. If `Amount` is zero, $\Delta_{share}$ is the `Holder`'s share balance and $\Delta_{asset}$ is its value under the [Redeem formula](#311122-redeem). If `Amount` is non-zero, $\Delta_{share}$ is `Amount` converted with the [Withdraw formula](#311123-withdraw), and $\Delta_{asset}$ is the redeem value of $\Delta_{share}$.
   2. If $\Delta_{asset}$ exceeds `Vault.AssetsAvailable`, $\Delta_{asset}$ becomes `Vault.AssetsAvailable`. $\Delta_{share}$ is then recomputed from it with the withdraw formula, truncated to whole shares, and $\Delta_{asset}$ is recomputed from that $\Delta_{share}$.
      - `SingleAssetVault`: This step does not apply to a zero `Amount`.
      - `fixCleanup3_1_3`: This step applies to a zero `Amount` too ([XLS-65.1](./65.1-fix-cleanup-3_1_3/README.md)).
@@ -1143,6 +1176,8 @@ _None._
       3. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the destination account.
       4. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the `pseudo-account`.
 
+TODO: content pass. (The result code of each failure above.)
+
 #### 3.8.4. State Changes
 
 1. If `MPToken`object for shares does not exist for the destination account, create one.
@@ -1226,10 +1261,10 @@ The standard `ledger_entry` RPC returns the same `Vault` ledger object. Under `L
 
 #### 3.9.3. Failure Conditions
 
-- **`invalidParams`**: neither `vault_id` alone nor both `owner` and `seq` are given; `vault_id` is not a hex string; or `seq` is not a positive 32-bit integer.
-- **`actMalformed`**: `owner` is not a valid address.
-- **`entryNotFound`**: the Vault, or its share `MPTokenIssuance`, does not exist in the selected ledger, or `vault_id` is zero.
-- Standard ledger selection errors apply if `ledger_hash` or `ledger_index` reference an unavailable ledger.
+1. **`invalidParams`**: neither `vault_id` alone nor both `owner` and `seq` are given; `vault_id` is not a hex string; or `seq` is not a positive 32-bit integer.
+2. **`actMalformed`**: `owner` is not a valid address.
+3. **`entryNotFound`**: the Vault, or its share `MPTokenIssuance`, does not exist in the selected ledger, or `vault_id` is zero.
+4. Standard ledger selection errors apply if `ledger_hash` or `ledger_index` reference an unavailable ledger.
 
 #### 3.9.4. Example Request
 
@@ -1417,9 +1452,9 @@ The matching strategy depends on the asset type:
 
 #### 3.10.3. Failure Conditions
 
-- **`invalidParams`**: The `asset` field is missing, malformed, or not a valid asset object.
-- **`entryNotFound`**: The asset references a ledger object that does not exist. This applies when the asset is an `MPT` and the `MPTokenIssuance` object identified by `mpt_issuance_id` does not exist, or the asset is an `IOU` and the `issuer` account does not exist in the specified ledger.
-- Standard ledger selection errors apply if `ledger_hash` or `ledger_index` reference an unavailable ledger.
+1. **`invalidParams`**: The `asset` field is missing, malformed, or not a valid asset object.
+2. **`entryNotFound`**: The asset references a ledger object that does not exist. This applies when the asset is an `MPT` and the `MPTokenIssuance` object identified by `mpt_issuance_id` does not exist, or the asset is an `IOU` and the `issuer` account does not exist in the specified ledger.
+3. Standard ledger selection errors apply if `ledger_hash` or `ledger_index` reference an unavailable ledger.
 
 > **Note:** If the specified asset is valid and exists on the ledger, but no Vaults have been created for it, the response returns an empty `vaults` array. This is not an error condition.
 
@@ -1579,11 +1614,11 @@ MPT amounts are integers. Scaling asset amounts by $10^{Scale}$ before convertin
 
 ### 4.4. Unrealized loss lowers the share price before the loss is realized
 
-If a loss were reflected only when it is realized, an informed depositor could redeem early and leave the remaining depositors to bear it. `LossUnrealized` lowers the value of a share for withdrawals as soon as a loss is expected. Deposits use a separate exchange rate, so that a depositor cannot buy shares at the lowered price and profit when the loss is cleared ([§3.1.13.1](#31131-unrealized-loss)).
+If a loss were reflected only when it is realized, an informed depositor could redeem early and leave the remaining depositors to bear it. `LossUnrealized` lowers the value of a share for withdrawals as soon as a loss is expected. Deposits use a separate exchange rate, so that a depositor cannot buy shares at the lowered price and profit when the loss is cleared ([§3.1.11.1](#31111-unrealized-loss)).
 
 ### 4.5. The protocol chooses the rounding direction
 
-Share and asset conversions round in the direction the protocol specifies for each operation, not a direction the submitter chooses ([§3.1.12.1](#31121-scale)).
+Share and asset conversions round in the direction the protocol specifies for each operation, not a direction the submitter chooses ([§3.1.10.1](#31101-scale)).
 
 ### 4.6. Both `Withdraw` and `Redeem` forms exist
 

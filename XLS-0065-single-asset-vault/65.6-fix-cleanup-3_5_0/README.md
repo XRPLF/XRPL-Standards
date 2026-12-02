@@ -7,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # 65.6 Vault Withdrawal Transfer Fee and Input Range Checks
@@ -63,7 +63,7 @@ Let the destination be `Destination` if present, otherwise the submitter. Let $r
 
 When the fee is charged:
 
-1. If `Amount` is in the Vault asset, the shares to burn are computed from the grossed-up amount $Amount \times r$, rounded up, rather than from `Amount`. The parent withdraw formula (parent [§3.1.13.2.3](../README.md#311323-withdraw)) is applied to that grossed-up amount.
+1. If `Amount` is in the Vault asset, the shares to burn are computed from the grossed-up amount $Amount \times r$, rounded up, rather than from `Amount`. The parent withdraw formula (parent [§3.1.11.2.3](../README.md#311123-withdraw)) is applied to that grossed-up amount.
 2. $\Delta_{asset}$ is computed from the burned shares as in the parent. The Vault, `Vault.AssetsTotal` and `Vault.AssetsAvailable` decrease by $\Delta_{asset}$.
 3. The destination receives $\Delta_{asset} / r$, rounded down. The difference is the transfer fee.
 

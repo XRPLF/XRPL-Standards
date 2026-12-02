@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # 65.2 Vault Precision and Redemption Fixes
@@ -63,7 +63,7 @@ This changes parent [§3.6.5](../README.md#365-invariants) items 2 and 3 for a d
 
 #### 3.2.1. Fields
 
-`VaultCreate` sets one more field on the share `MPTokenIssuance` (parent [§3.1.12.2.1](../README.md#311221-mptokenissuance-values)):
+`VaultCreate` sets one more field on the share `MPTokenIssuance` (parent [§3.1.10.2.1](../README.md#311021-mptokenissuance-values)):
 
 | Field Name         | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                            |
 | ------------------ | :------: | :-------: | :-----------: | :-----------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -108,7 +108,7 @@ The insufficient-funds check compares the depositor's balance with $A'$ instead 
 
 #### 3.4.2. State Changes
 
-- `SingleAssetVault`: the exchange of parent [§3.1.13.2.1](../README.md#311321-deposit) starts from `Amount`. After the transfer, a negative asset balance for the depositor fails the transaction with `tefINTERNAL`.
+- `SingleAssetVault`: the exchange of parent [§3.1.11.2.1](../README.md#311121-deposit) starts from `Amount`. After the transfer, a negative asset balance for the depositor fails the transaction with `tefINTERNAL`.
 - `fixCleanup3_2_0`: the exchange starts from $A'$. The post-transfer balance check is removed. It only fired when an `IOU` deposit drew the depositor's trust line below zero, which the insufficient-funds check permits.
 
 ### 3.5. Transaction: `VaultWithdraw`

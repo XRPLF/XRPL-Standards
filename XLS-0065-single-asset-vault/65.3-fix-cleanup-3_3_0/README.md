@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # 65.3 Vault Freeze Checks
@@ -72,7 +72,7 @@ This replaces the freeze checks of parent [§3.6.3.2](../README.md#3632-protocol
 When `VaultWithdraw` reads the submitter's share balance to check it covers $\Delta_{share}$:
 
 - `SingleAssetVault`: a frozen share balance reads as zero, and the check fails with `tecINSUFFICIENT_FUNDS`.
-- `fixCleanup3_3_0`: the balance is read ignoring freeze. The preclaim checks above have already decided whether a freeze blocks the withdrawal.
+- `fixCleanup3_3_0`: the balance is read ignoring freeze. The freeze checks above have already decided whether a freeze blocks the withdrawal.
 
 ## 4. Rationale
 
