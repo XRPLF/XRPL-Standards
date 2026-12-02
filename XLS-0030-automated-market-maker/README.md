@@ -78,7 +78,7 @@ AMMs are more effective and lucrative when transactions execute quickly, cheaply
   - Easy (higher success probability) for arbitrageurs by eliminating the race condition, AND
   - Profitable for liquidity providers by further narrowing the window of decreased trading volume for the pool and sharing the profits from arbitrage transaction
 
-- Our Innovative Solution: To achieve the above mentioned, we introduce a mechanism for the AMM instance to continuously auction-off trading advantages for a 24-hour slot at zero trading fee! Anyone can bid for the auction slot with the units of **`LPtokens`**. The slot-holder can send the arbitrage transaction **immediately** without the need to wait for their profits to exceed the trading fee, thus eliminating the race condition for them. This also reduces the **time window** for which the pool suffers decreased trading volume. Additionally, part of proceeds (**`LPTokens`**) from the auction are deleted/burnt that effectively increases LP token holders' ownership in the pool proportionally. Since it's a continuous auction mechanism, if someone outbids an auction slot-holder, part of proceeds from the auction are refunded to the previous slot-holder (computed pro-rata). For details refer Section 5.
+- Our Innovative Solution: To achieve the above mentioned, we introduce a mechanism for the AMM instance to continuously auction-off trading advantages for a 24-hour slot at zero trading fee! Anyone can bid for the auction slot with the units of **`LPtokens`**. The slot-holder can send the arbitrage transaction **immediately** without the need to wait for their profits to exceed the trading fee, thus eliminating the race condition for them. This also reduces the **time window** for which the pool suffers decreased trading volume. Additionally, part of proceeds (**`LPTokens`**) from the auction are deleted/burnt that effectively increases LP token holders' ownership in the pool proportionally. Since it's a continuous auction mechanism, if someone outbids an auction slot-holder, part of proceeds from the auction are refunded to the previous slot-holder (computed pro-rata). For details refer to [Transaction: `AMMBid`](#310-transaction-ammbid) and [Continuous Auction Mechanism](#41-continuous-auction-mechanism).
 
 As slot holder will have significant advantages for arbitrage, it’s expected that arbitrageurs will bid up the price of the auction slot to nearly the value they extract through arbitrage.
 
@@ -142,11 +142,20 @@ The ownership of this ledger entry does not change.
 
 #### 3.2.4. Reserves
 
-TODO: content pass.
+**Reserve Requirement:** None
+
+There is no reserve for the `AccountRoot` ledger entry created by an `AMMCreate` transaction. See [`AMM` Reserves](#334-reserves).
 
 #### 3.2.5. Deletion
 
-TODO: content pass.
+**Deletion Transactions:** `AMMWithdraw`, [`AMMDelete`](#35-transaction-ammdelete)
+
+**Deletion Conditions:**
+
+1. On final withdraw (i.e. when `LPTokens` balance is 0), if there are fewer than 512 trust lines, the `AMM`, `AccountRoot` and `DirectoryNode` objects are deleted. See [`AMM` Deletion](#335-deletion).
+2. `AMMDelete` deletes the `AMM`, `AccountRoot` and `DirectoryNode` objects only if there are fewer than 512 trustlines at the time it executes. See [`AMMDelete` State Changes](#354-state-changes).
+
+**Account Deletion Blocker:** TODO: content pass.
 
 #### 3.2.6. Pseudo-Account
 
@@ -305,7 +314,8 @@ There is a higher `Fee` (~ 1 reserve) for `AMMCreate` transaction in XRP which i
 
 ##### 3.4.3.1. Data Verification
 
-TODO: content pass.
+1. `Amount` or `Amount2` represents an issued asset and does not have a `value` subfield. See [`Amount` and `Amount2`](#3411-amount-and-amount2). (TODO: content pass — result code.)
+2. `TradingFee` is not between 0 and 1000 inclusive. See [`TradingFee`](#3412-tradingfee). (TODO: content pass — result code.)
 
 ##### 3.4.3.2. Protocol-Level Failures
 
@@ -711,7 +721,7 @@ An XRPL **`Payment`** transaction represents a transfer of value from one accoun
 
 | Flag Name        | Flag Value | Description                               |
 | ---------------- | ---------- | ----------------------------------------- |
-| `tfLimitQuality` | 0x00040000 | Used to specify the **quality** of trade. |
+| `tfLimitQuality` | TODO       | Used to specify the **quality** of trade. |
 
 The `tfLimitQuality` flag is used to specify the **quality** of trade. This is defined as the ratio of the amount in to amount out. In other words, it is the ratio of amounts in `Amount` and `SendMax` fields of a `Payment` transaction.
 
