@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2024-06-04
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # On-Chain Credentials
@@ -171,7 +171,25 @@ The `DepositPreauth` object tracks a preauthorization from one account to anothe
 
 #### 3.2.2. Fields
 
-As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/depositpreauth/#depositpreauth-fields) are the existing fields for the `DepositPreauth` object. We propose these modifications:
+<details>
+<summary>
+
+As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/depositpreauth/#depositpreauth-fields) are the existing fields for the `DepositPreauth` object.
+
+</summary>
+
+| Field Name          | Required? | JSON Type | Internal Type | Description                                                                                                                                                                                                                                                                                  |
+| ------------------- | --------- | --------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Account`           | ✔️        | `string`  | `AccountID`   | The account that granted the preauthorization (the destination of the preauthorized payments).                                                                                                                                                                                               |
+| `Authorize`         | ✔️        | `string`  | `AccountID`   | The account that received the preauthorization (the sender of the preauthorized payments).                                                                                                                                                                                                   |
+| `LedgerEntryType`   | ✔️        | `string`  | `UInt16`      | The value `0x0070`, mapped to the string `"DepositPreauth"`, indicates that this is a `DepositPreauth` object.                                                                                                                                                                               |
+| `OwnerNode`         | ✔️        | `string`  | `UInt64`      | A hint indicating which page of the sender's owner directory links to this object, in case the directory consists of multiple pages. Note: The object does not contain a direct link to the owner directory containing it, since that value can be derived from the `Account.PreviousTxnID`. |
+| `PreviousTxnID`     | ✔️        | `string`  | `Hash256`     | The identifying hash of the transaction that most recently modified this object.                                                                                                                                                                                                             |
+| `PreviousTxnLgrSeq` | ✔️        | `number`  | `UInt32`      | The index of the ledger that contains the transaction that most recently modified this object.                                                                                                                                                                                               |
+
+</details>
+
+We propose these modifications:
 
 | Field Name           | Constant | Required    | Internal Type | Default Value | Description                                                                                                                                     |
 | -------------------- | -------- | ----------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -383,12 +401,14 @@ This spec extends that functionality to also support allowlisting and un-allowli
 
 #### 3.6.1. Fields
 
-As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/types/depositpreauth/#depositpreauth-fields) are the existing fields for the `DepositPreauth` transaction. This proposal adds two new fields:
+As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/types/depositpreauth/#depositpreauth-fields) are the existing fields for the `DepositPreauth` transaction. `Authorize` and `Unauthorize` are existing fields. This proposal adds two new fields, `AuthorizeCredentials` and `UnauthorizeCredentials`:
 
-| Field Name             | Required    | JSON Type | Internal Type | Default Value | Description                                                 |
-| ---------------------- | ----------- | --------- | ------------- | ------------- | ----------------------------------------------------------- |
-| AuthorizeCredentials   | Conditional | array     | ARRAY         | N/A           | The credential(s) to preauthorize.                          |
-| UnauthorizeCredentials | Conditional | array     | ARRAY         | N/A           | The credential(s) whose preauthorization should be revoked. |
+| Field Name             | Required    | JSON Type | Internal Type | Default Value | Description                                                                  |
+| ---------------------- | ----------- | --------- | ------------- | ------------- | ---------------------------------------------------------------------------- |
+| Authorize              | Conditional | string    | ACCOUNT       | N/A           | The XRP Ledger address of the sender to preauthorize.                        |
+| Unauthorize            | Conditional | string    | ACCOUNT       | N/A           | The XRP Ledger address of a sender whose preauthorization should be revoked. |
+| AuthorizeCredentials   | Conditional | array     | ARRAY         | N/A           | The credential(s) to preauthorize.                                           |
+| UnauthorizeCredentials | Conditional | array     | ARRAY         | N/A           | The credential(s) whose preauthorization should be revoked.                  |
 
 **Exactly one of** the `Authorize`, `Unauthorize`, `AuthorizeCredentials`, and `UnauthorizeCredentials` fields must be included.
 
