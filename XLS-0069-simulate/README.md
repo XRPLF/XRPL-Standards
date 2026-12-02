@@ -58,9 +58,9 @@ The shape of the return object is very similar to the [response of the `tx` meth
 
 The RPC will error (i.e. not return a response in the shape described above) if:
 
-1. Both (or neither) `tx_json` and `tx_blob` are included in the request.
-2. Any of the fields are of an incorrect type.
-3. The transaction is signed.
+1. Both (or neither) `tx_json` and `tx_blob` are included in the request. (TODO: content pass — error code.)
+2. Any of the fields are of an incorrect type. (TODO: content pass — error code.)
+3. The transaction is signed. (TODO: content pass — error code.)
 
 #### 2.1.4. Example Request
 
