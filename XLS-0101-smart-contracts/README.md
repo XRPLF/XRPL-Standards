@@ -252,7 +252,7 @@ TODO: content pass.
 
 #### 3.4.5. Deletion
 
-**Deletion Transactions:** TODO: content pass.
+**Deletion Transactions:** `ContractModify` (§3.10.5 item 2.1). Other deletion transactions: TODO: content pass.
 
 **Deletion Conditions:**
 
@@ -340,6 +340,12 @@ TODO: content pass.
 
 **Deletion Transactions:** `ContractDelete`
 
+**Deletion Conditions:**
+
+1. The contract does not have `lsfUndeletable` enabled (§3.5.3).
+2. The `ContractAccount` does not hold deletion blocker objects (e.g. `Escrow` or `ContractData`) (§3.11.3.2 item 2).
+3. The account submitting the transaction is the contract account itself or the owner of the contract (§3.11.3.2 item 3).
+
 **Account Deletion Blocker:** Yes. The `Contract` object is a [deletion blocker](https://xrpl.org/docs/concepts/accounts/deleting-accounts/#requirements).
 
 #### 3.5.7. Pseudo-Account
@@ -412,7 +418,11 @@ See [Reserves](#b1-reserves)
 
 #### 3.6.5. Deletion
 
-**Deletion Transactions:** TODO: content pass.
+**Deletion Transactions:** `ContractUserDelete` (§3.12.4 item 1).
+
+**Deletion Conditions:**
+
+1. Only the user can submit the `ContractUserDelete` transaction that deletes the user's `ContractData` (§3.12).
 
 **Account Deletion Blocker:** Yes. The `ContractData` object is a [deletion blocker](https://xrpl.org/docs/concepts/accounts/deleting-accounts/#requirements).
 
@@ -441,9 +451,11 @@ TODO: content pass.
 
 ### 3.7. Transaction: Common Fields
 
+#### 3.7.1. Fields
+
 This standard doesn't add any new field to the [transaction common fields](https://xrpl.org/docs/references/protocol/transactions/common-fields/), but it does add another global transaction flag and add another metadata field.
 
-#### 3.7.1. Flags
+#### 3.7.2. Flags
 
 | Flag Name                | Flag Value   | Description                                                                 |
 | ------------------------ | ------------ | --------------------------------------------------------------------------- |
@@ -451,29 +463,29 @@ This standard doesn't add any new field to the [transaction common fields](https
 
 This flag should only be used if a transaction is submitted from a smart contract. This signifies that the transaction shouldn't be signed.
 
-#### 3.7.2. Transaction Fee
+#### 3.7.3. Transaction Fee
 
 TODO: content pass.
 
-#### 3.7.3. Failure Conditions
+#### 3.7.4. Failure Conditions
 
-##### 3.7.3.1. Data Verification
+##### 3.7.4.1. Data Verification
 
 1. Any transaction that is submitted normally that includes the `tfContractSubmittedTxn` flag should be rejected. (TODO: content pass — result code.)
 
-##### 3.7.3.2. Protocol-Level Failures
+##### 3.7.4.2. Protocol-Level Failures
 
 TODO: content pass.
 
-#### 3.7.4. State Changes
+#### 3.7.5. State Changes
 
-Contract-submitted transactions will be processed in a method very similar to [Batch inner transactions](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0056-batch) - i.e. executed within the `ContractCall` processing, rather than as a separate independent transaction. This allows the smart contract code to take actions based on whether the transaction was successful.
+1. Contract-submitted transactions will be processed in a method very similar to [Batch inner transactions](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0056-batch) - i.e. executed within the `ContractCall` processing, rather than as a separate independent transaction. This allows the smart contract code to take actions based on whether the transaction was successful.
 
-#### 3.7.5. Metadata Fields
+#### 3.7.6. Metadata Fields
 
 Every contract-submitted transaction will contain an extra metadata field, `ParentContractCallId`, containing the hash of the `ContractCall` transaction that triggered its submission.
 
-#### 3.7.6. Example JSON
+#### 3.7.7. Example JSON
 
 TODO: content pass.
 
@@ -588,7 +600,9 @@ TODO: content pass.
 
 #### 3.9.4. State Changes
 
-If the transaction is successful, the WASM contract will be called. The WASM code will govern the state changes that are made.
+If the transaction is successful:
+
+1. The WASM contract will be called. The WASM code will govern the state changes that are made.
 
 #### 3.9.5. Example JSON
 
@@ -1087,7 +1101,7 @@ Use the existing `account_tx` RPC.
 
 ### A.12: How does this design prevent abuse/infinite loops from eating up rippled resources, while allowing for sufficient compute for smart contract developers?
 
-The [`UNL-Votable Parameters`](#b2-unl-votable-parameters) section addresses this. The UNL can adjust the parameters based on the needs and limitations of the network, to ensure that developers have enough computing resources for their needs, while ensuring that they cannot overrun the network with their contracts.
+The [`UNL-Votable Parameters`](#appendix-e-unl-votable-parameters) section addresses this. The UNL can adjust the parameters based on the needs and limitations of the network, to ensure that developers have enough computing resources for their needs, while ensuring that they cannot overrun the network with their contracts.
 
 ## Appendix B: Open Questions
 
@@ -1145,16 +1159,6 @@ How should object reserves be covered? Some options (numbered for ease of discus
 
 The authors lean towards something akin to Option 6, as it feels the most XRPL-y, but supporting data deletion becomes complicated, because otherwise contract developers can lock up users’ reserves without them being able to free that reserve easily.
 
-### B.2: UNL-Votable Parameters
-
-- Number of drops per instruction run (in some unit that allows this to be <1)
-- Maximum number of instructions allowed in a single transaction
-  - Maybe separate values for contracts vs subroutines (and maybe separate values for each subroutine)
-- Memory limits
-- Memory costs?
-
-Initial values will be high fees/low maxes, but via the standard UNL voting process for fees, this can be adjusted over time as needed.
-
 ## Appendix C: Sample Code
 
 _Note: this is entirely made up, and is only intended to provide a rough idea of the concepts described in this document. The exact syntax is heavily subject to change (during both design iterations and in the implementation phase, as more details are figured out). For example, the final version will likely be in Rust._
@@ -1194,3 +1198,13 @@ function transfer(UInt16 number, STAmountSend amount, AccountID destination)
 ## Appendix D: `event_history` Implementation Details
 
 This RPC will use the account transactions database. It will iterate through all `ContractCall` transactions sent to the provided `contract_account` and filter out the events based on the other provided parameters.
+
+## Appendix E: UNL-Votable Parameters
+
+- Number of drops per instruction run (in some unit that allows this to be <1)
+- Maximum number of instructions allowed in a single transaction
+  - Maybe separate values for contracts vs subroutines (and maybe separate values for each subroutine)
+- Memory limits
+- Memory costs?
+
+Initial values will be high fees/low maxes, but via the standard UNL voting process for fees, this can be adjusted over time as needed.
