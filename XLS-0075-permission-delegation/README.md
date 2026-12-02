@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2024-08-21
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Permission Delegation
@@ -64,6 +64,7 @@ This object represents a set of permissions that an account has delegated to ano
 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                                          |
 | ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| LedgerIndex       | Yes      | Yes      | HASH256       | N/A           | The unique ID of the ledger object.                                                                                                  |
 | LedgerEntryType   | Yes      | Yes      | UINT16        | `Delegate`    | The ledger object's type (`Delegate`).                                                                                               |
 | Account           | Yes      | Yes      | ACCOUNT       | N/A           | The account that wants to authorize another account.                                                                                 |
 | Authorize         | Yes      | Yes      | ACCOUNT       | N/A           | The authorized account.                                                                                                              |
