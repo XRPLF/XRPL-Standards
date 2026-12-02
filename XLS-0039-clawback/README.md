@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/94
   created: 2023-03-04
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Clawback Support
@@ -79,9 +79,9 @@ The fields of this transaction do not change.
 
 #### 3.2.2. Flags
 
-| Flag Name                   | Flag Value | Description                                      |
-| --------------------------- | ---------- | ------------------------------------------------ |
-| `asfAllowTrustLineClawback` | `16`       | Sets `lsfAllowTrustLineClawback` on the account. |
+| Flag Name                   | Flag Value          | Description                                      |
+| --------------------------- | ------------------- | ------------------------------------------------ |
+| `asfAllowTrustLineClawback` | TODO: content pass. | Sets `lsfAllowTrustLineClawback` on the account. |
 
 #### 3.2.3. Transaction Fee
 
