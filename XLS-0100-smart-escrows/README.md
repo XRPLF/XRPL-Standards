@@ -1,4 +1,5 @@
 <pre>
+  xls: 100
   title: Smart Escrows
   description: Custom release conditions for escrows written in WebAssembly (WASM)
   author: Mayukha Vadari (@mvadari), David Fuelling (@sappenin)
@@ -8,6 +9,8 @@
   created: 2025-02-25
   updated: 2026-12-02
 </pre>
+
+# Smart Escrows
 
 ## 1. Abstract
 
@@ -152,6 +155,17 @@ We propose two additional fields:
 
 ##### 3.2.2.1. `Bytecode`
 
+The `Bytecode` field will contain compiled WebAssembly (WASM) code that is uploaded to the XRPL. The details of how the WASM engine will execute the code will be provided in a separate XLS.
+
+Some guidelines on what you can/cannot do in the WASM code:
+
+- Gas limits on what you can execute (as specified in the `GasLimit` field in `FeeSettings`)
+- Minimal data storage (each escrow has one 4kb `Data` field)
+- Simple ABI - a function that takes the transaction and returns a true/false (whether the escrow can be finished/canceled)
+- Read-access of ledger objects allowed
+- No write access of other ledger objects (only to the `Data` field of the `Escrow`)
+- No transaction emission / creation
+
 The compiled WASM code included in this field must export a function named `escrow_finish` that takes no parameters and returns a signed integer (`int32`). If the function returns a value greater than 0, the escrow can be finished. Otherwise, the escrow cannot be finished. The function is triggered by an `EscrowFinish` transaction.
 
 See Section 3.5 for more details.
@@ -170,7 +184,9 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.2.6. Invariants
 
-Any escrow with a `Bytecode` field must have a `CancelAfter` field. This provides better security in case something goes wrong with the `Bytecode`, either due to user error or due to a bug. This restriction may be relaxed in the future.
+1. Any escrow with a `Bytecode` field must have a `CancelAfter` field.
+
+This provides better security in case something goes wrong with the `Bytecode`, either due to user error or due to a bug. This restriction may be relaxed in the future.
 
 #### 3.2.7. RPC Name
 
@@ -431,19 +447,6 @@ TODO: content pass.
 #### 3.6.5. Example JSON
 
 TODO: content pass.
-
-### 3.7. How the `Bytecode` Field Works
-
-The `Bytecode` field will contain compiled WebAssembly (WASM) code that is uploaded to the XRPL. The details of how the WASM engine will execute the code will be provided in a separate XLS.
-
-Some guidelines on what you can/cannot do in the WASM code:
-
-- Gas limits on what you can execute (as specified in the `GasLimit` field in `FeeSettings`)
-- Minimal data storage (each escrow has one 4kb `Data` field)
-- Simple ABI - a function that takes the transaction and returns a true/false (whether the escrow can be finished/canceled)
-- Read-access of ledger objects allowed
-- No write access of other ledger objects (only to the `Data` field of the `Escrow`)
-- No transaction emission / creation
 
 ## 4. Rationale
 
