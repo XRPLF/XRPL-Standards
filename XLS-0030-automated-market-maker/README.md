@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2022-06-30
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Automated Market Maker on XRP Ledger
@@ -703,9 +703,9 @@ An XRPL **`Payment`** transaction represents a transfer of value from one accoun
 
 | Field Name  | Required | JSON Type       | Internal Type | Default Value | Description                                                                                                                                                                                                                   |
 | ----------- | -------- | --------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Amount      |          | Currency Amount | AMOUNT        | N/A           | Used to specify the amount of currency that the trader wants to deliver to a destination account. For an AMM swap, this is the amount of currency that the trader wants to swap out of the pool.                              |
-| Destination |          | String          | AccountID     | N/A           | Used to specify the account that the trader wants to deliver the currency to. This should be either the same account as the transaction or any other account that the trader wishes to send this currency amount to.          |
-| SendMax     |          | Currency Amount | AMOUNT        | N/A           | Used to specify the maximum amount of currency that the trader is willing to send from the account issuing the transaction. For an AMM swap, this is the amount of currency that the trader is willing to swap into the pool. |
+| Amount      | TODO     | Currency Amount | AMOUNT        | N/A           | Used to specify the amount of currency that the trader wants to deliver to a destination account. For an AMM swap, this is the amount of currency that the trader wants to swap out of the pool.                              |
+| Destination | TODO     | String          | AccountID     | N/A           | Used to specify the account that the trader wants to deliver the currency to. This should be either the same account as the transaction or any other account that the trader wishes to send this currency amount to.          |
+| SendMax     | TODO     | Currency Amount | AMOUNT        | N/A           | Used to specify the maximum amount of currency that the trader is willing to send from the account issuing the transaction. For an AMM swap, this is the amount of currency that the trader is willing to swap into the pool. |
 
 #### 3.8.2. Flags
 
