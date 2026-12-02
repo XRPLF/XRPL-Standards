@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/91
   created: 2023-02-12
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Concise Transaction Identifier (CTID)
@@ -75,8 +75,6 @@ CTIDs allow users to quickly and easily identify their transactions on a particu
 
 ## 3. Specification
 
-This section is enclosed in the header of the proposal.
-
 ### 3.1. Format
 
 CTIDs are composed of 16 uppercase hex nibbles, and always begin with a `C`.
@@ -117,9 +115,9 @@ A leading `C` provides easy human identification of the format, but also room fo
 
 Improved Concise Transaction Identifiers use a quarter of the space when compared to transaction hashes. This can save considerable space in databases containing references to millions of transactions.
 
-## 7. Reference Implementation
+## 5. Reference Implementation
 
-### 7.1. Implementations
+### 5.1. Implementations
 
 Diverse implementations (in multiple languages) with test cases and explanations are available at [the quickstart repo](<[https://github.com/xrplf/ctid](https://github.com/xrplf/ctid)>).
 
@@ -130,7 +128,7 @@ Two different implementations for the Improved Concise Transaction Identifier (C
 
 The first is a simplified method which is intended for easier self-implementation and adoption. The second is a more robust version with type checking and error handling.
 
-#### 7.1.1. Simple
+#### 5.1.1. Simple
 
 An example encoding routine in javascript follows:
 
@@ -156,13 +154,13 @@ const decodeCTID = (ctid) => {
 
 ```
 
-#### 7.1.2. Advanced
+#### 5.1.2. Advanced
 
 See [here](https://github.com/standardconnect/xls-37d) for the source code.
 
 Reference documentation is available [here](https://standardconnect.github.io/xls-37d/).
 
-##### 7.1.2.1. Getting Started
+##### 5.1.2.1. Getting Started
 
 In an existing project (with package.json), install xls-37d with:
 
@@ -176,7 +174,7 @@ or with yarn:
 yarn add xls-37d
 ```
 
-##### 7.1.2.2. Encoding
+##### 5.1.2.2. Encoding
 
 An example encoding routine in typescript follows:
 
@@ -190,7 +188,7 @@ const { ctid } = new xls37d.encode({
 });
 ```
 
-##### 7.1.2.3. Decoding
+##### 5.1.2.3. Decoding
 
 An example decoding routine in typescript follows:
 
@@ -200,11 +198,11 @@ import xls37d from "xls-37d";
 const { networkId, lgrIndex, txnIndex } = new xls37d.decode(ctid);
 ```
 
-### 7.2. Quickstart
+### 5.2. Quickstart
 
 If you are a developer and want to get started quickly with integrating CTID, please visit [the quickstart](./QUICKSTART.md).
 
-## 8. Security Considerations
+## 6. Security Considerations
 
 TODO: content pass.
 
