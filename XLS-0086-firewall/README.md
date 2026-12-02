@@ -197,7 +197,11 @@ Each WithdrawPreauth entry increments the owner's reserve by one unit.
 
 #### 3.2.5. Deletion
 
-Can be deleted via WithdrawPreauth transaction with counterparty signature.
+Can be deleted via the WithdrawPreauth transaction when:
+
+1. The transaction includes a counterparty signature
+
+**Account Deletion Blocker:** TODO: content pass.
 
 #### 3.2.6. Invariants
 
@@ -477,13 +481,7 @@ TODO: content pass.
 
 ### 3.6. Transaction Firewall Actions
 
-Each transaction type is classified with a `FirewallAction` enum value that determines how it interacts with the firewall system:
-
-```cpp
-enum FirewallAction { check, allow, block };
-```
-
-The classification is embedded in the transaction definition macro system:
+Each transaction type is classified with a `FirewallAction` value (`check`, `allow`, or `block`) that determines how it interacts with the firewall system:
 
 | Transaction Type            | FirewallAction | Rationale                                          |
 | --------------------------- | -------------- | -------------------------------------------------- |
@@ -835,3 +833,13 @@ The `checkFirewall` function is called in the transaction processing pipeline:
 1. After signature validation (`checkSign`)
 2. Before the transaction-specific preclaim checks
 3. Returns `tefFIREWALL_BLOCK` if the transaction violates firewall rules or exceeds fee limits
+
+### B.4: Transaction Classification
+
+Each transaction type is classified with a `FirewallAction` enum value:
+
+```cpp
+enum FirewallAction { check, allow, block };
+```
+
+The classification is embedded in the transaction definition macro system.
