@@ -97,7 +97,7 @@ The fee for this transaction does not change.
 
 #### 3.2.5. State Changes
 
-1. Sets `lsfAllowTrustLineClawback` on the account. After this flag has been successfully set, it cannot reverted, and the account permanently gains the ability to clawback on trustlines.
+1. When the transaction sets `asfAllowTrustLineClawback`, sets `lsfAllowTrustLineClawback` on the account. After this flag has been successfully set, it cannot reverted, and the account permanently gains the ability to clawback on trustlines.
 
 #### 3.2.6. Example JSON
 
