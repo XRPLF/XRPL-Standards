@@ -7,9 +7,9 @@
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/267
-  requires: [XLS-33](../XLS-0033-multi-purpose-tokens/README.md), [XLS-65](../XLS-0065-single-asset-vault/README.md), [XLS-80](../XLS-0080-permissioned-domains/README.md)
+  requires: XLS-33, XLS-65, XLS-80
   created: 2025-02-18
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Permissioned Domains for MPTs
@@ -78,7 +78,7 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.1.7. Invariants
 
-- If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
+1. If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
 
 #### 3.1.8. RPC Name
 
@@ -136,7 +136,7 @@ This proposal adds no protocol-level failure conditions to `MPTokenIssuanceCreat
 
 **On Success (`tesSUCCESS`):**
 
-- Create the `MPTokenIssuance` with its `DomainID` set to the transaction's `DomainID`, if provided.
+1. Create the `MPTokenIssuance` with its `DomainID` set to the transaction's `DomainID`, if provided.
 
 #### 3.2.5. Example JSON
 
@@ -186,8 +186,8 @@ The fee for this transaction does not change.
 
 **On Success (`tesSUCCESS`):**
 
-- If `DomainID` is non-zero, add or replace `MPTokenIssuance.DomainID`.
-- If `DomainID` is zero, remove `MPTokenIssuance.DomainID` if it is present.
+1. If `DomainID` is non-zero, add or replace `MPTokenIssuance.DomainID`.
+2. If `DomainID` is zero, remove `MPTokenIssuance.DomainID` if it is present.
 
 #### 3.3.5. Example JSON
 
