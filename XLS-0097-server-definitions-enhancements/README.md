@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/418
   created: 2025-11-25
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # System XLS: Add Formats and Flags to `server_definitions`
@@ -70,10 +70,10 @@ Proposed additions:
 
 The format of this field is an `object`. The keys of the `object` are the ledger entry type name (e.g. `Offer`), or `common` (for the common fields across all ledger entries). The values of the `object` are an array of elements described as follows:
 
-| Field Name    | Always Present? | JSON Type | Description                                                                                                                                                        |
-| :------------ | :-------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | Yes             | `string`  | The name of the field.                                                                                                                                             |
-| `optionality` | Yes             | `number`  | The `soeREQUIRED` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#3.2.1.1.1-`optionality`-number-text-map). |
+| Field Name    | Always Present? | JSON Type | Description                                                                                                                                                  |
+| :------------ | :-------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Yes             | `string`  | The name of the field.                                                                                                                                       |
+| `optionality` | Yes             | `number`  | The `soeREQUIRED` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#31211-optionality-number-text-map). |
 
 Here is an example output for this field:
 
@@ -142,10 +142,10 @@ The `optionality` values are mapped to the following text <-> number combination
 
 The format of this field is an `object`. The keys of the `object` are the transaction type name (e.g. `OfferCreate`, or `common` (for the common fields across all transactions). The values of the `object` are an array of elements described as follows:
 
-| Field Name    | Always Present? | JSON Type | Description                                                                                                                                                        |
-| :------------ | :-------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | Yes             | `string`  | The name of the field.                                                                                                                                             |
-| `optionality` | Yes             | `number`  | The `soeREQUIRED` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#3.2.1.1.1-`optionality`-number-text-map). |
+| Field Name    | Always Present? | JSON Type | Description                                                                                                                                                  |
+| :------------ | :-------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Yes             | `string`  | The name of the field.                                                                                                                                       |
+| `optionality` | Yes             | `number`  | The `soeREQUIRED` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#31211-optionality-number-text-map). |
 
 Here is an example response for this section:
 
