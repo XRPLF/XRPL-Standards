@@ -1096,7 +1096,7 @@ The final transaction must include exactly one of
 
 The total fee for the transaction will be increased due to the extra signatures that need to be processed, similar to the additional fees for multisigning. The minimum additional fee will be $(|signatures|) \times base\\_fee$ where $|signatures| == max(1, |tx.CounterPartySignature.Signers|)$
 
-If the `LoanSet` transaction is **not** part of a [`Batch` transaction](../XLS-0056-batch/README.md), the total fee calculation for signatures will now be $(1 + |tx.Signers| + |signatures|) \times base\\_fee$. In other words, even without a `tx.Signers` list, the minimum fee will be $2 \times base\\_fee$. Otherwise, the fee is based on the total number of signatures in the outer transaction. See [Batch Fees](../XLS-0056-batch/README.md#233-transaction-fee) for further details.
+If the `LoanSet` transaction is **not** part of a [`Batch` transaction](../XLS-0056-batch/README.md), the total fee calculation for signatures will now be $(1 + |tx.Signers| + |signatures|) \times base\\_fee$. In other words, even without a `tx.Signers` list, the minimum fee will be $2 \times base\\_fee$. Otherwise, the fee is based on the total number of signatures in the outer transaction. See [Batch Fees](../XLS-0056-batch/README.md#223-transaction-fee) for further details.
 
 - `LendingProtocol (parent)`: A `LoanSet` cannot be a `Batch` inner transaction; the `Batch` fails with `temINVALID_INNER_BATCH`.
 - `LendingProtocolV1_2`: A `LoanSet` can be a `Batch` inner transaction, and the `Batch` fee rule above applies. See [XLS-66.7.3](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
