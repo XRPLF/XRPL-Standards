@@ -7,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/255
   created: 2024-11-29
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Amendment XLS: Firewall
@@ -17,15 +17,12 @@
 1. [Abstract](#1-abstract)
 2. [Motivation](#2-motivation)
 3. [Specification](#3-specification)
-   - 3.1. [Terminology](#31-terminology)
-   - 3.2. [Summary](#32-summary)
-   - 3.3. [Ledger Entry: `Firewall`](#33-ledger-entry-firewall)
-   - 3.4. [Ledger Entry: `WithdrawPreauth`](#34-ledger-entry-withdrawpreauth)
-   - 3.5. [Transaction: `FirewallSet`](#35-transaction-firewallset)
-   - 3.6. [Transaction: `FirewallDelete`](#36-transaction-firewalldelete)
-   - 3.7. [Transaction: `WithdrawPreauth`](#37-transaction-withdrawpreauth)
-   - 3.8. [Firewall Check Implementation](#38-firewall-check-implementation)
-   - 3.9. [Transaction Firewall Actions](#39-transaction-firewall-actions)
+   - 3.1. [Ledger Entry: `Firewall`](#31-ledger-entry-firewall)
+   - 3.2. [Ledger Entry: `WithdrawPreauth`](#32-ledger-entry-withdrawpreauth)
+   - 3.3. [Transaction: `FirewallSet`](#33-transaction-firewallset)
+   - 3.4. [Transaction: `FirewallDelete`](#34-transaction-firewalldelete)
+   - 3.5. [Transaction: `WithdrawPreauth`](#35-transaction-withdrawpreauth)
+   - 3.6. [Transaction Firewall Actions](#36-transaction-firewall-actions)
 4. [Rationale](#4-rationale)
 5. [Backwards Compatibility](#5-backwards-compatibility)
 6. [Reference Implementation](#6-reference-implementation)
@@ -65,7 +62,7 @@ This amendment addresses these gaps by providing:
 
 The Firewall system introduces a new security paradigm for the XRP Ledger based on destination whitelisting and fee protection. Once enabled, an account can only send value to pre-authorized recipients for transactions that are subject to firewall checks, and all transactions are subject to maximum fee limits.
 
-### 3.1. Terminology
+**Terminology:**
 
 **Core Components:**
 
@@ -83,7 +80,7 @@ The Firewall system introduces a new security paradigm for the XRP Ledger based 
 
 - **FirewallAction**: Classification of how each transaction type interacts with the firewall (allow, check, or block)
 
-### 3.2. Summary
+**Summary:**
 
 **Ledger Objects:**
 
@@ -96,9 +93,9 @@ The Firewall system introduces a new security paradigm for the XRP Ledger based 
 - `FirewallDelete`: Removes a firewall (requires counterparty approval)
 - `WithdrawPreauth`: Adds or removes authorized recipients with optional destination tags (requires counterparty approval)
 
-### 3.3. Ledger Entry: `Firewall`
+### 3.1. Ledger Entry: `Firewall`
 
-#### 3.3.1. Object Identifier
+#### 3.1.1. Object Identifier
 
 **Key Space**: `0x0046` (hex representation)
 
@@ -113,7 +110,7 @@ Where:
 - `KeySpace` = `0x0046`
 - `AccountID` = The account that owns the firewall
 
-#### 3.3.2. Fields
+#### 3.1.2. Fields
 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                |
 | ----------------- | -------- | -------- | ------------- | ------------- | ---------------------------------------------------------- |
@@ -126,30 +123,31 @@ Where:
 | PreviousTxnID     | Yes      | Yes      | HASH256       | N/A           | Hash of the previous transaction that modified this object |
 | PreviousTxnLgrSeq | Yes      | Yes      | UINT32        | N/A           | Ledger sequence of the previous transaction                |
 
-#### 3.3.3. Ownership
+#### 3.1.3. Ownership
 
 The Firewall object is owned by the account specified in the `Owner` field and is linked in that account's OwnerDirectory.
 
-#### 3.3.4. Reserves
+#### 3.1.4. Reserves
 
 Creating a Firewall increments the owner's reserve by one unit.
 
-#### 3.3.5. Deletion
+#### 3.1.5. Deletion
 
 The Firewall can only be deleted via the FirewallDelete transaction when:
 
-- The deletion transaction includes a valid counterparty signature
-- This is a blocker for deleting the owner AccountRoot
+1. The deletion transaction includes a valid counterparty signature
 
-#### 3.3.6. Invariants
+**Account Deletion Blocker:** Yes
 
-TODO: content pass.
-
-#### 3.3.7. RPC Name
+#### 3.1.6. Invariants
 
 TODO: content pass.
 
-#### 3.3.8. Example JSON
+#### 3.1.7. RPC Name
+
+TODO: content pass.
+
+#### 3.1.8. Example JSON
 
 ```json
 {
@@ -164,9 +162,9 @@ TODO: content pass.
 }
 ```
 
-### 3.4. Ledger Entry: `WithdrawPreauth`
+### 3.2. Ledger Entry: `WithdrawPreauth`
 
-#### 3.4.1. Object Identifier
+#### 3.2.1. Object Identifier
 
 **Key Space**: `0x0047` (hex representation)
 
@@ -176,7 +174,7 @@ The WithdrawPreauth object ID is calculated as:
 SHA512Half(KeySpace || OwnerAccountID || AuthorizedAccountID || DestinationTag)
 ```
 
-#### 3.4.2. Fields
+#### 3.2.2. Fields
 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                 |
 | ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------- |
@@ -189,27 +187,27 @@ SHA512Half(KeySpace || OwnerAccountID || AuthorizedAccountID || DestinationTag)
 | PreviousTxnID     | Yes      | Yes      | HASH256       | N/A           | Hash of the previous transaction            |
 | PreviousTxnLgrSeq | Yes      | Yes      | UINT32        | N/A           | Ledger sequence of the previous transaction |
 
-#### 3.4.3. Ownership
+#### 3.2.3. Ownership
 
 Owned by the `Account` field and linked in that account's OwnerDirectory.
 
-#### 3.4.4. Reserves
+#### 3.2.4. Reserves
 
 Each WithdrawPreauth entry increments the owner's reserve by one unit.
 
-#### 3.4.5. Deletion
+#### 3.2.5. Deletion
 
 Can be deleted via WithdrawPreauth transaction with counterparty signature.
 
-#### 3.4.6. Invariants
+#### 3.2.6. Invariants
 
 TODO: content pass.
 
-#### 3.4.7. RPC Name
+#### 3.2.7. RPC Name
 
 TODO: content pass.
 
-#### 3.4.8. Example JSON
+#### 3.2.8. Example JSON
 
 ```json
 {
@@ -224,9 +222,9 @@ TODO: content pass.
 }
 ```
 
-### 3.5. Transaction: `FirewallSet`
+### 3.3. Transaction: `FirewallSet`
 
-#### 3.5.1. Fields
+#### 3.3.1. Fields
 
 | Field Name            | Required?   | JSON Type | Internal Type | Default Value | Description                                 |
 | --------------------- | ----------- | --------- | ------------- | ------------- | ------------------------------------------- |
@@ -244,45 +242,55 @@ TODO: content pass.
 - For updates: `FirewallID` and `CounterpartySignature` are required
 - `MaxFee` can be set on creation or updated later (update requires counterparty approval)
 
-#### 3.5.2. Transaction Fee
+#### 3.3.2. Transaction Fee
 
 TODO: content pass.
 
-#### 3.5.3. Failure Conditions
+#### 3.3.3. Failure Conditions
 
-**For Creation (when sfFirewallID is absent):**
+##### 3.3.3.1. Data Verification
+
+**For Creation (when FirewallID is absent):**
 
 1. `temDISABLED`: Amendment not enabled
 2. `temINVALID_FLAG`: Invalid transaction flags set
-3. `temMALFORMED`: Missing sfCounterparty field
-4. `temMALFORMED`: Missing sfBackup field
-5. `temMALFORMED`: sfCounterparty same as Account
-6. `temMALFORMED`: sfBackup same as Account
-7. `temMALFORMED`: sfCounterpartySignature present (forbidden for creation)
+3. `temMALFORMED`: Missing Counterparty field
+4. `temMALFORMED`: Missing Backup field
+5. `temMALFORMED`: Counterparty same as Account
+6. `temMALFORMED`: Backup same as Account
+7. `temMALFORMED`: CounterpartySignature present (forbidden for creation)
 8. `temMALFORMED`: Invalid MaxFee amount (if present)
 9. `temMALFORMED`: Invalid fee amount
-10. `tecDUPLICATE`: Firewall already exists for account
-11. `tecNO_DST`: Counterparty account doesn't exist
-12. `tecNO_DST`: Backup account doesn't exist
-13. `tecINSUFFICIENT_RESERVE`: Insufficient XRP for reserve (needs 2 objects worth)
-14. `tecDIR_FULL`: Owner directory full
 
-**For Updates (when sfFirewallID is present):**
+**For Updates (when FirewallID is present):**
 
 1. `temDISABLED`: Amendment not enabled
 2. `temINVALID_FLAG`: Invalid transaction flags set
-3. `temMALFORMED`: Missing sfCounterpartySignature field
+3. `temMALFORMED`: Missing CounterpartySignature field
 4. `temMALFORMED`: Invalid MaxFee amount (if present)
-5. `tecNO_DST`: New Counterparty account doesn't exist (if changing)
-6. `tecDUPLICATE`: New Counterparty same as existing Counterparty
-7. `temMALFORMED`: sfBackup present (forbidden for updates)
-8. `temMALFORMED`: sfCounterparty same as Account
-9. `temMALFORMED`: CounterpartySignature includes the outer Account
-10. `temBAD_SIGNATURE`: Invalid counterparty signature in CounterpartySignature
-11. `tecNO_TARGET`: Referenced firewall not found
-12. `tecNO_PERMISSION`: Account not the firewall owner
+5. `temMALFORMED`: Backup present (forbidden for updates)
+6. `temMALFORMED`: Counterparty same as Account
+7. `temMALFORMED`: CounterpartySignature includes the outer Account
+8. `temBAD_SIGNATURE`: Invalid counterparty signature in CounterpartySignature
 
-#### 3.5.4. State Changes
+##### 3.3.3.2. Protocol-Level Failures
+
+**For Creation (when FirewallID is absent):**
+
+1. `tecDUPLICATE`: Firewall already exists for account
+2. `tecNO_DST`: Counterparty account doesn't exist
+3. `tecNO_DST`: Backup account doesn't exist
+4. `tecINSUFFICIENT_RESERVE`: Insufficient XRP for reserve (needs 2 objects worth)
+5. `tecDIR_FULL`: Owner directory full
+
+**For Updates (when FirewallID is present):**
+
+1. `tecNO_DST`: New Counterparty account doesn't exist (if changing)
+2. `tecDUPLICATE`: New Counterparty same as existing Counterparty
+3. `tecNO_TARGET`: Referenced firewall not found
+4. `tecNO_PERMISSION`: Account not the firewall owner
+
+#### 3.3.4. State Changes
 
 **On Creation:**
 
@@ -299,7 +307,7 @@ TODO: content pass.
 2. Update Counterparty if specified
 3. Update MaxFee if specified (or remove if set to 0)
 
-#### 3.5.5. Example JSON
+#### 3.3.5. Example JSON
 
 **Creation:**
 
@@ -334,9 +342,9 @@ TODO: content pass.
 }
 ```
 
-### 3.6. Transaction: `FirewallDelete`
+### 3.4. Transaction: `FirewallDelete`
 
-#### 3.6.1. Fields
+#### 3.4.1. Fields
 
 | Field Name            | Required? | JSON Type | Internal Type | Default Value | Description             |
 | --------------------- | --------- | --------- | ------------- | ------------- | ----------------------- |
@@ -344,29 +352,34 @@ TODO: content pass.
 | FirewallID            | Yes       | string    | HASH256       | N/A           | Firewall to delete      |
 | CounterpartySignature | Yes       | array     | ARRAY         | N/A           | Counterparty signatures |
 
-#### 3.6.2. Transaction Fee
+#### 3.4.2. Transaction Fee
 
 TODO: content pass.
 
-#### 3.6.3. Failure Conditions
+#### 3.4.3. Failure Conditions
+
+##### 3.4.3.1. Data Verification
 
 1. `temDISABLED`: Amendment not enabled
 2. `temINVALID_FLAG`: Invalid transaction flags set
-3. `temMALFORMED`: Missing sfFirewallID field
-4. `temMALFORMED`: Missing sfCounterpartySignature field
+3. `temMALFORMED`: Missing FirewallID field
+4. `temMALFORMED`: Missing CounterpartySignature field
 5. `temMALFORMED`: CounterpartySignature includes the outer Account
 6. `temBAD_SIGNATURE`: Invalid counterparty signature
-7. `tecNO_TARGET`: Firewall doesn't exist
-8. `tecNO_PERMISSION`: Account not the firewall owner
 
-#### 3.6.4. State Changes
+##### 3.4.3.2. Protocol-Level Failures
+
+1. `tecNO_TARGET`: Firewall doesn't exist
+2. `tecNO_PERMISSION`: Account not the firewall owner
+
+#### 3.4.4. State Changes
 
 1. Remove all WithdrawPreauth entries for the account
 2. Remove Firewall ledger entry
 3. Remove from owner's directory
 4. Decrement owner's reserve count
 
-#### 3.6.5. Example JSON
+#### 3.4.5. Example JSON
 
 ```json
 {
@@ -382,9 +395,9 @@ TODO: content pass.
 }
 ```
 
-### 3.7. Transaction: `WithdrawPreauth`
+### 3.5. Transaction: `WithdrawPreauth`
 
-#### 3.7.1. Fields
+#### 3.5.1. Fields
 
 | Field Name            | Required?   | JSON Type | Internal Type | Default Value | Description              |
 | --------------------- | ----------- | --------- | ------------- | ------------- | ------------------------ |
@@ -399,31 +412,36 @@ TODO: content pass.
 
 - Exactly one of `Authorize` or `Unauthorize` must be present
 
-#### 3.7.2. Transaction Fee
+#### 3.5.2. Transaction Fee
 
 TODO: content pass.
 
-#### 3.7.3. Failure Conditions
+#### 3.5.3. Failure Conditions
+
+##### 3.5.3.1. Data Verification
 
 1. `temDISABLED`: Amendment not enabled
 2. `temINVALID_FLAG`: Invalid transaction flags set
-3. `temMALFORMED`: Both sfAuthorize and sfUnauthorize present
-4. `temMALFORMED`: Neither sfAuthorize nor sfUnauthorize present
-5. `temMALFORMED`: Missing sfFirewallID field
-6. `temMALFORMED`: Missing sfCounterpartySignature field
+3. `temMALFORMED`: Both Authorize and Unauthorize present
+4. `temMALFORMED`: Neither Authorize nor Unauthorize present
+5. `temMALFORMED`: Missing FirewallID field
+6. `temMALFORMED`: Missing CounterpartySignature field
 7. `temMALFORMED`: CounterpartySignature includes the outer Account
 8. `temINVALID_ACCOUNT_ID`: Zero account in Authorize/Unauthorize field
 9. `temCANNOT_PREAUTH_SELF`: Attempting to authorize own account
 10. `temBAD_SIGNATURE`: Invalid counterparty signature
-11. `tecNO_TARGET`: Firewall doesn't exist
-12. `tecNO_TARGET`: Authorize account doesn't exist (for authorize operation)
-13. `tecDUPLICATE`: Preauth already exists (for authorize operation)
-14. `tecNO_ENTRY`: Preauth doesn't exist (for unauthorize operation)
-15. `tecNO_PERMISSION`: Account not the firewall owner
-16. `tecINSUFFICIENT_RESERVE`: Insufficient reserve (for authorize operation)
-17. `tecDIR_FULL`: Owner directory full (for authorize operation)
 
-#### 3.7.4. State Changes
+##### 3.5.3.2. Protocol-Level Failures
+
+1. `tecNO_TARGET`: Firewall doesn't exist
+2. `tecNO_TARGET`: Authorize account doesn't exist (for authorize operation)
+3. `tecDUPLICATE`: Preauth already exists (for authorize operation)
+4. `tecNO_ENTRY`: Preauth doesn't exist (for unauthorize operation)
+5. `tecNO_PERMISSION`: Account not the firewall owner
+6. `tecINSUFFICIENT_RESERVE`: Insufficient reserve (for authorize operation)
+7. `tecDIR_FULL`: Owner directory full (for authorize operation)
+
+#### 3.5.4. State Changes
 
 **On Authorize:**
 
@@ -439,7 +457,7 @@ TODO: content pass.
 3. Remove from owner's directory
 4. Decrement owner's reserve count
 
-#### 3.7.5. Example JSON
+#### 3.5.5. Example JSON
 
 ```json
 {
@@ -457,80 +475,7 @@ TODO: content pass.
 }
 ```
 
-### 3.8. Firewall Check Implementation
-
-The firewall system integrates into the transaction processing pipeline through a preclaim check that validates transactions against the firewall configuration before they are applied.
-
-#### 3.8.1. Architecture
-
-The firewall check is implemented in the `Transactor::checkFirewall` method which is called during the preclaim phase of transaction processing.
-
-#### 3.8.2. Check Flow
-
-```cpp
-NotTEC
-Transactor::checkFirewall(PreclaimContext const& ctx)
-{
-    // Get the account (handle delegation)
-    auto const account = ctx.tx.isFieldPresent(sfDelegate)
-        ? ctx.tx.getAccountID(sfDelegate)
-        : ctx.tx.getAccountID(sfAccount);
-
-    // Check if firewall exists
-    auto const sleFirewall = ctx.view.read(keylet::firewall(account));
-    if (!sleFirewall)
-        return tesSUCCESS;  // No firewall, proceed normally
-
-    // Check fee limit if MaxFee is set (most efficient check first)
-    if (sleFirewall.isFieldPresent(sfMaxFee) &&
-        ctx.tx.getFieldAmount(sfFee) > sleFirewall.getFieldAmount(sfMaxFee))
-        return tefFIREWALL_BLOCK;  // Fee exceeds maximum allowed
-
-    // Check transaction classification
-    auto const txType = ctx.tx.getFieldU16(sfTransactionType);
-
-    if (Firewall::getInstance().isAllowed(txType))
-        return tesSUCCESS;  // Transaction type is allowed
-
-    if (Firewall::getInstance().isBlocked(txType))
-        return tefFIREWALL_BLOCK;  // Transaction type is blocked
-
-    // Transaction requires check
-    // Special handling for Payment transactions
-    if (ctx.tx.getTxnType() == ttPAYMENT)
-    {
-        // Block self-payments and payments with paths
-        if (ctx.tx.getAccountID(sfDestination) == account ||
-            ctx.tx.isFieldPresent(sfPaths))
-            return tefFIREWALL_BLOCK;
-    }
-
-    // Verify destination is present
-    if (!ctx.tx.isFieldPresent(sfDestination))
-        return tefFIREWALL_BLOCK;
-
-    // Check WithdrawPreauth
-    auto const destination = ctx.tx.getAccountID(sfDestination);
-    auto const destinationTag = ctx.tx.isFieldPresent(sfDestinationTag)
-        ? ctx.tx.getFieldU32(sfDestinationTag)
-        : 0;
-
-    if (!ctx.view.exists(keylet::withdrawPreauth(account, destination, destinationTag)))
-        return tefFIREWALL_BLOCK;
-
-    return tesSUCCESS;
-}
-```
-
-#### 3.8.3. Integration Points
-
-The `checkFirewall` function is called in the transaction processing pipeline:
-
-1. After signature validation (`checkSign`)
-2. Before the transaction-specific preclaim checks
-3. Returns `tefFIREWALL_BLOCK` if the transaction violates firewall rules or exceeds fee limits
-
-### 3.9. Transaction Firewall Actions
+### 3.6. Transaction Firewall Actions
 
 Each transaction type is classified with a `FirewallAction` enum value that determines how it interacts with the firewall system:
 
@@ -817,3 +762,76 @@ A: No, MaxFee only applies to transaction fees, not reserve requirements.
 
 **Q: Can I set MaxFee without setting up full firewall protection?**
 A: No, MaxFee is part of the Firewall object. You must enable the full firewall system.
+
+## Appendix B: Firewall Check Implementation
+
+The firewall system integrates into the transaction processing pipeline through a preclaim check that validates transactions against the firewall configuration before they are applied.
+
+### B.1: Architecture
+
+The firewall check is implemented in the `Transactor::checkFirewall` method which is called during the preclaim phase of transaction processing.
+
+### B.2: Check Flow
+
+```cpp
+NotTEC
+Transactor::checkFirewall(PreclaimContext const& ctx)
+{
+    // Get the account (handle delegation)
+    auto const account = ctx.tx.isFieldPresent(sfDelegate)
+        ? ctx.tx.getAccountID(sfDelegate)
+        : ctx.tx.getAccountID(sfAccount);
+
+    // Check if firewall exists
+    auto const sleFirewall = ctx.view.read(keylet::firewall(account));
+    if (!sleFirewall)
+        return tesSUCCESS;  // No firewall, proceed normally
+
+    // Check fee limit if MaxFee is set (most efficient check first)
+    if (sleFirewall.isFieldPresent(sfMaxFee) &&
+        ctx.tx.getFieldAmount(sfFee) > sleFirewall.getFieldAmount(sfMaxFee))
+        return tefFIREWALL_BLOCK;  // Fee exceeds maximum allowed
+
+    // Check transaction classification
+    auto const txType = ctx.tx.getFieldU16(sfTransactionType);
+
+    if (Firewall::getInstance().isAllowed(txType))
+        return tesSUCCESS;  // Transaction type is allowed
+
+    if (Firewall::getInstance().isBlocked(txType))
+        return tefFIREWALL_BLOCK;  // Transaction type is blocked
+
+    // Transaction requires check
+    // Special handling for Payment transactions
+    if (ctx.tx.getTxnType() == ttPAYMENT)
+    {
+        // Block self-payments and payments with paths
+        if (ctx.tx.getAccountID(sfDestination) == account ||
+            ctx.tx.isFieldPresent(sfPaths))
+            return tefFIREWALL_BLOCK;
+    }
+
+    // Verify destination is present
+    if (!ctx.tx.isFieldPresent(sfDestination))
+        return tefFIREWALL_BLOCK;
+
+    // Check WithdrawPreauth
+    auto const destination = ctx.tx.getAccountID(sfDestination);
+    auto const destinationTag = ctx.tx.isFieldPresent(sfDestinationTag)
+        ? ctx.tx.getFieldU32(sfDestinationTag)
+        : 0;
+
+    if (!ctx.view.exists(keylet::withdrawPreauth(account, destination, destinationTag)))
+        return tefFIREWALL_BLOCK;
+
+    return tesSUCCESS;
+}
+```
+
+### B.3: Integration Points
+
+The `checkFirewall` function is called in the transaction processing pipeline:
+
+1. After signature validation (`checkSign`)
+2. Before the transaction-specific preclaim checks
+3. Returns `tefFIREWALL_BLOCK` if the transaction violates firewall rules or exceeds fee limits
