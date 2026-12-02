@@ -54,9 +54,8 @@ The parent defines no invariants for the `MPTokenIssuance` of [section 2.1.1](..
 - `fixLending1_2_0`:
   1. A newly created `MPTokenIssuance` has no `ReferenceCount`.
   2. A transaction changes the `ReferenceCount` of an existing `MPTokenIssuance` by at most 1.
-  3. A `ReferenceCount` does not drop below 0. A transaction does not decrease a count that is 0 or absent.
-  4. An `MPTokenIssuance` is not deleted if its `ReferenceCount` is non-zero before or after the transaction.
-  5. A transaction changes a `ReferenceCount` only as the specification of the referencing entry allows.
+  3. An `MPTokenIssuance` is not deleted if its `ReferenceCount` is non-zero before or after the transaction.
+  4. A transaction changes a `ReferenceCount` only as the specification of the referencing entry allows.
 
 Each specification lists its transactions under `fixLending1_2_0`:
 

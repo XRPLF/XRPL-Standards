@@ -22,7 +22,7 @@ The `fixLending1_2_0` amendment keeps an `MPTokenIssuance` on the ledger while a
 
 A Loan is denominated in the `Asset` of the Vault that its `LoanBroker` belongs to.
 
-This patch specifies items 2 and 3. It changes the parent [XLS-66](../README.md) `LoanSet` and `LoanDelete` transactions only. No field or flag is added to the `Loan`.
+This patch specifies items 2 and 3. It changes the parent [XLS-66](../README.md) `LoanSet` and `LoanDelete` transactions only.
 
 ## 2. Motivation
 
@@ -116,8 +116,6 @@ The two counts also differ in who can keep an issuance on the ledger:
 
 **The count is a field of its own.** [XLS-33.1 section 4](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#4-rationale) explains why `OutstandingAmount`, `LockedAmount` and a flag cannot record the reference.
 
-**The Loan carries no flag.** `fixLending1_2_0` is enabled no later than `LendingProtocol` (section 5). Every Loan in an `MPT` is therefore counted. A flag that separates counted Loans from uncounted ones is not needed.
-
 **The issuer is still allowed to borrow.** Refusing a Loan to the issuer of the asset does not prevent the sequence in the Motivation, because any other borrower can pay the borrowed amount to the issuer.
 
 ## 5. Security Considerations
@@ -141,12 +139,7 @@ The consequences are as follows:
 - `lsfMPTRequireAuth` limits the case to accounts that the issuer has authorized, because `LoanSet` requires the Borrower to be authorized.
 - A Loan with payments remaining has the same effect for as long as its term runs. The protocol cannot distinguish it from a Loan that exists only to hold the count.
 
-**`fixLending1_2_0` must be enabled no later than `LendingProtocol`.** Every Loan in an `MPT` is then counted. A network that enables `LendingProtocol` first is affected as follows:
-
-- A Loan created in an `MPT` before `fixLending1_2_0` is not counted. Its asset issuance can still be destroyed as described in the Motivation.
-- After activation, `LoanDelete` on such a Loan decreases a count that the Loan did not add.
-  - If the count is 0, the transaction fails the invariant of [XLS-33.1 section 3.1.2](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#312-invariants). The Loan cannot be deleted.
-  - If the count is non-zero, it belongs to another Loan. That Loan loses its protection.
+**`fixLending1_2_0` must be enabled no later than `LendingProtocol`.** Every Loan in an `MPT` is then counted.
 
 **The count protects the existence of the asset only.**
 
