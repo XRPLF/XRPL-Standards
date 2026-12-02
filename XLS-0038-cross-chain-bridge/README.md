@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/92
   created: 2023-02-22
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Cross-Chain Bridge
@@ -57,7 +57,28 @@ Since submitting a signature requires submitting a transaction and paying a fee,
 
 ### 2.3. Design Overview
 
-This design proposes: 1 new server type (the witness server), 3 new ledger objects, and 8 new transactions.
+This design proposes: 1 new server type, 3 new ledger objects, and 8 new transactions.
+
+The new server type is:
+
+- The witness server
+
+The new ledger objects are:
+
+- `Bridge`
+- `XChainOwnedClaimID`
+- `XChainOwnedCreateAccountClaimID`
+
+The new transactions are:
+
+- `XChainCreateBridge`
+- `XChainModifyBridge`
+- `XChainCreateClaimID`
+- `XChainCommit`
+- `XChainAddClaimAttestation`
+- `XChainClaim`
+- `XChainAccountCreateCommit`
+- `XChainAddAccountCreateAttestation`
 
 #### 2.3.1. A Cross-Chain Transfer
 
@@ -152,7 +173,7 @@ _Note:_ The signatures used to attest to chain events are on the `XChainOwnedCla
 
 #### 3.2.1. Object Identifier
 
-**Key Space:** `0x0048` (`'H'`)
+**Key Space:** TODO: content pass.
 
 **ID Calculation Algorithm:** The ledger index is a hash of a unique prefix for a bridge object, the door account for that side of the bridge, and the currency for that side of the bridge. For example, on the locking chain, the ledger index is a hash of the unique prefix for a bridge object, the locking chain door account, and the locking chain currency. The locking chain issuer is not hashed. This intentionally constrains door accounts to at most one bridge per currency type.
 
@@ -220,7 +241,7 @@ A `XChainCreateClaimID` transaction is used to create a new `XChainOwnedClaimID`
 
 #### 3.3.1. Object Identifier
 
-**Key Space:** `0x0051` (`'Q'`)
+**Key Space:** TODO: content pass.
 
 **ID Calculation Algorithm:** The ledger index is a hash of a unique prefix for `XChainOwnedClaimID`s, the actual `XChainClaimID` value, and the fields in `XChainBridge`.
 
@@ -283,7 +304,7 @@ A **`XChainOwnedCreateAccountClaimID`** is a new object that describes an accoun
 
 #### 3.4.1. Object Identifier
 
-**Key Space:** `0x004B` (`'K'`)
+**Key Space:** TODO: content pass.
 
 **ID Calculation Algorithm:** The ledger index is a hash of a unique prefix for `XChainOwnedCreateAccountClaimID`s, the `XChainAccountCreateCount`, and the fields in `XChainBridge`.
 
