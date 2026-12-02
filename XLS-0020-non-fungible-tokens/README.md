@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2021-05-24
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Non-Fungible Token Support
@@ -626,7 +626,7 @@ TODO: content pass.
 
 ##### 3.8.3.1. Data Verification
 
-1. Neither `NFTokenSellOffer` nor `NFTokenBuyOffer` is specified. The transaction is malformed and shall produce a `tem` class error (`temMALFORMED`).
+1. Neither `NFTokenSellOffer` nor `NFTokenBuyOffer` is specified. The transaction is malformed and shall produce a `tem` class error.
 
 ##### 3.8.3.2. Protocol-Level Failures
 
@@ -669,9 +669,7 @@ If the transaction is executed successfully then:
 
 ##### 3.8.4.2. Brokered Mode
 
-TODO: content pass.
-
-The order in which funds are transferred is described in [Order of Fund Transfers in Brokered Mode](#51-order-of-fund-transfers-in-brokered-mode).
+If both offers are for the same asset, it is possible that the order in which funds are transferred might cause a transaction that would succeed to fail due to an apparent lack of funds. To ensure deterministic transaction execution and maximimize the chances of successful execution, this proposal requires that the account attempting to buy the **`NFToken`** is debited first and that funds due to the broker are credited _before_ crediting the seller or issuer.
 
 #### 3.8.5. Example JSON
 
@@ -783,11 +781,7 @@ Without this restriction, the following example demonstrates how a duplicate NFT
 
 ## 5. Security Considerations
 
-### 5.1. Order of Fund Transfers in Brokered Mode
-
-If both offers are for the same asset, it is possible that the order in which funds are transferred might cause a transaction that would succeed to fail due to an apparent lack of funds. To ensure deterministic transaction execution and maximimize the chances of successful execution, this proposal requires that the account attempting to buy the **`NFToken`** is debited first and that funds due to the broker are credited _before_ crediting the seller or issuer.
-
-### 5.2. Dangling Offers
+### 5.1. Dangling Offers
 
 It is important for an account to cancel all of their outstanding offers for a burnt **`NFToken`** to reclaim the reserves. Otherwise, these offers will be left dangling on the ledger.
 
