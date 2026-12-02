@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2022-08-05
-  updated: 2026-11-30
+  updated: 2026-12-02
 </pre>
 
 # Multi-Purpose Tokens (MPTs)
@@ -183,7 +183,16 @@ Identifies the page in the owner's directory where this item is referenced.
 
 A 32-bit unsigned integer that is used to ensure issuances from a given sender may only ever exist once, even if an
 issuance is later deleted. Whenever a new issuance is created, this value must match the account's current Sequence
-number. A transaction can use a [Ticket](https://xrpl.org/tickets.html) instead of a normal account Sequence number.
+number.
+
+[Tickets](https://xrpl.org/tickets.html) make some exceptions to these rules so that it is possible to send transactions
+out of the normal order. Tickets represent sequence numbers reserved for later use; a transaction can use a Ticket
+instead of a normal account Sequence number.
+
+Whenever a transaction to create an MPT is included in a ledger, it uses up a sequence number (or Ticket) regardless of
+whether the transaction executed successfully or failed with a [tec-class error code](https://xrpl.org/tec-codes.html).
+Other transaction failures don't get included in ledgers, so they don't change the sender's sequence number (or have any
+other effects).
 
 It is possible for multiple unconfirmed MPT-creation transactions to have the same `Issuer` and sequence number. Such
 transactions are mutually exclusive, and at most one of them can be included in a validated ledger (Any others
