@@ -38,7 +38,7 @@ Each specification lists its entries under `fixCleanup3_5_0`:
 | :------------------- | :---------------------------------------------------------------------------------- |
 | `AMMID`              | [XLS-30.1](../../XLS-0030-automated-market-maker/30.1-fix-cleanup-3_5_0/README.md)  |
 | `VaultID`            | [XLS-65.6](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md) §3.5 |
-| `LoanBrokerID`       | [XLS-66.6](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md) §3.4   |
+| `LoanBrokerID`       | [XLS-66.6](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md) §3.1   |
 
 A _holding_ is the `RippleState` (for an IOU) or the `MPToken` (for an MPT) through which the pseudo-account holds the asset. XRP has no holding entry.
 
