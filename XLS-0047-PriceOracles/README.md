@@ -312,7 +312,7 @@ An Oracle object can be retrieved with the `ledger_entry` API call by specifying
 
 | Field Name                | Required | JSON Type | Description                                                         |
 | ------------------------- | -------- | --------- | ------------------------------------------------------------------- |
-| oracle                    | Yes      | object    | Identifies the Oracle object by `account` and `oracle_document_id`. |
+| oracle                    | TODO     | object    | Identifies the Oracle object by `account` and `oracle_document_id`. |
 | oracle.account            | Yes      | string    | The Oracle's account.                                               |
 | oracle.oracle_document_id | Yes      | number    | A unique identifier of the Price Oracle for the given Account.      |
 
