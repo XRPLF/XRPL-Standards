@@ -497,17 +497,17 @@ This transaction will also trigger a special `init` function in the contract, if
 
 #### 3.8.1. Fields
 
-| Field Name              | Required | JSON Type | Internal Type     | Default Value | Description                                                                                   |
-| ----------------------- | -------- | --------- | ----------------- | ------------- | --------------------------------------------------------------------------------------------- |
-| TransactionType         | Yes      | string    | UINT16            | N/A           | The transaction type (`ContractCreate`).                                                      |
-| Account                 | Yes      | string    | ACCOUNT           | N/A           | The account sending the transaction.                                                          |
-| ContractOwner           | No       | string    | ACCOUNT           | `Account`     | The account that owns (controls) the contract. If not set, this is the same as the `Account`. |
-| Flags                   | No       | number    | UINT32            | N/A           | Accepted bit-flags on this transaction.                                                       |
-| ContractCode            | No       | string    | BLOB              | N/A           | The WASM bytecode for the contract.                                                           |
-| ContractHash            | No       | string    | HASH256           | N/A           | The hash of the WASM bytecode for the contract.                                               |
-| Functions               | No       | array     | ARRAY             | N/A           | The functions that are included in this contract.                                             |
-| InstanceParameters      | No       | array     | STParameters      | N/A           | The parameters that are provided by a deployment of this contract.                            |
-| InstanceParameterValues | No       | array     | STParameterValues | N/A           | The values of the instance parameters that apply to this instance of the contract.            |
+| Field Name              | Required    | JSON Type | Internal Type     | Default Value | Description                                                                                                                                                        |
+| ----------------------- | ----------- | --------- | ----------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TransactionType         | Yes         | string    | UINT16            | N/A           | The transaction type (`ContractCreate`).                                                                                                                           |
+| Account                 | Yes         | string    | ACCOUNT           | N/A           | The account sending the transaction.                                                                                                                               |
+| ContractOwner           | No          | string    | ACCOUNT           | `Account`     | The account that owns (controls) the contract. If not set, this is the same as the `Account`.                                                                      |
+| Flags                   | No          | number    | UINT32            | N/A           | Accepted bit-flags on this transaction.                                                                                                                            |
+| ContractCode            | Conditional | string    | BLOB              | N/A           | The WASM bytecode for the contract. Exactly one of `ContractCode` and `ContractHash` is required; see [§3.8.1.1](#3811-contractcode-and-contracthash).             |
+| ContractHash            | Conditional | string    | HASH256           | N/A           | The hash of the WASM bytecode for the contract. Exactly one of `ContractCode` and `ContractHash` is required; see [§3.8.1.1](#3811-contractcode-and-contracthash). |
+| Functions               | Conditional | array     | ARRAY             | N/A           | The functions that are included in this contract. Required if `ContractCode` is provided; see [§3.8.1.1](#3811-contractcode-and-contracthash).                     |
+| InstanceParameters      | Conditional | array     | STParameters      | N/A           | The parameters that are provided by a deployment of this contract. Required if `ContractCode` is provided; see [§3.8.1.1](#3811-contractcode-and-contracthash).    |
+| InstanceParameterValues | No          | array     | STParameterValues | N/A           | The values of the instance parameters that apply to this instance of the contract.                                                                                 |
 
 ##### 3.8.1.1. `ContractCode` and `ContractHash`
 
@@ -639,18 +639,18 @@ This transaction modifies a contract's code or instance parameters, if allowed.
 
 #### 3.10.1. Fields
 
-| Field Name              | Required | JSON Type | Internal Type     | Default Value | Description                                                                                                                                        |
-| ----------------------- | -------- | --------- | ----------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TransactionType         | Yes      | string    | UINT16            | N/A           | The transaction type (`ContractModify`).                                                                                                           |
-| Account                 | Yes      | string    | ACCOUNT           | N/A           | The account sending the transaction.                                                                                                               |
-| ContractAccount         | No       | string    | ACCOUNT           | N/A           | The pseudo-account hosting the contract that is to be changed. This field is not needed if the pseudo-account is emitting this transaction itself. |
-| ContractOwner           | Yes      | string    | ACCOUNT           | N/A           | The new owner of the contract (so that contract ownership is transferrable).                                                                       |
-| Flags                   | No       | number    | UINT32            | N/A           | Accepted bit-flags on this transaction.                                                                                                            |
-| ContractCode            | No       | string    | BLOB              | N/A           | The new WASM bytecode for the contract.                                                                                                            |
-| ContractHash            | No       | string    | HASH256           | N/A           | The hash of the new WASM bytecode for the contract.                                                                                                |
-| Functions               | Yes      | array     | ARRAY             | N/A           | The functions that are included in this contract.                                                                                                  |
-| InstanceParameters      | No       | array     | STParameters      | N/A           | The parameters that are provided by a deployment of this contract.                                                                                 |
-| InstanceParameterValues | No       | array     | STParameterValues | N/A           | The values of the instance parameters that apply to this instance of the contract.                                                                 |
+| Field Name              | Required    | JSON Type | Internal Type     | Default Value | Description                                                                                                                                                                                                  |
+| ----------------------- | ----------- | --------- | ----------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TransactionType         | Yes         | string    | UINT16            | N/A           | The transaction type (`ContractModify`).                                                                                                                                                                     |
+| Account                 | Yes         | string    | ACCOUNT           | N/A           | The account sending the transaction.                                                                                                                                                                         |
+| ContractAccount         | Conditional | string    | ACCOUNT           | N/A           | The pseudo-account hosting the contract that is to be changed. This field is not needed if the pseudo-account is emitting this transaction itself. Required unless the pseudo-account sends the transaction. |
+| ContractOwner           | Yes         | string    | ACCOUNT           | N/A           | The new owner of the contract (so that contract ownership is transferrable).                                                                                                                                 |
+| Flags                   | No          | number    | UINT32            | N/A           | Accepted bit-flags on this transaction.                                                                                                                                                                      |
+| ContractCode            | No          | string    | BLOB              | N/A           | The new WASM bytecode for the contract.                                                                                                                                                                      |
+| ContractHash            | No          | string    | HASH256           | N/A           | The hash of the new WASM bytecode for the contract.                                                                                                                                                          |
+| Functions               | Yes         | array     | ARRAY             | N/A           | The functions that are included in this contract.                                                                                                                                                            |
+| InstanceParameters      | No          | array     | STParameters      | N/A           | The parameters that are provided by a deployment of this contract.                                                                                                                                           |
+| InstanceParameterValues | No          | array     | STParameterValues | N/A           | The values of the instance parameters that apply to this instance of the contract.                                                                                                                           |
 
 #### 3.10.2. Flags
 
