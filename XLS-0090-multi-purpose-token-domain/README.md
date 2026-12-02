@@ -229,8 +229,9 @@ This proposal adds no data-verification failures to `Payment`.
 
 For an MPT whose issuance has `DomainID`, authorization is checked for both `Account` and `Destination`, except that the MPT issuer is always authorized.
 
-1. An account has neither a valid credential accepted by the domain nor an `MPToken` with `lsfMPTAuthorized` set. (`tecNO_AUTH`, or `tecEXPIRED` if its matching credentials are expired)
-2. The referenced `PermissionedDomain` does not exist and the account does not have an `MPToken` with `lsfMPTAuthorized` set. (`tecOBJECT_NOT_FOUND`)
+1. An account has neither a valid credential accepted by the domain nor an `MPToken` with `lsfMPTAuthorized` set, and it has no expired matching credentials. (`tecNO_AUTH`)
+2. An account has neither a valid credential accepted by the domain nor an `MPToken` with `lsfMPTAuthorized` set, and its matching credentials are expired. (`tecEXPIRED`)
+3. The referenced `PermissionedDomain` does not exist and the account does not have an `MPToken` with `lsfMPTAuthorized` set. (`tecOBJECT_NOT_FOUND`)
 
 #### 3.4.4. State Changes
 
