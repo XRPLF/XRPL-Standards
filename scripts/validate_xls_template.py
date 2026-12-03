@@ -13,8 +13,12 @@ Usage:
     # Validate multiple files
     python scripts/validate_xls_template.py XLS-0070-credentials/README.md XLS-0035-uritoken/README.md
 
-    # Validate all XLS specs
+    # Validate all XLS specs, including nested amendment patches
     python scripts/validate_xls_template.py --all
+
+    # Strict mode: no legacy exemption, and template sections may be nested
+    # under "Specification"
+    python scripts/validate_xls_template.py --strict XLS-0066-lending-protocol/README.md
 
 Validation Rules:
     - All XLS: Checks preamble fields and basic structure
@@ -35,6 +39,13 @@ import urllib.error
 
 from markdown_it import MarkdownIt
 from xls_parser import extract_xls_metadata, validate_xls_preamble
+from patch_map import (
+    PARENT_LINK_RE,
+    SECTION_REF_RE,
+    map_patch,
+    parse_headings,
+    unmatched_sections,
+)
 
 
 @dataclass
@@ -147,10 +158,23 @@ class XLSTemplateValidator:
     # Timeout in seconds for HTTP requests to xrpl.org
     HTTP_TIMEOUT = 5
 
-    def __init__(self, file_path: Path):
-        """Initialize validator with the file to validate."""
+    def __init__(self, file_path: Path, strict: bool = False):
+        """Initialize validator with the file to validate.
+
+        Args:
+            file_path: Path to the XLS document.
+            strict: If True, an Amendment spec with no template sections is an
+                error instead of a skipped legacy spec, and template sections
+                are recognized at any heading level (for example
+                ``### 3.1. Ledger Entry: `Loan` `` under ``## 3. Specification``).
+        """
         self.file_path = file_path
+        self.strict = strict
+        # A nested amendment patch (XLS-1 §4.4.4) lives in a folder under the
+        # parent XLS folder, for example XLS-0066-lending-protocol/66.2-fix-cleanup-3_4_0/.
+        self.is_nested_patch = not file_path.parent.name.startswith("XLS-")
         self.errors: List[ValidationError] = []
+        self.warnings: List[ValidationError] = []
         self.sections: List[Section] = []
         self.content_lines: List[str] = []
 
@@ -192,6 +216,10 @@ class XLSTemplateValidator:
         if doc.category == "Amendment":
             self._validate_amendment_structure()
             self._validate_no_placeholders()
+
+        if self.is_nested_patch:
+            self._validate_parent_references(content)
+            self._validate_patch_folder(doc)
 
         return len(self.errors) == 0
 
@@ -237,6 +265,80 @@ class XLSTemplateValidator:
                         line_number=line_number,
                     ))
 
+    def _validate_patch_folder(self, doc):
+        """Check a nested patch's folder name (XLS-1 §4.4.4.3).
+
+        The folder is `x.y-` followed by the amendment name in lowercase kebab
+        case, for example `65.1-lending-protocol-v1_1`.
+        """
+        folder = self.file_path.parent.name
+        xy = ".".join(doc.xls.split(".")[:2])
+        if not re.fullmatch(rf"{re.escape(xy)}-[a-z0-9_]+(?:-[a-z0-9_]+)*", folder):
+            self.errors.append(ValidationError(
+                str(self.file_path), None,
+                f"Patch folder '{folder}' must be '{xy}-' followed by the "
+                "amendment name in lowercase kebab case, for example "
+                "'65.1-lending-protocol-v1_1' (XLS-1 §4.4.4.3)",
+            ))
+
+    def _validate_parent_references(self, content: str):
+        """Check that a nested patch's references to its parent resolve.
+
+        A link to `../README.md#anchor` must name a parent heading, and a
+        `parent §N.N` or `[XLS-N](../README.md) §N.N` reference must name a
+        numbered parent section.
+        Specification sections that match no parent section are reported as
+        warnings (see scripts/patch_map.py).
+        """
+        parent_path = self.file_path.parent.parent / "README.md"
+        if not parent_path.exists():
+            return
+        parent = parse_headings(parent_path.read_text(encoding="utf-8"))
+        ids = {h.id for h in parent}
+        numbers = {h.number for h in parent if h.number}
+
+        fence = False
+        for line_number, line in enumerate(self.content_lines, 1):
+            if re.match(r"\s*(```|~~~)", line):
+                fence = not fence
+            if fence:
+                continue
+            for anchor in PARENT_LINK_RE.findall(line):
+                if anchor not in ids:
+                    self.errors.append(ValidationError(
+                        str(self.file_path), line_number,
+                        f"Link to parent anchor '#{anchor}' does not match a "
+                        f"heading in {parent_path.parent.name}/README.md",
+                    ))
+            refs = SECTION_REF_RE.findall(line)
+            refs += re.findall(
+                r"\]\(\.\./README\.md\)\s*§\s*(\d+(?:\.\d+)*)", line
+            )
+            for ref in refs:
+                if ref not in numbers:
+                    self.errors.append(ValidationError(
+                        str(self.file_path), line_number,
+                        f"Parent section §{ref} does not exist in "
+                        f"{parent_path.parent.name}/README.md",
+                    ))
+
+        # A section that matches nothing may be new content (for example
+        # "Protocol Constants"), so this is a warning, not an error.
+        for heading in unmatched_sections(content, map_patch(content, parent)):
+            self.warnings.append(ValidationError(
+                str(self.file_path), self._line_of(heading.name),
+                f"Section '{heading.name}' is not linked to a parent section, "
+                "so the site cannot mark where it applies. If it changes one, "
+                "use the parent's heading titles or link to it "
+                "(../README.md#anchor).",
+            ))
+
+    def _line_of(self, heading_name: str) -> Optional[int]:
+        for line_number, line in enumerate(self.content_lines, 1):
+            if re.match(r"#{1,6}\s", line) and line.lstrip("#").strip().replace("`", "") == heading_name:
+                return line_number
+        return None
+
     def _validate_preamble(self, doc):
         """Validate preamble metadata fields using the parser's validation."""
         preamble_errors = validate_xls_preamble(doc)
@@ -267,8 +369,12 @@ class XLSTemplateValidator:
 
     def _validate_amendment_structure(self):
         """Validate Amendment-specific template structure."""
-        # Get main sections (level 2)
-        main_sections = [s for s in self.sections if s.level == 2]
+        # XLS_TEMPLATE.md puts the Amendment template inside "Specification",
+        # so in strict mode template sections can sit at any level.
+        if self.strict:
+            main_sections = self.sections
+        else:
+            main_sections = [s for s in self.sections if s.level == 2]
 
         # Check if at least one template section exists
         has_template_section = False
@@ -279,6 +385,23 @@ class XLSTemplateValidator:
                     break
             if has_template_section:
                 break
+
+        # A feature-amendment index lists its patches in a "Specifications"
+        # table and has no template sections of its own (XLS-1 §4.4.4.5).
+        is_patch_index = self.is_nested_patch and any(
+            s.title == "Specifications" for s in main_sections
+        )
+
+        if not has_template_section and self.strict and not is_patch_index:
+            self.errors.append(ValidationError(
+                str(self.file_path), None,
+                "Amendment spec has no Amendment template sections "
+                "(for example '### 3.1. Ledger Entry: `EntryName`' or "
+                "'### 3.2. Transaction: `TxName`'). Strict mode does not "
+                "exempt legacy specs; restructure it to use "
+                "AMENDMENT_TEMPLATE.md."
+            ))
+            return
 
         if not has_template_section:
             # No explicit template sections found. Before we assume this is an
@@ -519,6 +642,11 @@ class XLSTemplateValidator:
         is_existing_transaction: bool = False
     ):
         """Validate that a section has required subsections."""
+        # A nested patch is a delta to its parent (XLS-1 §4.4.4) and states
+        # only the subsections it changes.
+        if self.strict and self.is_nested_patch:
+            return
+
         # Get all subsections under this parent
         parent_idx = self.sections.index(parent_section)
         subsections = []
@@ -593,18 +721,23 @@ class XLSTemplateValidator:
                     break  # Only report one error per line
 
 
-def validate_file(file_path: Path) -> Tuple[bool, List[ValidationError]]:
+def validate_file(
+    file_path: Path, strict: bool = False
+) -> Tuple[bool, List[ValidationError]]:
     """
     Validate a single file.
 
     Args:
         file_path: Path to the file to validate
+        strict: Run in strict mode (see XLSTemplateValidator)
 
     Returns:
         Tuple of (success, errors)
     """
-    validator = XLSTemplateValidator(file_path)
+    validator = XLSTemplateValidator(file_path, strict)
     success = validator.validate()
+    for warning in validator.warnings:
+        print(f"  Warning: {warning}")
     return success, validator.errors
 
 
@@ -624,7 +757,13 @@ def main():
     parser.add_argument(
         '--all',
         action='store_true',
-        help='Validate all XLS specs'
+        help='Validate all XLS specs, including nested amendment patches'
+    )
+    parser.add_argument(
+        '--strict',
+        action='store_true',
+        help='Do not exempt legacy Amendment specs, and recognize template '
+             'sections nested under Specification'
     )
 
     args = parser.parse_args()
@@ -636,7 +775,9 @@ def main():
     # Determine which files to validate
     if args.all:
         # Validate all XLS files
-        files_to_validate = list(repo_root.glob('XLS-*/README.md'))
+        files_to_validate = sorted(repo_root.glob('XLS-*/README.md'))
+        # Nested amendment patches (XLS-1 §4.4.4) live one folder down.
+        files_to_validate += sorted(repo_root.glob('XLS-*/*/*.md'))
     elif args.files:
         # Validate specific files provided as arguments
         files_to_validate = [Path(f).resolve() for f in args.files]
@@ -658,8 +799,12 @@ def main():
     amendment_count = 0
 
     for file_path in files_to_validate:
-        print(f"Checking {file_path.parent.name}/README.md...")
-        success, errors = validate_file(file_path)
+        try:
+            display = file_path.relative_to(repo_root)
+        except ValueError:
+            display = file_path
+        print(f"Checking {display}...")
+        success, errors = validate_file(file_path, args.strict)
         validated_count += 1
 
         # Check if this is an Amendment for stats
