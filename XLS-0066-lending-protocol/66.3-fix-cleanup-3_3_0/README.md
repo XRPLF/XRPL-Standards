@@ -3,11 +3,11 @@
   title: Lending Protocol Cleanup 3.3.0
   description: Lending Protocol changes of the fixCleanup3_3_0 amendment to the freeze checks of first-loss capital deposits and withdrawals
   author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
-  status: Final
   category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-11-25
+  updated: 2026-11-30
 </pre>
 
 # 66.3 Lending Protocol Cleanup 3.3.0
@@ -24,9 +24,9 @@ Before `fixCleanup3_3_0`, a deposit could reach a broker _pseudo-account_ under 
 
 No fields are added or removed. In the checks below, a frozen account returns `tecFROZEN` for an IOU and `tecLOCKED` for an MPT.
 
-### 3.1 Transaction: `LoanBrokerCoverDeposit`
+### 3.1. Transaction: `LoanBrokerCoverDeposit`
 
-#### 3.1.1 Failure Conditions
+#### 3.1.1. Failure Conditions
 
 When `fixCleanup3_3_0` is enabled, parent §3.5.3.2 checks 5 and 6 are replaced, in this order, by:
 
@@ -36,9 +36,9 @@ When `fixCleanup3_3_0` is enabled, parent §3.5.3.2 checks 5 and 6 are replaced,
 
 When `fixCleanup3_3_0` is not enabled, parent checks 5 and 6 apply: the submitter is frozen, or the broker _pseudo-account_ is deep frozen.
 
-### 3.2 Transaction: `LoanBrokerCoverWithdraw`
+### 3.2. Transaction: `LoanBrokerCoverWithdraw`
 
-#### 3.2.1 Failure Conditions
+#### 3.2.1. Failure Conditions
 
 When `fixCleanup3_3_0` is enabled, parent §3.6.3.2 checks 10 and 11 are replaced by the following. If the destination is the issuer of the asset, none of them apply. Otherwise, in this order:
 
