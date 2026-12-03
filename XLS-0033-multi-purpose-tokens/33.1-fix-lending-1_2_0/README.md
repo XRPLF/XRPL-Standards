@@ -42,8 +42,8 @@ A ledger entry may depend on the issuance without holding a balance:
 
 Add to the `MPTokenIssuance` fields of parent [section 2.1.1.2](../README.md#2112-fields):
 
-| Field Name       | Required | JSON Type | Internal Type | Default Value | Description                                                                                                               |
-| ---------------- | :------: | :-------: | :-----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------- |
+| Field Name       |  Required   | JSON Type | Internal Type | Default Value | Description                                                                                                               |
+| ---------------- | :---------: | :-------: | :-----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------- |
 | `ReferenceCount` | Conditional | `string`  |   `UINT64`    |       0       | The number of ledger entries that reference this issuance. The value is a hexadecimal string. The field is absent when 0. |
 
 #### 3.1.2. Invariants
