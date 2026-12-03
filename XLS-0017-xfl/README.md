@@ -3,13 +3,22 @@
     title: XFL Developer-friendly representation of XRPL balances
     description: Introduces developer-friendly representation of XRPL balances.
     author: RichardAH (@RichardAH)
+    category: System
+    status: Final
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/39
     created: 2021-03-19
-    status: Final
-    category: System
+    updated: 2026-11-30
 </pre>
 
-# Background
+# XFL Developer-friendly representation of XRPL balances
+
+## 1. Abstract
+
+XFL is a developer-friendly representation of XRPL balances. Performing computations between the native `xrp` balance format and the `trustline` balance format can be difficult and error-prone for third party developers. XFL encodes a balance of either type as a decimal floating point number inside a signed 64 bit integer, so that all balance types can be stored in a single data type and operated on with one set of math routines.
+
+## 2. Motivation
+
+### 2.1. Background
 
 The XRP ledger allows for two types of balances on accounts:
 
@@ -28,26 +37,17 @@ Note: This is not the IEEE floating point format (which is base 2.)
 
 A 64th disambiguation bit is prepended (most significant bit) to both datatypes, which is `0` in the case of a native balance and `1` in the case of a trustline balance. [[1]](https://xrpl.org/serialization.html#amount-fields)
 
-# Problem Definition
+### 2.2. Problem Definition
 
 Performing computations between these two number formats can be difficult and error-prone for third party developers.
 
 One existing partial solution is passing these amounts around as human-readable decimal numbers encoded as strings. This is computationally intensive and still does not allow numbers of one type to be mathematically operated on with numbers of the other type in a consistent and predictable way.
 
-Internally the XRPL requires two independent types, however any xrp balance less than `10B` will translate without loss of precision into the trustline balance type. For amounts of xrp above `10B` (but less than `100B`) only 1 significant figure is lost from the least significant side. Thus in the worst possible case (moving >= `10B` XRP) `10` drops may be lost from an amount.
+## 3. Specification
 
-The benefits of representing xrp balances in the trustline balance format are:
+### 3.1. XFL Format
 
-- Much simpler developer experience (less mentally demanding, lower barrier to entry)
-- Can compute exchange rates between trustline balances and xrp
-- Can store all balance types in a single data type
-- A unified singular set of safe math routines which are much less likely to be used wrongly by developers
-
-# XFL Format
-
-The XFL format is designed for ease of use and maximum compatibility across a wide variety of processors and platforms.
-
-For maximum ease of passing and returning from (pure) functions all XFL numbers are encoded into an `enclosing number` which is always a signed 64 bit integer, as follows:
+All XFL numbers are encoded into an `enclosing number` which is always a signed 64 bit integer, as follows:
 
 Note: bit 63 is the most significant bit
 
@@ -64,7 +64,7 @@ Any XFL with a negative enclosing sign bit is `invalid`. This _DOES NOT_ refer t
 
 Invalid (negative enclosing sign bit) XFL values are reserved for propagation of error codes. If an invalid XFL is passed to an XFL processing function (for example `float_multiply`) it too should return an invalid XFL.
 
-# Examples
+### 3.2. Examples
 
 | Number | Enclosing           | To String                     |
 | ------ | ------------------- | ----------------------------- |
@@ -74,7 +74,20 @@ Invalid (negative enclosing sign bit) XFL values are reserved for propagation of
 | +PI    | 6092008288858500385 | +3141592653589793 \* 10^(-15) |
 | -PI    | 1480322270431112481 | -3141592653589793 \* 10^(-15) |
 
-# Reference Implementations
+## 4. Rationale
+
+The XFL format is designed for ease of use and maximum compatibility across a wide variety of processors and platforms. All XFL numbers are encoded into a signed 64 bit `enclosing number` for maximum ease of passing and returning from (pure) functions.
+
+Internally the XRPL requires two independent types, however any xrp balance less than `10B` will translate without loss of precision into the trustline balance type. For amounts of xrp above `10B` (but less than `100B`) only 1 significant figure is lost from the least significant side. Thus in the worst possible case (moving >= `10B` XRP) `10` drops may be lost from an amount.
+
+The benefits of representing xrp balances in the trustline balance format are:
+
+- Much simpler developer experience (less mentally demanding, lower barrier to entry)
+- Can compute exchange rates between trustline balances and xrp
+- Can store all balance types in a single data type
+- A unified singular set of safe math routines which are much less likely to be used wrongly by developers
+
+## 7. Reference Implementation
 
 Javascript:
 
@@ -157,3 +170,7 @@ function to_string(xfl) {
 C:
 
 - See implementation in Hooks: [here](https://github.com/RichardAH/rippled-hooks/blob/6b132d6d1382e3ee61e6759cecad36f08b9e665f/src/ripple/app/tx/impl/applyHook.cpp#L86)
+
+## 8. Security Considerations
+
+TODO: content pass.
