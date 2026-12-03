@@ -3,21 +3,23 @@
   title: MPT Integration into DEX
   description: Adds Multi-Purpose Token (MPT) support for XRPL DEX
   author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   requires: XLS-33, XLS-30
   created: 2024-09-19
-  updated: 2026-02-10
+  updated: 2026-11-30
 </pre>
 
 # MPT Integration into DEX
 
-## Abstract
+## 1. Abstract
 
 This proposal introduces a new amendment `MPTVersion2` as an extension to [XLS-33 Multi-Purpose Tokens](../XLS-0033-multi-purpose-tokens/README.md). `MPTVersion2` amendment enables Multi-purpose token (MPT) support on the XRPL DEX, including offers, cross-currency payments, checks, and AMM.
 
-## 1. Overview
+## 2. Specification
+
+### 2.1. Overview
 
 The integration of Multi-Purpose Tokens (MPT) into the XRP Ledger Decentralized Exchange (DEX) focuses on extending the functional reach of existing trading mechanisms without introducing new on-ledger objects or modifying core state structures. By leveraging the existing ledger primitives, this update enables standard DEX transactions to natively support MPTs as a valid asset class. This specification outlines the necessary schema updates for transaction requests and provides comprehensive JSON examples to illustrate the interoperability between MPTs, XRP, and standard IOUs. Furthermore, this document details the expanded set of failure scenarios and transaction result codes specific to MPT trading, ensuring robust error handling for cross-asset liquidity paths and order-matching logic. For a comprehensive description of all transactions refer to [XRPL documentation](https://xrpl.org/docs/references/protocol/transactions)
 
@@ -52,15 +54,19 @@ Any transaction with MPT `Amount` or `Asset` have to use JSON format as describe
 - `lsfMPTCanTrade`, in order for individual holders to trade their balances using the XRP Ledger DEX or AMM.
 - `lsfMPTCanTransfer`, in order for the tokens held by non-issuers to be transferred to other accounts.
 
-## 2. Transaction: AMMCreate
+### 2.2. Transaction: `AMMCreate`
 
 Any token or both tokens in `AMMCreate` transaction can be MPT. I.e., in addition to the current combination of XRP/IOU and IOU/IOU token pair, `AMMCreate` can have XRP/MPT, IOU/MPT, and MPT/MPT token pair. Each MPT in the pair is identified by `mpt_issuance_id`. If both tokens are MPT then each token must have a unique `mpt_issuance_id`. In case of `AMMCreate` the token pair is identified by `Amount` and `Amount2`.
 
-### 2.1. Fields
+#### 2.2.1. Fields
 
 We do not introduce new fields.
 
-### 2.2. Failure Conditions
+#### 2.2.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.2.3. Failure Conditions
 
 We extend the `AMMCreate` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `Amount2` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -73,11 +79,11 @@ We extend the `AMMCreate` with the following failure conditions, where `MPTokenI
 7. `MPTCanTransfer` flag is not set and AMM creator is not the issuer of MPT, with `tecNO_PERMISSION`.
 8. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-### 2.3. State Changes
+#### 2.2.4. State Changes
 
 On success `AMMCreate` creates and authorizes an `MPToken` object for each MPT token for the AMM pseudo-account.
 
-### 2.4. MPToken Ledger Object
+#### 2.2.5. MPToken Ledger Object
 
 `MPToken` object is created for each asset representing `MPToken` as follows:
 
@@ -87,7 +93,7 @@ On success `AMMCreate` creates and authorizes an `MPToken` object for each MPT t
 | `MPTAmount` | String    | UINT64        | _(Required)_ AMM pool amount.                                                                                                        |
 | `Flags`     | String    | UINT32        | _(Required)_ `lsfMPTAMM`(0x00000004). If `MPTokenIssuance` requires explicit authorization then also `lsfMPTAuthorized`(0x00000002). |
 
-### 2.5. Example JSON
+#### 2.2.6. Example JSON
 
 ```json
 {
@@ -107,15 +113,19 @@ On success `AMMCreate` creates and authorizes an `MPToken` object for each MPT t
 }
 ```
 
-## 3. Transaction: AMMDeposit
+### 2.3. Transaction: `AMMDeposit`
 
 `AMMDeposit` is identified by `Asset` and `Asset2` with the token type corresponding to `Amount` and `Amount2` of `AMMCreate`. `Asset` and `Asset2` are `STIssue` type, which represents a token by `currency` and `issuer`. If `STIssue` type represents MPT then `mpt_issuance_id` must be used instead. `AMMDeposit` has optional fields `Amount` and `Amount2`, which if present must match the type of `Asset` and `Asset2` respectively.
 
-### 3.1. Fields
+#### 2.3.1. Fields
 
 We do not introduce new fields.
 
-### 3.2. Failure Conditions
+#### 2.3.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.3.3. Failure Conditions
 
 We extend the `AMMDeposit` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `Amount2` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -128,11 +138,11 @@ We extend the `AMMDeposit` with the following failure conditions, where `MPToken
 7. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`.
 8. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-### 3.3. State Changes
+#### 2.3.4. State Changes
 
 We do not introduce new state changes.
 
-### 3.4. Example JSON
+#### 2.3.5. Example JSON
 
 ```json
 {
@@ -157,15 +167,19 @@ We do not introduce new state changes.
 }
 ```
 
-## 4. Transaction: AMMWithdraw
+### 2.4. Transaction: `AMMWithdraw`
 
 `AMMWithdraw` is identified by `Asset` and `Asset2` with the token type corresponding to `Amount` and `Amount2` of `AMMCreate`. `Asset` and `Asset2` are `STIssue` type, which represents a token by `currency` and `issuer`. If `STIssue` type represents MPT then `mpt_issuance_id` must be used instead. `AMMWithdraw` has optional fields `Amount` and `Amount2`, which if present must match the type of `Asset` and `Asset2` respectively.
 
-### 4.1. Fields
+#### 2.4.1. Fields
 
 We do not introduce new fields.
 
-### 4.2. Failure Conditions
+#### 2.4.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.4.3. Failure Conditions
 
 We extend the `AMMWithdraw` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `Amount2` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -177,11 +191,11 @@ We extend the `AMMWithdraw` with the following failure conditions, where `MPToke
 6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`. Can withdraw another asset.
 7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-### 4.3. State Changes
+#### 2.4.4. State Changes
 
 On success `AMMWithdraw` creates and authorizes `MPToken` object if Liquidity Provider doesn't own `MPToken` object for a withdrawn token.
 
-### 4.4. MPToken Ledger Object
+#### 2.4.5. MPToken Ledger Object
 
 `MPToken` object is created as follows:
 
@@ -191,7 +205,7 @@ On success `AMMWithdraw` creates and authorizes `MPToken` object if Liquidity Pr
 | `MPTAmount` | String    | UINT64        | _(Required)_ Withdrawn amount.           |
 | `Flags`     | String    | UINT32        | _(Required)_ 0.                          |
 
-### 4.5. Example JSON
+#### 2.4.6. Example JSON
 
 ```json
 {
@@ -216,25 +230,29 @@ On success `AMMWithdraw` creates and authorizes `MPToken` object if Liquidity Pr
 }
 ```
 
-## 5. Transaction: AMMDelete
+### 2.5. Transaction: `AMMDelete`
 
 `AMMDelete` is identified by `Asset` and `Asset2` with the token type corresponding to `Amount` and `Amount2` of `AMMCreate`. `Asset` and `Asset2` are `STIssue` type, which represents a token by `currency` and `issuer`. If `STIssue` type represents MPT then `mpt_issuance_id` must be used instead.
 
-### 5.1. Fields
+#### 2.5.1. Fields
 
 We do not introduce new fields.
 
-### 5.2. Failure Conditions
+#### 2.5.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.5.3. Failure Conditions
 
 We extend the `AMMDelete` transaction with the following failure conditions:
 
 - `Asset` or `Asset2` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 
-### 5.3. State Changes
+#### 2.5.4. State Changes
 
 We do not introduce new state changes.
 
-### 5.4. Example JSON
+#### 2.5.5. Example JSON
 
 ```json
 {
@@ -252,15 +270,19 @@ We do not introduce new state changes.
 }
 ```
 
-## 6. Transaction: AMMClawback
+### 2.6. Transaction: `AMMClawback`
 
 `AMMClawback` is identified by `Asset` and `Asset2` with the token type corresponding to `Amount` and `Amount2` of `AMMCreate`. `Asset` and `Asset2` are `STIssue` type, which represents a token by `currency` and `issuer`. If `STIssue` type represents MPT then `mpt_issuance_id` must be used instead. `AMMClawback` has optional field `Amount`, which if present must match the type of `Asset`.
 
-### 6.1. Fields
+#### 2.6.1. Fields
 
 We do not introduce new fields.
 
-### 6.2. Failure Conditions
+#### 2.6.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.6.3. Failure Conditions
 
 We extend the `AMMClawback` transaction with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount`:
 
@@ -268,11 +290,11 @@ We extend the `AMMClawback` transaction with the following failure conditions, w
 2. `MPTokenIssuance` object doesn't exist, fail with `terNO_AMM`.
 3. `lsfMPTCanClawback` flag is not set on `MPTokenIssuance`, fail with `tecNO_PERMISSION`.
 
-### 6.3. State Changes
+#### 2.6.4. State Changes
 
 On success `AMMClawback` creates and authorizes `MPToken` object if Liquidity Provider doesn't own `MPToken` object for a clawbacked token.
 
-### 6.4. MPToken Ledger Object
+#### 2.6.5. MPToken Ledger Object
 
 `MPToken` object is created as follows:
 
@@ -282,7 +304,7 @@ On success `AMMClawback` creates and authorizes `MPToken` object if Liquidity Pr
 | `MPTAmount` | String    | UINT64        | _(Required)_ Clawbacked amount.          |
 | `Flags`     | String    | UINT32        | _(Required)_ 0.                          |
 
-### 6.5. Example JSON
+#### 2.6.6. Example JSON
 
 ```json
 {
@@ -303,15 +325,19 @@ On success `AMMClawback` creates and authorizes `MPToken` object if Liquidity Pr
 }
 ```
 
-## 7. Transaction: CheckCreate
+### 2.7. Transaction: `CheckCreate`
 
 If `SendMax` field is MPT then it is identified by `mpt_issuance_id`.
 
-### 7.1. Fields
+#### 2.7.1. Fields
 
 We do not introduce new fields.
 
-### 7.2. Failure Conditions
+#### 2.7.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.7.3. Failure Conditions
 
 We extend the `CheckCreate` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `SendMax`; and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -321,11 +347,11 @@ We extend the `CheckCreate` with the following failure conditions, where `MPToke
 4. `MPTLock` flag is set on `MPToken`, fail for holder as source and destination with `tecFROZEN`.
 5. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-### 7.3. State Changes
+#### 2.7.4. State Changes
 
 We do not introduce new state changes.
 
-### 7.4. Example JSON
+#### 2.7.5. Example JSON
 
 ```json
 {
@@ -343,15 +369,19 @@ We do not introduce new state changes.
 }
 ```
 
-## 8. Transaction: CheckCash
+### 2.8. Transaction: `CheckCash`
 
 If `Amount` or `DeliverMin` fields are MPT then they are identified by `mpt_issuance_id`. `mpt_issuance_id` of `DeliverMin` and `Amount` must match.
 
-### 8.1. Fields
+#### 2.8.1. Fields
 
 We do not introduce new fields.
 
-### 8.2. Failure Conditions
+#### 2.8.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.8.3. Failure Conditions
 
 We extend the `CheckCash` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `DeliverMin` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -364,11 +394,11 @@ We extend the `CheckCash` with the following failure conditions, where `MPTokenI
 6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecPATH_PARTIAL`.
 7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 
-### 8.3. State Changes
+#### 2.8.4. State Changes
 
 On success `CheckCash` creates and authorizes `MPToken` object if the account doesn't own `MPToken` object.
 
-### 8.4. MPToken Ledger Object
+#### 2.8.5. MPToken Ledger Object
 
 `MPToken` object is created as follows:
 
@@ -378,7 +408,7 @@ On success `CheckCash` creates and authorizes `MPToken` object if the account do
 | `MPTAmount` | String    | UINT64        | _(Required)_ Cashed amount.       |
 | `Flags`     | String    | UINT32        | _(Required)_ 0.                   |
 
-### 8.5. Example JSON
+#### 2.8.6. Example JSON
 
 ```json
 {
@@ -393,7 +423,7 @@ On success `CheckCash` creates and authorizes `MPToken` object if the account do
 }
 ```
 
-## 9. Transaction: OfferCreate
+### 2.9. Transaction: `OfferCreate`
 
 `OfferCreate` can have any token combination of `TakerGets` and `TakerPays`. I.e., in addition to the current combination of XRP/IOU and IOU/IOU tokens, `OfferCreate` can have XRP/MPT, IOU/MPT, and MPT/MPT tokens. If `TakerPays` or `TakerGets` fields are MPT then they are identified by mpt_issuance_id.
 
@@ -414,11 +444,15 @@ To ensure asset transfer consistency on offer crossing, the following logic is a
 
 MPT tokens are not adjusted for `TickSize` in the offers.
 
-### 9.1. Fields
+#### 2.9.1. Fields
 
 We do not introduce new fields.
 
-### 9.2. Failure Conditions
+#### 2.9.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.9.3. Failure Conditions
 
 We extend the `OfferCreate` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `TakerPays` or `TakerGets` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -429,11 +463,11 @@ We extend the `OfferCreate` with the following failure conditions, where `MPToke
 5. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT. `OfferCreate` succeeds but doesn't cross other offers owned by holders. It crosses offers owned by an issuer. If `MPTCanTransfer` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
 6. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`. If `MPTCanTrade` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
 
-### 9.3. State Changes
+#### 2.9.4. State Changes
 
 On success `OfferCreate` creates and authorizes `MPToken` object for the offer's owner account if the offer is consumed, the offer's owner is not `MPToken` issuer, and `MPToken` object doesn't exist for `TakerPays`'s `mpt_issuance_id`.
 
-### 9.4. MPToken Ledger Object
+#### 2.9.5. MPToken Ledger Object
 
 `MPToken` object is created as follows:
 
@@ -443,7 +477,7 @@ On success `OfferCreate` creates and authorizes `MPToken` object for the offer's
 | `MPTAmount` | String    | UINT64        | _(Required)_ Buy amount.            |
 | `Flags`     | String    | UINT32        | _(Required)_ 0.                     |
 
-### 9.5. Example JSON
+#### 2.9.6. Example JSON
 
 ```json
 {
@@ -462,15 +496,19 @@ On success `OfferCreate` creates and authorizes `MPToken` object for the offer's
 }
 ```
 
-## 10. Transaction: Payment
+### 2.10. Transaction: `Payment`
 
 `Payment` can have any cross-token payment combination. I.e., in addition to the current combination of XRP/IOU and IOU/IOU cross-token payment, `Payment` can have XRP/MPT, IOU/MPT, and MPT/MPT cross-token payment. MPT can be used to specify `Paths`, in which case `mpt_issuance_id` should be used instead of `currency` and `issuer` as shown in the `JSON` example below. MPT doesn't support payment rippling. `mpt_issuance_id` identifies a unique MPT. It's impossible to reference the same MPT with different issuer. If `Amount`, `DeliverMax`, `DeliverMin`, or `SendMax` fields are MPT then they are identified by `mpt_issuance_id`.
 
-### 10.1. Fields
+#### 2.10.1. Fields
 
 We do not introduce new fields.
 
-### 10.2. Failure Conditions
+#### 2.10.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 2.10.3. Failure Conditions
 
 We extend the `Payment` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `SendMax` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
@@ -482,11 +520,11 @@ We extend the `Payment` with the following failure conditions, where `MPTokenIss
 6. `MPTCanTransfer` flag is not set. Any transfer between unauthorized accounts fail with `tecPATH_PARTIAL`.
 7. `MPTCanTrade` is not set, fail with `tecPATH_DRY`.
 
-### 10.3 State Changes
+#### 2.10.4. State Changes
 
 We do not introduce new state changes.
 
-### 10.4. Example JSON
+#### 2.10.5. Example JSON
 
 ```json
 {
@@ -519,21 +557,25 @@ We do not introduce new state changes.
 }
 ```
 
-## 11. RPC: path_find
+### 2.11. RPC: `path_find`
 
-### 11.1. Request Fields
+#### 2.11.1. Request Fields
 
 We do not introduce new fields.
 
 `mpt_issuance_id` subfield replaces `currency` and `issuer` subfields in MPT amount fields.
 
-### 11.2 Response Fields
+#### 2.11.2. Response Fields
 
 We do not introduce new fields.
 
 `mpt_issuance_id` subfield replaces `currency` and `issuer` subfields in MPT amount fields, and `currency` subfield in `paths_computed` field.
 
-### 11.3 Example Request
+#### 2.11.3. Failure Conditions
+
+There is no new failure conditions.
+
+#### 2.11.4. Example Request
 
 ```json
 {
@@ -549,7 +591,7 @@ We do not introduce new fields.
 }
 ```
 
-### 11.4 Example Response
+#### 2.11.5. Example Response
 
 ```json
 {
@@ -588,25 +630,25 @@ We do not introduce new fields.
 }
 ```
 
-### 11.5. Failure Conditions
+### 2.12. RPC: `ripple_path_find`
 
-There is no new failure conditions.
-
-## 12. RPC: ripple_path_find
-
-### 12.1. Request Fields
+#### 2.12.1. Request Fields
 
 We do not introduce new fields.
 
 `mpt_issuance_id` subfield replaces `currency` and `issuer` subfields in MPT amount fields.
 
-### 12.2 Response Fields
+#### 2.12.2. Response Fields
 
 We do not introduce new fields.
 
 `mpt_issuance_id` subfield replaces `currency` and `issuer` subfields in MPT amount fields, and `currency` subfield in `paths_computed` field.
 
-### 12.3 Example Request
+#### 2.12.3. Failure Conditions
+
+There is no new failure conditions.
+
+#### 2.12.4. Example Request
 
 ```json
 {
@@ -621,7 +663,7 @@ We do not introduce new fields.
 }
 ```
 
-### 12.4 Example Response
+#### 2.12.5. Example Response
 
 ```json
 {
@@ -660,25 +702,25 @@ We do not introduce new fields.
 }
 ```
 
-### 12.5. Failure Conditions
+### 2.13. RPC: `amm_info`
 
-There is no new failure conditions.
-
-## 13. RPC: amm_info
-
-### 13.1. Request Fields
+#### 2.13.1. Request Fields
 
 We do not introduce new fields.
 
 `mpt_issuance_id` subfield replaces `currency` and `issuer` subfields in asset fields.
 
-### 13.2 Response Fields
+#### 2.13.2. Response Fields
 
 We do not introduce new fields.
 
 `mpt_issuance_id` subfield replaces `currency` and `issuer` subfields in MPT amount fields.
 
-### 13.3 Example Request
+#### 2.13.3. Failure Conditions
+
+There is no new failure conditions.
+
+#### 2.13.4. Example Request
 
 ```json
 {
@@ -692,7 +734,7 @@ We do not introduce new fields.
 }
 ```
 
-### 13.4 Example Response
+#### 2.13.5. Example Response
 
 ```json
 {
@@ -741,25 +783,25 @@ We do not introduce new fields.
 }
 ```
 
-### 13.5. Failure Conditions
+### 2.14. RPC: `book_offers`
 
-There is no new failure conditions.
-
-## 14. RPC: book_offers
-
-### 14.1. Request Fields
+#### 2.14.1. Request Fields
 
 We do not introduce new fields.
 
 `mpt_issuance_id` subfield replaces `currency` and `issuer` subfields in `taker_gets` and `taker_pays` fields.
 
-### 14.2 Response Fields
+#### 2.14.2. Response Fields
 
 We do not introduce new fields.
 
 `mpt_issuance_id` subfield replaces `currency` and `issuer` subfields in `TakerGets` and `TakerPays` fields.
 
-### 14.3 Example Request
+#### 2.14.3. Failure Conditions
+
+There is no new failure conditions.
+
+#### 2.14.4. Example Request
 
 ```json
 {
@@ -775,7 +817,7 @@ We do not introduce new fields.
 }
 ```
 
-### 14.4 Example Response
+#### 2.14.5. Example Response
 
 ```json
 {
@@ -811,11 +853,7 @@ We do not introduce new fields.
 }
 ```
 
-### 14.5. Failure Conditions
-
-There is no new failure conditions.
-
-## 15. Rationale
+## 3. Rationale
 
 The primary motivation for integrating Multi-Purpose Tokens (MPTs) into the XRPL’s Decentralized Exchange (DEX) is to ensure that the ledger’s next-generation token standard is not siloed from its existing liquidity ecosystem. While MPTs were designed to offer a more compact, scalable, and compliant alternative to traditional Trust Line-based tokens (IOUs), their utility is fundamentally capped if they cannot interact with Automated Market Makers (AMMs) or order books. By enabling MPTs as native trading assets, the ledger provides institutional issuers with a high-performance "Version 2" fungible token that retains the XRPL's core value proposition: atomic, cross-currency settlement. Unlike other blockchains that rely on smart contract standards like ERC-20, where DEX integration requires a wrapper or a complex external contract audit, the XRPL MPT/DEX integration is embedded at the protocol level. This ensures that compliance features—such as individual locks, global freezes, and clawbacks—are automatically enforced during trading without adding the latency or security risks associated with application-layer logic.
 
@@ -823,13 +861,13 @@ A cornerstone of this design is the high degree of transparency and parity betwe
 
 Furthermore, the design prioritizes a unified liquidity model where the ledger's pathfinding logic treats MPTs and IOUs as functionally equivalent nodes. While MPTs use a unique mpt_issuance_id for technical precision, the underlying economic logic—such as cross-currency payments and order book mechanics—remains consistent. This prevents a fragmented developer experience where two different "flavors" of trading would need to be maintained. By choosing to wrap the new functionality within the ledger’s battle-tested DEX primitives, the XLS provides a robust and secure migration path, allowing institutions to adopt the more efficient MPT standard without losing access to the global liquidity and mature tooling that the XRP Ledger has cultivated over the past decade.
 
-## 16. Security
+## 4. Security Considerations
 
 While Multipurpose Tokens (MPT) inherit the core security model of the XRPL (including issuer-controlled freezes and authorization), this integration acknowledges the architectural shift from RippleState to MPT objects. Security is maintained by performing real-time verification of MPT-specific flags and ensuring that DEX quality calculations account for MPT-specific decimal scaling to prevent rounding exploits. Furthermore, the DEX engine treats MPT-specific freezes as immediate execution barriers, mirroring the existing IOU freeze behavior.
 
 # Appendix
 
-## A: `STIssue` serialization
+## Appendix A: `STIssue` serialization
 
 `STIssue` type is extended to support MPT as follows:
 
