@@ -47,6 +47,7 @@ The templates show these but the validator does not check them:
 
 - `Constant` and `Required` cells are `Yes`, `No`, or `Conditional` — never emoji or check marks. A field present only in some cases is `Required: Conditional`. `Constant: Yes` marks an immutable field; `Constant: Conditional` marks a field that can change only in some cases, and the description says which.
 - Ledger-entry and transaction field tables carry the `Default Value` column, and the default agrees with the description (an "absent means `0`" field has default `0`). RPC and metadata tables do not have this column.
+- Top-level section numbers are consecutive, starting at 1. They do not have to match the template's numbers when optional sections are left out: `## 4. Rationale` then `## 5. Security Considerations` is correct, and `## 4.` then `## 8.` is a gap to renumber (update the subsection numbers, in-file anchors, `§` references, and inbound links with it).
 - Every heading under Specification is numbered. Deletion conditions, failure conditions, state changes, and invariants are numbered lists that ascend with no repeated or skipped number.
 - Each failure condition names one result code. If one predicate can return two codes, it is two conditions.
 - An amendment patch that replaces a parent check keeps the parent's check number.
@@ -65,8 +66,7 @@ The templates show these but the validator does not check them:
 
 The validator already applies these, and so should you:
 
-- For a **ledger entry type already live on XRPL mainnet**, these subsections are optional: Object Identifier (2.1), Ownership (2.4), Reserves (2.5), Deletion (2.6), RPC Name (2.10). Only require them if the spec changes that aspect.
-- For a **transaction type already live on mainnet**, Transaction Fee (3.3) is optional.
+- For an **existing ledger entry or transaction** that the spec modifies, a required subsection whose aspect the spec does not change holds one line saying so ("The fields of this transaction do not change."). That line is complete; do not flag it as a gap or ask for more.
 - A spec that predates the Amendment template and uses no `Ledger Entry:` / `Transaction:` / `RPC:` sections at all is treated as legacy — the validator skips Amendment structure checks. Do not demand a wholesale restructure of a legacy spec in a PR that only touches a few lines; say it is out of scope for the diff. This exemption does not apply in migrate mode, whose purpose is that restructure.
 - In a **nested amendment patch** (XLS-1 §4.4.4), a template section lists only the subsections the amendment changes. Do not flag missing subsections in a patch. A feature-amendment index has a Specifications table and no template sections.
 
