@@ -7,6 +7,7 @@
   status: Final
   category: Amendment
   created: 2022-08-05
+  updated: 2026-12-03
 </pre>
 
 # Multi-Purpose Tokens (MPTs)
@@ -52,6 +53,12 @@ This proposal makes a variety of assumptions, based upon observations of existin
 ### 1.3. Release Timeline and Scope
 
 XLS-33 will only cover the addition of the new data structures for MPTs, integration with the **`Payment`** transaction such that users can make MPT to MPT payments (IE no cross currency payments), and several other incidental additions like new requirements for account deletion (discussed below). Later amendments will integrate MPTs with other features of the XRPL such as the DEX.
+
+### 1.4. Amendments
+
+- `fixLending1_2_0`, as described in [XLS-33.1](./33.1-fix-lending-1_2_0/README.md):
+  - adds the `ReferenceCount` field to the `MPTokenIssuance`.
+  - fails `MPTokenIssuanceDestroy` while the count is non-zero.
 
 ## 2. Creating Multi-Purpose Tokens
 
@@ -113,6 +120,7 @@ and `issuer` address.**
 | `PreviousTxnLgrSeq` | :heavy_check_mark: | `number`  | `UINT32`      |
 | `OwnerNode`         | (default)          | `number`  | `UINT64`      |
 | `Sequence`          | :heavy_check_mark: | `number`  | `UINT32`      |
+| `ReferenceCount`    | (default)          | `string`  | `UINT64`      |
 
 ###### 2.1.1.2.1. `LedgerEntryType`
 
@@ -217,6 +225,11 @@ It is possible for multiple unconfirmed MPT-creation transactions to have the sa
 transactions are mutually exclusive, and at most one of them can be included in a validated ledger (Any others
 ultimately have no effect.)
 
+###### 2.1.1.2.12. `ReferenceCount`
+
+- Before `fixLending1_2_0`: The field does not exist.
+- `fixLending1_2_0`: The number of ledger entries that reference this issuance. The field is absent when the value is 0. See [XLS-33.1](./33.1-fix-lending-1_2_0/README.md) for the invariants on the field.
+
 ##### 2.1.1.3. Example **`MPTokenIssuance`** JSON
 
 ```json
@@ -248,6 +261,9 @@ A **`MPTokenIssuance`** object can be added by using the same approach to find t
 ###### 2.1.1.4.3. Removing a **`MPTokenIssuance`** object
 
 An **`MPTokenIssuance`** can be removed by locating the issuance using the approach in [Searching for an MPTokenIssuance](#121141-searching-for-a-mptokenissuance-object). If found, the object can be deleted, but only if the **`OutstandingAmount`** is equal to 0.
+
+- Before `fixLending1_2_0`: The condition below does not apply.
+- `fixLending1_2_0`: The object can be deleted only if the `ReferenceCount` is also 0. See [XLS-33.1](./33.1-fix-lending-1_2_0/README.md).
 
 ###### 2.1.1.4.4. Reserve for **`MPTokenIssuance`** object
 
@@ -430,6 +446,9 @@ in which it is being held, effectively removing the token issuance from the ledg
 
 If this operation succeeds, the corresponding **`MPTokenIssuance`** is removed and the owner’s reserve requirement is
 reduced by one. This operation must fail if there are any holders of the MPT in question.
+
+- Before `fixLending1_2_0`: The check below does not apply.
+- `fixLending1_2_0`: This operation must also fail if the `ReferenceCount` of the `MPTokenIssuance` is non-zero. (`tecHAS_OBLIGATIONS`) See [XLS-33.1](./33.1-fix-lending-1_2_0/README.md).
 
 Note that destroying an `MPTokenIssuance` does not remove associated `MPToken` objects from accounts that have held a
 deleted token. These can instead be removed using an `MPTokenAuthorize` transaction.
@@ -841,6 +860,16 @@ Example of an `account_objects` response:
 }
 ```
 
+## 7. Rationale
+
+TODO: content pass.
+
+## 8. Security Considerations
+
+TODO: content pass.
+
+`fixLending1_2_0`: An `MPTokenIssuance` with a non-zero `ReferenceCount` cannot be destroyed. The issuer cannot remove the count. See [XLS-33.1 section 5](./33.1-fix-lending-1_2_0/README.md#5-security-considerations).
+
 ## A. Appendices
 
 ### A.1. Appendix: FAQs
@@ -1161,3 +1190,7 @@ With allow-listing, there needs to be a bidirectional trust between the holder a
 **It is important to note that the holder always must first submit the `MPTokenAuthorize` transaction before the issuer.** This means that in the example above, steps 2 and 3 cannot be reversed where Alice submits the `MPTokenAuthorize` before Bob.
 
 Issuer also has the ability to de-authorize a holder. In that case, if the holder still has outstanding funds, then it's the issuer's responsibility to clawback these funds.
+
+### A.3. Appendix: Changelog
+
+- [XLS-33.1](./33.1-fix-lending-1_2_0/README.md): `fixLending1_2_0`: adds the `ReferenceCount` field to the `MPTokenIssuance`. `MPTokenIssuanceDestroy` fails while the count is non-zero.

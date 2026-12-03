@@ -7,7 +7,7 @@
   status: Draft
   category: Amendment
   created: 2026-12-02
-  updated: 2026-12-02
+  updated: 2026-12-03
 </pre>
 
 # 33.1 MPTokenIssuance Reference Count
@@ -42,11 +42,18 @@ A ledger entry may depend on the issuance without holding a balance:
 
 Add to the `MPTokenIssuance` fields of parent [section 2.1.1.2](../README.md#2112-fields):
 
-| Field Name       |  Required   | JSON Type | Internal Type | Default Value | Description                                                                                                               |
-| ---------------- | :---------: | :-------: | :-----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------- |
-| `ReferenceCount` | Conditional | `string`  |   `UINT64`    |       0       | The number of ledger entries that reference this issuance. The value is a hexadecimal string. The field is absent when 0. |
+| Field Name       | Constant |  Required   | JSON Type | Internal Type | Default Value | Description                                                                                                               |
+| ---------------- | :------: | :---------: | :-------: | :-----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------- |
+| `ReferenceCount` |    No    | Conditional | `string`  |   `UINT64`    |       0       | The number of ledger entries that reference this issuance. The value is a hexadecimal string. The field is absent when 0. |
 
-#### 3.1.2. Invariants
+#### 3.1.2. Deletion
+
+Parent [section 2.1.1.4.3](../README.md#21143-removing-a-mptokenissuance-object) allows the deletion only if `OutstandingAmount` is 0. Add the following condition:
+
+- Before `fixLending1_2_0`: The condition does not apply.
+- `fixLending1_2_0`: `ReferenceCount` is 0.
+
+#### 3.1.3. Invariants
 
 The parent defines no invariants for the `MPTokenIssuance` of [section 2.1.1](../README.md#211-the-mptokenissuance-object). Add the following:
 
@@ -67,10 +74,17 @@ Each specification lists its transactions under `fixLending1_2_0`:
 
 #### 3.2.1. Failure Conditions
 
-Parent [section 3.2](../README.md#32-the-mptokenissuancedestroy-transaction) requires that the `MPT` has no holders. Add the following condition:
+##### 3.2.1.1. Protocol-Level Failures
+
+Parent [section 3.2](../README.md#32-the-mptokenissuancedestroy-transaction) requires that the `MPT` has no holders. Add the following check:
 
 - Before `fixLending1_2_0`: The check does not apply.
 - `fixLending1_2_0`: `MPTokenIssuance.ReferenceCount` is non-zero. (`tecHAS_OBLIGATIONS`)
+
+The check runs after two existing checks of the transaction:
+
+1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+2. The submitter is not the issuer. (`tecNO_PERMISSION`)
 
 ## 4. Rationale
 
@@ -84,7 +98,7 @@ Parent [section 3.2](../README.md#32-the-mptokenissuancedestroy-transaction) req
 
 **A flag on the `MPTokenIssuance` is not sufficient.** A flag cannot record when the last referencing entry is deleted. It could never be cleared, and the issuance could never be destroyed.
 
-**The referencing specification lists its transactions.** A later entry type that depends on an issuance changes only its own specification and the table in section 3.1.2.
+**The referencing specification lists its transactions.** A later entry type that depends on an issuance changes only its own specification and the table in section 3.1.3.
 
 ## 5. Security Considerations
 

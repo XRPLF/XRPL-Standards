@@ -6,8 +6,9 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   status: Draft
   category: Amendment
+  requires: XLS-33.1
   created: 2026-12-01
-  updated: 2026-12-02
+  updated: 2026-12-03
 </pre>
 
 # 66.8 Loan Reference Count on an MPT Asset
@@ -149,6 +150,6 @@ The consequences are as follows:
 
 **The invariants bound the count.**
 
-- No transaction other than `LoanSet` and `LoanDelete` can change it ([XLS-33.1 section 3.1.2](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#312-invariants)).
+- No transaction other than `LoanSet` and `LoanDelete` can change it ([XLS-33.1 section 3.1.3](../../XLS-0033-multi-purpose-tokens/33.1-fix-lending-1_2_0/README.md#313-invariants)).
 - A transaction that creates a Loan in an `MPT` must increase the count of `MPTokenIssuance(Vault.Asset)` (section 3.1.3). A `LoanSet` therefore fails an invariant if it omits the count or changes the count of a different issuance.
 - A transaction that deletes a Loan in an `MPT` must decrease the same count (section 3.2.3). A Loan therefore releases only the count of its own asset.
