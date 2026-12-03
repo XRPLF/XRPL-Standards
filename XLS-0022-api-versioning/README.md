@@ -3,58 +3,20 @@
   title: rippled API Versioning
   description: The API version number allows for evolving the `rippled` API while maintaining backward compatibility
   author: Elliot Lee (@intelliot), Peng Wang (@pwang200)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/54
-  status: Final
   category: System
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/54
   created: 2021-08-11
+  updated: 2026-11-30
 </pre>
 
 # rippled API Versioning
 
+## 1. Abstract
+
 rippled offers an API (application programming interface) that apps use to integrate with the XRP Ledger. In order to evolve and improve this API over time, while providing consistency and ensuring backward compatibility for clients, the API shall be versioned with an `API version number`.
 
-For JSON-RPC and WebSocket (the most commonly-used interfaces), the API version number field is called `"api_version"`.
-
-### JSON-RPC
-
-```json
-{
-  "method": "...",
-  "params": [
-    {
-      "api_version": 1,
-      "...": "..."
-    }
-  ]
-}
-```
-
-Notice that "api_version" is [not a top-level field](https://github.com/ripple/rippled/issues/3065).
-
-### WebSocket
-
-```json
-{
-  "api_version": 1,
-  "id": 4,
-  "command": "...",
-  "...": "..."
-}
-```
-
-Following the [WebSocket request format](https://xrpl.org/request-formatting.html), it is placed at the top level.
-
-### rippled command line
-
-The RPC command and its parameters are parsed first. Then, a JSON-RPC request is created. rippled shall not support multiple versions of the command-parameter parsers, so the JSON-RPC requests will have one API version number. The latest API version number shall be used. Under the hood, rippled shall insert the `"api_version"` field internally.
-
-### gRPC
-
-The version number for gRPC is specified as part of the package name of the gRPC service definition (in .proto files). The .proto files of different versions shall be placed in version-specific folders.
-
-Multiple versions of the API are created by constructing multiple services, located in different namespaces. From gRPC's perspective, they are simply different services. All of the services can be registered to a single gRPC server.
-
-## Specification
+## 3. Specification
 
 **The API version number shall be a single unsigned integer.** This is simpler than the major.minor.patch format, which is already used for versions of rippled itself. When it comes to API versions, there is no need for additional complexity beyond a single integer.
 
@@ -78,7 +40,48 @@ Multiple versions of the API are created by constructing multiple services, loca
 
 **An API version that available in a stable release of rippled is considered "ready".** From the client's perspective, alpha/beta API versions generally should not exist.
 
-## Implementation Details
+For JSON-RPC and WebSocket (the most commonly-used interfaces), the API version number field is called `"api_version"`.
+
+### 3.1. JSON-RPC
+
+```json
+{
+  "method": "...",
+  "params": [
+    {
+      "api_version": 1,
+      "...": "..."
+    }
+  ]
+}
+```
+
+Notice that "api_version" is [not a top-level field](https://github.com/ripple/rippled/issues/3065).
+
+### 3.2. WebSocket
+
+```json
+{
+  "api_version": 1,
+  "id": 4,
+  "command": "...",
+  "...": "..."
+}
+```
+
+Following the [WebSocket request format](https://xrpl.org/request-formatting.html), it is placed at the top level.
+
+### 3.3. rippled command line
+
+The RPC command and its parameters are parsed first. Then, a JSON-RPC request is created. rippled shall not support multiple versions of the command-parameter parsers, so the JSON-RPC requests will have one API version number. The latest API version number shall be used. Under the hood, rippled shall insert the `"api_version"` field internally.
+
+### 3.4. gRPC
+
+The version number for gRPC is specified as part of the package name of the gRPC service definition (in .proto files). The .proto files of different versions shall be placed in version-specific folders.
+
+Multiple versions of the API are created by constructing multiple services, located in different namespaces. From gRPC's perspective, they are simply different services. All of the services can be registered to a single gRPC server.
+
+### 3.5. Implementation Details
 
 There are four (4) RPC interfaces:
 
@@ -91,7 +94,7 @@ The API version number is a single 32-bit unsigned integer. A range of consecuti
 
 For JSON-RPC and WebSocket, when a client requests an API version that is out of the supported range, the returned error message shall include the string "Unsupported API version", the version number targeted by the request, and the lower and upper bounds of the supported range.
 
-## What is considered a breaking change?
+### 3.6. What is considered a breaking change?
 
 - Deleting (removing), renaming, changing the type of, or changing the meaning of a field of a request or a response.
 - Changing the order of position-based parameters, or inserting a new field in front of existing position-based parameters.
@@ -108,12 +111,22 @@ gRPC only:
 - Changing the stream value of a method request or response.
 - Deleting or renaming a package or service.
 
-## What is not a breaking change?
+### 3.7. What is not a breaking change?
 
 - Adding a new field to a request or response message, if it is not a position-based parameter.
 - Adding a new API method (function).
 
-## References
+## 4. Rationale
+
+TODO: content pass.
+
+## 8. Security Considerations
+
+TODO: content pass.
+
+# Appendix
+
+## Appendix A: References
 
 - [Documentation: API Versioning](https://xrpl.org/request-formatting.html#api-versioning)
 - [API versioning #3155 (rippled PR)](https://github.com/ripple/rippled/pull/3155): Merged and released in [rippled v1.5.0](https://github.com/ripple/rippled/releases/tag/1.5.0)
