@@ -3,12 +3,12 @@
   title: Multiple Signer Lists
   description: A proposal to enable multiple signer lists per account on the XRP Ledger, allowing different signer lists to authorize specific transaction types.
   author: Mayukha Vadari <mvadari@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/144
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/144
   requires: 74
   created: 2023-11-13
-  updated: 2026-02-20
+  updated: 2026-11-30
 </pre>
 
 # Multiple Signer Lists
@@ -25,7 +25,7 @@ Global signer lists provide an "all or nothing" model of access control: any key
 
 Supporting multiple signer lists per account, each scoped to a specific transaction type, enables more granular permissioning. This reduces the blast radius of a compromised signer, and allows organizations to delegate narrowly scoped powers (for example, minting only, or trustline management only) without granting full control over the account.
 
-## 3. Overview
+## 3. Specification
 
 We propose modifying one ledger entry and one transaction:
 
@@ -39,21 +39,21 @@ The important considerations to keep in mind are:
 - `rippled` must be able to retrieve all possible signer lists for a transaction type quickly and easily, in order to check if a transaction has a valid multisign list.
 - Any signer list that can sign transactions can drain the account's XRP via fees.
 
-## 4. Ledger Entry: `SignerList`
+### 3.1. Ledger Entry: `SignerList`
 
 There is no change to the shape of a [`SignerList` ledger entry](https://xrpl.org/signerlist.html), only in how it's used.
 
 This amendment repurposes the `SignerListID` field and generalizes how the ledger index is derived so that multiple signer lists can coexist for a single account.
 
-### 4.1. Object Identifier
+#### 3.1.1. Object Identifier
 
 Existing `SignerList` entries use an object identifier derived from the owner's account ID and a selector value of `0`. This amendment preserves that identifier for the global signer list (`SignerListID = 0`) and introduces additional identifiers of the form `account + (1 + TxType)` for per-transaction-type signer lists. The underlying tagged-hash key space for `SignerList` entries is unchanged.
 
-### 4.2. Fields
+#### 3.1.2. Fields
 
-For the complete list of fields, types, and defaults, see the canonical [`SignerList` ledger entry documentation](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/signerlist#signerlist-fields). This amendment does not add or remove any `SignerList` fields; it only changes how the existing `SignerListID` field is interpreted, as described in §4.2.1.
+For the complete list of fields, types, and defaults, see the canonical [`SignerList` ledger entry documentation](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/signerlist#signerlist-fields). This amendment does not add or remove any `SignerList` fields; it only changes how the existing `SignerListID` field is interpreted, as described in §3.1.2.1.
 
-#### 4.2.1. `SignerListID`
+##### 3.1.2.1. `SignerListID`
 
 This field is currently always set to `0`. The original [`Multisign` implementation](https://xrpl.org/known-amendments.html#multisign) only allowed for one signer list per account, but left the door open for the possibility of more.
 
@@ -68,12 +68,28 @@ One problem: `Payment` has transaction type `0`, which would conflict with the g
 
 Each additional `SignerList` that an account owns will, of course, cost an additional owner reserve (2 XRP at the time of writing).
 
-### 4.3. Invariants
+#### 3.1.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.1.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.1.5. Deletion
+
+TODO: content pass.
+
+#### 3.1.6. Invariants
 
 - `<entry>.SignerQuorum > 0` implies `<entry>.SignerEntries` is non-empty and the sum of all `SignerWeight` values in `<entry>.SignerEntries` is greater than or equal to `<entry>.SignerQuorum`, and likewise for `<entry>'`.
 - For any update to an existing `SignerList` entry, `<entry>.SignerListID == <entry>'.SignerListID`; the scope of a signer list (global vs. per-transaction-type) does not change in-place.
 
-### 4.4. Example JSON
+#### 3.1.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.1.8. Example JSON
 
 ```json
 {
@@ -97,11 +113,11 @@ Each additional `SignerList` that an account owns will, of course, cost an addit
 }
 ```
 
-## 5. Transaction: `SignerListSet`
+### 3.2. Transaction: `SignerListSet`
 
 The [`SignerListSet` transaction](https://xrpl.org/signerlistset.html) already exists on the XRPL. This amendment extends it to support per-transaction-type signer lists.
 
-### 5.1. Fields
+#### 3.2.1. Fields
 
 For the existing fields and validation rules, see the canonical [`SignerListSet` transaction documentation](https://xrpl.org/docs/references/protocol/transactions/types/signerlistset#signerlistset-fields). This amendment adds a single new optional field:
 
@@ -109,21 +125,25 @@ For the existing fields and validation rules, see the canonical [`SignerListSet`
 | ------------------------ | --------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TransactionTypeBitmask` | No        | `array`   | `HASH256`     | `N/A`         | Bitmask of transaction types this change applies to; JSON is a list of transaction type names. `0` updates the global signer list; other values map to scoped lists as defined in this XLS. |
 
-#### 5.1.1. `TransactionTypeBitmask`
+##### 3.2.1.1. `TransactionTypeBitmask`
 
 This field accepts a bitmask of transaction types, much like the [`HookOn` field](https://xrpl-hooks.readme.io/docs/hookon-field). A `0` bit is "on" and a `1` bit is "off". A value of `0` changes the global signer list (`SignerListID = 0`). All other values change the many signer lists of the transactions they apply to, so that it is easier to modify many signer lists at once. The JSON representation shows this field as a list of transaction types.
 
-### 5.2. Failure Conditions
+#### 3.2.2. Transaction Fee
 
-#### 5.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.2.3. Failure Conditions
+
+##### 3.2.3.1. Data Verification
 
 1. `TransactionTypeBitmask` is present but is not an array, contains elements that are not valid transaction type identifiers, or decodes to a malformed bitmask (implementation-defined `tem`-class error code).
 
-#### 5.2.2. Protocol-Level Failures
+##### 3.2.3.2. Protocol-Level Failures
 
 1. Applying the requested changes would require creating additional `SignerList` entries but the account does not hold enough XRP to meet the resulting owner reserve requirement for all affected lists (implementation-defined `tec`-class error code).
 
-### 5.3. State Changes
+#### 3.2.4. State Changes
 
 On success (`tesSUCCESS`):
 
@@ -131,7 +151,7 @@ On success (`tesSUCCESS`):
 - If `TransactionTypeBitmask` is present, the transaction creates, updates, or removes one or more `SignerList` ledger entries whose `SignerListID` values are derived from the selected transaction types (for example, `SignerListID = 1 + TxType` for each enabled transaction type).
 - The account's owner directory and owner reserve are updated to reflect any newly created or deleted `SignerList` entries.
 
-### 5.4. Example JSON
+#### 3.2.5. Example JSON
 
 ```json
 {
@@ -154,19 +174,19 @@ On success (`tesSUCCESS`):
 }
 ```
 
-## 6. Rationale
+## 4. Rationale
 
 This proposal chooses a straightforward mapping from transaction types to separate `SignerList` entries: `SignerListID = 0` represents the existing global signer list, while `SignerListID = 1 + TxType` represents a signer list scoped to a single transaction type. This design keeps lookup logic simple, preserves existing semantics for the global list, and minimizes UX changes for wallets and other tooling.
 
 Alternative designs, such as encoding permissions via a bitmask in `SignerListID` or implementing per-transaction-type multisign using crypto-conditions, were considered. These alternatives offer additional flexibility but introduce more complexity and larger changes to transaction formats and signing workflows. They are described in more detail in Appendix B and Appendix C.
 
-## 7. Backwards Compatibility
+## 5. Backwards Compatibility
 
 Existing signer lists with `SignerListID = 0` continue to function as global signer lists and retain their current behavior. No changes are required for accounts that only use a single global signer list.
 
 Per-transaction-type signer lists are added in a backward-compatible way by assigning nonzero `SignerListID` values derived from `1 + TxType`. Existing ledger entries and transactions remain valid, and transactions that do not use the new functionality behave exactly as before. Each additional signer list still consumes an owner reserve, as described above.
 
-## 8. Security Considerations
+## 6. Security Considerations
 
 One important fact to remember is that any signer list that can sign transactions can drain the account's XRP via fees. This was why multiple signer lists were never implemented originally. There is [an open issue](https://github.com/XRPLF/rippled/issues/4476) proposing potential ways to prevent accidental high fees on transactions.
 
