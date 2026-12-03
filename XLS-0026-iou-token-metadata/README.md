@@ -3,13 +3,20 @@
   title: IOU Token Metadata via xrp-ledger.toml
   description: A unified solution for IOU token metadata by adding optional fields to the existing xrp-ledger.toml standard
   author: Marc-Emanuel Otto (@Mwni)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/71
-  status: Draft
   category: Ecosystem
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/71
   created: 2022-04-04
+  updated: 2026-11-30
 </pre>
 
 # IOU Token Metadata via xrp-ledger.toml
+
+## 1. Abstract
+
+TODO: content pass.
+
+## 2. Motivation
 
 IOU ([fungible](https://xrpl.org/docs/concepts/tokens/fungible-tokens)) tokens on the XRP Ledger lack a native spot for metadata. This has led to fragmented metadata solutions. To display a token’s icon or details, issuers must contact every wallet or explorer (Xaman, Bithomp, XRP Scan, XPMarket, XRPL Coins) and repeat the process for every update. Developers also lack a single, reliable source for asset data.
 
@@ -21,15 +28,17 @@ This standard provides a unified solution by adding optional fields to the exist
 - Asset Classes
 - Links to relevant sites or documents
 
-## Approach
+## 3. Specification
+
+### 3.1. Approach
 
 Issuers host an xrp-ledger.toml file on their website under the URL `https://YOUR_DOMAIN_HERE/.well-known/xrp-ledger.toml` and link to it by setting the `Domain` field of the issuing account to `YOUR_DOMAIN_HERE`.
 
 ![Example Diagram](./schematic-diagram.svg)
 
-## Extensions to xrp-ledger.toml
+### 3.2. Extensions to xrp-ledger.toml
 
-### `[[ISSUERS]]`
+#### 3.2.1. `[[ISSUERS]]`
 
 Defines an XRPL account that acts as an issuer of token(s).
 
@@ -40,7 +49,7 @@ Defines an XRPL account that acts as an issuer of token(s).
 | `desc`    | `string` | A description of the issuer.                                                                                              | No       |
 | `icon`    | `string` | A URL pointing to an icon image representing the issuer. Must start with the protocol, generally _https://_ or _ipfs://_. | No       |
 
-### `[[TOKENS]]`
+#### 3.2.2. `[[TOKENS]]`
 
 Defines an issued currency on the XRPL. Currency code and issuing address must be specified.
 | Key | Type | Description | Required
@@ -53,7 +62,7 @@ Defines an issued currency on the XRPL. Currency code and issuing address must b
 | `asset_class` | `string` | Top-level classification of token purpose. See the **Asset Class Definitions** table below. | No
 | `asset_subclass` | `string` | Optional subcategory. See the **Asset Class Definitions** table below. | If `rwa`
 
-### `[[TOKENS.URLS]]`
+#### 3.2.3. `[[TOKENS.URLS]]`
 
 Defines a web URL associated with a token. **Must follow directly after the TOKENS stanza it belongs to.**
 | Key | Type | Description | Required
@@ -62,7 +71,7 @@ Defines a web URL associated with a token. **Must follow directly after the TOKE
 | `type` | `string` | The type of the content that the link is pointing to. Possible values are: `website`, `social`, `document`. | No
 | `title` | `string` | A descriptive title for the link. Should be used to clear ambiguities. | No
 
-## Asset Class Definitions
+### 3.3. Asset Class Definitions
 
 | `asset_class` | Definition                                                                                                                                             |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -85,7 +94,7 @@ For tokens of class `rwa`, the `asset_subclass` field is required.
 | `rwa`         | `treasury`       | Tokens backed by or referencing government debt instruments, such as U.S. Treasury bills or bonds.                                       |
 | `rwa`         | `other`          | Tokens that do not fit into the predefined categories above, including experimental, hybrid, or emerging real-world asset types.         |
 
-## Example
+### 3.4. Example
 
 The example .toml file below defines the metadata of the RLUSD stablecoin.
 The file should be placed at [https://ripple.com/.well-known/xrp-ledger.toml](https://ripple.com/.well-known/xrp-ledger.toml), while the issuing account [rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De](https://livenet.xrpl.org/accounts/rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De) should have its `Domain` field set to `ripple.com`.
@@ -115,13 +124,17 @@ url = "https://x.com/ripple"
 type = "social"
 ```
 
-## Implementations
+## 4. Rationale
 
-### Parsing Library
+TODO: content pass.
+
+## 7. Reference Implementation
+
+### 7.1. Parsing Library
 
 The [@xrplkit/xls26](https://www.npmjs.com/package/@xrplkit/xls26) package is a Javascript implementation of this standard. It parses the string of a .toml file into a Javascript object (JSON).
 
-### Crawler + API
+### 7.2. Crawler + API
 
 The project **XRPL Meta** ([Repo](https://github.com/xrplmeta/node), [Website](https://xrplmeta.org)) automatically scans the entire ledger for issuing `AccountRoot` objects with defined `Domain` fields. It fetches and parses their xrp-ledger.toml file, if published. The obtained data is stored, enriched and made available through a REST or WebSocket API.
 
@@ -129,32 +142,36 @@ Given the example above, this is the metadata collected for RLUSD:
 
 https://livenet.xrplmeta.org/token/RLUSD:rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De
 
-## Early Adopters
+### 7.3. Early Adopters
 
-### [Xaman](https://xaman.app)
+#### 7.3.1. [Xaman](https://xaman.app)
 
 Xaman uses XRPL Meta for [displaying token icons and names](https://help.xaman.app/app/learning-more-about-xaman/adding-an-icon-logo-to-a-trust-line-in-xumm) in the wallet app.
 
-### [First Ledger](https://firstledger.net)
+#### 7.3.2. [First Ledger](https://firstledger.net)
 
 First Ledger publishes XLS-26 compliant xrp-ledger.toml files for every issued token.
 
-### [Unhosted Exchange](https://unhosted.exchange)
+#### 7.3.3. [Unhosted Exchange](https://unhosted.exchange)
 
 Unhosted Exchange aka Xaman DEX xApp uses XRPL Meta for displaying a full list of all tradable tokens.
 
-### [Crossmark](https://crossmark.io)
+#### 7.3.4. [Crossmark](https://crossmark.io)
 
 Crossmark uses XRPL Meta for displaying names, icons and market data for held tokens in the wallet app.
 
-### [GemWallet](https://gemwallet.app)
+#### 7.3.5. [GemWallet](https://gemwallet.app)
 
 GemWallet uses XRPL Meta for displaying token icons, names and trust levels.
 
-### [Ledger.meme](https://ledger.meme)
+#### 7.3.6. [Ledger.meme](https://ledger.meme)
 
 Ledger.meme publishes XLS-26 compliant xrp-ledger.toml files for every issued token.
 
-### [XRP Toolkit](https://www.xrptoolkit.com)
+#### 7.3.7. [XRP Toolkit](https://www.xrptoolkit.com)
 
 XRP Toolkit uses XRPL Meta for displaying token icons.
+
+## 8. Security Considerations
+
+TODO: content pass.

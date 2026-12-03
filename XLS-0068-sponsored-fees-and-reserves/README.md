@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-09-15
+  updated: 2026-11-30
 </pre>
 
 # Sponsored Fees and Reserves
@@ -134,7 +134,7 @@ Any sponsored object is still owned by the original owner, and the sponsor is no
 
 #### 3.2.3. Invariant Checks
 
-_NOTE: "Invariant Checks" sections in this spec (here and in [3.3.7](#337-invariants), [3.4.3](#343-invariants), [3.5.2](#352-invariants)) mix two kinds of rules: true runtime invariants, enforced on every transaction as a last line of defense (see [section 3.16](#316-invariants)), and ordinary transactor preconditions, enforced only by the specific transaction type that could violate them. Both are stated together here for readability, but they are checked by different code paths._
+_NOTE: "Invariant Checks" sections in this spec (here and in [3.3.7](#337-invariants), [3.4.7](#347-invariants), [3.5.6](#356-invariants)) mix two kinds of rules: true runtime invariants, enforced on every transaction as a last line of defense (see [section 3.16](#316-invariants)), and ordinary transactor preconditions, enforced only by the specific transaction type that could violate them. Both are stated together here for readability, but they are checked by different code paths._
 
 ##### 3.2.3.1. Allowed Ledger Entry Types
 
@@ -151,7 +151,7 @@ For v1, the `Sponsor` field **may** appear only on the following, explicitly-sco
 - `SignerList`
 - `Credential`
 
-`RippleState` objects also participate in reserve sponsorship, but use the dedicated `HighSponsor`/`LowSponsor` fields (section 3.5.1) instead of the common `Sponsor` field.
+`RippleState` objects also participate in reserve sponsorship, but use the dedicated `HighSponsor`/`LowSponsor` fields (section 3.5.2) instead of the common `Sponsor` field.
 
 This is a deliberately narrow, hard-coded allow-list rather than "every reserve-contributing type" — types such as `Offer`, `Ticket`, `NFTokenPage`, `NFTokenOffer`, `AMM`, `Bridge`, `XChainOwnedClaimID`, `XChainOwnedCreateAccountClaimID`, and `DID` are **not** supported in v1 and may be considered in a future amendment.
 
@@ -305,7 +305,11 @@ The `snake_case` form of the ledger object name is `sponsorship`.
 
 An [`AccountRoot` ledger entry](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/accountroot) type describes a single [account](https://xrpl.org/docs/concepts/accounts), its settings, and XRP balance.
 
-#### 3.4.1. Fields
+#### 3.4.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.4.2. Fields
 
 As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/accountroot#accountroot-fields) are the fields that the `AccountRoot` ledger object currently has.
 
@@ -318,7 +322,7 @@ This spec proposes these additional fields:
 | `SponsoringOwnerCount`   | No        | No        | `0`           | `number`  | `UInt32`      | The number of objects the account is sponsoring the reserve for.              |
 | `SponsoringAccountCount` | No        | No        | `0`           | `number`  | `UInt32`      | The number of accounts that the account is sponsoring the reserve for.        |
 
-##### 3.4.1.1. `Sponsor`
+##### 3.4.2.1. `Sponsor`
 
 The `Sponsor` field is already added in the ledger common fields (see section [3.2.1](#321-fields)), but it has some additional rules associated with it on the `AccountRoot` object.
 
@@ -326,7 +330,15 @@ This field is included if the account was created with a sponsor paying its acco
 
 _Note: The `Destination` field of `AccountDelete` will still work as-is if the account is not sponsored, where it can be set to any account._
 
-#### 3.4.2. Account Reserve Calculation
+#### 3.4.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.4.4. Reserves
+
+See [Account Reserve Calculation](#345-account-reserve-calculation).
+
+#### 3.4.5. Account Reserve Calculation
 
 The existing reserve calculation is:
 
@@ -344,7 +356,11 @@ $$
 
 _Note: Some transactions waive the object reserve for a sponsee under certain conditions (e.g. the first two trust lines when `OwnerCount < 2`). These carve-outs apply only to the sponsee's own reserve obligation and **do not** carry over to the sponsor — the sponsor always pays the full object reserve when sponsoring. See [section 3.15.2](#3152-reserve-carve-outs)._
 
-#### 3.4.3. Invariants
+#### 3.4.6. Deletion
+
+TODO: content pass.
+
+#### 3.4.7. Invariants
 
 The following invariants must hold for `AccountRoot` objects with sponsorship fields:
 
@@ -360,7 +376,11 @@ $$\sum_{accounts} SponsoredOwnerCount = \sum_{accounts} SponsoringOwnerCount$$
 
 This ensures that every sponsored object is properly accounted for on both the sponsee and sponsor sides. In practice this is enforced as a **per-transaction delta equality** — no node computes a ledger-wide sum directly; the equality holds inductively from genesis because each transaction's `SponsoredOwnerCount` delta is checked against its `SponsoringOwnerCount` delta (see [section 3.16.2](#3162-balancing-sponsoredownercount-and-sponsoringownercount)).
 
-#### 3.4.4. Example JSON
+#### 3.4.8. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.4.9. Example JSON
 
 ```json
 {
@@ -381,7 +401,11 @@ This ensures that every sponsored object is properly accounted for on both the s
 
 A `RippleState` ledger entry represents a [trust line](https://xrpl.org/docs/concepts/tokens/fungible-tokens) between two accounts. Each account can change its own limit and other settings, but the balance is a single shared value. A trust line that is entirely in its default state is considered the same as a trust line that does not exist and is automatically deleted. You can create or modify a trust line with a [TrustSet transaction](https://xrpl.org/docs/references/protocol/transactions/types/trustset).
 
-#### 3.5.1. Fields
+#### 3.5.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.5.2. Fields
 
 As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/ripplestate#ripplestate-fields) are the fields that the `RippleState` ledger object currently has.
 
@@ -394,7 +418,19 @@ This spec proposes these additional fields:
 
 These additional fields are necessary for a trustline since the reserve for this object may be held by two accounts (in the case of a bidirectional trustline).
 
-#### 3.5.2. Invariants
+#### 3.5.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.5.4. Reserves
+
+TODO: content pass.
+
+#### 3.5.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.5.6. Invariants
 
 Existing invariants remain.
 
@@ -404,7 +440,11 @@ Existing invariants remain.
 
 _NOTE: The invariants in [3.2.3](#323-invariant-checks) also apply to `RippleState` objects, as they apply to all objects._
 
-#### 3.5.3. Example JSON
+#### 3.5.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.5.8. Example JSON
 
 ```json
 {
@@ -766,7 +806,7 @@ In this case, if `Sponsor` is included with the `spfSponsorReserve` flag, then t
 
 If there is no `Sponsor` field, or if the `spfSponsorReserve` flag is not included, then the burden of the reserve will be passed back to the ledger object's owner (the former sponsee).
 
-#### 3.8.2. Transaction Flags
+#### 3.8.2. Flags
 
 | Flag Name               | Value        | Description                                                                                                           |
 | ----------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
@@ -911,7 +951,11 @@ This spec proposes the following additions:
 | ------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tfSponsorCreatedAccount` | `0x00080000` | This flag is only valid if the `Payment` is used to create an account. If it is enabled, the created account will be sponsored by the `tx.Account`. |
 
-#### 3.9.3. Failure Conditions
+#### 3.9.3. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.9.4. Failure Conditions
 
 Existing failure conditions still apply (see [Payment documentation](https://xrpl.org/docs/references/protocol/transactions/types/payment)), with one exception:
 
@@ -919,24 +963,24 @@ Existing failure conditions still apply (see [Payment documentation](https://xrp
 
 Additional failure conditions when `tfSponsorCreatedAccount` is enabled:
 
-##### 3.9.3.1. Data Verification
+##### 3.9.4.1. Data Verification
 
 1. `tfNoRippleDirect`, `tfPartialPayment`, or `tfLimitQuality` are enabled (`temINVALID_FLAG`)
 2. `Amount` specifies a non-XRP currency (`temBAD_AMOUNT`)
 3. `SendMax` or `Paths` is included (`temINVALID`)
 
-##### 3.9.3.2. Protocol-Level Failures
+##### 3.9.4.2. Protocol-Level Failures
 
 1. `Destination` already exists (`tecNO_SPONSOR_PERMISSION`)
 2. `Account` (the sponsor) does not have enough XRP to fund the payment (`tecUNFUNDED_PAYMENT`). Note: the usual `tecNO_DST_INSUF_XRP` check (that a direct-XRP payment to a new account must be at least the account reserve) is waived when this flag is set, not replaced by a new check — `tecUNFUNDED_PAYMENT` is simply the ordinary insufficient-funds failure that already applies to any direct XRP payment.
 
-#### 3.9.4. State Changes
+#### 3.9.5. State Changes
 
 Existing state changes still apply (see [Payment documentation](https://xrpl.org/docs/references/protocol/transactions/types/payment)).
 
 If `tfSponsorCreatedAccount` is enabled, the created account's `AccountRoot` will have a `Sponsor` field pointing to the `tx.Account`.
 
-#### 3.9.5. Example JSON
+#### 3.9.6. Example JSON
 
 ```json
 {
@@ -960,7 +1004,11 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ty
 
 This amendment proposes no changes to the fields, only to the behavior.
 
-#### 3.10.2. Failure Conditions
+#### 3.10.2. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.10.3. Failure Conditions
 
 Existing failure conditions still apply (see [AccountDelete documentation](https://xrpl.org/docs/references/protocol/transactions/types/accountdelete)).
 
@@ -969,7 +1017,7 @@ Additional failure conditions for sponsored accounts:
 1. If the `AccountRoot` associated with `tx.Account` has a `Sponsor` field, the `Destination` is not equal to `AccountRoot.Sponsor` (`tecNO_SPONSOR_PERMISSION` - sponsored account funds must go to sponsor)
 2. If the `AccountRoot` associated with `tx.Account` has a non-zero `SponsoringOwnerCount` or `SponsoringAccountCount` field, the transaction fails with `tecHAS_OBLIGATIONS` (account is currently sponsoring other accounts or objects and cannot be deleted until those sponsorships are transferred or dissolved)
 
-#### 3.10.3. State Changes
+#### 3.10.4. State Changes
 
 Existing state changes still apply, including rules around deletion blockers.
 
@@ -978,7 +1026,7 @@ Additional state changes:
 1. If the `AccountRoot` associated with the `tx.Account` has a `Sponsor` field, the `Sponsor`'s `AccountRoot.SponsoringAccountCount` is decremented by 1.
 2. If the `AccountRoot` associated with the `tx.Account` has a `SponsoredOwnerCount` field (i.e. has some sponsored objects), the associated sponsors' `SponsoringOwnerCount` are decremented for each object they have sponsored that is owned by `tx.Account`.
 
-#### 3.10.4. Example JSON
+#### 3.10.5. Example JSON
 
 ```json
 {
@@ -1016,11 +1064,15 @@ Specifically:
 - Fee and reserve resolution for an inner transaction otherwise follows the standard rules in [sections 3.6.3.2](#3632-fee-sponsorship-failures), [3.6.3.3](#3633-reserve-sponsorship-failures), and [section 3.15](#315-feature-interactions).
 - Inner transactions **must not** have `SponsorFlags.spfSponsorFee` enabled, as the outer `Batch` transaction pays the fee for all inner transactions.
 
-#### 3.11.4. Failure Conditions
+#### 3.11.4. Transaction Fee
+
+The fee for this transaction does not change.
+
+#### 3.11.5. Failure Conditions
 
 In addition to the general failures in [section 3.6.3](#363-failure-conditions):
 
-##### 3.11.4.1. Data Verification
+##### 3.11.5.1. Data Verification
 
 1. The outer `Batch` transaction includes `SponsorFlags.spfSponsorReserve` (`temINVALID_FLAG`).
 2. An inner transaction's `SponsorSignature.TxnSignature` is populated (`temBAD_SIGNATURE`).
@@ -1029,15 +1081,15 @@ In addition to the general failures in [section 3.6.3](#363-failure-conditions):
 5. An inner transaction has `SponsorFlags.spfSponsorFee` enabled (`temINVALID_FLAG`).
 6. The outer transaction's `BatchSigners` array does not exactly match the set of sponsors required by the inner transactions (`temBAD_SIGNER`).
 
-##### 3.11.4.2. Protocol-Level Failures
+##### 3.11.5.2. Protocol-Level Failures
 
 1. An inner transaction names a `Sponsor` with no `SponsorSignature` placeholder and no pre-funded `Sponsorship` object (`terNO_PERMISSION`).
 
-#### 3.11.5. State Changes
+#### 3.11.6. State Changes
 
 State changes for `Batch` are the sum of the state changes of its inner transactions, applied per the rules in [section 3.6.4](#364-state-changes) for each inner transaction's declared sponsorship. The outer `Batch` transaction itself only triggers fee sponsorship state changes (see [section 3.6.4.1](#3641-fee-sponsorship-state-changes)) when `spfSponsorFee` is set.
 
-#### 3.11.6. Example JSON
+#### 3.11.7. Example JSON
 
 ```json
 {
@@ -1580,7 +1632,7 @@ The amendment introduces new fields that affect reserve calculations:
 
 - **New AccountRoot Fields**: `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount`, and `SponsoringAccountCount` modify how an account's required XRP reserve is calculated.
 - **New Ledger Entry Fields**: The `Sponsor` field (and `HighSponsor`/`LowSponsor` for `RippleState`) indicates when an object's reserve is sponsored.
-- **Reserve Calculation**: The reserve formula changes from `acctReserve + objReserve * OwnerCount` to account for sponsored objects and sponsorship obligations (see section 3.4.2).
+- **Reserve Calculation**: The reserve formula changes from `acctReserve + objReserve * OwnerCount` to account for sponsored objects and sponsorship obligations (see section 3.4.5).
 
 Accounts without these new fields continue to use the existing reserve calculation, ensuring backward compatibility.
 
@@ -1628,7 +1680,7 @@ This section outlines the testing strategy for the sponsored fees and reserves f
 
 - Addition and removal of `Sponsor` field on accounts
 - Correct tracking of `SponsoredOwnerCount`, `SponsoringOwnerCount`, and `SponsoringAccountCount`
-- Reserve calculation with new fields (see section 3.4.2)
+- Reserve calculation with new fields (see section 3.4.5)
 - Interaction between sponsored and unsponsored objects on the same account
 
 **`RippleState` Field Tests:**
@@ -1769,8 +1821,6 @@ This section outlines the testing strategy for the sponsored fees and reserves f
 - https://github.com/XRPLF/rippled/pull/5887 (initial)
 - https://github.com/XRPLF/rippled/pull/7350 (continuation)
 
-# Appendix
-
 ## 8. Security Considerations
 
 ### 8.1. Security Axioms
@@ -1794,6 +1844,8 @@ An axiom that is out of scope: the sponsee may not have any control over a spons
 Since a fee sponsorship must approve of the `Fee` field, and a reserve sponsorship must approve of a broad set of transaction fields, the sponsor must always sign the whole transaction. This also avoids needing to have different sponsorship processes for different sponsorship types. The same is true for the sponsee's transaction signature; the sponsee must approve of the sponsor and sponsorship type.
 
 A sponsor's `Signature` cannot be replayed or attached to a different transaction, since the whole transaction (including the `Account` and `Sequence` values) must be signed.
+
+# Appendix
 
 ## Appendix A: FAQ
 
