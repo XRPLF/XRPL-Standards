@@ -3,11 +3,11 @@
   title: LendingProtocolV1_1 Loan Changes
   description: Index of Lending Protocol changes introduced by the LendingProtocolV1_1 amendment
   author: Jingchen Wu (@a1q123456), Vito Tumas (@Tapanito), Gregory Tsipenyuk (@gtsipenyuk)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/590
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/590
   created: 2026-07-21
-  updated: 2026-11-25
+  updated: 2026-11-30
 </pre>
 
 # 66.4 LendingProtocolV1_1 Loan Changes

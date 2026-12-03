@@ -7,9 +7,9 @@
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/267
-  requires: [XLS-33](../XLS-0033-multi-purpose-tokens/README.md), [XLS-65](../XLS-0065-single-asset-vault/README.md), [XLS-80](../XLS-0080-permissioned-domains/README.md)
+  requires: XLS-33, XLS-65, XLS-80
   created: 2025-02-18
-  updated: 2026-09-07
+  updated: 2026-12-02
 </pre>
 
 # Permissioned Domains for MPTs
@@ -34,9 +34,13 @@ An `MPTokenIssuance` with a `DomainID` must also have `lsfMPTRequireAuth` set. W
 
 Permissioned-domain and explicit issuer authorization therefore form a union. Authorization is evaluated against the current `MPTokenIssuance.DomainID`; no domain-related flag is added to individual `MPToken` objects.
 
-## 3.1. Ledger Entry: `MPTokenIssuance`
+### 3.1. Ledger Entry: `MPTokenIssuance`
 
-### 3.1.1. Fields
+#### 3.1.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.1.2. Fields
 
 This proposal adds the optional `DomainID` field to the existing `MPTokenIssuance` ledger entry. Unchanged fields are included below so that the example is self-contained.
 
@@ -52,19 +56,35 @@ This proposal adds the optional `DomainID` field to the existing `MPTokenIssuanc
 | `PreviousTxnLgrSeq` | No       | Yes      | `UINT32`      | N/A           | The ledger index of the most recent transaction that modified this entry. |
 | `DomainID`          | No       | No       | `HASH256`     | N/A           | The associated `PermissionedDomain` object ID.                            |
 
-#### 3.1.1.1. `DomainID`
+##### 3.1.2.1. `DomainID`
 
 If present, `DomainID` identifies the permissioned domain used to authorize MPT holders. The field is mutable and can be added, replaced, or removed with `MPTokenIssuanceSet`.
 
-### 3.1.2. Flags
+#### 3.1.3. Flags
 
 This proposal does not add a ledger-entry flag. An issuance with `DomainID` uses the existing `lsfMPTRequireAuth` flag (`0x00000004`).
 
-### 3.1.3. Invariants
+#### 3.1.4. Ownership
 
-- If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
+The ownership of this ledger entry does not change.
 
-### 3.1.4. Example JSON
+#### 3.1.5. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.1.6. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.1.7. Invariants
+
+1. If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
+
+#### 3.1.8. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.1.9. Example JSON
 
 ```json
 {
@@ -80,9 +100,9 @@ This proposal does not add a ledger-entry flag. An issuance with `DomainID` uses
 }
 ```
 
-## 3.2. Transaction: `MPTokenIssuanceCreate`
+### 3.2. Transaction: `MPTokenIssuanceCreate`
 
-### 3.2.1. Fields
+#### 3.2.1. Fields
 
 This proposal adds `DomainID` to the existing transaction. Other fields shown are used by the example.
 
@@ -94,9 +114,13 @@ This proposal adds `DomainID` to the existing transaction. Other fields shown ar
 | `Fee`             | No        | `string`  | `AMOUNT`      | N/A                     | The transaction fee in drops.                             |
 | `DomainID`        | No        | `string`  | `HASH256`     | N/A                     | The ID of the permissioned domain used for authorization. |
 
-### 3.2.2. Failure Conditions
+#### 3.2.2. Transaction Fee
 
-#### 3.2.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.2.3. Failure Conditions
+
+##### 3.2.3.1. Data Verification
 
 1. `DomainID` is present but either `SingleAssetVault` or `PermissionedDomains` is disabled. (`temDISABLED`)
 2. `DomainID` is zero. (`temMALFORMED`)
@@ -104,17 +128,17 @@ This proposal adds `DomainID` to the existing transaction. Other fields shown ar
 
 `MPTokenIssuanceCreate` does not require the referenced permissioned domain to exist when the issuance is created.
 
-#### 3.2.2.2. Protocol-Level Failures
+##### 3.2.3.2. Protocol-Level Failures
 
 This proposal adds no protocol-level failure conditions to `MPTokenIssuanceCreate`.
 
-### 3.2.3. State Changes
+#### 3.2.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-- Create the `MPTokenIssuance` with its `DomainID` set to the transaction's `DomainID`, if provided.
+1. Create the `MPTokenIssuance` with its `DomainID` set to the transaction's `DomainID`, if provided.
 
-### 3.2.4. Example JSON
+#### 3.2.5. Example JSON
 
 ```json
 {
@@ -126,9 +150,9 @@ This proposal adds no protocol-level failure conditions to `MPTokenIssuanceCreat
 }
 ```
 
-## 3.3. Transaction: `MPTokenIssuanceSet`
+### 3.3. Transaction: `MPTokenIssuanceSet`
 
-### 3.3.1. Fields
+#### 3.3.1. Fields
 
 This proposal adds `DomainID` to the existing transaction. Other fields shown are used by the example.
 
@@ -140,28 +164,32 @@ This proposal adds `DomainID` to the existing transaction. Other fields shown ar
 | `Fee`               | No        | `string`  | `AMOUNT`      | N/A                  | The transaction fee in drops.                                             |
 | `DomainID`          | No        | `string`  | `HASH256`     | N/A                  | A domain ID to set, or all zeroes to remove the current `DomainID` field. |
 
-### 3.3.2. Failure Conditions
+#### 3.3.2. Transaction Fee
 
-#### 3.3.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.3.3. Failure Conditions
+
+##### 3.3.3.1. Data Verification
 
 1. `DomainID` is present but either `SingleAssetVault` or `PermissionedDomains` is disabled. (`temDISABLED`)
 2. Both `DomainID` and `Holder` are present. (`temMALFORMED`)
 
-#### 3.3.2.2. Protocol-Level Failures
+##### 3.3.3.2. Protocol-Level Failures
 
 1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
 2. `Account` is not the issuance's `Issuer`. (`tecNO_PERMISSION`)
 3. The issuance does not have `lsfMPTRequireAuth` set. (`tecNO_PERMISSION`)
 4. `DomainID` is non-zero and the referenced `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
 
-### 3.3.3. State Changes
+#### 3.3.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-- If `DomainID` is non-zero, add or replace `MPTokenIssuance.DomainID`.
-- If `DomainID` is zero, remove `MPTokenIssuance.DomainID` if it is present.
+1. If `DomainID` is non-zero, add or replace `MPTokenIssuance.DomainID`.
+2. If `DomainID` is zero, remove `MPTokenIssuance.DomainID` if it is present.
 
-### 3.3.4. Example JSON
+#### 3.3.5. Example JSON
 
 ```json
 {
@@ -173,9 +201,9 @@ This proposal adds `DomainID` to the existing transaction. Other fields shown ar
 }
 ```
 
-## 3.4. Transaction: `Payment`
+### 3.4. Transaction: `Payment`
 
-### 3.4.1. Fields
+#### 3.4.1. Fields
 
 This proposal adds no fields to `Payment`. The relevant existing fields are shown for the example.
 
@@ -187,24 +215,29 @@ This proposal adds no fields to `Payment`. The relevant existing fields are show
 | `Amount`          | Yes       | `object`  | `AMOUNT`      | N/A           | The MPT amount to deliver.    |
 | `Fee`             | No        | `string`  | `AMOUNT`      | N/A           | The transaction fee in drops. |
 
-### 3.4.2. Failure Conditions
+#### 3.4.2. Transaction Fee
 
-#### 3.4.2.1. Data Verification
+The fee for this transaction does not change.
+
+#### 3.4.3. Failure Conditions
+
+##### 3.4.3.1. Data Verification
 
 This proposal adds no data-verification failures to `Payment`.
 
-#### 3.4.2.2. Protocol-Level Failures
+##### 3.4.3.2. Protocol-Level Failures
 
 For an MPT whose issuance has `DomainID`, authorization is checked for both `Account` and `Destination`, except that the MPT issuer is always authorized.
 
-1. An account has neither a valid credential accepted by the domain nor an `MPToken` with `lsfMPTAuthorized` set. (`tecNO_AUTH`, or `tecEXPIRED` if its matching credentials are expired)
-2. The referenced `PermissionedDomain` does not exist and the account does not have an `MPToken` with `lsfMPTAuthorized` set. (`tecOBJECT_NOT_FOUND`)
+1. An account has neither a valid credential accepted by the domain nor an `MPToken` with `lsfMPTAuthorized` set, and it has no expired matching credentials. (`tecNO_AUTH`)
+2. An account has neither a valid credential accepted by the domain nor an `MPToken` with `lsfMPTAuthorized` set, and its matching credentials are expired. (`tecEXPIRED`)
+3. The referenced `PermissionedDomain` does not exist and the account does not have an `MPToken` with `lsfMPTAuthorized` set. (`tecOBJECT_NOT_FOUND`)
 
-### 3.4.3. State Changes
+#### 3.4.4. State Changes
 
 This proposal adds no state changes to `Payment`.
 
-### 3.4.4. Example JSON
+#### 3.4.5. Example JSON
 
 ```json
 {
