@@ -868,7 +868,7 @@ TODO: content pass.
 
 TODO: content pass.
 
-`fixLending1_2_0`: An `MPTokenIssuance` with a non-zero `ReferenceCount` cannot be destroyed. The issuer cannot remove the count. See [XLS-33.1 section 5](./33.1-fix-lending-1_2_0/README.md#5-security-considerations).
+`fixLending1_2_0`: An `MPTokenIssuance` with a non-zero `ReferenceCount` cannot be destroyed. The issuer cannot remove the count. See [XLS-33.1 section 6](./33.1-fix-lending-1_2_0/README.md#6-security-considerations).
 
 ## A. Appendices
 

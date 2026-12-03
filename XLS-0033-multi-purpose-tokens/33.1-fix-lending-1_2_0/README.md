@@ -100,13 +100,30 @@ The check runs after two existing checks of the transaction:
 
 **The referencing specification lists its transactions.** A later entry type that depends on an issuance changes only its own specification and the table in section 3.1.3.
 
-## 5. Security Considerations
+## 5. Test Plan
+
+Each case runs with `fixLending1_2_0` enabled unless it states otherwise. A Loan supplies the reference in every case, because the `Loan` is the only referencing entry. [XLS-66.8 section 5](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md#5-test-plan) covers the transactions that change the count.
+
+| Case | Scenario                                                                                 | Expected result                                    |
+| :--: | :--------------------------------------------------------------------------------------- | :------------------------------------------------- |
+|  1   | `MPTokenIssuanceCreate` succeeds.                                                        | The new `MPTokenIssuance` has no `ReferenceCount`. |
+|  2   | `MPTokenIssuanceDestroy` while no Loan in the `MPT` exists and `OutstandingAmount` is 0. | `tesSUCCESS`                                       |
+|  3   | `MPTokenIssuanceDestroy` while a Loan in the `MPT` exists and `OutstandingAmount` is 0.  | `tecHAS_OBLIGATIONS`. The issuance remains.        |
+|  4   | Case 3 where the issuer reduced `OutstandingAmount` to 0 by clawback.                    | `tecHAS_OBLIGATIONS`                               |
+|  5   | Case 3 submitted by an account that is not the issuer.                                   | `tecNO_PERMISSION`                                 |
+|  6   | `MPTokenIssuanceDestroy` after the last Loan in the `MPT` is deleted.                    | `tesSUCCESS`                                       |
+|  7   | Case 3 with `fixLending1_2_0` disabled.                                                  | `tesSUCCESS`. No `ReferenceCount` is ever set.     |
+|  8   | A transaction that breaks one check of section 3.1.3.                                    | `tecINVARIANT_FAILED`                              |
+
+Case 8 is repeated for each of the four checks.
+
+## 6. Security Considerations
 
 **A referencing entry blocks the destruction of the issuance until that entry releases the count.**
 
 - The issuer cannot remove the count.
 - An issuer with `lsfMPTCanClawback` can no longer make the issuance destroyable by clawing back every balance. Clawback does not remove a referencing entry.
-- [XLS-66.8 section 5](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md#5-security-considerations) states who can release the count of a Loan.
+- [XLS-66.8 section 6](../../XLS-0066-lending-protocol/66.8-fix-lending-1_2_0/README.md#6-security-considerations) states who can release the count of a Loan.
 
 **The count protects the existence of the issuance only.**
 
