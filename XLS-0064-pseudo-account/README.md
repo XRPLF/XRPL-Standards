@@ -3,18 +3,20 @@ xls: 64
 title: Pseudo-Account
 description: A standard for a "pseudo-account" AccountRoot object to be associated with one or more ledger entries.
 author: Vytautas Vito Tumas <vtumas@ripple.com>
-status: Draft
 category: Amendment
+status: Draft
 proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
 created: 2025-03-04
-updated: 2026-11-25
+updated: 2026-12-02
 </pre>
 
-### Abstract
+# Pseudo-Account
+
+## 1. Abstract
 
 This document proposes a standard for a _pseudo-account_, an `AccountRoot` ledger entry that can be associated with one or more other ledger entries. A pseudo-account is designed to hold and/or issue assets on behalf of its associated entries, enabling protocol-level functionality that requires an on-ledger entity to manage funds.
 
-### Introduction
+## 2. Motivation
 
 The XRP Ledger is an account-based system where assets (XRP, IOUs, etc.) can only be held by an `AccountRoot` entry. However, several advanced protocols, such as Automated Market Makers (AMMs), lending pools, and vaults, require a ledger _object_ itself to hold and manage assets.
 
@@ -22,22 +24,20 @@ The [XLS-30 (AMM)](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0030-
 
 This specification formalizes and standardizes the requirements for an `AccountRoot` when it functions as a pseudo-account, ensuring a consistent and secure implementation across different protocols. It defines mandatory flags, a naming convention for linking fields, and the core invariants that any protocol using a pseudo-account must enforce.
 
-### Amendments
+### 2.1. Amendments
 
 - `fixCleanup3_3_0`, as described in [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md):
   - standardizes the freeze and lock checks for assets transferred into or out of pseudo-accounts.
 - `fixCleanup3_5_0`, as described in [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md):
   - limits the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker.
 
-### Specification
-
-#### Ledger Entries
+## 3. Specification
 
 This specification defines a set of mandatory properties and fields for an `AccountRoot` ledger entry when it is used as a pseudo-account.
 
-##### **`AccountRoot`**
+### 3.1. Ledger Entry: `AccountRoot`
 
-###### **Object Identifier**
+#### 3.1.1. Object Identifier
 
 The address of the pseudo-account's `AccountRoot` must be derived deterministically and be difficult to predict before creation. This prevents malicious actors from front-running the creation transaction by pre-funding the address. The protocol creating the `AccountRoot` must ensure the derived address is unoccupied.
 
@@ -49,7 +49,7 @@ A nonce-based approach is used to generate the unique `AccountRoot` ID:
 4. If it exists, increment the nonce $i$ and repeat from step 2.
 5. If it does not exist, the computed `AccountID` is used for the new pseudo-account.
 
-###### **Fields**
+#### 3.1.2. Fields
 
 | Field Name   | Constant | Required | Internal Type | Default Value | Description                                                                        |
 | :----------- | :------: | :------: | :-----------: | :-----------: | :--------------------------------------------------------------------------------- |
@@ -60,14 +60,22 @@ A nonce-based approach is used to generate the unique `AccountRoot` ID:
 
 A detailed description of these fields follows:
 
-**`<Object>ID`**
+##### 3.1.2.1. `<Object>ID`
 
 This field links the pseudo-account to its parent ledger object. Any protocol introducing a pseudo-account must define a new, optional field on the `AccountRoot` object to store this ID. The field name must follow this convention:
 
 - `<Object>` is the name of the associated ledger object (e.g., `AMM`, `Vault`). Names that are acronyms should be fully capitalized (`AMMID`). Otherwise, use PascalCase (`VaultID`).
 - The suffix `ID` must always be appended.
 
-**`Flags`**
+##### 3.1.2.2. `Sequence`
+
+The `Sequence` number of a pseudo-account must be initialized to `0` and must not be changed. This, combined with the disabled master key, prevents the account from ever submitting a transaction on its own behalf.
+
+##### 3.1.2.3. `RegularKey`
+
+A `RegularKey` must not be set on a pseudo-account.
+
+#### 3.1.3. Flags
 
 The following flags must be set on a pseudo-account's `AccountRoot` and must be immutable:
 
@@ -76,15 +84,11 @@ The following flags must be set on a pseudo-account's `AccountRoot` and must be 
 | `lsfDisableMaster` | `0x00040000` | Disables the master key pair, ensuring no entity can sign transactions directly for this account. Control is ceded entirely to protocol rules.                                     |
 | `lsfDepositAuth`   | `0x01000000` | Requires authorization for deposits, typically meaning that funds can only be sent to this account via specific protocol transactions rather than standard `Payment` transactions. |
 
-**`Sequence`**
+#### 3.1.4. Ownership
 
-The `Sequence` number of a pseudo-account must be initialized to `0` and must not be changed. This, combined with the disabled master key, prevents the account from ever submitting a transaction on its own behalf.
+The ownership of this ledger entry does not change.
 
-**`RegularKey`**
-
-A `RegularKey` must not be set on a pseudo-account.
-
-###### **Reserves**
+#### 3.1.5. Reserves
 
 The cost of creating a pseudo-account depends on whether it is owned and controlled by another account.
 
@@ -92,11 +96,11 @@ The cost of creating a pseudo-account depends on whether it is owned and control
 
 - **Unowned Pseudo-Accounts:** For objects like an `AMM` that are not owned by any account, the creation transaction must charge a special, higher-than-normal transaction fee. This fee must be at least the value of one incremental owner reserve (currently **2 XRP**, subject to change via Fee Voting). This amount is burned, compensating for the permanent ledger space without tying the reserve to a specific owner.
 
-###### **Deletion**
+#### 3.1.6. Deletion
 
 A pseudo-account must be deleted together with the associated object.
 
-###### **Freeze Handling**
+#### 3.1.7. Freeze/Lock
 
 Freeze semantics for pseudo-accounts differ from those of regular accounts. Protocols using a pseudo-account must enforce the following rules for any transaction that moves assets into or out of the pseudo-account.
 
@@ -143,23 +147,31 @@ For Multi-Purpose Tokens (MPTs), the `lsfMPTLocked` flag on either the `MPTokenI
 
 The issuer exemption applies to MPTs in the same way as IOUs — a withdrawal to the asset issuer bypasses all lock checks.
 
-###### **Invariants**
+#### 3.1.8. Invariants
 
 The following invariants must hold true for any `AccountRoot` entry functioning as a pseudo-account:
 
-- The ledger object identified by the `<Object>ID` field must exist.
-- Exactly one `<Object>ID` field must be present on the `AccountRoot` (e.g., an account cannot be linked to both an `AMMID` and a `VaultID`).
-- The `lsfDisableMaster` and `lsfDepositAuth` flags must always be set.
-- The `Sequence` number must always be `0`, and must never change.
-  - AMM pseudo-accounts created under old rules will have a sequence number set to the index of the ledger they were created in. They still must never change.
-- A `RegularKey` must not be set.
-- `fixCleanup3_5_0`: Every entry a transaction adds to the pseudo-account's owner directory belongs to the AMM, Vault or LoanBroker the pseudo-account was created for. See [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md).
+1. The ledger object identified by the `<Object>ID` field must exist.
+2. Exactly one `<Object>ID` field must be present on the `AccountRoot` (e.g., an account cannot be linked to both an `AMMID` and a `VaultID`).
+3. The `lsfDisableMaster` and `lsfDepositAuth` flags must always be set.
+4. The `Sequence` number must always be `0`, and must never change.
+   - AMM pseudo-accounts created under old rules will have a sequence number set to the index of the ledger they were created in. They still must never change.
+5. A `RegularKey` must not be set.
+6. `fixCleanup3_5_0`: Every entry a transaction adds to the pseudo-account's owner directory belongs to the AMM, Vault or LoanBroker the pseudo-account was created for. See [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md).
 
-### Rationale
+#### 3.1.9. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.1.10. Example JSON
+
+TODO: content pass.
+
+## 4. Rationale
 
 AMMs first used an `AccountRoot` that no person controls. Vaults and lending need the same pattern. This specification is the single definition of that account: how it is addressed, which flags it must carry, how it is linked to its object, how it is reserved and deleted, and which invariants it must keep. Protocols then add only what is specific to them.
 
-### Security Considerations
+## 5. Security Considerations
 
 The design of pseudo-accounts includes several critical security features:
 
@@ -168,7 +180,9 @@ The design of pseudo-accounts includes several critical security features:
 - **Address Front-running Prevention:** The deterministic but unpredictable method for generating the account address prevents attackers from guessing the address and sending funds to it before it is officially created by the protocol.
 - **Controlled Deposits:** The `lsfDepositAuth` flag prevents arbitrary `Payment` transactions from being sent to the account, ensuring that its balances can only be modified through legitimate protocol transactions.
 
-## Appendix C: Changelog
+# Appendix
+
+## Appendix A: Changelog
 
 - [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md): Introduces common freeze and lock checks for assets transferred into or out of pseudo-accounts.
 - [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md): Restricts the entries a pseudo-account may own.

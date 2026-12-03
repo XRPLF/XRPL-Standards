@@ -4,14 +4,14 @@
   description: Introduces common freeze and lock checks for assets transferred into or out of pseudo-accounts
   implementation: https://github.com/XRPLF/rippled/pull/7382
   author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-09-04
-  updated: 2026-09-08
+  updated: 2026-11-30
 </pre>
 
-# Pseudo-Account Freeze Checks
+# 64.1 Pseudo-Account Freeze Checks
 
 ## 1. Abstract
 
@@ -33,7 +33,11 @@ The checks operate on the asset transferred into or out of the pseudo-account. F
 
 When the amendment is enabled, these rules take precedence over conflicting freeze or lock rules in a transaction specification that moves an asset into or out of a pseudo-account, including XLS-30, XLS-65, and XLS-66. Transaction-specific checks continue to apply and can reject a transaction before or after these checks pass; an “allowed” result in this section therefore means that these checks pass, not that the complete transaction must succeed. When the amendment is not enabled, the pre-amendment, transaction-specific checks recorded in the parent specification continue to apply.
 
-### 3.1 Deposit Failure Conditions
+### 3.1. Ledger Entry: `AccountRoot`
+
+#### 3.1.1. Freeze/Lock
+
+##### 3.1.1.1. Deposit Failure Conditions
 
 A deposit into a pseudo-account must be rejected if any of the following holds, evaluated in order:
 
@@ -43,7 +47,7 @@ A deposit into a pseudo-account must be rejected if any of the following holds, 
 | The depositor is locally frozen for the asset, unless the depositor is the asset issuer | `tecFROZEN` / `tecLOCKED` |
 | The pseudo-account is locally frozen for the asset                                      | `tecFROZEN` / `tecLOCKED` |
 
-### 3.2 Withdrawal Failure Conditions
+##### 3.1.1.2. Withdrawal Failure Conditions
 
 If the destination is the issuer of the asset, the withdrawal is allowed and none of the conditions below are evaluated: the issuer can always receive its own token. This applies to MPTs in the same way as to IOUs, so a withdrawal to the issuer bypasses the lock checks as well.
 

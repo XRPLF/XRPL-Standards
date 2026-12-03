@@ -3,47 +3,28 @@
   title: Concise Transaction Identifier (CTID)
   description: A way to locate validated transactions using ledger sequence number, transaction index, and network ID rather than transaction hash
   author: Richard Holland (@RichardAH), Ryan Molley (@interc0der)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/91
-  status: Final
   category: System
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/91
   created: 2023-02-12
+  updated: 2026-12-02
 </pre>
+
+# Concise Transaction Identifier (CTID)
 
 > This proposal replaces the original proposal for Concise Transaction Identifiers XLS-15
 
-# Quickstart
-
-If you are a developer and want to get started quickly with integrating CTID, please visit [the quickstart](./QUICKSTART.md).
-
-# Abstract
+## 1. Abstract
 
 This standard provides a way to locate a _validated_ transaction on any XRP Ledger Protocol Chain using its ledger sequence number, transaction index, and network ID rather than its transaction hash.
 
 This identifier is only applicable for validated transactions. Non-validated or unsubmitted transactions cannot be identified using a CTID.
 
-# Specification
+## 2. Motivation
 
-### Format
+### 2.1. Background
 
-CTIDs are composed of 16 uppercase hex nibbles, and always begin with a `C`.
-The identifier is divided into three fields and a single _lead-in_ nibble:
-
-```
-C [ XXXXXXX ] [ YYYY ] [ ZZZZ ]
-```
-
-### Fields
-
-| Character Offset | Field   | Size (bits) | Description                    |
-| ---------------- | ------- | ----------- | ------------------------------ |
-| 0                | C       | 4           | Lead-in                        |
-| 1-7              | XXXXXXX | 28          | Ledger Index / Sequence Number |
-| 8-11             | YYYY    | 16          | Transaction Index              |
-| 12-15            | ZZZZ    | 16          | Network ID                     |
-
-# 1. Background
-
-### 1.1 Existing Transaction Identifiers
+#### 2.1.1. Existing Transaction Identifiers
 
 The XRP Ledger historically identifies ledgers and transactions (and other objects) using a namespace-biased 'SHA-512Half' hashing function, which results in a 64 hex nibble unique identifier.[[1]](https://xrpl.org/basic-data-types.html#hashes)
 
@@ -53,7 +34,7 @@ Example Transaction Hash (ID):
 
 > C4E284010276F8457C4BF96D0C534B7383087680C159F9B8C18D5EE876F7EFE7
 
-### 1.2 An Alternative: Indexing
+#### 2.1.2. An Alternative: Indexing
 
 Ledgers and transactions can be identified by their sequenced position.
 
@@ -84,7 +65,7 @@ Example:
 }
 ```
 
-### 1.3 Motivation
+### 2.2. Motivation
 
 The XRP Ledger can support an ecosystem of cooperatively interconnected XRPL Protocol Chains. Users of these chains need to efficiently locate specific transactions on specific chains.
 
@@ -92,9 +73,31 @@ The CTID is a network-aware transaction identifier which improves the user exper
 
 CTIDs allow users to quickly and easily identify their transactions on a particular chain using the ledger sequence number, transaction index, and network ID. Users can thus identify their transactions and confirm their successful completion. Additionally, CTIDs require less storage space than transaction hashes, which can be beneficial for databases containing millions of transactions.
 
-# 2. Considerations
+## 3. Specification
 
-### 2.1 Bit Allocations
+### 3.1. Format
+
+CTIDs are composed of 16 uppercase hex nibbles, and always begin with a `C`.
+The identifier is divided into three fields and a single _lead-in_ nibble:
+
+```
+C [ XXXXXXX ] [ YYYY ] [ ZZZZ ]
+```
+
+### 3.2. Fields
+
+| Character Offset | Field   | Size (bits) | Description                    |
+| ---------------- | ------- | ----------- | ------------------------------ |
+| 0                | C       | 4           | Lead-in                        |
+| 1-7              | XXXXXXX | 28          | Ledger Index / Sequence Number |
+| 8-11             | YYYY    | 16          | Transaction Index              |
+| 12-15            | ZZZZ    | 16          | Network ID                     |
+
+## 4. Rationale
+
+### 4.1. Considerations
+
+#### 4.1.1. Bit Allocations
 
 To future-proof CTID identifiers, the parameters and their sizes and lifespans are considered:
 
@@ -104,19 +107,17 @@ To future-proof CTID identifiers, the parameters and their sizes and lifespans a
 | Transaction Index | 16          | 65,535          | ∞ / until there are more than 65,535 transactions per ledger | It is very unlikely there will be more than 65535 transactions per ledger in any XRPL Protocol Chain for a long time. If there are then those above this limit still exist but cannot be identified as CTID. |
 | Network ID        | 16          | 65,535          | ∞ / until there are more than 65535 ports allowed in TCP     | In XRPL Protocol Chains the Network ID should match the chosen peer port. Thus the natural limitation on Network ID is that of the TCP port (65536).                                                         |
 
-### 2.2 Extensible
+#### 4.1.2. Extensible
 
 A leading `C` provides easy human identification of the format, but also room for growth. If the number of closed ledgers on a particular chain exceeds 268,435,455, the leading `C` may be incremented to `D`, `E` and `F` allowing for an additional 100 years of use. It is not expected this will be necessary as another standard will likely replace it by this time. As of 2023, all CTIDs always start with a `C` and this will almost certainly be the case for at least the next 20 years.
 
-### 2.3 Space Reduction and Savings
+#### 4.1.3. Space Reduction and Savings
 
 Improved Concise Transaction Identifiers use a quarter of the space when compared to transaction hashes. This can save considerable space in databases containing references to millions of transactions.
 
-# 3. Specification
+## 5. Reference Implementation
 
-This section is enclosed in the header of the proposal.
-
-# 4. Implementations
+### 5.1. Implementations
 
 Diverse implementations (in multiple languages) with test cases and explanations are available at [the quickstart repo](<[https://github.com/xrplf/ctid](https://github.com/xrplf/ctid)>).
 
@@ -127,7 +128,7 @@ Two different implementations for the Improved Concise Transaction Identifier (C
 
 The first is a simplified method which is intended for easier self-implementation and adoption. The second is a more robust version with type checking and error handling.
 
-### 4.1 Simple
+#### 5.1.1. Simple
 
 An example encoding routine in javascript follows:
 
@@ -153,13 +154,13 @@ const decodeCTID = (ctid) => {
 
 ```
 
-### 4.2 Advanced
+#### 5.1.2. Advanced
 
 See [here](https://github.com/standardconnect/xls-37d) for the source code.
 
 Reference documentation is available [here](https://standardconnect.github.io/xls-37d/).
 
-### 4.2.1 Getting Started
+##### 5.1.2.1. Getting Started
 
 In an existing project (with package.json), install xls-37d with:
 
@@ -173,7 +174,7 @@ or with yarn:
 yarn add xls-37d
 ```
 
-### 4.2.2 Encoding
+##### 5.1.2.2. Encoding
 
 An example encoding routine in typescript follows:
 
@@ -187,7 +188,7 @@ const { ctid } = new xls37d.encode({
 });
 ```
 
-### 4.2.3 Decoding
+##### 5.1.2.3. Decoding
 
 An example decoding routine in typescript follows:
 
@@ -197,7 +198,17 @@ import xls37d from "xls-37d";
 const { networkId, lgrIndex, txnIndex } = new xls37d.decode(ctid);
 ```
 
-# References
+### 5.2. Quickstart
+
+If you are a developer and want to get started quickly with integrating CTID, please visit [the quickstart](./QUICKSTART.md).
+
+## 6. Security Considerations
+
+TODO: content pass.
+
+# Appendix
+
+## Appendix A: References
 
 [1] [https://xrpl.org/basic-data-types.html#hashes](https://xrpl.org/basic-data-types.html#hashes)
 
