@@ -1,13 +1,16 @@
 <pre>
+  xls: 100
   title: Smart Escrows
   description: Custom release conditions for escrows written in WebAssembly (WASM)
-  created: 2025-02-25
-  updated: 2026-06-22
   author: Mayukha Vadari (@mvadari), David Fuelling (@sappenin)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/270
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/270
+  created: 2025-02-25
+  updated: 2026-12-02
 </pre>
+
+# Smart Escrows
 
 ## 1. Abstract
 
@@ -32,7 +35,7 @@ Smart Escrows are a first step toward expanding XRPL’s on-ledger functionality
 - **Auction Mechanisms**: Lock funds for auction participants, with conditions for finalization based on bid outcomes.
 - **Treasury Management**: Structure conditions for internal treasury and custodial operations.
 
-## 3. Overview
+### 2.2. Overview
 
 The design involves a minimal, programmable code block attached to an Escrow object that executes logic to determine whether the Escrow can be completed. This follows the model of a restricted, on-ledger “smart contract,” where conditions can be coded and verified directly on-chain. This is an incremental extension of XRPL's CryptoConditions, enhancing flexibility with custom validation while maintaining computational limits and simplicity.
 
@@ -49,7 +52,7 @@ This proposal involves:
 
 This feature will require an amendment, tentatively titled `SmartEscrow`.
 
-### 3.1. Background: XRPL Escrows
+### 2.3. Background: XRPL Escrows
 
 There are currently two ways to release an escrow: **Time-based** and **Condition-based.**
 
@@ -57,7 +60,7 @@ A **time-based** escrow releases its funds after a certain specified time. In mo
 
 A **condition-based** escrow essentially only releases its funds if a password is provided. In more technical terms, a condition-based escrow has the `Condition` field and can be released if the matching `Fulfillment` field (essentially the reverse of a hash) is provided on the `EscrowFinish` transaction.
 
-#### 3.1.1. Table of Allowed Options
+#### 2.3.1. Table of Allowed Options
 
 Currently, these are the combinations of allowed escrow options:
 
@@ -69,48 +72,54 @@ Currently, these are the combinations of allowed escrow options:
 | Timed conditional with expiration | ✔️            | ✔️          | ✔️            |
 | Conditional with expiration       |               | ✔️          | ✔️            |
 
-### 3.2. Background: Crypto-Conditions
+### 2.4. Background: Crypto-Conditions
 
 Crypto conditions are a standardized way to express a wide range of conditional requirements. These include something like hashlocks (essentially a password), but crypto-conditions also support more complex constructions like multi-signature requirements (note: this is different from the [existing XRPL multi-signature design](https://xrpl.org/docs/concepts/accounts/multi-signing)) or conditions involving specific data. When used to execute Escrows, the XRP Ledger currently only supports hashlock-like conditions, and not the full suite of available [Crypto Conditions](https://github.com/rfcs/crypto-conditions).
 
 For more information around how crypto-conditions work with escrows, see [here](https://xrpl.org/docs/use-cases/payments/smart-contracts-uc#conditionally-held-escrow).
 
-### 3.3. Background: XRPL Extensions
+### 2.5. Background: XRPL Extensions
 
 An **XRPL Extension** is a small piece of code attached to an XRPL building block, which allows users to add some custom logic to the existing primitives. This can be very useful for projects that like the existing features of the XRPL, but need a minor modification to a feature to be able to use it.
 
 See [the blog post here](https://dev.to/ripplexdev/a-proposed-vision-for-xrp-ledger-programmability-1gdj) for more details.
 
-## 4. Serialized Type: `STInt32`
+## 3. Specification
 
-### 4.1. `SType` Value
+### 3.1. SType: `STInt32`
+
+#### 3.1.1. SType Value
 
 The `SType` value for `Int32` is `12`.
 
-### 4.2. JSON Representation
+#### 3.1.2. JSON Representation
 
 An `Int32` will be represented as a `number` (or `int`) in JSON, in a fairly standard manner.
 
-### 4.3. Additional Accepted JSON Inputs
+#### 3.1.3. Additional Accepted JSON Inputs
 
 Alternate inputs include:
 
 - `uint` (if the value is less than `int32::max`)
 - `string` (decimal unless a `0x` or `0b` prefix is used)
 
-### 4.4. Binary Encoding
+#### 3.1.4. Binary Encoding
 
 An `Int32` will be encoded in standard `int` [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement) encoding.
 
-### 4.5. Example JSON and Binary Encoding
+#### 3.1.5. Example JSON and Binary Encoding
 
 `1` will be encoded as `0001`. `-1` will be encoded as `ffff`.
 
-## 5. Ledger Entry: `Escrow`
+### 3.2. Ledger Entry: `Escrow`
 
 The [`Escrow` object](https://xrpl.org/escrow-object.html) already exists on the XRPL. We propose a slight modification to support Smart Escrows.
 
-### 5.1. Fields
+#### 3.2.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.2.2. Fields
 
 <details>
 <summary>
@@ -139,26 +148,122 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 We propose two additional fields:
 
-| Field Name | Required? | JSON Type | Internal Type | Description                                                                                              |
-| :--------- | :-------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------- |
-| `Bytecode` |           | `string`  | `Blob`        | Compiled WebAssembly (WASM) code that must execute correctly for the escrow to finish (size limits TBD). |
-| `Data`     |           | `string`  | `Blob`        | User-defined extra data that can be accessed and modified by the `Bytecode` (size limits TBD).           |
+| Field Name | Constant | Required | Internal Type | Default Value | Description                                                                                              |
+| ---------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------- |
+| `Bytecode` | Yes      | No       | `Blob`        | TODO          | Compiled WebAssembly (WASM) code that must execute correctly for the escrow to finish (size limits TBD). |
+| `Data`     | No       | No       | `Blob`        | TODO          | User-defined extra data that can be accessed and modified by the `Bytecode` (size limits TBD).           |
 
-#### 5.1.1. `Bytecode`
+##### 3.2.2.1. `Bytecode`
+
+The `Bytecode` field will contain compiled WebAssembly (WASM) code that is uploaded to the XRPL. The details of how the WASM engine will execute the code will be provided in a separate XLS.
+
+Some guidelines on what you can/cannot do in the WASM code:
+
+- Gas limits on what you can execute (as specified in the `GasLimit` field in `FeeSettings`)
+- Minimal data storage (each escrow has one 4kb `Data` field)
+- Simple ABI - a function that takes the transaction and returns a true/false (whether the escrow can be finished/canceled)
+- Read-access of ledger objects allowed
+- No write access of other ledger objects (only to the `Data` field of the `Escrow`)
+- No transaction emission / creation
 
 The compiled WASM code included in this field must export a function named `escrow_finish` that takes no parameters and returns a signed integer (`int32`). If the function returns a value greater than 0, the escrow can be finished. Otherwise, the escrow cannot be finished. The function is triggered by an `EscrowFinish` transaction.
 
-See Section 7 for more details.
+See Section 3.5 for more details.
 
-### 5.2. Reserves
+#### 3.2.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.2.4. Reserves
 
 An `Escrow` object with a `Bytecode` will cost 1. additional object reserve per 500 bytes (beyond the first 500 bytes, which are included in the first object reserve).
 
-## 6. Transaction: `EscrowCreate`
+#### 3.2.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.2.6. Invariants
+
+1. Any escrow with a `Bytecode` field must have a `CancelAfter` field.
+
+This provides better security in case something goes wrong with the `Bytecode`, either due to user error or due to a bug. This restriction may be relaxed in the future.
+
+#### 3.2.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.2.8. Example JSON
+
+TODO: content pass.
+
+### 3.3. Ledger Entry: `FeeSettings`
+
+The [`FeeSettings` ledger object](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/feesettings) already exists on the XRPL. The `FeeSettings` entry contains the current base transaction and reserve amounts as determined by [fee voting](https://xrpl.org/docs/concepts/consensus-protocol/fee-voting).
+
+We propose a slight modification to support Smart Escrows. This will allow the UNL to vote on limits and prices of Smart Escrow execution, so that the network does not need a separate amendment to adjust them, and they can be adjusted on an as-needed basis (e.g. increasing caps and lowering fees as performance improvements are made).
+
+#### 3.3.1. Object Identifier
+
+The object identifier of this ledger entry does not change.
+
+#### 3.3.2. Fields
+
+<details>
+<summary>
+
+As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/feesettings) are the existing fields for the `FeeSettings` ledger object.
+
+</summary>
+
+| Field                   | Required? | JSON Type | Internal Type | Description                                                                                                                                     |
+| :---------------------- | :-------- | :-------- | :------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BaseFeeDrops`          | ✔️        | `string`  | `Amount`      | The transaction cost of the "reference transaction" in drops of XRP.                                                                            |
+| `Flags`                 | ✔️        | `number`  | `UInt32`      | A bitmap of boolean flags enabled for this object. Currently, the protocol defines no flags for `FeeSettings` objects. The value is always `0`. |
+| `LedgerEntryType`       | ✔️        | `string`  | `UInt16`      | The value `0x0073`, mapped to the string `FeeSettings`, indicates that this object contains the ledger's fee settings.                          |
+| `ReserveBaseDrops`      | ✔️        | `string`  | `Amount`      | The base reserve for an account in the XRP Ledger, as drops of XRP.                                                                             |
+| `ReserveIncrementDrops` | ✔️        | `string`  | `Amount`      | The incremental owner reserve for owning objects, as drops of XRP.                                                                              |
+| `PreviousTxnID`         | ✔️        | `string`  | `UInt256`     | The identifying hash of the transaction that most recently modified this entry.                                                                 |
+| `PreviousTxnLgrSeq`     | ✔️        | `number`  | `UInt32`      | The index of the ledger that contains the transaction that most recently modified this entry.                                                   |
+
+</details>
+
+We propose three additional fields:
+
+| Field Name          | Constant | Required | Internal Type | Default Value | Description                                                                                                     |
+| ------------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `GasLimit`          | No       | No       | `UInt32`      | TODO          | The maximum amount of gas that one extension can execute. The initial value is 100,000.                         |
+| `BytecodeSizeLimit` | No       | No       | `UInt32`      | TODO          | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).                     |
+| `GasPrice`          | No       | No       | `UInt32`      | TODO          | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000 (1 thousandth of a drop). |
+
+#### 3.3.3. Ownership
+
+The ownership of this ledger entry does not change.
+
+#### 3.3.4. Reserves
+
+The reserves of this ledger entry do not change.
+
+#### 3.3.5. Deletion
+
+The deletion rules of this ledger entry do not change.
+
+#### 3.3.6. Invariants
+
+TODO: content pass.
+
+#### 3.3.7. RPC Name
+
+The RPC name of this ledger entry does not change.
+
+#### 3.3.8. Example JSON
+
+TODO: content pass.
+
+### 3.4. Transaction: `EscrowCreate`
 
 The [`EscrowCreate` transaction](https://xrpl.org/escrowcreate.html) already exists on the XRPL. We propose a slight modification to support Smart Escrows.
 
-### 6.1. Fields
+#### 3.4.1. Fields
 
 <details>
 <summary>
@@ -180,10 +285,10 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ty
 
 We propose two additional fields:
 
-| Field Name | Required? | JSON Type | Internal Type | Description                                                                                                        |
-| :--------- | :-------- | :-------- | :------------ | :----------------------------------------------------------------------------------------------------------------- |
-| `Bytecode` |           | `string`  | `Blob`        | Compiled WASM code that serves as an additional condition that must pass for an escrow to be finished (completed). |
-| `Data`     |           | `string`  | `Blob`        | User-defined extra data that can be accessed and modified by the `Bytecode`.                                       |
+| Field Name | Required | JSON Type | Internal Type | Default Value | Description                                                                                                        |
+| ---------- | -------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Bytecode` | No       | `string`  | `Blob`        | TODO          | Compiled WASM code that serves as an additional condition that must pass for an escrow to be finished (completed). |
+| `Data`     | No       | `string`  | `Blob`        | TODO          | User-defined extra data that can be accessed and modified by the `Bytecode`.                                       |
 
 Some rules about what conditions must be satisfied for a valid `EscrowCreate` transaction:
 
@@ -207,15 +312,15 @@ _This table format is taken from [here](https://xrpl.org/docs/references/protoco
 | **Conditional Function with expiration**            |               | ✔️          | ✔️            | ✔️         |
 | **Time-based Conditional Function with expiration** | ✔️            | ✔️          | ✔️            | ✔️         |
 
-### 6.2. Transaction Fee
+#### 3.4.2. Transaction Fee
 
 An `EscrowCreate` with a `Bytecode` costs costs 100 drops ($base\_fee * 10$) + 5 drops per byte in the `Bytecode`.
 
-### 6.3. Failure Conditions
+#### 3.4.3. Failure Conditions
 
 The existing failure conditions still apply. The following failure conditions are added when `Bytecode` is included.
 
-#### 6.3.1. Data Verification
+##### 3.4.3.1. Data Verification
 
 All Data Verification failures return a `tem`-level error.
 
@@ -227,15 +332,19 @@ All Data Verification failures return a `tem`-level error.
 6. `Bytecode` is not valid WASM, or does not export an `escrow_finish` function with the required signature (`temINVALID_BYTECODE`).
 7. Smart Escrows are temporarily disabled by fee voting — i.e., `GasLimit` or `BytecodeSizeLimit` has been voted to `0` (`temTEMP_DISABLED`).
 
-### 6.4. State Changes
+#### 3.4.4. State Changes
 
 There are no additional state changes, other than adding the new fields to the `Escrow` object.
 
-## 7. Transaction: `EscrowFinish`
+#### 3.4.5. Example JSON
+
+TODO: content pass.
+
+### 3.5. Transaction: `EscrowFinish`
 
 The [`EscrowFinish` transaction](https://xrpl.org/docs/references/protocol/transactions/types/escrowfinish) already exists on the XRPL. We propose a slight modification to support Smart Escrows.
 
-### 7.1. Fields
+#### 3.5.1. Fields
 
 <details>
 <summary>
@@ -256,29 +365,29 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ty
 
 We propose one additional field:
 
-| Field Name | Required? | JSON Type | Internal Type | Description                                                                                                                                 |
-| :--------- | :-------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Gas`      |           | `number`  | `UInt32`      | The amount of gas the user is willing to pay for the execution of the Smart Escrow. Required if the `Escrow` object has a `Bytecode` field. |
+| Field Name | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                                 |
+| ---------- | ----------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Gas`      | Conditional | `number`  | `UInt32`      | TODO          | The amount of gas the user is willing to pay for the execution of the Smart Escrow. Required if the `Escrow` object has a `Bytecode` field. |
 
-### 7.2. Transaction Fee
+#### 3.5.2. Transaction Fee
 
 There will be a higher transaction fee for executing an `EscrowFinish` transaction when there is a `Bytecode` attached to the escrow. The exact amounts will be determined during the implementation process (and added to the spec here).
 
-### 7.3. Failure Conditions
+#### 3.5.3. Failure Conditions
 
 The existing failure conditions still apply. The following failure conditions are added.
 
-#### 7.3.1. Protocol-Level Failures
+##### 3.5.3.1. Protocol-Level Failures
 
 1. `Gas` is included, but the referenced `Escrow` does not have a `Bytecode` (`tefNO_BYTECODE`).
 2. The referenced `Escrow` has a `Bytecode`, but `Gas` is not included on the transaction (`tefBYTECODE_NOT_INCLUDED`).
 3. Execution of the `Bytecode` did not authorize the finish — i.e., the `escrow_finish` function returned `0` or a negative value, the WASM runtime trapped, or `Gas` was insufficient to complete execution (`tecBYTECODE_REJECTED`).
 
-### 7.4. State Changes
+#### 3.5.4. State Changes
 
 There are no additional state changes.
 
-### 7.5. Metadata Changes
+#### 3.5.5. Metadata Fields
 
 There are two additional metadata fields:
 
@@ -287,48 +396,17 @@ There are two additional metadata fields:
 | `GasUsed`      | Yes        | Conditional     | `UInt32` | The amount of gas actually used by the computation of the `Bytecode` in the escrow. |
 | `VMReturnCode` | Yes        | Conditional     | `Int32`  | The integer code returned by the `Bytecode`.                                        |
 
-## 8. Ledger Object: `FeeSettings`
+#### 3.5.6. Example JSON
 
-The [`FeeSettings` ledger object](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/feesettings) already exists on the XRPL. The `FeeSettings` entry contains the current base transaction and reserve amounts as determined by [fee voting](https://xrpl.org/docs/concepts/consensus-protocol/fee-voting).
+TODO: content pass.
 
-We propose a slight modification to support Smart Escrows. This will allow the UNL to vote on limits and prices of Smart Escrow execution, so that the network does not need a separate amendment to adjust them, and they can be adjusted on an as-needed basis (e.g. increasing caps and lowering fees as performance improvements are made).
-
-### 8.1. Fields
-
-<details>
-<summary>
-
-As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/feesettings) are the existing fields for the `FeeSettings` ledger object.
-
-</summary>
-
-| Field                   | Required? | JSON Type | Internal Type | Description                                                                                                                                     |
-| :---------------------- | :-------- | :-------- | :------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BaseFeeDrops`          | ✔️        | `string`  | `Amount`      | The transaction cost of the "reference transaction" in drops of XRP.                                                                            |
-| `Flags`                 | ✔️        | `number`  | `UInt32`      | A bitmap of boolean flags enabled for this object. Currently, the protocol defines no flags for `FeeSettings` objects. The value is always `0`. |
-| `LedgerEntryType`       | ✔️        | `string`  | `UInt16`      | The value `0x0073`, mapped to the string `FeeSettings`, indicates that this object contains the ledger's fee settings.                          |
-| `ReserveBaseDrops`      | ✔️        | `string`  | `Amount`      | The base reserve for an account in the XRP Ledger, as drops of XRP.                                                                             |
-| `ReserveIncrementDrops` | ✔️        | `string`  | `Amount`      | The incremental owner reserve for owning objects, as drops of XRP.                                                                              |
-| `PreviousTxnID`         | ✔️        | `string`  | `UInt256`     | The identifying hash of the transaction that most recently modified this entry.                                                                 |
-| `PreviousTxnLgrSeq`     | ✔️        | `number`  | `UInt32`      | The index of the ledger that contains the transaction that most recently modified this entry.                                                   |
-
-</details>
-
-We propose three additional fields:
-
-| Field               | Required? | JSON Type | Internal Type | Description                                                                                                     |
-| :------------------ | :-------- | :-------- | :------------ | :-------------------------------------------------------------------------------------------------------------- |
-| `GasLimit`          | No        | `number`  | `UInt32`      | The maximum amount of gas that one extension can execute. The initial value is 100,000.                         |
-| `BytecodeSizeLimit` | No        | `number`  | `UInt32`      | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).                     |
-| `GasPrice`          | No        | `number`  | `UInt32`      | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000 (1 thousandth of a drop). |
-
-## 9. Transaction: `SetFee`
+### 3.6. Transaction: `SetFee`
 
 A `SetFee` pseudo-transaction marks a change in transaction cost or reserve requirements as a result of [fee voting](https://xrpl.org/docs/concepts/consensus-protocol/fee-voting).
 
 We propose a slight modification to support Smart Escrows. This will allow the UNL to vote on limits and prices of Smart Escrow execution, so that the network does not need a separate amendment to adjust them, and they can be adjusted on an as-needed basis (e.g. increasing caps and lowering fees as performance improvements are made).
 
-### 9.1. Fields
+#### 3.6.1. Fields
 
 <details>
 <summary>
@@ -348,51 +426,46 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ps
 
 We propose three additional fields:
 
-| Field               | Required? | JSON Type | Internal Type | Description                                                                                                    |
-| :------------------ | :-------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------------- |
-| `GasLimit`          | No        | `number`  | `UInt32`      | The maximum amount of gas that one extension can execute. The initial value is 100,000.                        |
-| `BytecodeSizeLimit` | No        | `number`  | `UInt32`      | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb).                     |
-| `GasPrice`          | No        | `number`  | `UInt32`      | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). |
+| Field Name          | Required | JSON Type | Internal Type | Default Value | Description                                                                                                    |
+| ------------------- | -------- | --------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GasLimit`          | No       | `number`  | `UInt32`      | TODO          | The maximum amount of gas that one extension can execute. The initial value is 100,000.                        |
+| `BytecodeSizeLimit` | No       | `number`  | `UInt32`      | TODO          | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb).                     |
+| `GasPrice`          | No       | `number`  | `UInt32`      | TODO          | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). |
 
-## 10. How the `Bytecode` Field Works
+#### 3.6.2. Transaction Fee
 
-The `Bytecode` field will contain compiled WebAssembly (WASM) code that is uploaded to the XRPL. The details of how the WASM engine will execute the code will be provided in a separate XLS.
+The fee for this transaction does not change.
 
-Some guidelines on what you can/cannot do in the WASM code:
+#### 3.6.3. Failure Conditions
 
-- Gas limits on what you can execute (as specified in the `GasLimit` field in `FeeSettings`)
-- Minimal data storage (each escrow has one 4kb `Data` field)
-- Simple ABI - a function that takes the transaction and returns a true/false (whether the escrow can be finished/canceled)
-- Read-access of ledger objects allowed
-- No write access of other ledger objects (only to the `Data` field of the `Escrow`)
-- No transaction emission / creation
+TODO: content pass.
 
-## 11. Invariants
+#### 3.6.4. State Changes
 
-Any escrow with a `Bytecode` field must have a `CancelAfter` field. This provides better security in case something goes wrong with the `Bytecode`, either due to user error or due to a bug. This restriction may be relaxed in the future.
+TODO: content pass.
 
-## 12. Security
+#### 3.6.5. Example JSON
 
-The implementation will undergo rigorous testing and security audits to ensure that smart escrow developers cannot edit any other ledger object, and continue to obey all other rules of the XRPL.
+TODO: content pass.
 
-## 13. Rationale
+## 4. Rationale
 
 Smart Escrows are designed to address the limitations of XRPL’s current escrow mechanisms, which only support time-based and hashlock (crypto-condition) releases. The idea is to enable more expressive, programmable conditions for escrow release, unlocking use cases such as notary approvals, compliance holds, and oracle-driven transactions directly on XRPL.
 
-### 13.1. Design Choices
+### 4.1. Design Choices
 
 - **WebAssembly (WASM) as the Execution Environment:** WASM was chosen for its portability, security, and deterministic execution. It is widely used in blockchain environments (e.g., Polkadot, Ethereum’s eWASM, Solana) and allows for safe, resource-limited execution of user code. Alternatives like Lua, JavaScript, or custom DSLs were considered but rejected due to WASM’s maturity and tooling. The full analysis is available [here](https://dev.to/ripplexdev/a-survey-of-vms-for-xrpl-programmability-eoa).
 - **Minimal ABI and Data Access:** The ABI is intentionally simple, requiring only an `escrow_finish()` function with limited access to ledger data and a small, escrow-local `Data` field. This reduces attack surface and complexity, while still enabling meaningful programmability.
 - **Mandatory `CancelAfter` for Smart Escrows:** To mitigate risks of stuck funds due to buggy or malicious WASM code, every Smart Escrow must be cancellable. This was debated, but consensus was that safety outweighs flexibility for initial deployment.
 - **Fee and Resource Controls:** Gas limits, size caps, and fee voting via `FeeSettings` and `SetFee` allow the network to dynamically adjust resource usage and pricing, preventing abuse and adapting to future improvements.
 
-### 13.2. Alternatives Considered
+### 4.2. Alternatives Considered
 
 - **Expanding CryptoConditions:** Supporting the full CryptoConditions spec (multi-sig, threshold, etc.) was considered, but would not provide general programmability or support for external data/oracles.
 - **On-Ledger Scripting Languages:** Custom scripting languages were rejected due to maintenance burden and lack of ecosystem support.
 - **External Oracles or Sidechains:** Relying on external systems for conditional logic was deemed less secure and less integrated than on-ledger WASM execution.
 
-### 13.3. Related Work
+### 4.3. Related Work
 
 Other blockchains support similar programmable escrow mechanisms:
 
@@ -402,7 +475,7 @@ Other blockchains support similar programmable escrow mechanisms:
 
 XRPL’s approach is intentionally minimal and tightly scoped to maintain performance and security.
 
-### 13.4. Objections and Concerns
+### 4.4. Objections and Concerns
 
 - **Security Risks of On-Ledger Code Execution:** Concerns were raised about the risk of denial-of-service or infinite loops. These are mitigated by strict gas limits, code size caps, and mandatory cancellation.
 - **Complexity vs. Simplicity:** Some community members preferred expanding existing CryptoConditions rather than introducing WASM. The design team determined that WASM provides greater flexibility and future extensibility.
@@ -410,9 +483,56 @@ XRPL’s approach is intentionally minimal and tightly scoped to maintain perfor
 
 Overall, Smart Escrows balance programmability, safety, and simplicity, providing a foundation for future XRPL extensions.
 
-## 14. Code Examples
+## 5. Security Considerations
 
-### 14.1. Notary Release
+The implementation will undergo rigorous testing and security audits to ensure that smart escrow developers cannot edit any other ledger object, and continue to obey all other rules of the XRPL.
+
+# Appendix
+
+## Appendix A: FAQ
+
+### A.1: Isn't this kind of useless if I can only store XRP in an escrow?
+
+Support for Issued Currencies and MPTs is currently (as of August 2025) up for voting as a part of the [TokenEscrow amendment](https://xrpl.org/resources/known-amendments#tokenescrow).
+
+### A.2: Can an existing escrow be updated to have a `Bytecode`?
+
+No. An Escrow’s release condition(s) cannot be updated after it is created. The escrow's "contract" (in the legal sense, not in the smart contract sense) must remain the same after creation.
+
+### A.3: Can the `Bytecode` field be updated after the escrow has been created?
+
+No. An Escrow’s release condition(s) cannot be updated after it is created.
+
+### A.4: Can the `Data` field be updated with a transaction?
+
+No, at this time the `Data` field can only be updated by the `Bytecode`.
+
+### A.5: Do all nodes and validators need to run the `Bytecode`?
+
+Yes. They need to in order to ensure that the error code returned (and validated) in the transaction is correct.
+
+### A.6: How does this design prevent abuse/infinite loops from eating up rippled resources, while allowing for sufficient compute for Smart Escrow developers?
+
+The UNL can adjust the parameters based on the needs and limitations of the network, to ensure that developers have enough computing resources for their needs, while also preventing them from overrunning the network with their extensions.
+
+### A.7: Why not use an `STData` type for the `Data` field?
+
+The `Data` field is an optional 4KB raw on ledger storage area attached to a (smart) escrow ledger object. It is currently treated as an opaque blob, with read and write operations applied to the entire 4KB block. This makes it somewhat difficult to work with. Theoretically, we could enhance the host functions to support partial reads and writes, or add utilities to assist with serialization.
+
+We decided to keep the current design for the smart escrow feature for now and revisit it later, once we have a better sense of how people will use the field.
+
+### A.8: Can there be an additional `init` function that is run on `EscrowCreate`?
+
+The calling `init()` by `EscrowCreate` has at least the following two benefits:
+
+1. It can help initializing the `Data` field of the `Escrow` ledger object, though a separate `EscrowFinish` transaction after the `EscrowCreate` can initialize the `Data` field too, or the user can upload their desired `Data` field in the `EscrowCreate`.
+2. The `Escrow` creation can be conditional depending on the `init()` result.
+
+We think those benefits are meaningful, but not sure how much. We can always add this feature as an amendment later on, depending on Smart Escrow usage and need.
+
+## Appendix B: Code Examples
+
+### B.1: Notary Release
 
 Only one notary account may release the escrow.
 
@@ -430,7 +550,7 @@ pub extern "C" fn escrow_finish() -> i32 {
 }
 ```
 
-### 14.2. Temporary Hold
+### B.2: Temporary Hold
 
 The escrow can only be released if the destination holds a specific [credential](https://xrpl.org/docs/concepts/decentralized-storage/credentials).
 
@@ -463,7 +583,7 @@ pub extern "C" fn escrow_finish() -> i32 {
 }
 ```
 
-### 14.3. Pseudo-Options
+### B.3: Pseudo-Options
 
 The escrow can only be released if the price of an [oracle](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/oracle) says that a token is at least $1.
 
@@ -513,46 +633,3 @@ pub extern "C" fn escrow_finish() -> i32 {
     (price > 1) as i32
 }
 ```
-
-# Appendix
-
-## Appendix A: FAQ
-
-### A.1: Isn't this kind of useless if I can only store XRP in an escrow?
-
-Support for Issued Currencies and MPTs is currently (as of August 2025) up for voting as a part of the [TokenEscrow amendment](https://xrpl.org/resources/known-amendments#tokenescrow).
-
-### A.2: Can an existing escrow be updated to have a `Bytecode`?
-
-No. An Escrow’s release condition(s) cannot be updated after it is created. The escrow's "contract" (in the legal sense, not in the smart contract sense) must remain the same after creation.
-
-### A.3: Can the `Bytecode` field be updated after the escrow has been created?
-
-No. An Escrow’s release condition(s) cannot be updated after it is created.
-
-### A.4: Can the `Data` field be updated with a transaction?
-
-No, at this time the `Data` field can only be updated by the `Bytecode`.
-
-### A.5: Do all nodes and validators need to run the `Bytecode`?
-
-Yes. They need to in order to ensure that the error code returned (and validated) in the transaction is correct.
-
-### A.6: How does this design prevent abuse/infinite loops from eating up rippled resources, while allowing for sufficient compute for Smart Escrow developers?
-
-The UNL can adjust the parameters based on the needs and limitations of the network, to ensure that developers have enough computing resources for their needs, while also preventing them from overrunning the network with their extensions.
-
-### A.7: Why not use an `STData` type for the `Data` field?
-
-The `Data` field is an optional 4KB raw on ledger storage area attached to a (smart) escrow ledger object. It is currently treated as an opaque blob, with read and write operations applied to the entire 4KB block. This makes it somewhat difficult to work with. Theoretically, we could enhance the host functions to support partial reads and writes, or add utilities to assist with serialization.
-
-We decided to keep the current design for the smart escrow feature for now and revisit it later, once we have a better sense of how people will use the field.
-
-### A.8: Can there be an additional `init` function that is run on `EscrowCreate`?
-
-The calling `init()` by `EscrowCreate` has at least the following two benefits:
-
-1. It can help initializing the `Data` field of the `Escrow` ledger object, though a separate `EscrowFinish` transaction after the `EscrowCreate` can initialize the `Data` field too, or the user can upload their desired `Data` field in the `EscrowCreate`.
-2. The `Escrow` creation can be conditional depending on the `init()` result.
-
-We think those benefits are meaningful, but not sure how much. We can always add this feature as an amendment later on, depending on Smart Escrow usage and need.
