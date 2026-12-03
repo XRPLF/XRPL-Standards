@@ -3,27 +3,20 @@
   title: URITokens
   description: Lightweight first-class NFTs for XRPL Protocol Chains
   author: Richard Holland (@RichardAH), Wietse Wind (@WietseWind)
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/89
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/89
   created: 2023-02-09
+  updated: 2026-11-30
 </pre>
 
-# XLS-35 URITokens — Lightweight first-class NFTs for XRPL Protocol Chains
+# URITokens
 
-# Problem Statement
-
-XLS-20 is a Non-Fungible Token standard that is currently active and in-use on the XRP Ledger main-net. Despite this, many developers and users of the XRPL remain unsatisfied by its complexity, unusual edge-cases, lack of first-class object NFTs, and general difficulty to understand and write integrations for. We therefore propose a light-weight alternative: _URIToken_.
-
-# Amendment
+## 1. Abstract
 
 The URIToken Amendment provides a lightweight alternative to XLS20 suitable for both main-net and side-chains.
 
-The amendment adds:
-
-A new type of ledger object: `ltURI_TOKEN`
-A new serialized field: `URITokenID`
-Five new transaction types:
+The amendment adds a new type of ledger object, `URIToken`, a new serialized field, `URITokenID`, and five new transaction types:
 
 - `URITokenMint`
 - `URITokenBurn`
@@ -31,21 +24,72 @@ Five new transaction types:
 - `URITokenCreateSellOffer`
 - `URITokenCancelSellOffer`
 
-## New Ledger Object Type: `URIToken`
+## 2. Motivation
 
-The `ltURI_TOKEN` object is an owned first-class on-ledger object which lives in its owner's directory. It is uniquely identified by the combined hash of its `Issuer` (minter) and the `URI`. Therefore an issuer can only issue one `URIToken` per URI. Upon creation (minting) the Issuer is the object's first Owner. You cannot mint on behalf of a third party. As with other first class objects, each URIToken locks up an owner reserve on the account that currently owns it. Disposing of a URIToken frees up these reserved funds.
+XLS-20 is a Non-Fungible Token standard that is currently active and in-use on the XRP Ledger main-net. Despite this, many developers and users of the XRPL remain unsatisfied by its complexity, unusual edge-cases, lack of first-class object NFTs, and general difficulty to understand and write integrations for. We therefore propose a light-weight alternative: _URIToken_.
 
-The object has the following fields:
+## 3. Specification
 
-| Field         | Type      | Required | Description                                                                                              |
-| ------------- | --------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| sfIssuer      | AccountID | ✔️       | The minter who issued the token.                                                                         |
-| sfOwner       | AccountID | ✔️       | The current owner of the token.                                                                          |
-| sfURI         | VL blob   | ✔️       | The URI the token points to.                                                                             |
-| sfFlags       | UInt32    | ✔️       | A flag indicating whether or not the URIToken is burnable, and whether or not it is for sale.            |
-| sfDigest      | Hash256   | ❌       | An sha512half integrity digest of the contents pointed to by the URI                                     |
-| sfAmount      | Amount    | ❌       | If the URIToken is for sale, then this is the amount the seller is asking for.                           |
-| sfDestination | AccountID | ❌       | If the URIToken is for sale and this field has been set then only this AccountID may purchase the token. |
+### 3.1. Ledger Entry: `URIToken`
+
+The `URIToken` object is an owned first-class on-ledger object which lives in its owner's directory.
+
+#### 3.1.1. Object Identifier
+
+**Key Space:** TODO: content pass.
+
+**ID Calculation Algorithm:** It is uniquely identified by the combined hash of its `Issuer` (minter) and the `URI`. Therefore an issuer can only issue one `URIToken` per URI.
+
+#### 3.1.2. Fields
+
+| Field Name  | Constant | Required | Internal Type | Default Value | Description                                                                                              |
+| ----------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------- |
+| Issuer      | Yes      | Yes      | ACCOUNT       | N/A           | The minter who issued the token.                                                                         |
+| Owner       | No       | Yes      | ACCOUNT       | N/A           | The current owner of the token.                                                                          |
+| URI         | TODO     | Yes      | BLOB          | N/A           | The URI the token points to.                                                                             |
+| Flags       | No       | Yes      | UINT32        | N/A           | A flag indicating whether or not the URIToken is burnable, and whether or not it is for sale.            |
+| Digest      | Yes      | No       | HASH256       | N/A           | An sha512half integrity digest of the contents pointed to by the URI                                     |
+| Amount      | No       | No       | AMOUNT        | N/A           | If the URIToken is for sale, then this is the amount the seller is asking for.                           |
+| Destination | No       | No       | ACCOUNT       | N/A           | If the URIToken is for sale and this field has been set then only this AccountID may purchase the token. |
+
+**Field Details:**
+
+##### 3.1.2.1. `Amount`
+
+Whether a URIToken is for sale is indicated by the presence of the `Amount` field in the `URIToken` object. If a `Destination` is also present in the object then only that AccountID may perform the purchase.
+
+#### 3.1.3. Ownership
+
+**Owner:** `Owner`
+
+**Directory Registration:** The `URIToken` lives in its owner's directory. Upon creation (minting) the Issuer is the object's first Owner. You cannot mint on behalf of a third party.
+
+#### 3.1.4. Reserves
+
+**Reserve Requirement:** Standard
+
+As with other first class objects, each URIToken locks up an owner reserve on the account that currently owns it. Disposing of a URIToken frees up these reserved funds.
+
+#### 3.1.5. Deletion
+
+**Deletion Transactions:** `URITokenBurn`
+
+**Deletion Conditions:**
+
+1. The current owner of the URIToken can burn it at any time.
+2. The Issuer of the token may also burn it at any time but only if `tfBurnable` was set during minting.
+
+**Account Deletion Blocker:** TODO: content pass.
+
+#### 3.1.6. Invariants
+
+TODO: content pass.
+
+#### 3.1.7. RPC Name
+
+TODO: content pass.
+
+#### 3.1.8. Example JSON
 
 Example URIToken object:
 
@@ -59,17 +103,50 @@ Example URIToken object:
 }
 ```
 
-## New Transaction Type: `URITokenMint`
+### 3.2. Transaction: `URITokenMint`
 
-| Field    | Type    | Required | Description                                                           |
-| -------- | ------- | -------- | --------------------------------------------------------------------- |
-| sfURI    | VL blob | ✔️       | The URI the token points to.                                          |
-| sfDigest | Hash256 | ❌       | An SHA512-Half integrity digest of the contents pointed to by the URI |
-| sfFlags  | UInt32  | ❌       | tfBurnable (0x00000001) or 0 or absent                                |
+#### 3.2.1. Fields
 
-If `sfDigest` is specified then the minted token will contain the hash specified by this field. For the end user this means they can verify the content served at the URI against this immutable hash, to ensure, for example that the properties of the NFT are not maliciously altered by changing the content at the URI. It may also be desirable to have a dynamic NFT where the content is intended to be altered, in which case simply omit `sfDigest` during minting, and the resulting URIToken will not contain this field.
+| Field Name      | Required | JSON Type | Internal Type | Default Value  | Description                                                           |
+| --------------- | -------- | --------- | ------------- | -------------- | --------------------------------------------------------------------- |
+| TransactionType | Yes      | string    | UINT16        | `URITokenMint` | Identifies this as a `URITokenMint` transaction.                      |
+| URI             | Yes      | string    | BLOB          | N/A            | The URI the token points to.                                          |
+| Digest          | No       | string    | HASH256       | N/A            | An SHA512-Half integrity digest of the contents pointed to by the URI |
+| Flags           | No       | number    | UINT32        | `0`            | `tfBurnable` (`0x00000001`) or 0 or absent                            |
 
-‼️ If `sfFlags` is present and set to tfBurnable then the URIToken may be later burned by the Issuer. If the Hooks amendment is active on the chain this flag also indicates that the Issuer is a _strong transactional stakeholder_. In this event the Issuer's hooks will be executed whenever an attempt to buy or sell this URIToken occurs, and those hooks may reject the transaction and prevent it from happening if their own internal logic is not satisfied. It is therefore highly advisable to check whether or not a URIToken has `tfBurnable` set before purchasing or accepting it in trade.
+**Field Details:**
+
+##### 3.2.1.1. `Digest`
+
+If `Digest` is specified then the minted token will contain the hash specified by this field. For the end user this means they can verify the content served at the URI against this immutable hash, to ensure, for example that the properties of the NFT are not maliciously altered by changing the content at the URI. It may also be desirable to have a dynamic NFT where the content is intended to be altered, in which case simply omit `Digest` during minting, and the resulting URIToken will not contain this field.
+
+#### 3.2.2. Flags
+
+| Flag Name    | Flag Value   | Description                                                                                        |
+| ------------ | ------------ | -------------------------------------------------------------------------------------------------- |
+| `tfBurnable` | `0x00000001` | If `Flags` is present and set to `tfBurnable` then the URIToken may be later burned by the Issuer. |
+
+#### 3.2.3. Transaction Fee
+
+TODO: content pass.
+
+#### 3.2.4. Failure Conditions
+
+##### 3.2.4.1. Data Verification
+
+TODO: content pass.
+
+##### 3.2.4.2. Protocol-Level Failures
+
+1. A `URIToken` with the same `Issuer` and `URI` exists in the ledger, because the object identifier is derived from these two values (see [Object Identifier](#311-object-identifier)). (TODO: content pass — result code.)
+
+#### 3.2.5. State Changes
+
+1. Create a new `URIToken` object with the `Account` as its `Issuer` and as its first `Owner`.
+2. If `Digest` is specified, the minted token contains the hash specified by this field.
+3. The `URIToken` locks up an owner reserve on the `Account`.
+
+#### 3.2.6. Example JSON
 
 Example Mint:
 
@@ -82,17 +159,35 @@ Example Mint:
 }
 ```
 
-## New Transaction Type: `URITokenBurn`
+### 3.3. Transaction: `URITokenBurn`
 
-| Field        | Type    | Required | Description                                        |
-| ------------ | ------- | -------- | -------------------------------------------------- |
-| sfURITokenID | Hash256 | ✔️       | The Keylet for the URIToken object being destroyed |
+#### 3.3.1. Fields
 
-The current owner of the URIToken can burn it at any time.
+| Field Name      | Required | JSON Type | Internal Type | Default Value  | Description                                        |
+| --------------- | -------- | --------- | ------------- | -------------- | -------------------------------------------------- |
+| TransactionType | Yes      | string    | UINT16        | `URITokenBurn` | Identifies this as a `URITokenBurn` transaction.   |
+| URITokenID      | Yes      | string    | HASH256       | N/A            | The Keylet for the URIToken object being destroyed |
 
-The Issuer of the token may also burn it at any time but only if `tfBurnable` was set during minting.
+#### 3.3.2. Transaction Fee
 
-Burning a URIToken removes the specified `ltURI_TOKEN` object from the ledger and from the owner’s directory.
+TODO: content pass.
+
+#### 3.3.3. Failure Conditions
+
+##### 3.3.3.1. Data Verification
+
+TODO: content pass.
+
+##### 3.3.3.2. Protocol-Level Failures
+
+1. The `Account` is not the current owner of the URIToken, and is not its Issuer. (TODO: content pass — result code.)
+2. The `Account` is the Issuer but not the current owner, and `tfBurnable` was not set during minting (see [Deletion](#315-deletion)). (TODO: content pass — result code.)
+
+#### 3.3.4. State Changes
+
+1. Burning a URIToken removes the specified `URIToken` object from the ledger and from the owner’s directory.
+
+#### 3.3.5. Example JSON
 
 Example Burn:
 
@@ -104,19 +199,41 @@ Example Burn:
 }
 ```
 
-## New Transaction Type: `URITokenCreateSellOffer`
+### 3.4. Transaction: `URITokenCreateSellOffer`
 
-A user may offer to sell their URIToken for a preset amount. A given URIToken may have at most one current sell offer. There are no buy offers. If a user executes a URITokenBuy then it must immediately cross an existing sell offer.
+A user may offer to sell their URIToken for a preset amount. There are no buy offers. If a user executes a URITokenBuy then it must immediately cross an existing sell offer.
 
-To offer the URIToken for sale: specify its `URITokenID`, an `Amount` to sell for, and optionally a `Destination`. If Destination is set then only the specified account may purchase the URIToken. If the Amount is 0 then a Destination must be set. (This prevents an accidental "transfer to anyone" scenario.)
+To offer the URIToken for sale: specify its `URITokenID`, an `Amount` to sell for, and optionally a `Destination`.
 
-If a previous sell offer was present on the URIToken then it is simply replaced with the new offer.
+#### 3.4.1. Fields
 
-| Field         | Type      | Required | Description                                                                          |
-| ------------- | --------- | -------- | ------------------------------------------------------------------------------------ |
-| sfURITokenID  | Hash256   | ✔️       | The Keylet for the URIToken object being offered for sale                            |
-| sfAmount      | Amount    | ✔️       | The minimum amount a buyer must pay to purchase this URIToken. May be an IOU or XRP. |
-| sfDestination | AccountID | ❌       | If provided then only this account may purchase the URIToken.                        |
+| Field Name      | Required | JSON Type        | Internal Type | Default Value             | Description                                                                          |
+| --------------- | -------- | ---------------- | ------------- | ------------------------- | ------------------------------------------------------------------------------------ |
+| TransactionType | Yes      | string           | UINT16        | `URITokenCreateSellOffer` | Identifies this as a `URITokenCreateSellOffer` transaction.                          |
+| URITokenID      | Yes      | string           | HASH256       | N/A                       | The Keylet for the URIToken object being offered for sale                            |
+| Amount          | Yes      | string or object | AMOUNT        | N/A                       | The minimum amount a buyer must pay to purchase this URIToken. May be an IOU or XRP. |
+| Destination     | No       | string           | ACCOUNT       | N/A                       | If provided then only this account may purchase the URIToken.                        |
+
+#### 3.4.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.4.3. Failure Conditions
+
+##### 3.4.3.1. Data Verification
+
+1. The `Amount` is 0 and no `Destination` is set. If the Amount is 0 then a Destination must be set. (This prevents an accidental "transfer to anyone" scenario.) (TODO: content pass — result code.)
+
+##### 3.4.3.2. Protocol-Level Failures
+
+TODO: content pass.
+
+#### 3.4.4. State Changes
+
+1. The URIToken is offered for sale for the `Amount`. If `Destination` is set then only the specified account may purchase the URIToken.
+2. A given URIToken may have at most one current sell offer. If a previous sell offer was present on the URIToken then it is simply replaced with the new offer.
+
+#### 3.4.5. Example JSON
 
 Example Sell:
 
@@ -130,18 +247,44 @@ Example Sell:
 }
 ```
 
-## New Transaction Type: `URITokenBuy`
+### 3.5. Transaction: `URITokenBuy`
 
 A user may purchase a URIToken from another user if that URIToken has an active sell offer on it.
 
-Whether a URIToken is for sale is indicated by the presence of the `Amount` field in the `lt_URI_TOKEN` object. If a `Destination` is also present in the object then only that AccountID may perform the purchase.
+To purchase the URIToken, a user specifies its `URITokenID` and a purchase `Amount`.
 
-To purchase the URIToken, a user specifies its `URITokenID` and a purchase `Amount`. The purchase amount must be at least the amount specified in the sell offer (but may also exceed if the user wishes to tip the seller.) The purchase amount must be the same currency as the amount in the sell offer. No pathing is allowed in this transaction. The user must have sufficient currency available to cover the purchase.
+#### 3.5.1. Fields
 
-| Field        | Type    | Required | Description                                                                                                                         |
-| ------------ | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| sfURITokenID | Hash256 | ✔️       | The Keylet for the URIToken object being purchased.                                                                                 |
-| sfAmount     | Amount  | ✔️       | The purchase price the buyer is willing to send. Must be the same currency as the sell offer. May not be less than the sale amount. |
+| Field Name      | Required | JSON Type        | Internal Type | Default Value | Description                                                                                                                         |
+| --------------- | -------- | ---------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType | Yes      | string           | UINT16        | `URITokenBuy` | Identifies this as a `URITokenBuy` transaction.                                                                                     |
+| URITokenID      | Yes      | string           | HASH256       | N/A           | The Keylet for the URIToken object being purchased.                                                                                 |
+| Amount          | Yes      | string or object | AMOUNT        | N/A           | The purchase price the buyer is willing to send. Must be the same currency as the sell offer. May not be less than the sale amount. |
+
+#### 3.5.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.5.3. Failure Conditions
+
+##### 3.5.3.1. Data Verification
+
+1. The transaction uses pathing. No pathing is allowed in this transaction. (TODO: content pass — result code.)
+
+##### 3.5.3.2. Protocol-Level Failures
+
+1. The URIToken has no active sell offer (no `Amount` field in the `URIToken` object). (TODO: content pass — result code.)
+2. A `Destination` is present in the `URIToken` object and the `Account` is not that AccountID. (TODO: content pass — result code.)
+3. The purchase `Amount` is less than the amount specified in the sell offer. The purchase amount must be at least the amount specified in the sell offer (but may also exceed if the user wishes to tip the seller.) (TODO: content pass — result code.)
+4. The purchase `Amount` is not the same currency as the amount in the sell offer. (TODO: content pass — result code.)
+5. The user does not have sufficient currency available to cover the purchase. (TODO: content pass — result code.)
+
+#### 3.5.4. State Changes
+
+1. The buyer becomes the current `Owner` of the URIToken.
+2. The purchase `Amount`, including any amount above the sell offer, is sent to the seller.
+
+#### 3.5.5. Example JSON
 
 Example Buy:
 
@@ -154,13 +297,30 @@ Example Buy:
 }
 ```
 
-## New Transaction Type: `URITokenCancelSellOffer`
+### 3.6. Transaction: `URITokenCancelSellOffer`
 
-When a user has offered their URIToken for sale and later changes their mind, they may perform a clear operation. A clear operation simply clears the current sell offer from the URIToken.
+When a user has offered their URIToken for sale and later changes their mind, they may perform a clear operation.
 
-| Field        | Type    | Required | Description                                                                |
-| ------------ | ------- | -------- | -------------------------------------------------------------------------- |
-| sfURITokenID | Hash256 | ✔️       | The Keylet for the URIToken object being cleared of any active sell offer. |
+#### 3.6.1. Fields
+
+| Field Name      | Required | JSON Type | Internal Type | Default Value             | Description                                                                |
+| --------------- | -------- | --------- | ------------- | ------------------------- | -------------------------------------------------------------------------- |
+| TransactionType | Yes      | string    | UINT16        | `URITokenCancelSellOffer` | Identifies this as a `URITokenCancelSellOffer` transaction.                |
+| URITokenID      | Yes      | string    | HASH256       | N/A                       | The Keylet for the URIToken object being cleared of any active sell offer. |
+
+#### 3.6.2. Transaction Fee
+
+TODO: content pass.
+
+#### 3.6.3. Failure Conditions
+
+TODO: content pass.
+
+#### 3.6.4. State Changes
+
+1. A clear operation simply clears the current sell offer from the URIToken.
+
+#### 3.6.5. Example JSON
 
 Example Clear
 
@@ -172,7 +332,19 @@ Example Clear
 }
 ```
 
-# Schema / Metadata Content
+## 4. Rationale
+
+TODO: content pass.
+
+## 5. Security Considerations
+
+### 5.1. Issuer Hooks on Burnable URITokens
+
+‼️ If the Hooks amendment is active on the chain the `tfBurnable` flag also indicates that the Issuer is a _strong transactional stakeholder_. In this event the Issuer's hooks will be executed whenever an attempt to buy or sell this URIToken occurs, and those hooks may reject the transaction and prevent it from happening if their own internal logic is not satisfied. It is therefore highly advisable to check whether or not a URIToken has `tfBurnable` set before purchasing or accepting it in trade.
+
+# Appendix
+
+## Appendix A: URI Metadata Schema
 
 The URI pointed to by a URIToken should resolve to a JSON document that follows the below schema.
 
@@ -183,7 +355,7 @@ This schema may be extended over time as additional categories and use-cases pre
 - Schema gist: https://gist.github.com/WietseWind/83cd89906ed79fb510ec1eae3fc70bb6
 - Sample digest generator gist: https://gist.github.com/WietseWind/d5072777814b6f239c3baba5cbe29e39
 
-## JSON Schema
+### A.1. JSON Schema
 
 ```js
 export interface xls35category {
@@ -251,7 +423,7 @@ export interface xls35schema {
 }
 ```
 
-## Example JSON document
+### A.2. Example JSON document
 
 ```json
 {
@@ -268,7 +440,7 @@ export interface xls35schema {
 }
 ```
 
-## Computing the `Digest` over your JSON document
+### A.3. Computing the `Digest` over your JSON document
 
 Pseudo-code:
 
