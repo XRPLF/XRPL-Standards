@@ -3,11 +3,11 @@
   title: AMM Pseudo-Account Owned Entries
   description: Lists the entries an AMM pseudo-account may own under the XLS-64.2 ownership invariant
   author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
-  status: Draft
   category: Amendment
+  status: Draft
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-11-25
-  updated: 2026-11-25
+  updated: 2026-11-30
 </pre>
 
 # 30.1 AMM Pseudo-Account Owned Entries

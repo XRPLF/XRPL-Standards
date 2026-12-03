@@ -8,6 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/418
   created: 2025-11-25
+  updated: 2026-12-02
 </pre>
 
 # System XLS: Add Formats and Flags to `server_definitions`
@@ -27,11 +28,13 @@ Some of the envisioned benefits of this proposal:
 - Better Error Messages: Applications can provide specific feedback about missing required fields. These error messages can be tailored to be more informative instead of the terse rippled error messages.
 - Protocol Compliance: Ensures applications stay in sync with protocol changes. This can be accomplished by periodically fetching the `server_definitions` RPC response
 
-## 3. RPC: `server_definitions`
+## 3. Specification
+
+### 3.1. RPC: `server_definitions`
 
 The `server_definitions` RPC [already exists](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/server-info-methods/server_definitions). A sample output is available [here](https://xrpl.org/resources/dev-tools/websocket-api-tool?server=wss%3A%2F%2Fs1.ripple.com%2F&req=%7B%20%20%22command%22%3A%20%22server_definitions%22%0A%7D). This spec proposes some additions.
 
-### 3.1. Request Fields
+#### 3.1.1. Request Fields
 
 There are no changes to the request fields. The current request fields are shown below:
 
@@ -40,7 +43,7 @@ There are no changes to the request fields. The current request fields are shown
 | `command`  | Yes       | `string`  | Must be "`server_definitions`" to access this RPC                                                                         |
 | `hash`     | No        | `string`  | A hash of the `server_definitions` data. If this matches the hash the rippled server has, only the hash will be returned. |
 
-### 3.2. Response Fields
+#### 3.1.2. Response Fields
 
 Current response fields:
 
@@ -63,16 +66,14 @@ Proposed additions:
 | `TRANSACTION_FLAGS`    | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all transaction flags with their hexadecimal values.                                                                            |
 | `ACCOUNT_SET_FLAGS`    | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all `AccountSet` flags (`asf` flags) with their hexadecimal values.                                                             |
 
-#### 3.2.1. Fields
-
-##### 3.2.1.1. LEDGER_ENTRY_FORMATS
+##### 3.1.2.1. LEDGER_ENTRY_FORMATS
 
 The format of this field is an `object`. The keys of the `object` are the ledger entry type name (e.g. `Offer`), or `common` (for the common fields across all ledger entries). The values of the `object` are an array of elements described as follows:
 
-| Field Name    | Always Present? | JSON Type | Description                                                                                                                                                        |
-| :------------ | :-------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | Yes             | `string`  | The name of the field.                                                                                                                                             |
-| `optionality` | Yes             | `number`  | The `soeREQUIRED` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#3.2.1.1.1-`optionality`-number-text-map). |
+| Field Name    | Always Present? | JSON Type | Description                                                                                                                                                  |
+| :------------ | :-------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Yes             | `string`  | The name of the field.                                                                                                                                       |
+| `optionality` | Yes             | `number`  | The `soeREQUIRED` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#31211-optionality-number-text-map). |
 
 Here is an example output for this field:
 
@@ -126,7 +127,7 @@ Here is an example output for this field:
 }
 ```
 
-##### 3.2.1.1.1 `optionality` number-text map
+###### 3.1.2.1.1. `optionality` number-text map
 
 The `optionality` values are mapped to the following text <-> number combination. For the purpose of improved readability, this mapping is borrowed from the [`SOEStyle` enum definition](https://github.com/XRPLF/rippled/blob/e11f6190b74599737f9f554da3b141f269e43803/include/xrpl/protocol/SOTemplate.h#L13) in the rippled codebase.
 
@@ -137,14 +138,14 @@ The `optionality` values are mapped to the following text <-> number combination
 | `1`    | `soeOPTIONAL` |
 | `2`    | `soeDEFAULT`  |
 
-##### 3.2.1.2. TRANSACTION_FORMATS
+##### 3.1.2.2. TRANSACTION_FORMATS
 
 The format of this field is an `object`. The keys of the `object` are the transaction type name (e.g. `OfferCreate`, or `common` (for the common fields across all transactions). The values of the `object` are an array of elements described as follows:
 
-| Field Name    | Always Present? | JSON Type | Description                                                                                                                                                        |
-| :------------ | :-------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | Yes             | `string`  | The name of the field.                                                                                                                                             |
-| `optionality` | Yes             | `number`  | The `soeREQUIRED` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#3.2.1.1.1-`optionality`-number-text-map). |
+| Field Name    | Always Present? | JSON Type | Description                                                                                                                                                  |
+| :------------ | :-------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Yes             | `string`  | The name of the field.                                                                                                                                       |
+| `optionality` | Yes             | `number`  | The `soeREQUIRED` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#31211-optionality-number-text-map). |
 
 Here is an example response for this section:
 
@@ -177,7 +178,7 @@ Here is an example response for this section:
 }
 ```
 
-##### 3.2.1.3. LEDGER_ENTRY_FLAGS
+##### 3.1.2.3. LEDGER_ENTRY_FLAGS
 
 The format of this field is an `object`, with the keys being the ledger entry type name (e.g. `Offer`) and the values being another `object`. This nested `object`'s keys are the `lsf` name (e.g. `lsfSell`), and its values are the corresponding integer values (e.g. `131072`).
 
@@ -210,7 +211,7 @@ Here is an example output for this field:
 }
 ```
 
-##### 3.2.1.4. TRANSACTION_FLAGS
+##### 3.1.2.4. TRANSACTION_FLAGS
 
 The format of this field is an `object`, with the keys being the transaction type name (e.g. `OfferCreate`) and the values being another `object`. This nested `object`'s keys are the `tf` name (e.g. `tfPassive`), and its values are the corresponding integer values (e.g. `65536`).
 
@@ -237,7 +238,7 @@ Here is an example response for this section:
 }
 ```
 
-##### 3.2.1.5. ACCOUNT_SET_FLAGS
+##### 3.1.2.5. ACCOUNT_SET_FLAGS
 
 The format of this field is an `object`, with the keys being the `asf` name (e.g. `asfDefaultRipple`) and the values being the corresponding integer values (e.g. `8`).
 
@@ -266,13 +267,13 @@ Here is the example response for this section:
 }
 ```
 
-### 3.3. Failure Conditions
+#### 3.1.3. Failure Conditions
 
 Currently, the only failure conditions are if the `hash` field submitted in the request is not a valid 256-bit hash.
 
 There are no changes to the failure conditions of the `server_definitions` RPC. There are no new reasons for the RPC to return failure codes.
 
-### 3.4. Sample Request
+#### 3.1.4. Example Request
 
 ```json
 {
@@ -280,7 +281,7 @@ There are no changes to the failure conditions of the `server_definitions` RPC. 
 }
 ```
 
-### 3.5. Sample Response
+#### 3.1.5. Example Response
 
 A sample response is available [here](./sample-response.json).
 
