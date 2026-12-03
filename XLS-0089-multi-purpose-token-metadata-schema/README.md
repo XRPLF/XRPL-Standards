@@ -3,12 +3,12 @@
   title: Multi-Purpose Token Metadata Schema
   description: Standardized metadata schema for Multi-Purpose Tokens to improve discoverability, comparability, and interoperability
   author: Shawn Xie <shawnxie@ripple.com>, Greg Tsipenyuk <gtsipenyuk@ripple.com>, Shashwat Mittal <smittal@ripple.com>, Julian Berridi <jberridi@ripple.com>, Kuan Lin <klin@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/264
-  status: Final
   category: Ecosystem
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/264
   requires: XLS-33
   created: 2025-01-27
-  updated: 2025-10-29
+  updated: 2026-11-30
 </pre>
 
 ---
@@ -27,17 +27,9 @@ This standard is optional, but MPTs that follow it will be more readily integrat
 
 ---
 
-## 1.1. Approach
+## 2. Specification
 
-MPTs include a 1024-byte field for arbitrary metadata. The metadata field is part of a hybrid approach of storing essential information on the ledger, while additional information can be stored off the ledger using an external URI in the metadata field. Advantages to this approach include:
-
-- Metadata can be accessed and verified on the ledger without having to fetch data from an external URI.
-- Provides increased reliability while decreasing dependency on external systems. Relying solely on external sources for metadata would introduce a dependency where services might become unavailable or unreliable, disrupting token operations and the user experience.
-- Avoids the risk of a centralized hosting service provider becoming compromised or unavailable.
-
----
-
-## 2. Base Metadata Schema
+### 2.1. Base Metadata Schema
 
 | Field             | Key  | Description                                                                                          | Example                                                                                               | Allowed Values                                                  | Type                  | Required? |
 | ----------------- | ---- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------- | --------- |
@@ -46,14 +38,14 @@ MPTs include a 1024-byte field for arbitrary metadata. The metadata field is par
 | `desc`            | `d`  | Short description of the token                                                                       | A sample token used for demonstration                                                                 | Any UTF-8 string                                                | string                |           |
 | `icon`            | `i`  | URI to the token icon                                                                                | example.org/token-icon, ipfs://token-icon.png                                                         | `hostname/path` (HTTPS assumed) or full URI for other protocols | string                | ✔️        |
 | `asset_class`     | `ac` | Top-level classification of token purpose                                                            | rwa                                                                                                   | rwa, memes, wrapped, gaming, defi, other                        | string                | ✔️        |
-| `asset_subclass`  | `as` | Optional subcategory, required if `asset_class = rwa`                                                | See 2.2 _asset_subclass_                                                                              | See 2.2 _asset_subclass_                                        | string                |           |
+| `asset_subclass`  | `as` | Optional subcategory, required if `asset_class = rwa`                                                | See 2.1.2 _asset_subclass_                                                                            | See 2.1.2 _asset_subclass_                                      | string                |           |
 | `issuer_name`     | `in` | The name of the issuer account                                                                       | Example Issuer                                                                                        | Any UTF-8 string                                                | string                | ✔️        |
-| `uris`            | `us` | List of related URIs (site, dashboard, social media, etc.)                                           | See 2.3 _uris_                                                                                        | See 2.3 _uris_                                                  | array                 |           |
+| `uris`            | `us` | List of related URIs (site, dashboard, social media, etc.)                                           | See 2.1.3 _uris_                                                                                      | See 2.1.3 _uris_                                                | array                 |           |
 | `additional_info` | `ai` | Freeform field for key token details like interest rate, maturity date, term, or other relevant info | {"interest_rate": "4.75%", "maturity_date": "2030-06-30", "term": "10Y", "issuer_type": "government"} | Any valid JSON object or UTF-8 string                           | JSON object or string |           |
 
 ---
 
-### 2.1 asset_class
+#### 2.1.1. asset_class
 
 | Category  | Definition                                                                                                                                            |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,7 +58,7 @@ MPTs include a 1024-byte field for arbitrary metadata. The metadata field is par
 
 ---
 
-### 2.2 asset_subclass
+#### 2.1.2. asset_subclass
 
 | Asset Type       | Description                                                                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -80,7 +72,7 @@ MPTs include a 1024-byte field for arbitrary metadata. The metadata field is par
 
 ---
 
-### 2.3 uris
+#### 2.1.3. uris
 
 | Field      | Key | Description                         | Example                                  | Allowed Values                                                  | Required |
 | ---------- | --- | ----------------------------------- | ---------------------------------------- | --------------------------------------------------------------- | -------- |
@@ -90,11 +82,11 @@ MPTs include a 1024-byte field for arbitrary metadata. The metadata field is par
 
 ---
 
-## 3. Field Name Format
+### 2.2. Field Name Format
 
 The metadata schema supports JSON objects with both long field names (e.g., `ticker`, `name`, `desc`) and short key names (e.g., `t`, `n`, `d`). However, it is recommended to use short key names to reduce storage requirements of the ledger. The MPT metadata field has a 1024-byte limit, and using compact keys can reduce the metadata size and allow more information to be stored within the available space.
 
-### 3.1 Client Library Support
+#### 2.2.1. Client Library Support
 
 XRPL client libraries will provide utility functions to facilitate working with metadata in both formats:
 
@@ -105,7 +97,7 @@ This approach provides flexibility for developers while ensuring efficient on-le
 
 ---
 
-### 3.2 JSON Metadata Example
+#### 2.2.2. JSON Metadata Example
 
 The example below demonstrates the recommended format using short key names. Note that the **Key** values from the tables in Section 2 are used as the property names in the JSON metadata object.
 
@@ -139,3 +131,17 @@ The example below demonstrates the recommended format using short key names. Not
   }
 }
 ```
+
+## 3. Rationale
+
+### 3.1. Approach
+
+MPTs include a 1024-byte field for arbitrary metadata. The metadata field is part of a hybrid approach of storing essential information on the ledger, while additional information can be stored off the ledger using an external URI in the metadata field. Advantages to this approach include:
+
+- Metadata can be accessed and verified on the ledger without having to fetch data from an external URI.
+- Provides increased reliability while decreasing dependency on external systems. Relying solely on external sources for metadata would introduce a dependency where services might become unavailable or unreliable, disrupting token operations and the user experience.
+- Avoids the risk of a centralized hosting service provider becoming compromised or unavailable.
+
+## 4. Security Considerations
+
+TODO: content pass.
