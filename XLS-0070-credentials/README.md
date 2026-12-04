@@ -2,12 +2,13 @@
   xls: 70
   title: On-Chain Credentials
   description: Issuance, storage, and verification of credentials directly on the XRP Ledger while supporting privacy needs
+  implementation: https://github.com/XRPLF/rippled/pull/5103
   author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2024-06-04
-  updated: 2026-12-02
+  updated: 2026-12-04
 </pre>
 
 # On-Chain Credentials
@@ -46,6 +47,23 @@ The authorization flow in this scenario works as follows:
 
 Importantly, the KYC documents that Alice sends to Isabel can include personally identifiable or private information that's needed to verify Alice's identity, but this information is never published or stored on-chain and Verity never needs to see it. Also, other businesses that trust Isabel can accept the same credentials so Alice does not need to repeatedly re-verify for every party she wants to interact with.
 
+### 2.3. Amendments
+
+- `Credentials` (`featureCredentials`): the original amendment. It adds the `Credential` ledger entry, the `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` transactions, the `AuthorizeCredentials` and `UnauthorizeCredentials` fields of `DepositPreauth`, and the `CredentialIDs` field. The rules in this document apply under `Credentials` unless they name a later amendment.
+- `fixInvalidTxFlags`, as described in [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md):
+  - `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` fail with `temINVALID_FLAG` if a non-universal flag is set
+- `fixDirectoryLimit`, as described in [XLS-70.2](./70.2-fix-directory-limit/README.md):
+  - removes the 262,144-page owner-directory limit that can make `CredentialCreate` and `DepositPreauth` fail with `tecDIR_FULL`
+- `fixCleanup3_1_3`, as described in [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md):
+  - a transaction stops and returns the error if it cannot delete an expired credential
+- `fixCleanup3_3_0`, as described in [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md):
+  - `CredentialCreate` cannot name a pseudo-account as `Subject`, and `DepositPreauth` cannot authorize a pseudo-account
+- `fixCleanup3_4_0`, as described in [XLS-70.5](./70.5-fix-cleanup-3_4_0/README.md):
+  - a zero entry in `CredentialIDs` fails with `temMALFORMED`
+- Later feature amendments that have their own XLS and change Credentials behavior:
+  - `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)), as described in [XLS-70.6](./70.6-sponsor/README.md): a sponsor can carry the reserve of a `Credential` or a credential `DepositPreauth`
+  - `PermissionedDomains` ([XLS-80](../XLS-0080-permissioned-domains/README.md)), as described in [XLS-70.7](./70.7-permissioned-domains/README.md): domain membership is a set of accepted credentials, and domain checks delete expired credentials
+
 ## 3. Specification
 
 We propose:
@@ -58,7 +76,7 @@ We propose:
 - Modifying the `DepositPreauth` transaction
 - Modifying other transactions that are affected by Deposit Authorization
 
-This feature will require an amendment, tentatively titled `Credentials`.
+This feature requires the `Credentials` amendment. Later amendments change some of these rules (see [Amendments](#23-amendments)).
 
 This proposal only supports blocking the interactions that Deposit Authorization supports, such as direct payments. However, future proposals could add support for credential-gating in other parts of the XRPL, such as AMMs or lending pools.
 
@@ -82,29 +100,34 @@ This ledger object is an on-chain representation of a credential.
 
 **Key Space:** `'D'`
 
-**ID Calculation Algorithm:** The ID of this object will be a hash that incorporates the `Subject`, `Issuer`, and `CredentialType` fields, combined with a unique space key for `Credential` objects (`D`).
+**ID Calculation Algorithm:** The ID of this object is the `SHA512-Half` of the `Credential` space key (`0x0044`, `'D'`), the `Subject`, the `Issuer`, and the `CredentialType`, in that order.
 
 #### 3.1.2. Fields
 
-| Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                                                                               |
-| ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LedgerEntryType   | Yes      | Yes      | UINT16        | `Credential`  | The ledger object's type (`Credential`).                                                                                                                                  |
-| Flags             | No       | Yes      | UINT32        | `0`           | Flag values associated with this object.                                                                                                                                  |
-| Subject           | Yes      | Yes      | ACCOUNT       | N/A           | The account that the credential is for.                                                                                                                                   |
-| Issuer            | Yes      | Yes      | ACCOUNT       | N/A           | The issuer of the credential.                                                                                                                                             |
-| CredentialType    | Yes      | Yes      | BLOB          | N/A           | A (hex-encoded) value to identify the type of credential from the issuer. This field is limited to a maximum length of 64 bytes.                                          |
-| Expiration        | Yes      | No       | UINT32        | N/A           | Optional credential expiration.                                                                                                                                           |
-| URI               | Yes      | No       | BLOB          | N/A           | Optional additional data about the credential (such as a link to the VC document). This field isn't checked for validity and is limited to a maximum length of 256 bytes. |
-| SubjectNode       | No       | Yes      | UINT64        | N/A           | A hint indicating which page of the subject's owner directory links to this object, in case the directory consists of multiple pages.                                     |
-| IssuerNode        | No       | Yes      | UINT64        | N/A           | A hint indicating which page of the issuer's owner directory links to this object, in case the directory consists of multiple pages.                                      |
-| PreviousTxnID     | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                                                                                          |
-| PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.                                                                            |
+| Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                                                                                             |
+| ----------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LedgerEntryType   | Yes      | Yes      | UINT16        | `Credential`  | The ledger object's type (`Credential`).                                                                                                                                                |
+| Flags             | No       | Yes      | UINT32        | `0`           | Flag values associated with this object.                                                                                                                                                |
+| Sponsor           | No       | No       | ACCOUNT       | N/A           | `Sponsor` amendment: the account that carries the reserve of this object. See [XLS-70.6](./70.6-sponsor/README.md).                                                                     |
+| Subject           | Yes      | Yes      | ACCOUNT       | N/A           | The account that the credential is for.                                                                                                                                                 |
+| Issuer            | Yes      | Yes      | ACCOUNT       | N/A           | The issuer of the credential.                                                                                                                                                           |
+| CredentialType    | Yes      | Yes      | BLOB          | N/A           | A (hex-encoded) value to identify the type of credential from the issuer. This field is limited to a maximum length of 64 bytes.                                                        |
+| Expiration        | Yes      | No       | UINT32        | N/A           | Optional credential expiration.                                                                                                                                                         |
+| URI               | Yes      | No       | BLOB          | N/A           | Optional additional data about the credential (such as a link to the VC document). This field isn't checked for validity and is limited to a maximum length of 256 bytes.               |
+| SubjectNode       | No       | No       | UINT64        | N/A           | A hint indicating which page of the subject's owner directory links to this object, in case the directory consists of multiple pages. Not present if `Subject` is the same as `Issuer`. |
+| IssuerNode        | No       | Yes      | UINT64        | N/A           | A hint indicating which page of the issuer's owner directory links to this object, in case the directory consists of multiple pages.                                                    |
+| PreviousTxnID     | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                                                                                                        |
+| PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.                                                                                          |
 
 ##### 3.1.2.1. `CredentialType`
 
 This value is similar to the NFT `Taxon` value, where the value's meaning will be decided by the issuer. It may be the same as a claim in a VC, but could also represent a subset of such a claim.
 
 It has a maximum length of 64 bytes, and cannot be an empty string.
+
+##### 3.1.2.2. `Expiration`
+
+`Expiration` is in seconds since the Ripple Epoch. A credential is expired when the parent ledger's close time is greater than `Expiration`. A credential without `Expiration` never expires.
 
 #### 3.1.3. Flags
 
@@ -118,17 +141,17 @@ A credential should not be considered "valid" until it has been accepted.
 
 #### 3.1.4. Ownership
 
-**Directory Registration:** The `Credential` object will live in both the `Subject` and `Issuer`'s owner directories (similar to a trustline or escrow).
+**Directory Registration:** The `Credential` object is in the owner directories of both the `Subject` and the `Issuer` (similar to a trust line or escrow). If `Subject` and `Issuer` are the same account, the object is in that account's owner directory one time, and `SubjectNode` is not present.
 
 #### 3.1.5. Reserves
 
 **Reserve Requirement:** Standard
 
-This object costs one owner reserve for either the issuer or the subject of the credential, depending on whether the subject has accepted it.
+This object costs one owner reserve for either the issuer or the subject of the credential, depending on whether the subject has accepted it. A self-issued credential (`Subject` is the same as `Issuer`) costs one owner reserve for that account.
 
 #### 3.1.6. Deletion
 
-**Deletion Transactions:** `CredentialDelete` (see [Transaction: `CredentialDelete`](#35-transaction-credentialdelete) for who can send it). An expired credential is also deleted by `CredentialAccept` and by the transactions in [Transaction: Common Fields](#37-transaction-common-fields).
+**Deletion Transactions:** `CredentialDelete` (see [Transaction: `CredentialDelete`](#35-transaction-credentialdelete) for who can send it). An expired credential is also deleted by `CredentialAccept` and by the transactions in [Transaction: Common Fields](#37-transaction-common-fields). These transactions delete the expired credential and fail with `tecEXPIRED`. The deletion stays in the ledger although the transaction fails. Under `PermissionedDomains`, transactions that check domain membership also delete expired credentials (see [XLS-70.7](./70.7-permissioned-domains/README.md)).
 
 **Account Deletion Blocker:** No
 
@@ -138,12 +161,14 @@ In other words, if the `Subject` or `Issuer` deletes their account, the `Credent
 
 #### 3.1.7. Invariants
 
-1. If the `lsfAccepted` flag is off, the burden of reserve should be with the issuer, and the credential should be in the issuer's owner directory.
-2. If the `lsfAccepted` flag is on, the burden of reserve should be with the subject and the credential should be in the subject's owner directory.
+The following rules hold for every `Credential` object. rippled does not have an invariant checker for them; the transactors keep them.
+
+1. If the `lsfAccepted` flag is off, the burden of reserve is with the issuer. The credential is in the issuer's owner directory, and also in the subject's owner directory if the subject is a different account.
+2. If the `lsfAccepted` flag is on, the burden of reserve is with the subject. The credential is in the owner directories of both the subject and the issuer. A self-issued credential always has `lsfAccepted` on, and is in that account's owner directory one time.
 
 #### 3.1.8. RPC Name
 
-TODO: content pass.
+The RPC name is `credential`. The `ledger_entry` method accepts `credential` as an object ID, or as an object with `subject`, `issuer`, and `credential_type` (hex) fields.
 
 #### 3.1.9. Example JSON
 
@@ -167,7 +192,7 @@ The `DepositPreauth` object tracks a preauthorization from one account to anothe
 
 #### 3.2.1. Object Identifier
 
-**ID Calculation Algorithm:** The ID of this object will be either a hash of the `Account` and `Authorize` fields (as it currently is), or a hash of the `Account` and the contents of `AuthorizeCredentials` fields, combined with the unique space key for `DepositPreauth` objects. This unique space key will be different for account-based `DepositPreauth` objects vs. credential-based `DepositPreauth` objects, to avoid the possibility of a hash collision.
+**ID Calculation Algorithm:** An account-based `DepositPreauth` object has the existing ID: the `SHA512-Half` of the space key `'p'`, the `Account`, and the `Authorize` account. A credential-based `DepositPreauth` object has a different space key (`'P'`), so that the two kinds cannot collide. Its ID is the `SHA512-Half` of `'P'`, the `Account`, and a list of hashes, one for each credential in `AuthorizeCredentials`. Each hash is the `SHA512-Half` of the credential's `Issuer` and `CredentialType`. The list is in the order of the credentials sorted by `Issuer`, then by `CredentialType`.
 
 #### 3.2.2. Fields
 
@@ -193,14 +218,15 @@ We propose these modifications:
 
 | Field Name           | Constant | Required    | Internal Type | Default Value | Description                                                                                                                                     |
 | -------------------- | -------- | ----------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authorize            | TODO     | Conditional | ACCOUNT       | N/A           | The account that received the preauthorization (the sender of the preauthorized payments). This field already exists, but is becoming optional. |
+| Authorize            | Yes      | Conditional | ACCOUNT       | N/A           | The account that received the preauthorization (the sender of the preauthorized payments). This field already exists, but is becoming optional. |
 | AuthorizeCredentials | Yes      | Conditional | ARRAY         | N/A           | The credential(s) that received the preauthorization. (Any account with these credentials can send preauthorized payments).                     |
+| Sponsor              | No       | No          | ACCOUNT       | N/A           | `Sponsor` amendment: the account that carries the reserve of this object. See [XLS-70.6](./70.6-sponsor/README.md).                             |
 
 A valid `DepositPreauth` object must have **exactly one of** the `Authorize` field or the `AuthorizeCredentials` field.
 
 ##### 3.2.2.1. `AuthorizeCredentials`
 
-This field is an array of inner objects. The contents of these inner objects determine the credential(s) that are accepted.
+This field is an array of `Credential` inner objects. The contents of these inner objects determine the credential(s) that are accepted. The object stores them sorted by `Issuer`, then by `CredentialType`.
 
 If more than one credential is included in the list, all of those credentials must be included (effectively ANDing them together).
 
@@ -225,16 +251,33 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.2.6. Invariants
 
+The following rules hold for every `DepositPreauth` object. rippled does not have an invariant checker for them; the `DepositPreauth` transaction keeps them.
+
 1. A `DepositPreauth` ledger object always has exactly one of the `Authorize` field and the `AuthorizeCredentials` field.
-2. If the `AuthorizeCredentials` field is included, the array contains between 1 and 8 credentials.
+2. If the `AuthorizeCredentials` field is included, the array contains between 1 and 8 credentials, with no duplicates.
 
 #### 3.2.7. RPC Name
 
-The RPC name of this ledger entry does not change.
+The RPC name (`deposit_preauth`) does not change. The `ledger_entry` method accepts `deposit_preauth` as an object ID, or as an object with `owner` and exactly one of `authorized` (an account) and `authorized_credentials` (an array of objects with `issuer` and `credential_type`).
 
 #### 3.2.8. Example JSON
 
-TODO: content pass.
+```typescript
+{
+    LedgerEntryType: "DepositPreauth",
+    Flags: 0,
+    Account: "rVERITY......",
+    AuthorizeCredentials: [
+        {
+            Credential: {
+                Issuer: "rISABEL......",
+                CredentialType: "4B5943"
+            }
+        }
+    ],
+    OwnerNode: "0"
+}
+```
 
 ### 3.3. Transaction: `CredentialCreate`
 
@@ -253,28 +296,34 @@ This transaction creates a `Credential` object. It must be sent by the issuer.
 
 #### 3.3.2. Transaction Fee
 
-TODO: content pass.
+The standard transaction fee applies.
 
 #### 3.3.3. Failure Conditions
 
 ##### 3.3.3.1. Data Verification
 
-1. The `URI` field is empty or too long (limit 256 bytes). (TODO: content pass — result code.)
-2. The `CredentialType` field is empty or too long (limit 64 bytes). (TODO: content pass — result code.)
+1. `Subject` is the zero account. (`temMALFORMED`)
+2. The `URI` field is present and is empty or too long (limit 256 bytes). (`temMALFORMED`)
+3. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
+4. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
 
 ##### 3.3.3.2. Protocol-Level Failures
 
-1. The account in `Subject` doesn't exist. (TODO: content pass — result code.)
-2. The time in `Expiration` is in the past. (TODO: content pass — result code.)
-3. The account doesn't have enough reserve for the object. (TODO: content pass — result code.)
-4. A duplicate credential already exists (with the same `Subject`, `Issuer`, and `CredentialType`). (TODO: content pass — result code.)
+1. The account in `Subject` doesn't exist. (`tecNO_TARGET`)
+2. A credential with the same `Subject`, `Issuer`, and `CredentialType` already exists. (`tecDUPLICATE`)
+3. `fixCleanup3_3_0`: the account in `Subject` is a pseudo-account. (`tecPSEUDO_ACCOUNT`) See [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md).
+4. `Expiration` is present and is less than the parent ledger's close time. (`tecEXPIRED`)
+5. The issuer doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
+6. The object cannot be added to the issuer's or the subject's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.2](./70.2-fix-directory-limit/README.md).
 
 #### 3.3.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-1. The `Credential` object is created.
-2. If `Subject` === `Account` (i.e. the subject and issuer are the same account), then the `lsfAccepted` flag is enabled.
+1. The `Credential` object is created with `Subject`, `Issuer` (the `Account`), `CredentialType`, and, if present in the transaction, `Expiration` and `URI`.
+2. The object is added to the issuer's owner directory, `IssuerNode` is set, and the issuer's owner count goes up by 1.
+3. If `Subject` is the same as `Account` (the subject and issuer are the same account), then the `lsfAccepted` flag is enabled.
+4. Otherwise, the object is also added to the subject's owner directory and `SubjectNode` is set. The subject's owner count does not change.
 
 #### 3.3.5. Example JSON
 
@@ -306,30 +355,32 @@ This transaction accepts a credential issued to the `Account` (i.e. the `Account
 
 #### 3.4.2. Transaction Fee
 
-TODO: content pass.
+The standard transaction fee applies.
 
 #### 3.4.3. Failure Conditions
 
 ##### 3.4.3.1. Data Verification
 
-TODO: content pass.
+1. `Issuer` is the zero account. (`temINVALID_ACCOUNT_ID`)
+2. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
+3. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
 
 ##### 3.4.3.2. Protocol-Level Failures
 
-1. The account in `Issuer` doesn't exist. (TODO: content pass — result code.)
-2. There is no valid credential described by the fields of the transaction. (TODO: content pass — result code.)
-3. The credential has already been accepted. (TODO: content pass — result code.)
-4. The `Account` doesn't have enough reserve for the object. (TODO: content pass — result code.)
-5. The credential has already expired. (TODO: content pass — result code.)
+1. The account in `Issuer` doesn't exist. (`tecNO_ISSUER`)
+2. There is no credential with the `Account` as subject and the given `Issuer` and `CredentialType`. (`tecNO_ENTRY`)
+3. The credential has already been accepted. (`tecDUPLICATE`)
+4. The `Account` doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
+5. The credential has expired. The credential is deleted, and the deletion stays in the ledger. (`tecEXPIRED`)
 
 #### 3.4.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
 1. The `lsfAccepted` flag is turned on in the credential.
-2. The burden of reserve for the `Credential` object is moved from the issuer to the subject.
+2. The burden of reserve for the `Credential` object is moved from the issuer to the subject: the issuer's owner count goes down by 1, and the subject's owner count goes up by 1.
 
-If the credential has already expired, then the object will be deleted.
+**On `tecEXPIRED`:** the `Credential` object is deleted from both owner directories and from the ledger, and the issuer's owner count goes down by 1.
 
 #### 3.4.5. Example JSON
 
@@ -370,28 +421,41 @@ _Note: If an account is deleting a credential it issued to itself, then either `
 
 #### 3.5.2. Transaction Fee
 
-TODO: content pass.
+The standard transaction fee applies.
 
 #### 3.5.3. Failure Conditions
 
 ##### 3.5.3.1. Data Verification
 
-1. Neither `Subject` nor `Issuer` is specified. (TODO: content pass — result code.)
+1. Neither `Subject` nor `Issuer` is specified. (`temMALFORMED`)
+2. `Subject` or `Issuer` is present and is the zero account. (`temINVALID_ACCOUNT_ID`)
+3. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
+4. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
 
 ##### 3.5.3.2. Protocol-Level Failures
 
-1. The credential described by the `Subject`, `Issuer`, and `CredentialType` fields doesn't exist. (TODO: content pass — result code.)
-2. The `Account` isn't the issuer or subject, and the expiration hasn't passed. (TODO: content pass — result code.)
+1. The credential described by the `Subject`, `Issuer`, and `CredentialType` fields doesn't exist. (`tecNO_ENTRY`)
+2. The `Account` isn't the issuer or subject, and the credential has not expired. (`tecNO_PERMISSION`)
 
 #### 3.5.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-1. The `Credential` object is deleted (from both owner directories).
+1. The `Credential` object is deleted from the issuer's owner directory and, if the subject is a different account, from the subject's owner directory.
+2. The owner count of the account that carries the reserve goes down by 1: the issuer if `lsfAccepted` is off or the credential is self-issued, otherwise the subject.
 
 #### 3.5.5. Example JSON
 
-TODO: content pass.
+Isabel deletes the credential that she issued to Alice.
+
+```typescript
+{
+    TransactionType: "CredentialDelete",
+    Account: "rISABEL......",
+    Subject: "rALICE.......",
+    CredentialType: "4B5943"
+}
+```
 
 ### 3.6. Transaction: `DepositPreauth`
 
@@ -426,24 +490,30 @@ Existing failure conditions for `DepositPreauth` will still be obeyed.
 
 ##### 3.6.3.1. Data Verification
 
-1. None or more than one of `Authorize`, `Unauthorize`, `AuthorizeCredentials`, and `UnauthorizeCredentials` are included (i.e. there must be exactly one of these fields included). (TODO: content pass — result code.)
-2. If authorizing/unauthorizing a credential, the array is too long (i.e. has more than 8 credentials). (TODO: content pass — result code.)
-3. If authorizing/unauthorizing a credential, the array is empty (i.e. has no credentials). (TODO: content pass — result code.)
-4. If authorizing/unauthorizing a credential, there are duplicates in the list provided. (TODO: content pass — result code.)
+1. `AuthorizeCredentials` or `UnauthorizeCredentials` is included and the `Credentials` amendment is not enabled. (`temDISABLED`)
+2. None or more than one of `Authorize`, `Unauthorize`, `AuthorizeCredentials`, and `UnauthorizeCredentials` are included (i.e. there must be exactly one of these fields included). (`temMALFORMED`)
+3. If authorizing/unauthorizing a credential, the array is empty (i.e. has no credentials). (`temARRAY_EMPTY`)
+4. If authorizing/unauthorizing a credential, the array is too long (i.e. has more than 8 credentials). (`temARRAY_TOO_LARGE`)
+5. If authorizing/unauthorizing a credential, the `Issuer` of a credential is the zero account. (`temINVALID_ACCOUNT_ID`)
+6. If authorizing/unauthorizing a credential, the `CredentialType` of a credential is empty or too long (limit 64 bytes). (`temMALFORMED`)
+7. If authorizing/unauthorizing a credential, there are duplicates (same `Issuer` and `CredentialType`) in the list provided. (`temMALFORMED`)
 
 ##### 3.6.3.2. Protocol-Level Failures
 
-1. If authorizing/unauthorizing a credential, the issuer of a credential doesn't exist. (TODO: content pass — result code.)
-2. If `UnauthorizeCredentials` is included in the transaction, the credentials are not currently authorized. (TODO: content pass — result code.)
-3. If `AuthorizeCredentials` is included in the transaction, the credentials are already authorized. (TODO: content pass — result code.)
-4. If authorizing/unauthorizing a credential, the account doesn't have enough reserve for the object. (TODO: content pass — result code.)
+1. If `AuthorizeCredentials` is included, the issuer of a credential doesn't exist. (`tecNO_ISSUER`)
+2. If `AuthorizeCredentials` is included, the credentials are already authorized. (`tecDUPLICATE`)
+3. If `UnauthorizeCredentials` is included, the credentials are not currently authorized. (`tecNO_ENTRY`)
+4. If `AuthorizeCredentials` is included, the account doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
+5. If `AuthorizeCredentials` is included, the object cannot be added to the account's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.2](./70.2-fix-directory-limit/README.md).
+6. `fixCleanup3_3_0`: if `Authorize` is included, the authorized account is a pseudo-account. (`tecPSEUDO_ACCOUNT`) See [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md).
 
 #### 3.6.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-1. The `DepositPreauth` object is created or deleted.
-2. The `DepositPreauth` object will store a sorted list of credentials.
+1. With `AuthorizeCredentials`, a `DepositPreauth` object is created with `Account` and `AuthorizeCredentials`, and added to the account's owner directory. The account's owner count goes up by 1.
+2. The `DepositPreauth` object stores the credentials sorted by `Issuer`, then by `CredentialType`. The order in the transaction does not change the object or its ID.
+3. With `UnauthorizeCredentials`, the `DepositPreauth` object for that set of credentials is deleted from the owner directory and the ledger. The account's owner count goes down by 1.
 
 #### 3.6.5. Example JSON
 
@@ -466,12 +536,18 @@ Verity sets up her account to only interact with accounts that Isabel has KYC'd.
 
 ### 3.7. Transaction: Common Fields
 
-These fields apply to any transaction affected by Deposit Authorization. The transactions that this field will be added to are:
+These fields apply to any transaction affected by Deposit Authorization. The `Credentials` amendment adds this field to these transactions:
 
 - `Payment`
 - `EscrowFinish`
 - `PaymentChannelClaim`
 - `AccountDelete`
+
+Later amendments add the same field, with the same rules, to other transactions:
+
+- `VaultWithdraw` (`fixCleanup3_4_0`, [XLS-65.5](../XLS-0065-single-asset-vault/65.5-fix-cleanup-3_4_0/README.md))
+- `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md))
+- `ConfidentialMPTSend` (`ConfidentialTransfer`, [XLS-96](../XLS-0096-confidential-mpt/README.md))
 
 #### 3.7.1. Fields
 
@@ -481,7 +557,7 @@ These fields apply to any transaction affected by Deposit Authorization. The tra
 
 ##### 3.7.1.1. `CredentialIDs`
 
-The credentials included must not be expired. If there are duplicates provided in the list, they will be silently de-duped.
+The list holds between 1 and 8 `Credential` object IDs, with no duplicates. The credentials included must not be expired.
 
 #### 3.7.2. Transaction Fee
 
@@ -493,18 +569,25 @@ If a credential isn't valid, the transaction fails.
 
 ##### 3.7.3.1. Data Verification
 
-1. There are duplicates in the list of `CredentialIDs`. (TODO: content pass — result code.)
+1. `CredentialIDs` is included and the `Credentials` amendment is not enabled. (`temDISABLED`)
+2. `CredentialIDs` is empty or has more than 8 entries. (`temMALFORMED`)
+3. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.5](./70.5-fix-cleanup-3_4_0/README.md).
+4. There are duplicates in the list of `CredentialIDs`. (`temMALFORMED`)
 
 ##### 3.7.3.2. Protocol-Level Failures
 
-1. Any of the `CredentialIDs` isn't an object that exists. (TODO: content pass — result code.)
-2. Any of the `CredentialIDs` isn't a `Credential` object. (TODO: content pass — result code.)
-3. Any of the `CredentialIDs` is an expired `Credential` object. (TODO: content pass — result code.)
-4. Any of the `CredentialIDs` has not been accepted. (TODO: content pass — result code.)
-5. Any of the `CredentialIDs` isn't a credential issued to the `Account` sending the transaction. (TODO: content pass — result code.)
-6. The group of `CredentialIDs` is not authorized by the destination. (TODO: content pass — result code.)
+These checks run in this order for each entry of `CredentialIDs`:
 
-There is an [existing exception](https://xrpl.org/docs/concepts/accounts/depositauth#precise-semantics) in the Deposit Auth design to allow an XRP payment to an account with Deposit Auth enabled that has a balance less than or equal to the minimum Account Reserve requirement (currently 10 XRP). This is to prevent an account from becoming "stuck" by being unable to send transactions but also unable to receive XRP. There will be no added support for this with credentials; in other words, if a payment satisfying these criteria is sent with non-preauthorized credentials included, the transaction would fail (but would succeed if the credentials are removed).
+1. The entry isn't the ID of a `Credential` object that exists. This includes an ID of an object of a different type. (`tecBAD_CREDENTIALS`)
+2. The credential's `Subject` isn't the `Account` sending the transaction. (`tecBAD_CREDENTIALS`)
+3. The credential has not been accepted. (`tecBAD_CREDENTIALS`)
+
+When the transaction does the transfer, these checks follow:
+
+4. A credential in `CredentialIDs` has expired. Every expired credential in the list is deleted, and the deletions stay in the ledger. (`tecEXPIRED`) `fixCleanup3_1_3`: if a deletion fails, the transaction fails with that error; see [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md).
+5. The destination has Deposit Authorization enabled, is not the sender, has not preauthorized the sender's account, and has no `DepositPreauth` object for exactly the set of credentials (`Issuer` and `CredentialType`) in `CredentialIDs`. (`tecNO_PERMISSION`)
+
+There is an [existing exception](https://xrpl.org/docs/concepts/accounts/depositauth#precise-semantics) in the Deposit Auth design to allow an XRP payment to an account with Deposit Auth enabled that has a balance less than or equal to the base reserve requirement. This is to prevent an account from becoming "stuck" by being unable to send transactions but also unable to receive XRP. A direct XRP `Payment` that meets this exception (the amount and the destination's balance are both less than or equal to the base reserve) skips checks 4 and 5. It succeeds if `CredentialIDs` passes checks 1 to 3, even if the destination has not preauthorized those credentials, and it does not delete expired credentials.
 
 _Note: the transaction will still fail if too many credentials are included. The exact list must be provided._
 
@@ -512,8 +595,10 @@ _Note: the transaction will succeed if (non-expired) credentials are included, b
 
 #### 3.7.4. State Changes
 
-1. If a credential is expired, the credential is deleted.
+1. If a credential is expired, the credential is deleted, and the transaction fails with `tecEXPIRED`.
 2. If the transaction is pre-authorized (either via account or via credential), the transaction will succeed.
+
+For `AccountDelete`, with `CredentialIDs` present, the Deposit Authorization check runs when the transaction is applied, not before. Without `CredentialIDs`, the check runs before the transaction is applied, as before this amendment.
 
 #### 3.7.5. Example JSON
 
@@ -602,17 +687,52 @@ The [`deposit_authorized` RPC method](https://xrpl.org/deposit_authorized.html) 
 | validated            | No              | boolean   | If true, the information comes from a validated ledger version.                                                                                                                                                                 |
 | credentials          | No              | array     | The object IDs of `Credential` objects. If this field is included, then the credential will be taken into account when analyzing whether the sender can send funds to the destination.                                          |
 
+If the destination has Deposit Authorization enabled and is not the source, `deposit_authorized` is `true` if the destination has preauthorized the source account, or if `credentials` is present and the destination has a `DepositPreauth` object for exactly the set of credentials in `credentials`.
+
 #### 3.8.3. Failure Conditions
 
-TODO: content pass.
+1. `source_account` or `destination_account` is missing or is not a string. (`invalidParams`)
+2. `source_account` or `destination_account` is not a valid address. (`actMalformed`)
+3. The source account doesn't exist in the ledger. (`srcActNotFound`)
+4. The destination account doesn't exist in the ledger. (`dstActNotFound`)
+5. `credentials` is not an array, or is empty. (`invalidParams`)
+6. `credentials` has more than 8 entries. (`invalidParams`)
+7. An entry of `credentials` is not a 256-bit hex string. (`invalidParams`)
+8. A credential doesn't exist. A zero ID never names a credential. (`badCredentials`, "credentials don't exist")
+9. A credential has not been accepted. (`badCredentials`, "credentials aren't accepted")
+10. A credential has expired. (`badCredentials`, "credentials are expired")
+11. A credential's `Subject` isn't the source account. (`badCredentials`, "credentials doesn't belong to the root account")
+12. Two credentials have the same `Issuer` and `CredentialType`. (`badCredentials`, "duplicates in credentials")
+
+The RPC does not delete expired credentials.
 
 #### 3.8.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "deposit_authorized",
+  "source_account": "rALICE.......",
+  "destination_account": "rVERITY......",
+  "ledger_index": "validated",
+  "credentials": ["DD40031C6C21164E7673...17D467CEEE9"]
+}
+```
 
 #### 3.8.5. Example Response
 
-TODO: content pass.
+```json
+{
+  "result": {
+    "credentials": ["DD40031C6C21164E7673...17D467CEEE9"],
+    "deposit_authorized": true,
+    "destination_account": "rVERITY......",
+    "ledger_hash": "...",
+    "ledger_index": 1234567,
+    "source_account": "rALICE.......",
+    "validated": true
+  }
+}
+```
 
 ## 4. Rationale
 
@@ -697,3 +817,13 @@ The `account_objects` RPC will return a list of all `Credential` objects an acco
 ### A.9: Can I edit the list of credentials stored in `AuthorizeCredentials`?
 
 No, you have to delete the `DepositPreauth` object and recreate it with the new list.
+
+## Appendix B: Changelog
+
+- [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md): `fixInvalidTxFlags`. `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` reject non-universal flags.
+- [XLS-70.2](./70.2-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
+- [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A failure to delete an expired credential stops the transaction.
+- [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Pseudo-accounts cannot be a credential subject or a preauthorized account.
+- [XLS-70.5](./70.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in `CredentialIDs` is malformed.
+- [XLS-70.6](./70.6-sponsor/README.md): `Sponsor` (XLS-68). Reserve sponsorship of `Credential` and `DepositPreauth` objects.
+- [XLS-70.7](./70.7-permissioned-domains/README.md): `PermissionedDomains` (XLS-80). Domain membership by credentials, and deletion of expired credentials by domain checks.
