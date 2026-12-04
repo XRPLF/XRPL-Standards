@@ -4,10 +4,10 @@
     description: Introduces developer-friendly representation of XRPL balances.
     author: RichardAH (@RichardAH)
     category: System
-    status: Final
+    status: Draft
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/39
     created: 2021-03-19
-    updated: 2026-11-30
+    updated: 2026-12-04
 </pre>
 
 # XFL Developer-friendly representation of XRPL balances
