@@ -5,7 +5,7 @@ description: A standard for a "pseudo-account" AccountRoot object to be associat
 author: Vytautas Vito Tumas <vtumas@ripple.com>
 implementation: https://github.com/XRPLF/rippled/pull/5224; https://github.com/XRPLF/rippled/pull/5590; https://github.com/XRPLF/rippled/pull/5270
 category: Amendment
-status: Draft
+status: Final
 proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
 created: 2025-03-04
 updated: 2026-12-04

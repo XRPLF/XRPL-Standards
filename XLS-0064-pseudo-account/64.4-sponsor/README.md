@@ -5,7 +5,7 @@
   implementation: https://github.com/XRPLF/rippled/pull/7350
   author: Mayukha Vadari (@mvadari)
   category: Amendment
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
   updated: 2026-12-04
