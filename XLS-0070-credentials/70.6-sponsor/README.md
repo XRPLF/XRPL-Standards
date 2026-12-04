@@ -1,16 +1,17 @@
 <pre>
   xls: 70.6
-  title: Sponsored Credential Reserves
-  description: Points to XLS-68 for reserve sponsorship of Credential and DepositPreauth objects
-  author: Mayukha Vadari <mvadari@ripple.com>
+  title: Sponsored Fees and Reserves
+  description: Allow an account to fund fees and reserves on behalf of another account
+  implementation: https://github.com/XRPLF/rippled/pull/7350
+  author: Mayukha Vadari (@mvadari)
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
-  created: 2026-12-04
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
+  created: 2024-05-02
   updated: 2026-12-04
 </pre>
 
-# 70.6 Sponsored Credential Reserves
+# 70.6 Sponsored Fees and Reserves
 
 ## 1. Abstract
 

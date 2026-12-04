@@ -1,16 +1,17 @@
 <pre>
   xls: 70.7
-  title: Credentials in Permissioned Domains
-  description: Points to XLS-80 for domain membership by credentials and for the deletion of expired credentials by domain checks
+  title: Permissioned Domains
+  description: Creation of controlled environments with specific rules and restrictions to bridge decentralized blockchain and regulatory requirements
+  implementation: https://github.com/XRPLF/rippled/pull/5161
   author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
-  created: 2026-12-04
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/228
+  created: 2024-09-12
   updated: 2026-12-04
 </pre>
 
-# 70.7 Credentials in Permissioned Domains
+# 70.7 Permissioned Domains
 
 ## 1. Abstract
 
