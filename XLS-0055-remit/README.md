@@ -4,10 +4,10 @@
   description: Atomic Multi-Asset Payments for XRPL Protocol Chains
   author: Richard Holland (@RichardAH)
   category: Amendment
-  status: Final
+  status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/156
   created: 2023-12-03
-  updated: 2026-11-30
+  updated: 2026-12-04
 </pre>
 
 # Remit
