@@ -2,6 +2,7 @@
   xls: 39.2
   title: Clawback and AMM Pools
   description: Pointer to XLS-73, which allows AMMs for clawback-enabled issuers and adds AMMClawback
+  implementation: https://github.com/XRPLF/rippled/pull/5142
   author: Shawn Xie <shawnxie@ripple.com>, Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final

@@ -2,6 +2,7 @@
   xls: 39.1
   title: Clawback for Multi-Purpose Tokens
   description: Pointer to XLS-33, which extends the Clawback transaction to MPTs with the Holder field
+  implementation: https://github.com/XRPLF/rippled/pull/5143
   author: David Fuelling <fuelling@ripple.com>, Nikolaos Bougalis <nikb@bougalis.net>, Greg Weisbrod <gweisbrod@ripple.com>
   category: Amendment
   status: Final

@@ -2,6 +2,7 @@
   xls: 39.3
   title: Clawback from Pseudo-Accounts
   description: Pointer to XLS-65, under whose amendment Clawback refuses a pseudo-account holder
+  implementation: https://github.com/XRPLF/rippled/pull/5224
   author: Vytautas Vito Tumas <vtumas@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>
   category: Amendment
   status: Final
