@@ -1,17 +1,17 @@
 <pre>
   xls: 39.2
-  title: Clawback and AMM Pools
-  description: Pointer to XLS-73, which allows AMMs for clawback-enabled issuers and adds AMMClawback
+  title: AMMClawback
+  description: Amendment to enable token issuers to claw back tokens from AMM pools for regulatory compliance
   implementation: https://github.com/XRPLF/rippled/pull/5142
   author: Shawn Xie <shawnxie@ripple.com>, Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/94
-  created: 2026-12-04
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
+  created: 2024-08-02
   updated: 2026-12-04
 </pre>
 
-# 39.2 Clawback and AMM Pools
+# 39.2 AMMClawback
 
 ## 1. Abstract
 

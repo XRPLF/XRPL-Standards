@@ -1,17 +1,17 @@
 <pre>
   xls: 39.1
-  title: Clawback for Multi-Purpose Tokens
-  description: Pointer to XLS-33, which extends the Clawback transaction to MPTs with the Holder field
+  title: Multi-Purpose Tokens (MPTs)
+  description: Extensions to the XRP Ledger to support a more multi-purpose token type as an alternative to trust lines
   implementation: https://github.com/XRPLF/rippled/pull/5143
   author: David Fuelling <fuelling@ripple.com>, Nikolaos Bougalis <nikb@bougalis.net>, Greg Weisbrod <gweisbrod@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/94
-  created: 2026-12-04
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
+  created: 2022-08-05
   updated: 2026-12-04
 </pre>
 
-# 39.1 Clawback for Multi-Purpose Tokens
+# 39.1 Multi-Purpose Tokens (MPTs)
 
 ## 1. Abstract
 
@@ -39,7 +39,7 @@ When the amendment is not enabled, a `Clawback` with an MPT `Amount` fails with 
 
 ## 4. Rationale
 
-MPTs are a new primitive with their own XLS. The `Clawback` changes are part of that design, so XLS-33 holds them, and this patch only points to it.
+MPTs are a new primitive with their own XLS. The `Clawback` changes are part of that design, so XLS-33 holds the full specification.
 
 ## 5. Security Considerations
 

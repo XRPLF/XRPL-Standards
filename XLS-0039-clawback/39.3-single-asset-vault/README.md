@@ -1,17 +1,17 @@
 <pre>
   xls: 39.3
-  title: Clawback from Pseudo-Accounts
-  description: Pointer to XLS-65, under whose amendment Clawback refuses a pseudo-account holder
+  title: Single Asset Tokenized Vault
+  description: On-chain primitive for aggregating assets from depositors using Multi-Purpose-Tokens for ownership shares
   implementation: https://github.com/XRPLF/rippled/pull/5224
   author: Vytautas Vito Tumas <vtumas@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/94
-  created: 2026-12-04
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
+  created: 2024-04-12
   updated: 2026-12-04
 </pre>
 
-# 39.3 Clawback from Pseudo-Accounts
+# 39.3 Single Asset Tokenized Vault
 
 ## 1. Abstract
 
