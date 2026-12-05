@@ -5,7 +5,7 @@
   implementation: https://github.com/XRPLF/rippled/pull/4292
   author: Mayukha Vadari <mvadari@ripple.com>, Scott Determan <scott.determan@ripple.com>
   category: Amendment
-  status: Final
+  status: Deprecated
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/92
   created: 2023-02-22
   updated: 2026-12-05
@@ -138,6 +138,8 @@ Account creation must happen via a different means. This is because the cross-ch
   - removes the 262,144-page owner-directory limit that can make the creation of a `Bridge`, `XChainOwnedClaimID`, or `XChainOwnedCreateAccountClaimID` fail with `tecDIR_FULL`.
 - Later feature amendments that have their own XLS and change bridge behavior:
   - `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)), as described in [XLS-38.4](./38.4-sponsor/README.md): the bridge ledger entries cannot be reserve-sponsored, and the bridge transactions reject `spfSponsorReserve`.
+
+In rippled, `XChainBridge` and `fixXChainRewardRounding` have `VoteBehavior::Obsolete`. A server does not vote for them, but it still applies their rules if a network enables them. Neither amendment is enabled on mainnet.
 
 ## 3. Specification
 

@@ -5,7 +5,7 @@
   implementation: https://github.com/XRPLF/rippled/pull/4933
   author: Mayukha Vadari <mvadari@ripple.com>, Scott Determan <scott.determan@ripple.com>
   category: Amendment
-  status: Final
+  status: Deprecated
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/92
   created: 2026-12-05
   updated: 2026-12-05
