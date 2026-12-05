@@ -7,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/303
   created: 2025-08-08
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # WASM VM Configuration
@@ -126,6 +126,22 @@ A transaction that carries WASM code is checked before it is applied. The transa
 
 A memory or table that the module does not export is not checked at this step. If it is over the limits, instantiation fails, and the transaction fails with `tecFAILED_PROCESSING`.
 
+If the runtime itself fails while it checks the module, the transaction fails with `telFAILED_PROCESSING`. This is a local result: it says nothing about the module.
+
+#### 3.2.3. Execution Outcome
+
+A run that completes gives the `i32` value that the entry point returns, and the gas that the run used. The extension defines what the value means. A run that does not complete gives one of these results:
+
+| Condition                                                                                                                                                                                   | Result                 |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------- |
+| The gas budget is used up, by WASM instructions or by the gas cost of a host function call.                                                                                                 | `tecOUT_OF_GAS`        |
+| The WASM code traps (for example `unreachable`, division by zero, an out-of-bounds memory access, or a `memory.grow` past the limit in [§3.4.1](#341-memory-limits)).                       | `tecFAILED_PROCESSING` |
+| The WASM code calls a host function, and the module does not export a memory (reserved code `NoMemExported`).                                                                               | `tecFAILED_PROCESSING` |
+| The module does not instantiate (see [§3.2.2](#322-module-validation)).                                                                                                                     | `tecFAILED_PROCESSING` |
+| A host function cannot serve the call (reserved codes `InternalFatal` and `Unimplemented`), or the module reaches execution without passing the checks in [§3.2.2](#322-module-validation). | `tecINTERNAL`          |
+
+The gas used is recorded for a completed run, for `tecOUT_OF_GAS`, and for `tecFAILED_PROCESSING`. It is not recorded for `tecINTERNAL`, because that result is a fault in `xrpld`, not in the WASM code.
+
 ### 3.3. Execution Limits
 
 There are three methods of ensuring that the WASM code does not take too many resources. Each is a field of the `FeeSettings` ledger entry defined in [XLS-100](../XLS-0100-smart-escrows/README.md):
@@ -182,7 +198,17 @@ Note: all these functions return an `i32`, unless otherwise noted (or there is n
 | `-19` | `FloatInputMalformed`   |
 | `-20` | `FloatComputationError` |
 
-Codes `-1` (`Unimplemented`), `-14` (`NoMemExported`), and `-2147483648` (`InternalFatal`) are reserved. WASM code never receives them: these conditions stop the execution instead.
+Codes `-1` (`Unimplemented`), `-14` (`NoMemExported`), and `-2147483648` (`InternalFatal`) are reserved. WASM code never receives them: these conditions stop the execution instead (see [§3.2.3](#323-execution-outcome)).
+
+These rules apply to the arguments of all host functions:
+
+- A buffer is a pointer and a length. A negative pointer or length gives `InvalidParams`. A buffer that goes past the end of the WASM memory gives `PointerOutOfBounds`. An input buffer longer than 1024 bytes gives `DataFieldTooLarge`.
+- If the output buffer is too small for the value, the function returns `BufferTooSmall` and writes nothing.
+- An account (for example `account_ptr`, `issuer_ptr`, or `holder_ptr`) MUST be 20 bytes, else `InvalidParams`. An account of all zeros gives `InvalidAccount`.
+- A sequence number (`sequence_ptr`, and the `document_id_ptr` of `oracle_id`) is a buffer of exactly 4 bytes that holds a little-endian `u32`, else `InvalidParams`.
+- A ledger object ID (`index_ptr`) or NFT ID (`nft_id_ptr`) MUST be 32 bytes, else `InvalidParams`.
+- A field code that is not a known field gives `InvalidField`.
+- Integer outputs, for example from `ldgr_index`, `parent_ldgr_time`, `base_fee`, `nft_taxon`, and `nft_serial`, are 4 little-endian bytes.
 
 #### 3.5.1. General Ledger Data
 
@@ -195,6 +221,10 @@ This section includes ledger header data, amendments, and fees.
 | `parent_ldgr_hash(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`    | Get the hash of the last ledger.                   | 60       |
 | `amendment_enabled(`<br/>&emsp;`amendment_ptr: i32,`<br/>&emsp;`amendment_len: i32`<br />`)` | Check if a given amendment is enabled.             | 100      |
 | `base_fee(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`            | Get the current transaction base fee.              | 60       |
+
+`parent_ldgr_hash` writes 32 bytes. `base_fee` writes the base fee in drops.
+
+`amendment_enabled` returns `1` if the amendment is enabled and `0` if it is not. The input is the 32-byte amendment ID or the amendment name. A 32-byte input that is not the ID of an enabled amendment is also tried as a name. A name longer than 64 bytes gives `DataFieldTooLarge`. A name that is not a known amendment gives `0`.
 
 #### 3.5.2. Current Ledger Object data
 
@@ -209,7 +239,26 @@ The current ledger object is the ledger object that the extension lives on - for
 
 ##### 3.5.2.1. Locators
 
-A Locator allows a WASM developer to reference any field in any object (even inner fields). It is a list of steps, each a 4-byte little-endian `i32`, so its length MUST be a non-zero multiple of 4 (else `LocatorMalformed`). The first step is the field code of a top-level field (the same value as the `field` parameter of the `*_field` functions). Each later step is a field code if the current field is an object, or a zero-based index if the current field is an array or a `Vector256`. A step after a field that is not an object, array, or `Vector256` gives `LocatorMalformed`. An index into a `Vector256` ends the locator: the function returns the selected 32-byte value and ignores any steps after it.
+A Locator allows a WASM developer to reference any field in any object (even inner fields). It is a list of steps, each a 4-byte little-endian `i32`, so its length MUST be a non-zero multiple of 4 (else `LocatorMalformed`). The first step is the field code of a top-level field (the same value as the `field` parameter of the `*_field` functions). Each later step is a field code if the current field is an object, or a zero-based index if the current field is an array or a `Vector256`. A step after a field that is not an object, array, or `Vector256` gives `LocatorMalformed`. An index into a `Vector256` ends the locator: the function returns the selected 32-byte value and ignores any steps after it. A field code that is not a known field gives `InvalidField`, a field that is not present gives `FieldNotFound`, and an index that is negative or not less than the array length gives `IndexOutOfBounds`.
+
+##### 3.5.2.2. Field Values
+
+The `*_field` and `*_inner` functions write the value of the field in this format:
+
+| Field type                                       | Value written                                            |
+| :----------------------------------------------- | :------------------------------------------------------- |
+| `AccountID`                                      | The 20-byte account ID, with no length prefix            |
+| `Blob` (variable length)                         | The bytes, with no length prefix                         |
+| `UInt16`, `UInt32`, `UInt64`, `Int32`, `Int64`   | The integer, little-endian                               |
+| `Hash256`                                        | The 32 bytes                                             |
+| `Issue` that holds an MPT                        | The 24-byte MPT issuance ID                              |
+| All other types (for example `Amount`, `Number`) | The canonical binary serialization, with no field header |
+
+An object, array, or `Vector256` field gives `NotLeafField`. A `Blob` longer than 1024 bytes gives `DataFieldTooLarge`.
+
+The `*_arr_len` and `*_inner_arr_len` functions return the number of elements in an array or `Vector256` field. A field of another type gives `NoArray`.
+
+For the functions that read the current ledger object, a current ledger object that does not exist gives `LedgerObjNotFound`.
 
 #### 3.5.3. Current Transaction Data
 
@@ -233,6 +282,8 @@ Fetch data from any other ledger object
 | `le_inner(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)` | Get an inner field from any ledger object.                                                                                                                        | 110      |
 | `le_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`field: i32`<br />`)`                                                                                                 | Get the length of an array field from any ledger object.                                                                                                          | 40       |
 | `le_inner_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32`<br />`)`                                                       | Get the length of an inner array field from any ledger object.                                                                                                    | 70       |
+
+`cache_le` gives `SlotOutRange` if `cache_num` is less than `0` or more than `256`, `SlotsFull` if `cache_num` is `0` and no slot is free, and `LedgerObjNotFound` if the ledger object does not exist. A non-zero `cache_num` replaces the object in that slot. The other functions give `SlotOutRange` if `cache_num` is not from `1` to `256`, and `EmptySlot` if the slot has no object.
 
 #### 3.5.5. Ledger Entry IDs
 
@@ -263,6 +314,15 @@ A ledger entry ID is a unique hash that represents a ledger object on the XRP Le
 | `ticket_id(`<br/>&emsp;`account_ptr: i32,`<br/>&emsp;`account_len: i32,`<br/>&emsp;`sequence_ptr: i32,`<br/>&emsp;`sequence_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                      | Calculate a `Ticket`'s index from its pieces.             | 350      |
 | `vault_id(`<br/>&emsp;`account_ptr: i32,`<br/>&emsp;`account_len: i32,`<br/>&emsp;`sequence_ptr: i32,`<br/>&emsp;`sequence_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                       | Calculate a `Vault`’s index from its pieces.              | 350      |
 
+Each function writes the 32-byte ledger entry ID. These input rules also apply:
+
+- `amm_id`: each issue is 20 bytes for XRP (a currency of all zeros), 40 bytes for an issued currency (the currency followed by the issuer), or 24 bytes for an MPT issuance ID. Any other length, a 20-byte currency that is not XRP, or a 40-byte issue with the XRP currency gives `InvalidParams`. Two equal issues, or an MPT issue, give `InvalidParams`.
+- `credential_id`: a credential type that is empty or longer than 64 bytes gives `InvalidParams`.
+- `delegate_id`, `deposit_preauth_id`, `paychan_id`, `sponsorship_id`, and `trustline_id`: two equal accounts give `InvalidParams`.
+- `trustline_id`: the currency MUST be 20 bytes and not all zeros, else `InvalidParams`.
+- `mptoken_id`: the MPT issuance ID MUST be 24 bytes and not all zeros, else `InvalidParams`.
+- `loan_id`: the `LoanBroker` ID MUST be 32 bytes and not all zeros, else `InvalidParams`.
+
 The singleton indexes (e.g. `Amendments`) are a bit unnecessary to include, as a dev can simply copy the index directly instead. They will be included as constants in `xrpl-wasm-stdlib` as well.
 
 The directory indexes and `NFTokenPage` were not included, since they are a bit more complex to parse through and it seemed unnecessary for now. These can always be added in the future.
@@ -280,6 +340,8 @@ Fetch information about NFTs.
 | `nft_xfer_fee(`<br/>&emsp;`nft_id_ptr: i32,`<br/>&emsp;`nft_id_len: i32`<br />`)`                                                                                                                  | Extract the NFT transfer fee from the NFT ID. | 60       |
 | `nft_serial(`<br/>&emsp;`nft_id_ptr: i32,`<br/>&emsp;`nft_id_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                      | Extract the NFT serial from the NFT ID.       | 60       |
 
+`nft_uri` gives `InvalidAccount` for an account of all zeros, `InvalidParams` for an NFT ID of all zeros, `LedgerObjNotFound` if the owner does not hold the NFT, and `FieldNotFound` if the NFT has no URI. `nft_issuer` writes the 20-byte issuer, and gives `InvalidParams` if the issuer in the NFT ID is all zeros. `nft_flags` and `nft_xfer_fee` return the value directly.
+
 #### 3.5.7. Utils
 
 Miscellaneous utility functions.
@@ -288,6 +350,8 @@ Miscellaneous utility functions.
 | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------- |
 | `check_sig(`<br/>&emsp;`message_ptr: i32,`<br/>&emsp;`message_len: i32,`<br/>&emsp;`signature_ptr: i32,`<br/>&emsp;`signature_len: i32,`<br/>&emsp;`pubkey_ptr: i32,`<br/>&emsp;`pubkey_len: i32,`<br />`)` | Check the validity of a signature. Returns a `0` for invalid and `1` for valid. Supports both `ED25519` and `SECP256K1.` | 35000    |
 | `sha512_half(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                  | Calculate the `sha512` half hash of provided data.                                                                       | 2000     |
+
+`check_sig` gives `InvalidParams` if the public key is not a valid `ED25519` or `SECP256K1` key. `sha512_half` writes 32 bytes.
 
 #### 3.5.8. Floats
 
@@ -312,6 +376,12 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 | `float_mult(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`         | Multiply two floats in xrpld format.                                                                                                                                                                                 | 300      |
 | `float_div(`<br/>&emsp;`in_buf1: i32,`<br/>&emsp;`in_len1: i32,`<br/>&emsp;`in_buf2: i32,`<br/>&emsp;`in_len2: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`          | Divide two floats in xrpld format.                                                                                                                                                                                   | 300      |
 | `float_pow(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`pow: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                          | Compute the nth power of a float in xrpld format.                                                                                                                                                                    | 5500     |
+
+The float functions give these errors:
+
+- `FloatInputMalformed`: a `rounding_modes` value that is not `0` to `3`; an `XFloat` input that is not 12 bytes or does not decode; a `float_from_mant_exp` value that cannot be represented; or a `float_pow` exponent `pow` that is less than `0` or more than `32768`.
+- `InvalidParams`: a `float_from_uint` input that is not 8 bytes; or `float_pow` of zero to the power `0`.
+- `FloatComputationError`: the arithmetic fails, for example on overflow or division by zero.
 
 The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint`, `float_to_int`, and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§3.5.8.2](#3582-xfloat-serialization-format), nor to the `in_buf` of `float_from_stamount` and `float_from_stnumber`, which holds the value in its existing ledger serialization format. The `in_int` argument of `float_from_int`, the `mantissa`/`exponent` arguments of `float_from_mant_exp`, and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
 
@@ -357,7 +427,7 @@ XFloats use a binary encoding inspired by, but not identical to, XRPL's `STNumbe
 **Field Descriptions:**
 
 - **Mantissa** (bytes 0–7): Signed 64-bit integer (`i64`), big-endian, in the range −(2^63−1) to 2^63−1. Together with the exponent it represents the value `mantissa × 10^exponent`.
-  The mantissa written here is the value returned by xrpld's `Number::mantissa()` accessor, i.e. the **external** view of the number, not the internal representation. Internally, xrpld's `Number` normalizes its unsigned mantissa to 10^18 ≤ |m| < 10^19 in the default **large-scale** mode (active when the `SingleAssetVault` or `LendingProtocol` amendment is enabled), or to 10^15 ≤ |m| < 10^16 in the legacy **small-scale** mode. When the internal mantissa exceeds `i64::MAX` (2^63−1), and only then, the accessor divides it by 10 and increments the exponent by 1; the dropped digit is always zero, so the conversion is lossless. As a result, the on-wire magnitude |mantissa| of a normalized non-zero large-scale value satisfies either 10^18 ≤ |mantissa| ≤ 2^63−1 (no digit dropped) or 922,337,203,685,477,581 ≤ |mantissa| < 10^18 (one zero digit dropped). Tooling must not assume a fixed number of significant digits.
+  The mantissa written here is the value returned by xrpld's `Number::mantissa()` accessor, i.e. the **external** view of the number, not the internal representation. Internally, xrpld's `Number` normalizes its unsigned mantissa to 10^18 ≤ |m| < 10^19 in the default **large-scale** mode (active when the `SingleAssetVault`, `LendingProtocol`, or `MPTokensV2` amendment is enabled), or to 10^15 ≤ |m| < 10^16 in the legacy **small-scale** mode. When the internal mantissa exceeds `i64::MAX` (2^63−1), and only then, the accessor divides it by 10 and increments the exponent by 1; the dropped digit is always zero, so the conversion is lossless. As a result, the on-wire magnitude |mantissa| of a normalized non-zero large-scale value satisfies either 10^18 ≤ |mantissa| ≤ 2^63−1 (no digit dropped) or 922,337,203,685,477,581 ≤ |mantissa| < 10^18 (one zero digit dropped). Tooling must not assume a fixed number of significant digits.
 - **Exponent** (bytes 8-11): Signed 32-bit integer (`i32`), big-endian. Represents the power of 10 applied to the mantissa.
 
 **Special Values:**
@@ -379,7 +449,7 @@ The 12-byte XFloat format is strictly an in-memory buffer convention for passing
 
 Output debug info to the `xrpld` debug log (if trace logging is enabled).
 
-`trace` has no return value, so the WASM code is not told of any error. If the message and data together are more than 1024 bytes, nothing is logged. `data_type` selects how `data` is written to the log:
+`trace` has no return value, so the WASM code is not told of any error. If the message and data together are more than 1024 bytes, nothing is logged. Nothing is logged also if the message is not valid UTF-8, if `data_type` is not in the table below, or if the data does not hold the type that `data_type` names (for example, `data_type` `1` with data that is not 8 bytes). The gas cost is charged in all cases. `data_type` selects how `data` is written to the log:
 
 | `data_type` | Data                                                  |
 | :---------- | :---------------------------------------------------- |
@@ -404,6 +474,8 @@ This section is the only section of functions that will likely be different for 
 | Function Signature                                                        | Description                                                                                 | Gas Cost |
 | :------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------ | :------- |
 | `set_data(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32`<br />`)` | Update the `Data` field in the ledger object that hosts the WASM code, e.g. a Smart Escrow. | 1000     |
+
+`set_data` returns the number of bytes stored. Each call replaces the data from an earlier call. Data longer than 1024 bytes gives `DataFieldTooLarge`. The data is written to the ledger object only if the run completes (see [§3.2.3](#323-execution-outcome)).
 
 #### 3.5.11. Host Function Versioning Rules
 
