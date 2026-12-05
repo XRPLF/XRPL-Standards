@@ -2,12 +2,13 @@
   xls: 56
   title: Atomic/Batch Transactions
   description: A design to allow multiple transactions to be packaged together and executed as a single atomic unit
+  implementation: https://github.com/XRPLF/rippled/pull/6446
   author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2023-12-13
-  updated: 2026-12-02
+  updated: 2026-12-04
 </pre>
 
 # Atomic/Batch Transactions
@@ -29,6 +30,16 @@ Some use-cases that may be enabled by batch transactions include (but are certai
 - Flash loans: Borrowing funds, using them, and returning them all in the same transaction.
 - Withdrawing accounts (multi-account): Attempt a withdrawal from your checking account, and if that fails, withdraw from your savings account instead.
 
+### 1.1. Amendments
+
+- `BatchV1_1` (`featureBatchV1_1`, [rippled #6446](https://github.com/XRPLF/rippled/pull/6446)): the amendment that enables this specification.
+- `Sponsor`, as described in [XLS-56.1](./56.1-sponsor/README.md):
+  - lets an inner transaction name a `Sponsor`, whose authorization comes from `BatchSigners`, and disallows reserve sponsorship on the outer transaction and fee sponsorship on inner transactions. The full specification is [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md).
+- `fixBatchV1_2`, as described in [XLS-56.2](./56.2-fix-batch-v1_2/README.md):
+  - rejects a `Batch` whose `RawTransactions` array contains an object other than `RawTransaction`.
+- `fixCleanup3_5_0`, as described in [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md):
+  - rejects weak Ed25519 keys and empty `SigningPubKey` fields in multi-signing `BatchSigners` entries, rejects array elements of the wrong type, and rejects an `ALLORNOTHING` `Batch` in the open ledger if an inner transaction uses a consumed `Sequence` or `Ticket`.
+
 ## 2. Specification
 
 This spec adds one new transaction: `Batch`. It also adds an addition to the common fields of all transactions. It will not require any new ledger objects, nor modifications to existing ledger objects. It will require an amendment.
@@ -45,7 +56,7 @@ The rough idea of this design is that users can include "sub-transactions" insid
 
 #### 2.1.1. Fields
 
-TODO: content pass.
+This standard adds no common fields. It adds one common flag (see section 2.1.2), and the `ParentBatchID` metadata field (see section 2.2.6.2).
 
 #### 2.1.2. Flags
 
@@ -55,7 +66,7 @@ This standard adds another global transaction flag:
 | ----------------- | ------------ |
 | `tfInnerBatchTxn` | `0x40000000` |
 
-This flag should only be used if a transaction is an inner transaction in a `Batch` transaction. This signifies that the transaction shouldn't be signed. Any normal transaction that includes this flag should be rejected.
+This flag should only be used if a transaction is an inner transaction in a `Batch` transaction. This signifies that the transaction shouldn't be signed. Any normal transaction that includes this flag should be rejected. The outer `Batch` transaction must not include this flag.
 
 #### 2.1.3. Transaction Fee
 
@@ -65,26 +76,32 @@ Any transaction with `tfInnerBatchTxn` should have a `Fee` of `0` (the fee will 
 
 ##### 2.1.4.1. Data Verification
 
-A transaction with `tfInnerBatchTxn` fails if it:
+A transaction with `tfInnerBatchTxn` fails if:
 
-1. Is not in a `Batch` transaction (`temINVALID_INNER_BATCH`).
-2. Has a non-zero or non-XRP `Fee` (`temBAD_FEE`).
-3. Has a `TxnSignature` field included (`temBAD_SIGNATURE`).
-4. Has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-5. Has a `Signers` field included (`temBAD_SIGNER`).
-6. Has `TicketSequence` set and a non-zero `Sequence`, or has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`).
+1. It is a pseudo-transaction (`temINVALID_FLAG`).
+2. The `BatchV1_1` amendment is not enabled (`temINVALID_FLAG`).
+3. It is not in a `Batch` transaction (`temINVALID_INNER_BATCH`).
+4. It has a non-zero or non-XRP `Fee` (`temBAD_FEE`).
+5. It has a `TxnSignature` field included (`temBAD_SIGNATURE`).
+6. It has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+7. It has a `Signers` field included (`temBAD_SIGNER`).
+8. It has `TicketSequence` set and a non-zero `Sequence`, or has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`).
+
+Items 4 to 8 are checked by the outer `Batch` (see section 2.2.4.1), with the result codes given there.
 
 A standalone (non-batch) transaction that sets `tfInnerBatchTxn` is rejected. This prevents an attacker from submitting an unsigned inner transaction directly. A transaction applied via the batch path that does not set `tfInnerBatchTxn` is also rejected (this should not occur in practice; it indicates a programming error).
+
+A server does not relay, queue, or publish a transaction with `tfInnerBatchTxn`, and it never considers such a transaction validly signed on its own. The `submit` RPC rejects it with `invalidTransaction`, and the `simulate` RPC rejects it with `invalidParams`.
 
 In addition, each inner transaction must pass its own local checks as part of the outer `Batch`'s local checks at submit and relay time. A `Batch` whose inner transaction fails them is rejected before it reaches the transaction engine, so no result code is returned.
 
 #### 2.1.5. State Changes
 
-TODO: content pass.
+A transaction without `tfInnerBatchTxn` has no changes. The state changes of an inner transaction are those of its transaction type, applied as part of the outer `Batch` (see section 2.2.5).
 
 #### 2.1.6. Example JSON
 
-TODO: content pass.
+See the inner transactions in section 2.2.7.
 
 ### 2.2. Transaction: `Batch`
 
@@ -129,7 +146,13 @@ Either the `SigningPubKey` and `TxnSignature` fields must be included, or the `S
 
 ###### 2.2.1.2.1. `Account`
 
-This is an account that would ordinarily have to sign at least one of the inner transactions. This includes the account that submits an inner transaction, the delegate that signs a delegated inner transaction (in which case the delegate, not the account holder, is the required signer), and any other account whose signature the inner transaction would normally require (e.g. a co-signer).
+This is an account that would ordinarily have to sign at least one of the inner transactions. For each inner transaction, the required signers are:
+
+- the `Delegate` of the inner transaction if that field is present (the delegate, not the account holder, is the required signer), otherwise its `Account`;
+- the `Counterparty` of the inner transaction, if that field is present;
+- the `Sponsor` of the inner transaction, if it also has a `SponsorSignature` field (see [XLS-56.1](./56.1-sponsor/README.md)).
+
+The account that signs the outer transaction is never a required signer. The required set is the union of these accounts over all inner transactions, without duplicates.
 
 Since a single inner transaction can require more than one signer, the number of entries in `BatchSigners` is not bounded by the number of inner transactions.
 
@@ -155,13 +178,15 @@ Binding the outer `Account` and outer sequence into the signed payload prevents 
 
 These fields are included if the account is signing with a single signature (as opposed to multi-sign).
 
+An account that does not exist yet (for example, an account that an earlier inner transaction creates) can sign only with its master key, and only as a single signer.
+
 ###### 2.2.1.2.4. `Signers`
 
-This field is included if the account is signing with multi-sign (as opposed to a single signature). It operates equivalently to the [`Signers` field](https://xrpl.org/docs/references/protocol/transactions/common-fields/#signers-field) used in standard transaction multi-sign.
+This field is included if the account is signing with multi-sign (as opposed to a single signature). A `BatchSigner` entry with an empty or absent `SigningPubKey` is checked as multi-signing. It operates equivalently to the [`Signers` field](https://xrpl.org/docs/references/protocol/transactions/common-fields/#signers-field) used in standard transaction multi-sign.
 
 #### 2.2.2. Flags
 
-The `Flags` field represents the **batch mode** of the transaction. Exactly one must be specified in a `Batch` transaction.
+The `Flags` field represents the **batch mode** of the transaction. Exactly one must be specified in a `Batch` transaction. The outer `Batch` transaction must not set `tfInnerBatchTxn`, or any other flag except `tfFullyCanonicalSig`.
 
 This spec supports four modes:
 
@@ -171,6 +196,8 @@ This spec supports four modes:
 - `INDEPENDENT` or `tfIndependent` (with a value of `0x00080000`)
 
 A transaction will be considered a failure if it receives any result that is not `tesSUCCESS`.
+
+An inner transaction that fails with a `tec` result is still committed to the ledger, and it consumes its `Sequence` or `Ticket`, unless the mode is `ALLORNOTHING`. In `ALLORNOTHING` mode, no inner transaction is committed if one fails. An inner transaction that fails with any other result is not committed.
 
 ##### 2.2.2.1. `ALLORNOTHING`
 
@@ -194,10 +221,14 @@ All transactions will be applied, regardless of failure.
 
 The fee for the outer transaction is:
 
-$$(n+2)*base\textunderscore fee + \sum_{innerTxns} Txn.Fee$$
-(where `n` is the number of signatures included in the outer transaction)
+$$(n+2)*base\textunderscore fee + \sum_{innerTxns} Txn.BaseFee$$
 
-In other words, the fee is twice the base fee (a total of 20 drops when there is no fee escalation), plus the sum of the transaction fees of all the inner transactions (which incorporates factors like higher fees for `AMMCreate` or `EscrowFinish`), plus an additional base fee amount for each additional signature in the transaction (e.g. from `BatchSigners`).
+Where:
+
+- `n` is the number of additional signatures: the entries in the outer transaction's `Signers` array and in the `Signers` array of its `SponsorSignature`, plus one for each single-signing `BatchSigners` entry, plus the number of entries in the `Signers` array of each multi-signing `BatchSigners` entry.
+- `Txn.BaseFee` is the minimum fee of the inner transaction if it were submitted alone. It is not the inner transaction's `Fee` field, which is `0`.
+
+In other words, the fee is twice the base fee (a total of 20 drops when there is no fee escalation), plus the sum of the base fees of all the inner transactions (which incorporates factors like higher fees for `AMMCreate` or `EscrowFinish`), plus an additional base fee amount for each additional signature in the transaction (e.g. from `BatchSigners`). The total is scaled for load, as for any other transaction.
 
 The fees for the individual inner transactions are paid here instead of in the inner transaction itself, to ensure that fee escalation is calculated on the total cost of the transaction instead of just the overhead.
 
@@ -207,48 +238,87 @@ The standard transaction failure conditions still apply here.
 
 ##### 2.2.4.1. Data Verification
 
-1. The `Flags` field is not set to exactly one of the supported batch modes (`temINVALID_FLAG`).
-1. Inner transactions
+The checks run in this order. A check that names an amendment applies only when that amendment is enabled.
+
+1. The `BatchV1_1` amendment is not enabled (`temDISABLED`).
+2. The outer transaction has a `Delegate` field (`temINVALID`, or `temDISABLED` if `PermissionDelegationV1_1` is not enabled). `Batch` cannot be delegated.
+3. The `Flags` field includes `tfInnerBatchTxn` or an undefined flag (`temINVALID_FLAG`).
+4. `fixCleanup3_5_0`: An array field of the outer transaction contains an element of the wrong type, for example a `RawTransactions` entry that is not a `RawTransaction` object, or a `BatchSigners` entry that is not a `BatchSigner` object (`temMALFORMED`). See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
+5. The `Flags` field is not set to exactly one of the supported batch modes (`temINVALID_FLAG`).
+6. `Sponsor`: The outer transaction has `SponsorFlags` with `spfSponsorReserve` set (`temINVALID_FLAG`). See [XLS-56.1](./56.1-sponsor/README.md).
+7. `RawTransactions`
    1. There are fewer than 2 transactions in the `RawTransactions` field (`temARRAY_EMPTY`).
    2. There are more than 8 transactions in the `RawTransactions` field. The `Batch` fails to deserialize, so it is rejected as malformed before any transaction check runs, and no result code is returned.
-   3. The `RawTransactions` field contains a transaction that is not a valid transaction.
-   4. One of the inner transactions has a `Fee` greater than 0 (`temBAD_FEE`).
-   5. One of the inner transactions has a `TxnSignature` field included (`temBAD_SIGNATURE`).
-   6. One of the inner transactions has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-   7. One of the inner transactions is has a `Signers` field included (`temBAD_SIGNER`).
-   8. One of the inner transactions has `TransactionType` of `Batch`. As above, the `Batch` fails to deserialize and is rejected as malformed before any transaction check runs.
-   9. One of the inner transactions has a different invalid `TransactionType` (`temINVALID_INNER_BATCH`).
-   10. There is a duplicate transaction in the `RawTransactions` field (`temREDUNDANT`).
-   11. One of the inner transactions does not have the `tfInnerBatchTxn` flag set (`temINVALID_FLAG`).
-   12. One of the inner transactions fails its own Data Verification checks (i.e. is invalid, irrespective of ledger state) (`temINVALID_INNER_BATCH`).
-   13. One of the inner transactions has `TicketSequence` set and a non-zero `Sequence`, or has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`). In other words, exactly one of the two must be used: a ticketed inner transaction sets `TicketSequence` and `Sequence: 0`, and a sequence-based inner transaction sets a non-zero `Sequence` and omits `TicketSequence`.
-1. `BatchSigners`
-   1. The length of `BatchSigners` is greater than 24 (`temARRAY_TOO_LARGE`). This is three times the maximum number of inner transactions, since a single inner transaction can require up to three distinct signers.
-   2. The `BatchSigners` field contains a signature from the account signing the outer transaction (`temBAD_SIGNER`).
-   3. The `BatchSigners` field contains a duplicate signer (`temBAD_SIGNER`).
-   4. The `BatchSigners` field is not sorted in strictly ascending order by `Account` (`temBAD_SIGNER`).
-   5. The `BatchSigners` field contains a signature from an account that is not a required signer of any inner transaction (`temBAD_SIGNER`).
-   6. The `BatchSigners` field is missing a signature from an account that is a required signer of an inner transaction (`temBAD_SIGNER`). This includes the case where the `BatchSigners` field is required but is not present at all.
-   7. The `BatchSigners` field contains an invalid signature (`temINVALID`). Batch signer signatures are verified as part of standard transaction signature checking, alongside the outer transaction's own signature, so a bad batch signature surfaces the same way any bad signature does.
+   3. One of the inner transactions has `TransactionType` of `Batch`. As above, the `Batch` fails to deserialize and is rejected as malformed before any transaction check runs.
+   4. The `RawTransactions` field contains a transaction that is not a valid transaction. As above, the `Batch` fails to deserialize.
+8. The length of `BatchSigners` is greater than 24 (`temARRAY_TOO_LARGE`). This is three times the maximum number of inner transactions, since a single inner transaction can require up to three distinct signers.
+9. For each inner transaction, in order:
+   1. `fixBatchV1_2`: It is not in a `RawTransaction` object (`temMALFORMED`). See [XLS-56.2](./56.2-fix-batch-v1_2/README.md).
+   2. It is a duplicate of an earlier inner transaction (`temREDUNDANT`).
+   3. Its `TransactionType` is one of these disallowed types (`temINVALID_INNER_BATCH`): `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, `LoanPay`.
+   4. It does not have the `tfInnerBatchTxn` flag set (`temINVALID_FLAG`).
+   5. It has a `TxnSignature` field included (`temBAD_SIGNATURE`).
+   6. It has a `Signers` field included (`temBAD_SIGNER`).
+   7. It has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+   8. It has a `CounterpartySignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`).
+   9. It has a `CounterpartySignature` field that includes `Signers` (`temBAD_SIGNER`).
+   10. It has a `CounterpartySignature` field with a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+   11. `Sponsor`: It has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`). See [XLS-56.1](./56.1-sponsor/README.md).
+   12. It has a `Fee` that is not XRP or is greater than 0 (`temBAD_FEE`).
+   13. `Sponsor`: It has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`). See [XLS-56.1](./56.1-sponsor/README.md).
+   14. It fails its own Data Verification checks (i.e. is invalid, irrespective of ledger state) (`temINVALID_INNER_BATCH`). This includes a pseudo-transaction, because a pseudo-transaction cannot have the `tfInnerBatchTxn` flag.
+   15. It has `TicketSequence` set and a non-zero `Sequence` (`temSEQ_AND_TICKET`).
+   16. It has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`). In other words, exactly one of the two must be used: a ticketed inner transaction sets `TicketSequence` and `Sequence: 0`, and a sequence-based inner transaction sets a non-zero `Sequence` and omits `TicketSequence`.
+   17. The mode is `ALLORNOTHING` or `UNTILFAILURE`, and it has the same `Account` and the same `Sequence` or `TicketSequence` value as an earlier inner transaction (`temREDUNDANT`). A `Sequence` and a `TicketSequence` with the same value count as the same value.
+10. The signature of the outer transaction or of a `BatchSigners` entry is not valid (`temINVALID`). Batch signer signatures are verified as part of standard transaction signature checking, alongside the outer transaction's own signature, so a bad batch signature surfaces the same way any bad signature does.
+11. For each `BatchSigners` entry, in order:
+    1. Its `Account` is the account signing the outer transaction (`temBAD_SIGNER`).
+    2. Its `Account` is the same as the previous entry (`temBAD_SIGNER`).
+    3. Its `Account` is lower than the previous entry, so the array is not in strictly ascending order by `Account` (`temBAD_SIGNER`).
+    4. `fixCleanup3_5_0`: It has both a `Signers` field and an empty `SigningPubKey` field (`temBAD_SIGNATURE`). See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
+    5. Its `SigningPubKey`, or the `SigningPubKey` of an entry in its `Signers` array, is not a valid public key type (`temBAD_SIGNATURE`).
+    6. `fixCleanup3_5_0`: Its `SigningPubKey`, or the `SigningPubKey` of an entry in its `Signers` array, is a weak Ed25519 key (`temBAD_SIGNATURE`). See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
+    7. Its `Account` is not a required signer of any inner transaction (`temBAD_SIGNER`).
+12. The `BatchSigners` field is missing a signature from an account that is a required signer of an inner transaction (`temBAD_SIGNER`). This includes the case where the `BatchSigners` field is required but is not present at all.
 
 ##### 2.2.4.2. Protocol-Level Failures
 
-1. The public key for a signer is not a valid public key (`tefBAD_AUTH`). (This should be caught by the Data Verification checks, but it is an additional backup check just in case).
-2. A `BatchSigners` entry references a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (`tefBAD_AUTH`). Pseudo-accounts cannot sign batch entries.
-3. The batch signer is single-signing:
-   1. The public key for a signer is not valid for the account (`tefBAD_AUTH`).
-   2. The account is signing with the account's master key, but the master key is disabled (`tefMASTER_DISABLED`).
-4. The batch signer is multi-signing:
+The outer transaction's own sequence, fee, and signature checks are the same as for any other transaction, with one addition:
+
+- `BatchV1_1`: No added sequence check.
+- `fixCleanup3_5_0`: In the open ledger, an `ALLORNOTHING` `Batch` fails if an inner transaction uses a `Sequence` or `Ticket` that is already consumed (`tefPAST_SEQ` or `tefNO_TICKET`). See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
+
+After the outer signature check, each `BatchSigners` entry is checked in order:
+
+1. The `Account` of the entry is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (`tefBAD_AUTH`). Pseudo-accounts cannot sign batch entries.
+2. The batch signer is multi-signing (the entry has a `Signers` field):
    1. The account does not have a signer list (`tefNOT_MULTI_SIGNING`).
    2. The signing account is not a signer on the signer list (`tefBAD_SIGNATURE`).
-   3. The `SigningPubKey` field in a `SignerEntry` field is empty or not a valid public key (`tefBAD_SIGNATURE`).
-   4. The signing account is signing with the account's master key, but the master key is disabled (`tefMASTER_DISABLED`).
-   5. The `SigningPubKey` field is not the `Account`'s master or regular key (`tefBAD_SIGNATURE`).
-   6. There is not enough signing weight to meet the `SignerQuorum` (`tefBAD_QUORUM`).
+   3. The `SigningPubKey` field in a `Signer` entry is not a valid public key (`tefBAD_SIGNATURE`).
+   4. The signing account exists and signs with its master key, but the master key is disabled (`tefMASTER_DISABLED`).
+   5. The signing account signs with a key that is not its master key, and the signing account does not exist (`tefBAD_SIGNATURE`).
+   6. The signing account signs with a key that is not its master key, and the account has no regular key or the key is not its regular key (`tefBAD_SIGNATURE`).
+   7. There is not enough signing weight to meet the `SignerQuorum` (`tefBAD_QUORUM`).
+3. The batch signer is single-signing:
+   1. The `SigningPubKey` is not a valid public key (`tefBAD_AUTH`). (This should be caught by the Data Verification checks, but it is an additional backup check just in case).
+   2. The account does not exist, and the key is not its master key (`tefBAD_AUTH`).
+   3. The account exists and signs with its master key, but the master key is disabled (`tefMASTER_DISABLED`).
+   4. The account exists, and the key is neither its regular key nor its master key (`tefBAD_AUTH`).
+
+After the signature checks:
+
+4. The fee cannot be computed, because the base fee of an inner transaction cannot be computed or the total overflows (`tecINSUFF_FEE`).
 
 #### 2.2.5. State Changes
 
-The state changes for the outer transaction are the same as for a normal transaction. The state changes for the inner transactions are the same as if they were submitted as normal transactions.
+The state changes for the outer transaction are the same as for a normal transaction: it consumes its `Sequence` or `Ticket` and pays its fee. The outer transaction makes no other changes.
+
+If the outer transaction succeeds, the inner transactions are applied in order, according to the batch mode (see section 2.2.2). The state changes for each committed inner transaction are the same as if it were submitted as a normal transaction, except that it pays no fee.
+
+Inside a `Batch`, two `Payment` failures that give a `tel` result outside a `Batch` give a `tef` result instead, because inner transactions are applied to a closed ledger view:
+
+- A partial payment cannot create an account (`tefNO_DST_PARTIAL` instead of `telNO_DST_PARTIAL`).
+- The payment has too many paths or path steps (`tefBAD_PATH_COUNT` instead of `telBAD_PATH_COUNT`).
 
 #### 2.2.6. Metadata
 
@@ -272,7 +342,7 @@ Each outer transaction will only contain the metadata for its sequence and fee p
 
 Each inner transaction will contain the metadata for its own processing. Only the inner transactions that were actually committed to the ledger will be included. This makes it easier for legacy systems to still be able to process `Batch` transactions as if they were normal.
 
-There will also be a pointer back to the parent outer transaction (`ParentBatchID`).
+The metadata of each inner transaction also has a `ParentBatchID` field (`UINT256`). Its value is the transaction ID (hash) of the outer `Batch` transaction.
 
 #### 2.2.7. Example JSON
 
@@ -473,7 +543,7 @@ The inner transactions are still not signed, but the `BatchSigners` field is nee
     },
   ],
   Sequence: 4,
-  Fee: "60",
+  Fee: "50",
   SigningPubKey: "03072BBE5F93D4906FC31A690A2C269F2B9A56D60DA9C2C6C0D88FB51B644C6F94",
   TxnSignature: "30440220702ABC11419AD4940969CC32EB4D1BFDBFCA651F064F30D6E1646D74FBFC493902204E5B451B447B0F69904127F04FE71634BD825A8970B9467871DA89EEC4B021F8"
 }
@@ -539,7 +609,7 @@ Note that the inner transactions are committed as normal transactions.
       },
     ],
     Sequence: 4,
-    Fee: "60",
+    Fee: "50",
     SigningPubKey:
       "03072BBE5F93D4906FC31A690A2C269F2B9A56D60DA9C2C6C0D88FB51B644C6F94",
     TxnSignature:
@@ -608,7 +678,7 @@ Requiring the `tfInnerBatchTxn` flag, prohibiting signatures, and mandating zero
 - An inner `Batch` transaction will not be validated on its own.
 - Systems that don't specifically handle `Batch` transactions should be able to support them without any changes, since each inner transaction will be a valid transaction on its own.
   - All inner transactions that have a `tes` (success) or `tec` result code will be accessible via standard transaction-fetching mechanisms (such as `tx` and `account_tx`).
-- Since only the inner transactions and batch mode flags are signed in a multi-account `Batch` transaction, the relayer (submitter of the outer transaction) can adjust the sequence number and fee of the outer transaction as needed, without needing to coordinate with the other parties.
+- In a multi-account `Batch` transaction, the `BatchSigners` entries sign the outer `Account`, the outer sequence value, the batch mode flags, and the inner transaction IDs (see section 2.2.1.2.2). The relayer (submitter of the outer transaction) can adjust the fee of the outer transaction without needing to coordinate with the other parties, but it cannot change the outer `Account` or the outer `Sequence` or `TicketSequence` value.
 
 ### 4.1. Client Libraries
 
@@ -658,8 +728,10 @@ An inner batch transaction is a very special case. It doesn't include a signatur
 
 Namely:
 
-- Inner transactions may not be broadcast (and won't be accepted if they happen to be broadcast, e.g. from a malicious node). They must be generated from the `Batch` outer transaction instead.
-- Inner transactions may not be directly submitted via the `submit` RPC.
+- Inner transactions may not be broadcast (and won't be accepted if they happen to be broadcast, e.g. from a malicious node). A server drops a relayed transaction with `tfInnerBatchTxn` and charges the peer that sent it. Inner transactions must be generated from the `Batch` outer transaction instead.
+- Inner transactions may not be directly submitted via the `submit` RPC. A transaction with `tfInnerBatchTxn` is never considered validly signed on its own.
+- A server does not relay inner transactions, and does not publish them to the proposed transactions stream.
+- The outer `Batch` transaction is never held in the transaction queue (`telCAN_NOT_QUEUE`), because its inner transactions can change the sequence numbers of more than one account. It must apply to the open ledger directly, or not at all.
 
 # Appendix
 
@@ -705,9 +777,9 @@ On the flip side, tickets are still needed for other use-cases, such as needing 
 
 No, because the inner transactions skip the transaction queue. They are already effectively processed by the queue via the outer transaction. Inner transactions will also be excluded from consensus for the same reason.
 
-### A.9: How does this work in conjunction with [XLS-75d](https://github.com/XRPLF/XRPL-Standards/discussions/218)? If I give an account powers over the `Batch` transaction, can it effectively run all transaction types?
+### A.9: How does this work in conjunction with [XLS-75](../XLS-0075-permission-delegation/README.md)? If I give an account powers over the `Batch` transaction, can it effectively run all transaction types?
 
-No, `OnBehalfOf` will not be allowed on `Batch` transactions. Instead, the inner transactions must include the `OnBehalfOf` field.
+No, `Batch` cannot be delegated, so the outer `Batch` transaction cannot have a `Delegate` field. Instead, the inner transactions must include the `Delegate` field. The delegate of an inner transaction is then a required signer in `BatchSigners`.
 
 ### A.10: What if I want some error code types to be allowed to proceed, just as `tesSUCCESS` would, in e.g. an `ALLORNOTHING` case?
 
@@ -731,11 +803,17 @@ Yes, as long as you use the master key of that account. Setting a regular key/si
 
 ### A.14: How will [transaction simulation](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0069-simulate) work with Batch?
 
-Some extra processing will be needed for that. As a result, Batch transactions likely won't be able to be simulated at first.
+The `simulate` RPC does not support `Batch`. It returns a `notImpl` error for a `Batch` transaction, and an `invalidParams` error for a transaction with `tfInnerBatchTxn`.
 
 ## Appendix B: rippled Implementation Notes
 
 - The inner transaction local checks in §2.1.4 are `passesLocalChecks`.
 - The batch hash prefix in §2.2.1.2.2 is `HashPrefix::Batch`, and the multi-signing suffix is `finishMultiSigningData`.
-- In §2.2.4.1, "before any transaction check runs" (items 2.2 and 2.8) means before `preflight`, and an inner transaction's own Data Verification checks (item 2.12) are its `preflight` checks.
-- The Protocol-Level Failures in §2.2.4.2 are `preclaim`/`doApply` errors. Item 1 is a backup to the `preflight` checks.
+- In §2.2.4.1, "before any transaction check runs" (items 7.2 to 7.4) means before `preflight`, and an inner transaction's own Data Verification checks (item 9.14) are its `preflight` checks. Items 1 to 4 are `preflight1`, item 10 is `preflight2`, and items 11 and 12 are `preflightSigValidated`.
+- The Protocol-Level Failures in §2.2.4.2 are `checkSign` and `preclaim` errors. Item 3.1 is a backup to the `preflight` checks.
+
+## Appendix C: Changelog
+
+- [XLS-56.1](./56.1-sponsor/README.md): `Sponsor`. Sponsorship of inner transactions. The full specification is [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md).
+- [XLS-56.2](./56.2-fix-batch-v1_2/README.md): `fixBatchV1_2`. Rejects `RawTransactions` entries that are not `RawTransaction` objects.
+- [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. `BatchSigners` key checks, array element checks, and the open-ledger check for consumed inner `Sequence` and `Ticket` values in `ALLORNOTHING` mode.
