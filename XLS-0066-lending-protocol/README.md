@@ -5,7 +5,7 @@
   implementation: https://github.com/XRPLF/rippled/pull/5270
   author: Vytautas Vito Tumas <vtumas@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>
   category: Amendment
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   requires: XLS-65, XLS-64
   created: 2024-10-18

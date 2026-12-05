@@ -5,7 +5,7 @@
   implementation: https://github.com/XRPLF/rippled/pull/7817; https://github.com/XRPLF/rippled/pull/8143; https://github.com/XRPLF/rippled/pull/7921; https://github.com/XRPLF/rippled/pull/8076; https://github.com/XRPLF/rippled/pull/8151; https://github.com/XRPLF/rippled/pull/7732
   author: Jingchen Wu (@a1q123456), Vito Tumas (@Tapanito), Gregory Tsipenyuk (@gtsipenyuk)
   category: Amendment
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/590
   created: 2026-07-21
   updated: 2026-12-05
