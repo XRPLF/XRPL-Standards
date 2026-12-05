@@ -1,0 +1,60 @@
+<pre>
+  xls: 33.8
+  title: Confidential Transfers for Multi-Purpose Tokens
+  description: This amendment introduces Confidential Transfers for Multi-Purpose Tokens (MPTs) on the XRP Ledger.
+  implementation: https://github.com/XRPLF/rippled/pull/5860
+  author: Murat Cenk <mcenk@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Ayo Akinyele <jakinyele@ripple.com>, Peter Chen <ychen@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Yinyi Qian <yqian@ripple.com>
+  category: Amendment
+  status: Final
+  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
+  created: 2026-01-15
+  updated: 2026-12-04
+</pre>
+
+# 33.8 Confidential Transfers for Multi-Purpose Tokens
+
+## 1. Abstract
+
+The `ConfidentialTransfer` amendment lets an MPT holder keep an encrypted balance and send encrypted amounts. [XLS-96](../../XLS-0096-confidential-mpt/README.md) is the full specification. This patch lists the parts of [XLS-33](../README.md) that the amendment changes.
+
+## 2. Motivation
+
+Under `MPTokensV1`, every MPT balance and payment amount is public. Confidential balances need new fields on both MPT ledger entries and new checks on the existing MPT transactions.
+
+## 3. Specification
+
+### 3.1. Ledger Entry: `MPTokenIssuance`
+
+#### 3.1.1. Fields
+
+Adds `IssuerEncryptionKey`, `AuditorEncryptionKey`, `IssuerKeyEpoch`, `AuditorKeyEpoch`, `InitialIssuerEncryptionKey` and `ConfidentialOutstandingAmount`, and the `lsfMPTCanHoldConfidentialBalance` flag (`0x0080`). Changes parent [§3.1.2](../README.md#312-fields) and [§3.1.3](../README.md#313-flags).
+
+### 3.2. Ledger Entry: `MPToken`
+
+#### 3.2.1. Fields
+
+Adds the confidential balance and key fields. Changes parent [§3.2.2](../README.md#322-fields).
+
+#### 3.2.2. Deletion
+
+Adds parent [§3.2.6](../README.md#326-deletion) deletion condition 4.
+
+### 3.3. Transaction: `MPTokenIssuanceCreate`
+
+Adds the `tfMPTCanHoldConfidentialBalance` flag. A non-zero `TransferFee` is not allowed with it. Changes parent [§3.3.2](../README.md#332-flags) and [§3.3.4.1](../README.md#3341-data-verification).
+
+### 3.4. Transaction: `MPTokenIssuanceSet`
+
+Adds the `IssuerEncryptionKey` and `AuditorEncryptionKey` fields and the `tfMPTSetCanHoldConfidentialBalance` flag. Changes parent [§3.5.1](../README.md#351-fields), [§3.5.2](../README.md#352-flags) and [§3.5.4](../README.md#354-failure-conditions).
+
+### 3.5. Transaction: `MPTokenAuthorize`
+
+Adds parent [§3.7.4.2](../README.md#3742-protocol-level-failures) item 5.
+
+## 4. Rationale
+
+The confidential transactions and the cryptography are new primitives with their own XLS. This patch records only the changes to the XLS-33 entries and transactions.
+
+## 5. Security Considerations
+
+See [XLS-96](../../XLS-0096-confidential-mpt/README.md). The `MPToken` deletion check makes sure that a holder cannot delete an entry that may still hold an encrypted balance.
