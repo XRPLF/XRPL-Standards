@@ -2,12 +2,13 @@
   xls: 103
   title: On-Chain Cosigner
   description: Native on-ledger proposal and multi-signature collection for XRPL transactions.
+  implementation: https://github.com/XRPLF/rippled/pull/8205; https://github.com/XRPLF/rippled/pull/8538; https://github.com/XRPLF/rippled/pull/8130
   author: Shawn Xie (@shawnxie999), Zhiyuan Wang (@Kassaking7), Chenna Keshava B S (@ckeshava), Mayukha Vadari (@mvadari)
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/589
   created: 2026-07-14
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # On-Chain Cosigner
@@ -102,7 +103,7 @@ This object represents a pending multi-signature proposal. It holds the unsigned
 
 #### 3.2.1. Object Identifier
 
-**Key Space:** `0x[TBD]`
+**Key Space:** `0x0079` (`'y'`)
 
 **ID Calculation Algorithm:**
 
@@ -120,7 +121,7 @@ The trade-off: only **one** live proposal can exist per `(target account, ticket
 
 | Field Name            | Constant | Required | Internal Type | Default Value         | Description                                                                                                                                                                                                                                            |
 | --------------------- | -------- | -------- | ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LedgerEntryType`     | Yes      | Yes      | UINT16        | `TransactionProposal` | Identifies this as a `TransactionProposal` object.                                                                                                                                                                                                     |
+| `LedgerEntryType`     | Yes      | Yes      | UINT16        | `TransactionProposal` | Identifies this as a `TransactionProposal` object. The entry type value is `0x0091`.                                                                                                                                                                   |
 | `Flags`               | No       | Yes      | UINT32        | `0`                   | Flag values associated with this object. No flags are currently defined.                                                                                                                                                                               |
 | `Owner`               | Yes      | Yes      | ACCOUNT       | N/A                   | The proposer — the account that created and owns this object and pays its reserve.                                                                                                                                                                     |
 | `ProposedTransaction` | No       | Yes      | STOBJECT      | N/A                   | The proposed transaction. Immutable except for its signature fields (`Signers`; `CounterpartySignature`/`SponsorSignature` for a type that requires one; and `BatchSigners` for a `Batch`), into which collected signatures accumulate (see §3.2.2.1). |
@@ -128,6 +129,7 @@ The trade-off: only **one** live proposal can exist per `(target account, ticket
 | `OwnerNode`           | Yes      | Yes      | UINT64        | N/A                   | Hint for which page this object appears on in the owner directory.                                                                                                                                                                                     |
 | `PreviousTxnID`       | No       | Yes      | HASH256       | N/A                   | Hash of the previous transaction that modified this object.                                                                                                                                                                                            |
 | `PreviousTxnLgrSeq`   | No       | Yes      | UINT32        | N/A                   | Ledger sequence of the previous transaction that modified this object.                                                                                                                                                                                 |
+| `Sponsor`             | No       | No       | ACCOUNT       | N/A                   | The account that holds the reserve for this object, if the reserve is sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)). See §3.2.4. A `SponsorshipTransfer` can add, change, or remove this field.                              |
 
 ##### 3.2.2.1. `ProposedTransaction`
 
@@ -136,7 +138,7 @@ The trade-off: only **one** live proposal can exist per `(target account, ticket
 The proposed transaction:
 
 - **Must** be submitted unsigned: at creation its `SigningPubKey` field must be an empty string (`""`), and its `TxnSignature`, `Signers`, `CounterpartySignature`, `SponsorSignature`, and (for a `Batch`) `BatchSigners` fields must be omitted. (Fields that _define_ an auxiliary party — e.g. `Counterparty`, or `Sponsor`/`SponsorFlags` — are ordinary payload fields and must be present at creation if used; only the signature containers are collected on-chain.) This is the exact canonical form over which signers produce their signatures; the ledger populates the signature fields as they arrive. If it is a `Batch`, its `RawTransactions` must follow the XLS-56 rules for inner transactions (each unsigned, with the `tfInnerBatchTxn` flag).
-- **Must** specify a `TicketSequence` for its target account and **must not** specify `Sequence`. Requiring a ticket decouples the proposed transaction from the target account's live sequence, so unrelated target-account activity cannot invalidate the proposal while signatures are being collected (see §4.2). While the proposal exists, that ticket is **reserved**: only the proposed transaction may spend it, and any other transaction that tries fails with `terTICKET_RESERVED`. A transaction counts as the proposed transaction when every field except the signature fields matches `ProposedTransaction`, so the verbatim copy from §3.4.5 qualifies even if the submitter drops surplus signatures. This is distinct from the existing `terPRE_TICKET`, which covers a `TicketSequence` that does not yet exist; here the `Ticket` exists but is temporarily unavailable because a live proposal holds it, so a dedicated code is needed to describe that condition. Deleting the proposal (§3.2.5) lifts the reservation, which is why the code is a retriable `ter`.
+- **Must** specify a `TicketSequence` for its target account and **must not** specify `Sequence`. Requiring a ticket decouples the proposed transaction from the target account's live sequence, so unrelated target-account activity cannot invalidate the proposal while signatures are being collected (see §4.2). While the proposal exists, that ticket is **reserved**: only the proposed transaction may spend it, and any other transaction that tries fails with `terTICKET_RESERVED`. A transaction counts as the proposed transaction when every field except the signature fields matches `ProposedTransaction`, so the verbatim copy from §3.4.5 qualifies even if the submitter drops surplus signatures. The comparison ignores `SigningPubKey` and every field that the signing payload excludes: `TxnSignature`, `Signers`, `BatchSigners`, `CounterpartySignature`, `SponsorSignature`, and also `Signature` (used by `PaymentChannelClaim` and the cross-chain attestation transactions), which the account's own signature does not cover. This is distinct from the existing `terPRE_TICKET`, which covers a `TicketSequence` that does not yet exist; here the `Ticket` exists but is temporarily unavailable because a live proposal holds it, so a dedicated code is needed to describe that condition. Deleting the proposal (§3.2.5) lifts the reservation, which is why the code is a retriable `ter`.
 - **Must** carry a `Fee` big enough for all the signatures the proposal will collect. The payload is immutable, so the fee is fixed before anyone signs, but the minimum fee grows with each signature: `(1 + |Signers|) × base_fee` for a multi-signed transaction, plus `max(1, |CounterpartySignature.Signers|) × base_fee` if the transaction has a `Counterparty` ([XLS-66 §3.8.1.1](../XLS-0066-lending-protocol/README.md) — a single-signing counterparty still costs one `base_fee`), plus `|SponsorSignature.Signers| × base_fee` if it has a `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md) — a single-signing sponsor adds nothing, since only the nested `Signers` count toward the minimum), and `(n + 2) × base_fee + Σ inner fees` for a `Batch` carrying `n` signatures ([XLS-56 §2.2.3](../XLS-0056-batch/README.md#223-transaction-fee)). The `Fee` is therefore a **signature budget**: `TransactionProposalSign` rejects any contribution that would push the minimum above it (§3.4.3.2), which is what keeps a complete proposal submittable verbatim (§3.4.5). Declare a larger `Fee` to leave room for extra signers. The fee is paid by the transaction's normal fee payer: usually the **target account** (the proposed transaction's `Account`), but the `Delegate` if the transaction is delegated ([XLS-75](../XLS-0075-permission-delegation/README.md)), or the `Sponsor` if its fee is sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)). See §7.7.
 - **Must** be a transaction that can be independently multi-signed and submitted through the ordinary path. In particular it **must not** be:
   - a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel` (no nesting of proposals);
@@ -171,6 +173,8 @@ Every `Signers` array (top-level or nested in a `BatchSigner`) is kept sorted by
 
 Each increment is the standard owner-reserve amount (currently 0.2 XRP, subject to Fee Voting). There is no separate reserve mechanism: creating a proposal adds 5 (or 10) to the owner's `OwnerCount` instead of 1, and deleting it subtracts the same amount (§3.3.4, §3.4.4, §3.5.5).
 
+The reserve can be sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)). If the `TransactionProposalCreate` is reserve-sponsored, the sponsor's `OwnerCount` increases by 5 (or 10) instead of the `Owner`'s, and the object records the sponsor in its `Sponsor` field. Every deletion path releases the reserve to the account that holds it: the `Sponsor` if the field is present, otherwise the `Owner`.
+
 #### 3.2.5. Deletion
 
 **Terminal proposal:** A proposal is **terminal** when it stops accepting new signatures and becomes permissionlessly cleanable, i.e. when any of the following is true relative to the parent ledger:
@@ -191,11 +195,11 @@ A terminal proposal exists in ledger state only until it is cleaned up.
 2. **Target-account cancellation (any time):** the **target account** may delete any proposal made for it via `TransactionProposalCancel`, whether or not it is terminal and no matter how many signatures have been collected (result `tesSUCCESS`). See §3.5.2.
 3. **Permissionless cleanup (terminal):** once the proposal is terminal, **any** account may delete it via `TransactionProposalCancel` (result `tesSUCCESS`, since deletion is that transaction's intended action).
 4. **Incidental cleanup by a late signer:** a `TransactionProposalSign` submitted against a terminal proposal **fails** with `tecEXPIRED` — its intended action (recording a signature) cannot happen — but, as a side effect of that claimed-fee result, it deletes the terminal proposal and releases the reserve (see §3.4.4).
-5. **Automatic cleanup when the proposed transaction executes:** the reserved `TicketSequence` can only be consumed by the proposal's own proposed transaction (§3.2.2.1), so this is the only way a ticket consumption deletes a proposal — running the completed transaction spends the ticket, and the ledger looks up `hash(<space key>, Account, <consumed ticket>)` (§3.2.1) and deletes the matching proposal, refunding the `Owner`'s reserve.
+5. **Automatic cleanup when the proposed transaction executes:** the reserved `TicketSequence` can only be consumed by the proposal's own proposed transaction (§3.2.2.1), so this is the only way a ticket consumption deletes a proposal — running the completed transaction spends the ticket (whether it succeeds or fails with a `tec` result), and the ledger looks up `hash(<space key>, Account, <consumed ticket>)` (§3.2.1) and deletes the matching proposal, refunding the `Owner`'s reserve.
 
 This removes only the leftover object. Signatures already copied off-ledger stay valid and submittable until the `TicketSequence` is consumed (§7.4).
 
-**Account Deletion Blocker:** Yes. A `TransactionProposal` object must be deleted before its owner account can be deleted.
+**Account Deletion Blocker:** Yes. A `TransactionProposal` object must be deleted before its owner account can be deleted. The `account_objects` RPC with `deletion_blockers_only` includes `TransactionProposal` objects.
 
 #### 3.2.6. Invariants
 
@@ -204,6 +208,11 @@ This removes only the leftover object. Signatures already copied off-ledger stay
 3. Every entry in `ProposedTransaction.BatchSigners`, if present, is unique by `Account`, and the array is sorted by `Account` with at most 24 entries.
 4. Every entry in `ProposedTransaction.Signers` is a signature that was cryptographically valid over the proposed transaction (excluding its `Signers` field) at the time it was added.
 5. Only the proposed transaction's signature fields change over the life of the proposal — its top-level `SigningPubKey`/`TxnSignature` (empty at creation; filled only when the target account signs with its own key, §3.4.1.2), `Signers`, `CounterpartySignature`, `SponsorSignature`, and `BatchSigners`. Every non-signature field is fixed at creation.
+6. Every `Signers` array nested in `ProposedTransaction.CounterpartySignature`, in `ProposedTransaction.SponsorSignature`, or in a `ProposedTransaction.BatchSigners` entry is unique by `Account`, and the array is sorted by `Account` with at most 32 entries.
+7. A `TransactionProposalCreate` that succeeds creates exactly one `TransactionProposal` and does not modify or delete one. A `TransactionProposalCreate` that fails does not change any `TransactionProposal`.
+8. A `TransactionProposalCancel` that succeeds deletes exactly one `TransactionProposal` and does not create or modify one. A `TransactionProposalCancel` that fails does not change any `TransactionProposal`. A `TransactionProposalCancel` never deletes a `TransactionProposal` together with the `Ticket` it is keyed to.
+9. A transaction that is not a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel` does not create a `TransactionProposal`. It deletes a `TransactionProposal` only together with the `Ticket` the proposal is keyed to. It modifies at most one `TransactionProposal`, and only if it is a `SponsorshipTransfer` that succeeds.
+10. When a `Ticket` is deleted, no `TransactionProposal` keyed to that `Ticket` remains.
 
 #### 3.2.7. RPC Name
 
@@ -247,12 +256,12 @@ Creates a `TransactionProposal` object holding an unsigned proposed transaction,
 
 #### 3.3.1. Fields
 
-| Field Name            | Required | JSON Type | Internal Type | Default Value               | Description                                                            |
-| --------------------- | -------- | --------- | ------------- | --------------------------- | ---------------------------------------------------------------------- |
-| `TransactionType`     | Yes      | string    | UINT16        | `TransactionProposalCreate` | Identifies this as a `TransactionProposalCreate` transaction.          |
-| `Account`             | Yes      | string    | ACCOUNT       | N/A                         | The proposer submitting the proposal.                                  |
-| `ProposedTransaction` | Yes      | object    | STOBJECT      | N/A                         | The unsigned proposed transaction (see §3.2.2.1).                      |
-| `Expiration`          | Yes      | number    | UINT32        | N/A                         | Ledger close-time after which the proposal stops accepting signatures. |
+| Field Name            | Required | JSON Type | Internal Type | Default Value               | Description                                                                                       |
+| --------------------- | -------- | --------- | ------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `TransactionType`     | Yes      | string    | UINT16        | `TransactionProposalCreate` | Identifies this as a `TransactionProposalCreate` transaction. The transaction type value is `95`. |
+| `Account`             | Yes      | string    | ACCOUNT       | N/A                         | The proposer submitting the proposal.                                                             |
+| `ProposedTransaction` | Yes      | object    | STOBJECT      | N/A                         | The unsigned proposed transaction (see §3.2.2.1).                                                 |
+| `Expiration`          | Yes      | number    | UINT32        | N/A                         | Ledger close-time after which the proposal stops accepting signatures.                            |
 
 Standard common fields (`Fee`, `Sequence`, `Flags`, `Memos`, `SourceTag`, signing fields) apply. `Memos` and `SourceTag` MAY be used to attach a reason code or reconciliation identifier to the proposal.
 
@@ -261,7 +270,7 @@ Standard common fields (`Fee`, `Sequence`, `Flags`, `Memos`, `SourceTag`, signin
 Only the target account, or one of its signers, may create a proposal — and when `ProposedTransaction.Delegate` is present, the `Delegate` and its signers stand in for the target account. The `Account` submitting `TransactionProposalCreate` must therefore be either:
 
 - the target account itself, or a member of the target account's applicable `SignerList`, when `ProposedTransaction.Delegate` is absent; or
-- the `Delegate` account itself, or a member of the `Delegate`'s applicable `SignerList`, when `ProposedTransaction.Delegate` is present.
+- the `Delegate` account itself, or a member of the `Delegate`'s applicable `SignerList`, when `ProposedTransaction.Delegate` is present. This path applies only if the target account has given the `Delegate` permission for the proposed transaction ([XLS-75](../XLS-0075-permission-delegation/README.md)), under the same permission check that submission uses.
 
 Creation authorization is checked against the current ledger when the `TransactionProposalCreate` transaction is applied. It does not add a signature to `ProposedTransaction`; the proposal begins unsigned and still requires the normal signature collection and submission-time authorization checks.
 
@@ -275,19 +284,20 @@ Creation authorization is checked against the current ledger when the `Transacti
 
 Except for missing required fields, Data Verification failures return a `tem`-level error.
 
-1. If present, `ProposedTransaction` is not a well-formed transaction of a known type (`temMALFORMED`). `ProposedTransaction` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
-2. The proposed transaction fails the **stateless format checks for its own transaction type**. These are the same checks it would receive if submitted directly, except checks that fail because a required signature is **absent** — such as XLS-56 §2.2.4.1 rule 3.6 (a `Batch` missing a `BatchSigners` entry for a required participant) or XLS-66's check that a `LoanSet` outside a `Batch` carries a `CounterpartySignature` — which are skipped, since every signature slot is empty at creation by design (§3.2.2.1). Checks that instead fail because a signature-bearing field is unexpectedly **present** still run unchanged: XLS-56 §2.2.4.1 rules 2.5–2.7 continue to reject an inner transaction carrying `TxnSignature`, a non-empty `SigningPubKey`, or a `Signers` array (`temBAD_SIGNATURE`/`temBAD_REGKEY`/`temBAD_SIGNER`), enforcing that every inner transaction is unsigned per §3.2.2.1. If any check fails, the proposal returns the `tem` code from that transaction type's stateless format checks. Running these checks at creation is cheap and rejects malformed payloads immediately, instead of letting an invalid proposal gather signatures only to fail later. State-dependent checks are **not** run here; they are evaluated when the completed transaction is submitted.
+1. If present, `ProposedTransaction` is not a well-formed transaction of a known type, or it fails the local checks that a directly submitted transaction must pass (for example, the memo limits or the array element types) (`temMALFORMED`). `ProposedTransaction` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
+2. The proposed transaction fails the **stateless format checks for its own transaction type**. These are the same checks it would receive if submitted directly, except checks that fail because a required signature is **absent** — such as XLS-56 §2.2.4.1 rule 3.6 (a `Batch` missing a `BatchSigners` entry for a required participant) or XLS-66's check that a `LoanSet` outside a `Batch` carries a `CounterpartySignature`, or XLS-68's check that an account-level `SponsorshipTransfer` carries a `SponsorSignature` — which are skipped, since every signature slot is empty at creation by design (§3.2.2.1). Checks that instead fail because a signature-bearing field is unexpectedly **present** still run unchanged: XLS-56 §2.2.4.1 rules 2.5–2.7 continue to reject an inner transaction carrying `TxnSignature`, a non-empty `SigningPubKey`, or a `Signers` array (`temBAD_SIGNATURE`/`temBAD_REGKEY`/`temBAD_SIGNER`), enforcing that every inner transaction is unsigned per §3.2.2.1. For a proposed `Batch`, the signature-presence checks are also skipped for each inner transaction. If any check fails, the proposal returns the `tem` code from that transaction type's stateless format checks. Running these checks at creation is cheap and rejects malformed payloads immediately, instead of letting an invalid proposal gather signatures only to fail later. State-dependent checks are **not** run here; they are evaluated when the completed transaction is submitted.
 3. The proposed transaction is not unsigned. The result depends on the signature field and its contents:
    - A non-empty `SigningPubKey` returns `temINVALID`. (At creation the payload must carry no signing key at all; the target account's own key is only filled in later, by `TransactionProposalSign`, §3.4.1.2.)
    - A non-empty `TxnSignature`, or `Signers` entries carrying real signatures, returns `temINVALID`.
    - A proposed `LoanSet` whose `CounterpartySignature` holds a real signature returns `temINVALID`.
    - A non-empty `SponsorSignature` returns `temINVALID`. (A mismatch with the payload's own `Sponsor`/`SponsorFlags` fields is already caught by its stateless format checks, check 2 above.)
-4. The proposed transaction cannot be independently submitted through the ordinary multi-sign path — it is itself a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel`; or a pseudo-transaction (`EnableAmendment`, `SetFee`, `UNLModify`) (`temINVALID`).
+4. The proposed transaction cannot be independently submitted through the ordinary multi-sign path — it is itself a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel`; or a pseudo-transaction (`EnableAmendment`, `SetFee`, `UNLModify`); or a `Batch` with an inner `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel` (`temINVALID`).
 5. The proposed transaction carries the `tfInnerBatchTxn` flag:
    1. The `BatchV1_1` amendment is not enabled (`temINVALID_FLAG`).
    2. The `BatchV1_1` amendment is enabled (`temINVALID_INNER_BATCH`).
 6. The proposed transaction does not specify `TicketSequence`, or specifies `Sequence` instead of or in addition to `TicketSequence` (`temSEQ_AND_TICKET`).
 7. `Expiration` is zero (`temBAD_EXPIRATION`). `Expiration` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
+8. The `TransactionProposalCreate` itself uses a `TicketSequence`, its `Account` is the proposed transaction's `Account`, and its `TicketSequence` is the same as the proposed transaction's `TicketSequence` (`temMALFORMED`). Applying the `TransactionProposalCreate` would consume the ticket that the new proposal reserves.
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -305,7 +315,9 @@ Except for missing required fields, Data Verification failures return a `tem`-le
 **On Success (`tesSUCCESS`):**
 
 1. Creates a new `TransactionProposal` ledger object whose `Owner` is the sending `Account`. The proposed transaction is stored with no signatures yet.
-2. Increments the `Owner`'s `OwnerCount` by **5**, or by **10** for a `Batch` (§3.2.4), so the standard reserve formula charges the elevated reserve. Every path that deletes the proposal subtracts the same amount.
+2. Increments the `Owner`'s `OwnerCount` by **5**, or by **10** for a `Batch` (§3.2.4), so the standard reserve formula charges the elevated reserve. Every path that deletes the proposal subtracts the same amount. If the transaction is reserve-sponsored, the sponsor's `OwnerCount` is incremented instead (§3.2.4).
+3. Adds the object to the `Owner`'s owner directory and sets `OwnerNode`.
+4. If the transaction is reserve-sponsored, sets the object's `Sponsor` field to the sponsor.
 
 #### 3.3.5. Example JSON
 
@@ -813,11 +825,11 @@ Deletes a `TransactionProposal` object and releases the owner's reserve.
 
 #### 3.5.1. Fields
 
-| Field Name        | Required | JSON Type | Internal Type | Default Value               | Description                                                   |
-| ----------------- | -------- | --------- | ------------- | --------------------------- | ------------------------------------------------------------- |
-| `TransactionType` | Yes      | string    | UINT16        | `TransactionProposalCancel` | Identifies this as a `TransactionProposalCancel` transaction. |
-| `Account`         | Yes      | string    | ACCOUNT       | N/A                         | The account requesting cancellation.                          |
-| `ProposalID`      | Yes      | string    | HASH256       | N/A                         | The ID of the `TransactionProposal` to cancel.                |
+| Field Name        | Required | JSON Type | Internal Type | Default Value               | Description                                                                                       |
+| ----------------- | -------- | --------- | ------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `TransactionType` | Yes      | string    | UINT16        | `TransactionProposalCancel` | Identifies this as a `TransactionProposalCancel` transaction. The transaction type value is `94`. |
+| `Account`         | Yes      | string    | ACCOUNT       | N/A                         | The account requesting cancellation.                                                              |
+| `ProposalID`      | Yes      | string    | HASH256       | N/A                         | The ID of the `TransactionProposal` to cancel.                                                    |
 
 #### 3.5.2. Authorization
 
@@ -837,7 +849,7 @@ Cancellation is only fully effective before a proposal is complete. If a quorum-
 ##### 3.5.4.1. Data Verification
 
 1. `ProposalID` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
-2. `ProposalID` is present but malformed (`temMALFORMED`).
+2. `ProposalID` is present but malformed (`temMALFORMED`). A `ProposalID` of zero is malformed.
 
 ##### 3.5.4.2. Protocol-Level Failures
 
@@ -848,8 +860,8 @@ Cancellation is only fully effective before a proposal is complete. If a quorum-
 
 **On Success (`tesSUCCESS`):**
 
-1. Deletes the `TransactionProposal` object.
-2. Decrements the `Owner`'s `OwnerCount` by 5, or by 10 for a `Batch` (§3.2.4), releasing the reserve.
+1. Deletes the `TransactionProposal` object and removes it from the `Owner`'s owner directory.
+2. Decrements the `Owner`'s `OwnerCount` by 5, or by 10 for a `Batch` (§3.2.4), releasing the reserve. If the object has a `Sponsor` field, the sponsor's `OwnerCount` is decremented instead.
 
 #### 3.5.6. Example JSON
 
