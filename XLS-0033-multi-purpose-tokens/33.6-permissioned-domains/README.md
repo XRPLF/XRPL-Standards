@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/267
   created: 2025-02-18
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 33.6 Permissioned Domains for MPTs
@@ -45,7 +45,7 @@ Adds the optional `DomainID` field, which sets, replaces or removes the domain. 
 
 #### 3.4.1. Failure Conditions
 
-Changes parent [§3.6.3.2](../README.md#3632-protocol-level-failures) items 2 and 3: if the issuance has a `DomainID`, an account with a valid credential of the domain is authorized. If such an account has no `MPToken`, the payment creates one.
+Changes parent [§3.6.3.2](../README.md#3632-protocol-level-failures) items 2 and 3: if the issuance has a `DomainID`, an account with a valid credential of the domain is authorized. The account must still hold an `MPToken`: if it has none, the payment fails with `tecNO_AUTH`, and the payment does not create one. With an `MPToken`, a domain check failure is ignored, and the payment fails with `tecNO_AUTH` unless the `MPToken` has `lsfMPTAuthorized`.
 
 ## 4. Rationale
 
