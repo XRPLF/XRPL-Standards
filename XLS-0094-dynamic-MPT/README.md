@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/289
   created: 2025-06-09
-  updated: 2026-11-30
+  updated: 2026-12-05
 </pre>
 
 # Dynamic Multi-Purpose Tokens
@@ -65,8 +65,7 @@ The object identifier of this ledger entry does not change.
 | ---------------- | :-------: | :-------: | :-----------: | :------------------------------------------- |
 | `ImmutableFlags` |           | `number`  |   `UINT32`    | Defines which fields or flags are immutable. |
 
-The field is type `soeDEFAULT`. So if it is present in the ledger object, it must not be 0.
-Being absent is equivalent to being 0.
+The field has a default value of 0. When its value is 0, the field is absent from the ledger entry. When it is present, it is not 0.
 
 ##### 2.1.2.1. ImmutableFlags
 
@@ -98,7 +97,9 @@ The deletion rules of this ledger entry do not change.
 
 #### 2.1.6. Invariants
 
-Once a bit is set in `ImmutableFlags`, it is never cleared. A field or MPT issuance flag whose corresponding bit is set in `ImmutableFlags` can never be modified again by any `MPTokenIssuanceSet` transaction.
+1. `DynamicMPT`: no transaction clears a bit of `ImmutableFlags`. `MPTokenIssuanceSet` only adds bits (see [State Changes](#236-state-changes)). No invariant check enforces this.
+2. `DynamicMPT`: a field or MPT issuance flag whose bit is set in `ImmutableFlags` is not changed by `MPTokenIssuanceSet`. The checks in [Failure Conditions](#234-failure-conditions) enforce this. No invariant check enforces it.
+3. `fixCleanup3_5_0`: if an `MPTokenIssuance` exists before and after a transaction, every flag set before the transaction, other than `lsfMPTLocked`, is also set after it ([XLS-94.1](./94.1-fix-cleanup-3_5_0/README.md)). Before `fixCleanup3_5_0`, no invariant check enforces this.
 
 #### 2.1.7. RPC Name
 
@@ -114,7 +115,7 @@ The RPC name of this ledger entry does not change.
   "MaximumAmount": "100000000",
   "OutstandingAmount": "5000000",
   "MPTokenMetadata": "575C5C",
-  "Flags": 66, // lsfMPTCanTransfer + lsfMPTCanEscrow
+  "Flags": 40, // lsfMPTCanTransfer + lsfMPTCanEscrow
   "TransferFee": 200,
   "ImmutableFlags": 131072 // lsifMPTTransferFee
 }
@@ -135,7 +136,7 @@ Declaring immutability via `ImmutableFlags`:
 
 | Field Name       | Required? | JSON Type | Internal Type | Description                                                        |
 | ---------------- | :-------: | :-------: | :-----------: | ------------------------------------------------------------------ |
-| `ImmutableFlags` |           | `number`  |   `UInt32`    | Indicates specific fields or flags that are permanently immutable. |
+| `ImmutableFlags` |           | `number`  |   `UINT32`    | Indicates specific fields or flags that are permanently immutable. |
 
 This is a new field added to MPTokenIssuanceCreate transaction, the other fields remain the same (see [MPTokenIssuanceCreate fields](https://xrpl.org/docs/references/protocol/transactions/types/mptokenissuancecreate#mptokenissuancecreate-fields)).
 
@@ -163,13 +164,13 @@ The base transaction fee for this transaction follows the standard XRP Ledger fe
 
 #### 2.2.3. Failure Conditions
 
-For both `MPTokenIssuanceCreate` and `MPTokenIssuanceSet`.
+These conditions are added to the `MPTokenIssuanceCreate` failure conditions of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md). For `MPTokenIssuanceSet`, see [Section 2.3.4.](#234-failure-conditions)
 
 ##### 2.2.3.1. Data Verification
 
-1. `ImmutableFlags` is `0`, or contains a bit not defined above. (`temINVALID_FLAG`)
-2. `ImmutableFlags` is present but `featureDynamicMPT` is disabled. (`temDISABLED`)
-3. `tifMPTCanHoldConfidentialBalance` is set but `featureConfidentialTransfer` or `featureDynamicMPT` is not enabled. (`temDISABLED`)
+1. `ImmutableFlags` is present and the `DynamicMPT` amendment is not enabled. (`temDISABLED`)
+2. `ImmutableFlags` contains `tifMPTCanHoldConfidentialBalance` and the `ConfidentialTransfer` amendment is not enabled. (`temDISABLED`)
+3. `ImmutableFlags` is `0`, or contains a bit not defined above. (`temINVALID_FLAG`)
 
 #### 2.2.4. State Changes
 
@@ -182,7 +183,7 @@ For both `MPTokenIssuanceCreate` and `MPTokenIssuanceSet`.
 {
   "TransactionType": "MPTokenIssuanceCreate",
   "Account": "rIssuer...",
-  "AssetScale": "2",
+  "AssetScale": 2,
   "MaximumAmount": "100000000",
   "ImmutableFlags": 4
 }
@@ -240,30 +241,36 @@ The base transaction fee for this transaction follows the standard XRP Ledger fe
 
 #### 2.3.4. Failure Conditions
 
+These conditions are added to the `MPTokenIssuanceSet` failure conditions of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md). [XLS-96](../XLS-0096-confidential-mpt/README.md) adds the checks for `IssuerEncryptionKey`, `AuditorEncryptionKey` and `ConfidentialOutstandingAmount`.
+
 ##### 2.3.4.1. Data Verification
 
-1. `MPTokenHolder` is present together with capability-setting flags (e.g. `tfMPTSetCanLock`, etc.), `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags`. (`temMALFORMED`)
-2. `tfMPTLock` or `tfMPTUnlock` is set together with a capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags`. (`temMALFORMED`)
-3. `TransferFee` exceeds the limit, which is 50000. (`temBAD_TRANSFER_FEE`)
-4. `MPTokenMetadata` length exceeds the limit, which is 1024. (`temMALFORMED`)
-5. A capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags` is present but `featureDynamicMPT` is disabled. (`temDISABLED`)
-6. `ImmutableFlags` contains `tifMPTCanHoldConfidentialBalance` but `featureConfidentialTransfer` is disabled. (`temDISABLED`)
-7. Providing `tfMPTSetCanHoldConfidentialBalance` but `featureConfidentialTransfer` is disabled. (`temDISABLED`)
-8. `ImmutableFlags` is `0`, or contains a bit not defined. (`temINVALID_FLAG`)
+1. A capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags` is present, and the `DynamicMPT` amendment is not enabled. (`temDISABLED`)
+2. `tfMPTSetCanHoldConfidentialBalance` is set, or `ImmutableFlags` contains `tifMPTCanHoldConfidentialBalance`, and the `ConfidentialTransfer` amendment is not enabled. (`temDISABLED`)
+3. `Flags` is `0` and the transaction has no other field that makes a change. (`temMALFORMED`) The `SingleAssetVault` and `ConfidentialTransfer` amendments also turn on this check ([XLS-33.9](../XLS-0033-multi-purpose-tokens/33.9-single-asset-vault/README.md)).
+4. `Holder` is present together with a capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags`. (`temMALFORMED`)
+5. `tfMPTLock` or `tfMPTUnlock` is set together with a capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags`. (`temMALFORMED`)
+6. `TransferFee` is greater than 50000. (`temBAD_TRANSFER_FEE`)
+7. `TransferFee` is not `0` and `tfMPTSetCanHoldConfidentialBalance` is set. (`temBAD_TRANSFER_FEE`)
+8. `MPTokenMetadata` is longer than 1024 bytes. (`temMALFORMED`)
+9. `ImmutableFlags` is `0`, or contains a bit not defined. (`temINVALID_FLAG`)
 
 ##### 2.3.4.2. Protocol-Level Failures
 
-9. `MPTokenIssuance` object doesn't exist for the provided `MPTokenIssuanceID`. (`tecOBJECT_NOT_FOUND`)
-10. `MPTokenIssuance`'s issuer is not `Account`. (`tecNO_PERMISSION`)
-11. A capability-setting flag is set, but the corresponding `lsif` bit is already set in `ImmutableFlags`. (`tecNO_PERMISSION`)
-12. `MPTokenMetadata` is present, but `lsifMPTMetadata` is set in `ImmutableFlags`. (`tecNO_PERMISSION`)
-13. `TransferFee` is present, but `lsifMPTTransferFee` is set in `ImmutableFlags`.(`tecNO_PERMISSION`)
-14. A non-zero `TransferFee` is included, `lsfMPTCanTransfer` is not already set on the ledger, and this same transaction does not also enable it via `tfMPTSetCanTransfer`. (`tecNO_PERMISSION`)
+10. `MPTokenIssuance` object doesn't exist for the provided `MPTokenIssuanceID`. (`tecOBJECT_NOT_FOUND`)
+11. The `MPTokenIssuance` does not have `lsfMPTCanLock`, and `tfMPTLock` or `tfMPTUnlock` is set. (`tecNO_PERMISSION`) Under `MPTokensV1` alone, the transaction fails for every change to such an issuance. With `DynamicMPT` (or `SingleAssetVault`), it fails only for a lock or unlock, so the issuer can set `lsfMPTCanLock` with `tfMPTSetCanLock` ([XLS-33.9](../XLS-0033-multi-purpose-tokens/33.9-single-asset-vault/README.md)).
+12. `MPTokenIssuance`'s issuer is not `Account`. (`tecNO_PERMISSION`)
+13. A capability-setting flag is set, but the corresponding `lsif` bit is already set in `ImmutableFlags`. (`tecNO_PERMISSION`)
+14. `MPTokenMetadata` is present, but `lsifMPTMetadata` is set in `ImmutableFlags`. (`tecNO_PERMISSION`)
+15. A non-zero `TransferFee` is included, `lsfMPTCanTransfer` is not already set on the ledger, and this same transaction does not also enable it via `tfMPTSetCanTransfer`. (`tecNO_PERMISSION`)
+16. A non-zero `TransferFee` is included, and the `MPTokenIssuance` has `lsfMPTCanHoldConfidentialBalance`. (`tecNO_PERMISSION`)
+17. `TransferFee` is present, but `lsifMPTTransferFee` is set in `ImmutableFlags`. (`tecNO_PERMISSION`)
+18. `tfMPTSetCanHoldConfidentialBalance` is set, and the `MPTokenIssuance` has a non-zero `TransferFee`. (`tecNO_PERMISSION`)
 
 **Note**:
 
 - Setting a capability-setting flag and its corresponding `tif` bit in `ImmutableFlags` in the same transaction is allowed and atomic. Only the existing ledger object's `ImmutableFlags` is checked when determining whether the capability is immutable. For example, submitting `tfMPTSetCanLock` together with `tifMPTCanLock` is allowed because `lsifMPTCanLock` is not yet set on the ledger. After the transaction, the ledger object has both `lsfMPTCanLock` and `lsifMPTCanLock` set.
-- The same rule applies to `MPTokenMetadata` and `TransferFee`. Conditions 12 and 13 are also evaluated against the existing ledger object's `ImmutableFlags`, so a single transaction may update the field **and** make it immutable.
+- The same rule applies to `MPTokenMetadata` and `TransferFee`. Conditions 14 and 17 are also evaluated against the existing ledger object's `ImmutableFlags`, so a single transaction may update the field **and** make it immutable.
 
 #### 2.3.5. `TransferFee` Modification Rules
 
@@ -282,7 +289,7 @@ The rules break down as follows:
 **Case 2**: `lsfMPTCanTransfer` already set on the ledger, **or** being enabled by this same transaction via `tfMPTSetCanTransfer`:
 
 - Setting `TransferFee` to any value (zero or non-zero): allowed, unless `lsifMPTTransferFee` has been set (making `TransferFee` immutable).
-- An exception is from XLS-96 Confidential MPT, if `lsfMPTCanHoldConfidentialBalance` is set, `TransferFee` must be 0. (See [3.4.5. Transfer Fee Compatibility](https://github.com/XRPLF/XRPL-Standards/blob/master/XLS-0096-confidential-mpt/README.md#345-transfer-fee-compatibility))
+- An exception is from XLS-96 Confidential MPT: if `lsfMPTCanHoldConfidentialBalance` is set on the ledger, a non-zero `TransferFee` fails with `tecNO_PERMISSION`. If the same transaction sets `tfMPTSetCanHoldConfidentialBalance`, a non-zero `TransferFee` fails with `temBAD_TRANSFER_FEE`. (See [3.4.5. Transfer Fee Compatibility](https://github.com/XRPLF/XRPL-Standards/blob/master/XLS-0096-confidential-mpt/README.md#345-transfer-fee-compatibility))
 
 **Note**:
 
@@ -292,10 +299,12 @@ The rules break down as follows:
 
 If the transaction succeeds:
 
-1. `MPTokenMetadata` is replaced with the provided value, or removed if an empty value is provided, unless `lsifMPTMetadata` is already set in `ImmutableFlags`.
-2. `TransferFee` is replaced with the provided value, or removed if zero is provided, unless `lsifMPTTransferFee` is already set in `ImmutableFlags`.
-3. Each MPT issuance flag set via `Flags` is enabled on the `MPTokenIssuance` object, unless its corresponding `lsif` bit is already set in `ImmutableFlags`.
-4. Each bit set via `ImmutableFlags` is added to the `MPTokenIssuance` object's existing `ImmutableFlags` value; existing bits are never cleared.
+1. Each MPT issuance flag set via `Flags` is enabled on the `MPTokenIssuance` object. A flag that is already enabled stays enabled.
+2. Each bit set via `ImmutableFlags` is added to the `MPTokenIssuance` object's existing `ImmutableFlags` value; existing bits are never cleared.
+3. `TransferFee` is replaced with the provided value, or removed if zero is provided.
+4. `MPTokenMetadata` is replaced with the provided value, or removed if an empty value is provided.
+
+[Failure Conditions](#234-failure-conditions) 13, 14 and 17 reject a change to a field or flag whose `ImmutableFlags` bit is already set, so a successful transaction never changes it.
 
 #### 2.3.7. Example JSON
 
@@ -319,7 +328,7 @@ If the transaction succeeds:
 {
   "TransactionType": "MPTokenIssuanceCreate",
   "Account": "rIssuer...",
-  "AssetScale": "2",
+  "AssetScale": 2,
   "MaximumAmount": "100000000",
   "MPTokenMetadata": "464F4F"
 }
@@ -376,7 +385,7 @@ If the transaction succeeds:
 {
   "TransactionType": "MPTokenIssuanceCreate",
   "Account": "rIssuer...",
-  "AssetScale": "2",
+  "AssetScale": 2,
   "MaximumAmount": "100000000",
   "ImmutableFlags": 4 // tifMPTRequireAuth
 }
@@ -420,7 +429,7 @@ If the transaction succeeds:
 {
   "TransactionType": "MPTokenIssuanceCreate",
   "Account": "rIssuer...",
-  "AssetScale": "2",
+  "AssetScale": 2,
   "MaximumAmount": "100000000",
   "Flags": 2  // tfMPTCanLock
 }
@@ -484,6 +493,12 @@ If the transaction succeeds:
 
 - Rejected: `lsifMPTTransferFee` is now set in `ImmutableFlags`, so `TransferFee` can no longer be modified, even to remove it.
 
+### 2.5. Amendments
+
+- `DynamicMPT`: the original amendment of this specification. It adds `ImmutableFlags`, and lets the issuer change `MPTokenMetadata` and `TransferFee` and set the capability flags with `MPTokenIssuanceSet`. [XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-dynamic-mpt/README.md) lists the parts of XLS-33 that it changes.
+- `fixCleanup3_5_0`, as described in [XLS-94.1](./94.1-fix-cleanup-3_5_0/README.md):
+  - adds an invariant that no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked`
+
 ## 3. Rationale
 
 Dynamic MPT gives issuers control over which parts of their token issuance can evolve after creation, while defaulting to maximum flexibility: `MPTokenMetadata`, `TransferFee`, and MPT issuance flags are mutable unless the issuer takes explicit action to make them immutable. This "mutable by default, immutable on demand" design lets issuers respond to changing business needs — adjusting metadata, tuning a transfer fee, or enabling a capability that wasn't needed at launch — without requiring every possible future need to be anticipated and pre-declared at issuance time.
@@ -494,7 +509,7 @@ MPT issuance flag mutability remains intentionally one-way: once enabled via `MP
 
 ## 4. Security Considerations
 
-Only the issuer of the `MPTokenIssuance` can use `MPTokenIssuanceSet` to modify `MPTokenMetadata` or `TransferFee`, enable MPT issuance flags, or set `ImmutableFlags`.
+Only the issuer of the `MPTokenIssuance` can use `MPTokenIssuanceSet` to modify `MPTokenMetadata` or `TransferFee`, enable MPT issuance flags, or set `ImmutableFlags`. The `MPTokenIssuanceLock` and `MPTokenIssuanceUnlock` granular permissions do not allow these fields or flags. A delegate can submit such a transaction for the issuer only with permission for the whole `MPTokenIssuanceSet` transaction type.
 
 `ImmutableFlags` bits are monotonic: once set, a bit is never cleared by any transaction, so a field or flag that has been made immutable remains immutable for the life of the issuance, regardless of who submits subsequent `MPTokenIssuanceSet` transactions.
 
