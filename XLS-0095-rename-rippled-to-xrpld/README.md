@@ -2,9 +2,10 @@
   xls: 95
   title: Rename ripple(d) to xrpl(d)
   description: Renames references of "ripple(d)" to "xrpl(d)" in the documentation and codebase, and other downstream changes.
+  implementation: https://github.com/XRPLF/rippled/pull/5821; https://github.com/XRPLF/rippled/pull/5929; https://github.com/XRPLF/rippled/pull/5975; https://github.com/XRPLF/rippled/pull/5982; https://github.com/XRPLF/rippled/pull/5983; https://github.com/XRPLF/rippled/pull/6098; https://github.com/XRPLF/rippled/pull/6322; https://github.com/XRPLF/rippled/pull/6347; https://github.com/XRPLF/rippled/pull/6676
   author: Bart Thomee (@bthomee)
   category: System
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/384
   created: 2025-10-22
   updated: 2026-12-05
