@@ -5,7 +5,7 @@
   implementation: https://github.com/XRPLF/rippled/pull/6324; https://github.com/XRPLF/rippled/pull/7732; https://github.com/XRPLF/rippled/pull/7817; https://github.com/XRPLF/rippled/pull/7921; https://github.com/XRPLF/rippled/pull/8125
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-09-04
   updated: 2026-12-05
