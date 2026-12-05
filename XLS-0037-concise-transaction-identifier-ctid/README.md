@@ -6,8 +6,9 @@
   category: System
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/91
+  implementation: https://github.com/XRPLF/rippled/pull/4418
   created: 2023-02-12
-  updated: 2026-12-02
+  updated: 2026-12-04
 </pre>
 
 # Concise Transaction Identifier (CTID)
@@ -77,7 +78,7 @@ CTIDs allow users to quickly and easily identify their transactions on a particu
 
 ### 3.1. Format
 
-CTIDs are composed of 16 uppercase hex nibbles, and always begin with a `C`.
+CTIDs are composed of 16 hex nibbles, and always begin with a `C`. An encoder outputs uppercase hex. A decoder accepts uppercase, lowercase, and mixed-case hex.
 The identifier is divided into three fields and a single _lead-in_ nibble:
 
 ```
@@ -92,6 +93,66 @@ C [ XXXXXXX ] [ YYYY ] [ ZZZZ ]
 | 1-7              | XXXXXXX | 28          | Ledger Index / Sequence Number |
 | 8-11             | YYYY    | 16          | Transaction Index              |
 | 12-15            | ZZZZ    | 16          | Network ID                     |
+
+The 64-bit value of a CTID is `((0xC0000000 + LedgerIndex) << 32) | (TransactionIndex << 16) | NetworkID`. `TransactionIndex` is the `TransactionIndex` field of the transaction metadata.
+
+### 3.3. Encoding Limits
+
+A CTID exists only if all of these are true:
+
+1. The ledger index is at most `0x0FFFFFFF` (268,435,455).
+2. The transaction index is at most `0xFFFF` (65,535).
+3. The network ID is at most `0xFFFF` (65,535).
+
+If one of these values is out of range, the transaction has no CTID. An encoder does not truncate the value.
+
+### 3.4. Decoding
+
+A decoder rejects a CTID if one of these is true:
+
+1. The string is not exactly 16 characters long.
+2. The string contains a character that is not a hex digit (`0-9`, `a-f`, `A-F`).
+3. The first nibble is not `C`.
+
+Otherwise, the decoder returns bits 32-59 as the ledger index, bits 16-31 as the transaction index, and bits 0-15 as the network ID.
+
+### 3.5. Network ID
+
+When a server makes a CTID for a transaction that contains a `NetworkID` field, it uses the value of that field. Otherwise, it uses the network ID of the server. The top-level `ctid` of a `tx` response is an exception: it always uses the network ID of the server (§3.6.2).
+
+### 3.6. rippled API
+
+#### 3.6.1. `tx` Request
+
+The `tx` method accepts a `ctid` field (string) as an alternative to `transaction` (the transaction hash). On the command line, `tx` treats a 16-character first parameter as a CTID.
+
+The server returns these errors:
+
+| Condition                                                           | Error           |
+| ------------------------------------------------------------------- | --------------- |
+| The request contains both `transaction` and `ctid`.                 | `invalidParams` |
+| The request contains neither `transaction` nor `ctid`.              | `invalidParams` |
+| The `ctid` value does not decode (§3.4).                            | `invalidParams` |
+| The network ID in the CTID is not the network ID of the server.     | `wrongNetwork`  |
+| The ledger index is after the last validated ledger.                | `txnNotFound`   |
+| The ledger is not available, or has no transaction with that index. | `txnNotFound`   |
+
+The `wrongNetwork` error has the message `Wrong network. You should submit this request to a node running on NetworkID: <id>`, where `<id>` is the network ID in the CTID.
+
+#### 3.6.2. Responses
+
+When a CTID exists for a transaction (§3.3) and the metadata contains `TransactionIndex`, these responses contain a `ctid` field (string):
+
+| Method                                 | API version 1                          | API version 2                               |
+| -------------------------------------- | -------------------------------------- | ------------------------------------------- |
+| `tx`                                   | Top level of the result                | Top level of the result, and in `tx_json`   |
+| `account_tx` (`binary: false`)         | In the `tx` object of each transaction | In the `tx_json` object of each transaction |
+| `account_tx` (`binary: true`)          | Not included                           | Not included                                |
+| `ledger` (`transactions` and `expand`) | In each transaction object             | In each transaction object, next to `hash`  |
+| `subscribe` transaction messages       | Top level of each message              | Top level of each message                   |
+| `ledger` (`expand: false`)             | Not included (transactions are hashes) | Not included (transactions are hashes)      |
+
+The `tx` method adds a top-level `ctid` that uses the network ID of the server. It does not add this field if the network ID is `0xFFFF` or more, or if the ledger index is `0x0FFFFFFF` or more. The transaction JSON (the result itself in API version 1, `tx_json` in API version 2) can also contain a `ctid` that follows §3.3 and §3.5. In API version 1 the top-level `ctid` replaces it when both exist.
 
 ## 4. Rationale
 
@@ -118,6 +179,8 @@ Improved Concise Transaction Identifiers use a quarter of the space when compare
 ## 5. Reference Implementation
 
 ### 5.1. Implementations
+
+The rippled implementation is [XRPLF/rippled#4418](https://github.com/XRPLF/rippled/pull/4418).
 
 Diverse implementations (in multiple languages) with test cases and explanations are available at [the quickstart repo](<[https://github.com/xrplf/ctid](https://github.com/xrplf/ctid)>).
 
@@ -204,7 +267,11 @@ If you are a developer and want to get started quickly with integrating CTID, pl
 
 ## 6. Security Considerations
 
-TODO: content pass.
+A CTID identifies a position in a ledger, not the content of a transaction. It is not a hash, and it does not prove which transaction is at that position.
+
+- A CTID is only stable for a validated ledger. The `tx` method returns `txnNotFound` for a ledger index after the last validated ledger. A client must not make a CTID from a ledger that is not validated.
+- The network ID is not authenticated. Two chains that use the same network ID have CTIDs with the same value for different transactions. A client that must be sure of the transaction must also check the transaction hash in the response.
+- A CTID does not identify a transaction whose ledger index, transaction index, or network ID is out of range (§3.3). A client that stores CTIDs must also be able to store transaction hashes.
 
 # Appendix
 
