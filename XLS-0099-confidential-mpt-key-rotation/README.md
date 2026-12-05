@@ -8,7 +8,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/599
   requires: XLS-0096, XLS-0033
   created: 2026-04-01
-  updated: 2026-11-30
+  updated: 2026-12-05
 </pre>
 
 # ElGamal Key Rotation for Confidential MPTs
@@ -206,7 +206,7 @@ A proof anchored on the issuer mirror does not bind `ConfidentialBalanceVersion`
 
 ### 3.3. Ledger Entry: `MPTokenIssuance`
 
-The existing `MPTokenIssuance` ledger object is extended with two new fields. All other fields, flags, ownership, reserves, deletion conditions, and the object identifier are unchanged from XLS-0033.
+The existing `MPTokenIssuance` ledger object is extended with three new fields. All other fields, flags, ownership, reserves, deletion conditions, and the object identifier are unchanged from XLS-0033.
 
 #### 3.3.1. Object Identifier
 
@@ -226,7 +226,7 @@ The object identifier of this ledger entry does not change.
 
 An absent field means epoch 0, and the field is not stored while at that value. Initial registration of `IssuerEncryptionKey` leaves the epoch absent rather than writing 0. This is what allows `MPTokenIssuance` objects created before this amendment, which carry a registered key but no epoch field, to be read as epoch 0 without a ledger migration.
 
-The first successful rotation of `IssuerEncryptionKey` creates the field with value 1, and each subsequent rotation increments it by 1. The counter never decreases (I7).
+The first successful rotation of `IssuerEncryptionKey` creates the field with value 1, and each subsequent rotation increments it by 1. The counter never decreases (I7). The maximum value is 4294967295. A rotation at that value is rejected (Section 3.5.3.2), so the counter does not wrap to 0.
 
 ##### 3.3.2.2. `AuditorKeyEpoch`
 
@@ -374,6 +374,7 @@ Setting `lsfMPTLocked` on a holder's `MPToken` locks that holder individually, i
 - I18: `IssuerMirrorEncryptionKey`, if present, must be a well-formed compressed secp256k1 point (33 bytes), and `IssuerEncryptedBalance` must also be present.
 - I19: If `IssuerKeyMirrorEpoch` equals the issuance's `IssuerKeyEpoch`, `IssuerMirrorEncryptionKey` must equal the issuance's `IssuerEncryptionKey`. A current mirror is by definition encrypted under the registered key. For a stale mirror the recorded key cannot be checked against ledger state, since the key of an earlier epoch is no longer registered.
 - I20: A transaction that rewrites `IssuerEncryptedBalance` without advancing `IssuerKeyMirrorEpoch` must leave `IssuerMirrorEncryptionKey` unchanged. Such a transaction combines a delta under the current key into a mirror that is already current, so the key it is encrypted under does not change.
+- I21: `ConfidentialMPTMirrorUpdate` and `ConfidentialMPTHolderKeyUpdate` are subject to the XLS-0096 supply invariant for confidential transactions. If such a transaction does not change `ConfidentialOutstandingAmount`, it must not change `MPTAmount` on any `MPToken` or `OutstandingAmount` on the `MPTokenIssuance`.
 
 #### 3.4.8. RPC Name
 
@@ -464,6 +465,8 @@ The fee for this transaction does not change.
 2. `AuditorEncryptionKey` is being registered for the first time (not present on the issuance), but the issuance has no `IssuerEncryptionKey` and the current `MPTokenIssuanceSet` transaction does not provide one. (`tecNO_PERMISSION`)
 3. `IssuerEncryptionKey` matches the current on-ledger value (no-op rotation). (`tecDUPLICATE`)
 4. `AuditorEncryptionKey` matches the current on-ledger value (no-op rotation). (`tecDUPLICATE`)
+5. `IssuerEncryptionKey` replaces an existing key, and `IssuerKeyEpoch` is 4294967295, the maximum `UINT32` value. (`tecNO_PERMISSION`)
+6. `AuditorEncryptionKey` replaces an existing key, and `AuditorKeyEpoch` is 4294967295, the maximum `UINT32` value. (`tecNO_PERMISSION`)
 
 #### 3.5.4. State Changes
 
