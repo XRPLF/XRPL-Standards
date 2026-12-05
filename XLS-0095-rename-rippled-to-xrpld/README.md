@@ -2,12 +2,13 @@
   xls: 95
   title: Rename ripple(d) to xrpl(d)
   description: Renames references of "ripple(d)" to "xrpl(d)" in the documentation and codebase, and other downstream changes.
+  implementation: https://github.com/XRPLF/rippled/pull/5821; https://github.com/XRPLF/rippled/pull/5929; https://github.com/XRPLF/rippled/pull/5975; https://github.com/XRPLF/rippled/pull/5982; https://github.com/XRPLF/rippled/pull/5983; https://github.com/XRPLF/rippled/pull/6098; https://github.com/XRPLF/rippled/pull/6322; https://github.com/XRPLF/rippled/pull/6347; https://github.com/XRPLF/rippled/pull/6676
   author: Bart Thomee (@bthomee)
   category: System
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/384
   created: 2025-10-22
-  updated: 2026-11-30
+  updated: 2026-12-05
 </pre>
 
 # System XLS: Renaming ripple(d) to xrpl(d)
@@ -36,9 +37,21 @@ We will rename the [rippled](https://github.com/XRPLF/rippled) GitHub repository
 
 We will rename the `rippled` binary to `xrpld`, and add a symlink named `rippled` that points to `xrpld`, so that node operators do not have to change anything on their end initially. We will further remove this symlink six months later to complete the switchover.
 
+The build installs only the `xrpld` binary. The `.deb` and `.rpm` packages install the binary as `/usr/bin/xrpld`, and add the symlink `/usr/local/bin/rippled` that points to it.
+
 #### 3.1.3. Config
 
 We will rename the `rippled.cfg` configuration file to `xrpld.cfg`, and to modify the code to accept both files. As above, we will further remove the old configuration file six months later to complete the switchover.
+
+If the `--conf` option does not give a configuration file, the server looks in these directories, in this order, and uses the first one that contains `xrpld.cfg` or `rippled.cfg`. In each directory, `xrpld.cfg` has priority over `rippled.cfg`.
+
+| Configuration directory  | Default data directory |
+| ------------------------ | ---------------------- |
+| The current directory    | `db` in that directory |
+| `$XDG_CONFIG_HOME/xrpld` | `$XDG_DATA_HOME/xrpld` |
+| `/etc/xrpld`             | `/var/lib/xrpld`       |
+
+If `XDG_CONFIG_HOME` or `XDG_DATA_HOME` is not set, the server uses `$HOME/.config` or `$HOME/.local/share`. The server does not look in directories named `ripple`, such as `$HOME/.config/ripple` or `/etc/opt/ripple`. If no directory contains a configuration file, the server reports that it cannot read `/etc/xrpld/rippled.cfg`. If `--conf` gives a file, the server uses only that file. The `.deb` and `.rpm` packages install the configuration file as `/etc/xrpld/xrpld.cfg`.
 
 #### 3.1.4. Namespace
 
@@ -48,6 +61,8 @@ We will rename the `ripple` C++ namespace to `xrpl`. This will require other pro
 
 C++ include guards are used to prevent the contents of a header file from being included multiple times in a single compilation unit. These include guards currently start with `RIPPLE_` or `RIPPLED_`. We will rename both prefixes to `XRPL_`.
 
+All other preprocessor definitions that start with `RIPPLE_` or `RIPPLED_` also use the prefix `XRPL_`. The headers in `include/` and `src/` use `#pragma once` instead of include guards.
+
 #### 3.1.6. CMake
 
 We will rename the compiler files from `RippleXXX.cmake` or `RippledXXX.cmake` to `XrplXXX.cmake`, and any references to `ripple` and `rippled` (with or without capital letters) to `xrpl` and `xrpld`, respectively.
@@ -56,9 +71,11 @@ We will rename the compiler files from `RippleXXX.cmake` or `RippledXXX.cmake` t
 
 We will rename references to `ripple` and `rippled` (with or without capital letters) to `xrpl` and `xrpld`, respectively. We will leave flags such as `tfNoRippleDirect` and `ltRIPPLE_STATE` untouched, as those do not refer to the company but to the concept of [rippling](https://xrpl.org/docs/concepts/tokens/fungible-tokens/rippling).
 
+The system name of the server is `xrpld`. The server sends it in network messages: the full version string is `xrpld-<version>`, which is the value of the `Server` and `User-Agent` HTTP headers in peer and RPC connections. The JSON-RPC `Server` header also contains `xrpld-json-rpc`. Tools that read these headers must accept the `xrpld-` prefix.
+
 #### 3.1.8. Artifacts
 
-The .rpm and .deb packages, and the [Docker image](https://hub.docker.com/r/rippleci/rippled) will be renamed too. As above, we will maintain the current artifacts for a period of six months, after which they will no longer be updated.
+The .rpm and .deb packages, and the [Docker image](https://hub.docker.com/r/rippleci/rippled) will be renamed too. The packages are named `xrpld`, and the Docker image is [`xrplf/xrpld`](https://hub.docker.com/r/xrplf/xrpld). As above, we will maintain the current artifacts for a period of six months, after which they will no longer be updated.
 
 #### 3.1.9. Copyright notices
 
@@ -68,7 +85,7 @@ Going forward, unless the copyright notices in individual files reference public
 
 #### 3.1.10. Ripple epoch
 
-We will rename the Ripple epoch, which refers to the timestamp of 01/01/2001 at 0:00 UTC, to XRPL epoch.
+We will rename the Ripple epoch, which refers to the timestamp of 01/01/2000 at 0:00 UTC, to XRPL epoch.
 
 These changes should also be made in the various xrpl libraries, where functions such as `xrpl.utils.datetime_to_ripple_time` will be maintained for six months. During that time period they will forward calls to the renamed function and will print a warning to the log about the deprecation.
 
@@ -111,6 +128,8 @@ Each of the changes listed above will be made separately. To avoid contributors 
 
 To assist developers in making the same changes to their forks or open PRs, we will add a script to the repository that will apply all changes to their local branch. This script will be updated each time we make a change.
 
+The scripts are in the `.github/scripts/rename/` directory of the repository. There is one script for each change, and `.github/scripts/rename/README.md` gives the order in which to run them.
+
 #### 3.2.3. Support
 
 Contributors, operators, and others may need to take some actions as part of this proposal. For instance, build failures are expected in PRs after we rename the namespace from `ripple` to `xrpl`. We will work with each of them to ensure the changes occur as smoothly as possible.
@@ -131,7 +150,7 @@ The changes primarily involve renaming references in the codebase and documentat
 A: The change is intended to better reflect the decentralized and diversified nature of the XRPL community.
 
 **Q: I'm a node operator. What do I need to do?**
-A: Initially, nothing. The `rippled` binary (symlink) and `rippled.cfg` configuration file will continue to work as before. However, within six months after the changes have been made, you will need to switch to using the `xrpld` binary and `xrpld.cfg` configuration file. This may involve updating scripts, automation, and/or monitoring that you use to manage your node.
+A: Initially, nothing. The `rippled` binary (symlink) and `rippled.cfg` configuration file will continue to work as before. Without `--conf`, the server finds `rippled.cfg` only in the directories that [§3.1.3](#313-config) lists, and the symlink is only in the `.deb` and `.rpm` packages. However, within six months after the changes have been made, you will need to switch to using the `xrpld` binary and `xrpld.cfg` configuration file. This may involve updating scripts, automation, and/or monitoring that you use to manage your node.
 
 **Q: I'm a developer with an open PR. What do I need to do?**
 A: After the changes have been made, you will need to rebase your PR onto the updated `develop` branch. To assist you with this, we will provide a script that applies all changes to your local branch. Please reach out to us if you need help with this.
