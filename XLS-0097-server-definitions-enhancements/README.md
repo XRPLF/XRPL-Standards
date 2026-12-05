@@ -285,7 +285,7 @@ There are no changes to the failure conditions of the `server_definitions` RPC. 
 
 #### 3.1.5. Example Response
 
-A sample response is available [here](./sample-response.json).
+An example response is available [here](./sample-response.json). It is for illustration only. It came from a rippled server in February 2026, before 3.5.0, so its types, fields, and hash do not match a 3.5.0 server. Use `server_definitions` or `xrpld --definitions` on the target server to get the current values.
 
 ## 4. Rationale
 
