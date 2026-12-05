@@ -2,12 +2,13 @@
   xls: 65.6
   title: Vault Withdrawal Transfer Fee and Input Range Checks
   description: Applies the asset transfer fee to third-party vault withdrawals, rejects out-of-range AssetsMaximum values, and refuses clawback from a missing holder
+  implementation: https://github.com/XRPLF/rippled/pull/8267; https://github.com/XRPLF/rippled/pull/8470; https://github.com/XRPLF/rippled/pull/8527; https://github.com/XRPLF/rippled/pull/8181
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # 65.6 Vault Withdrawal Transfer Fee and Input Range Checks

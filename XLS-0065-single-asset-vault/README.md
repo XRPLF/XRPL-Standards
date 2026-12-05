@@ -2,13 +2,14 @@
   xls: 65
   title: Single Asset Tokenized Vault
   description: On-chain primitive for aggregating assets from depositors using Multi-Purpose-Tokens for ownership shares
+  implementation: https://github.com/XRPLF/rippled/pull/5224
   author: Vytautas Vito Tumas <vtumas@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   requires: XLS-33
   created: 2024-04-12
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # Single Asset Vault
@@ -89,7 +90,7 @@ A protocol connecting to a Vault must track its debt. Furthermore, the updates t
 
 ### 2.9. Amendments
 
-- `SingleAssetVault` (`featureSingleAssetVault`): the original vault amendment. It introduced the `Vault` ledger entry and the vault transactions; that behaviour is the parent of the patches below.
+- `SingleAssetVault` (`featureSingleAssetVault`): the original vault amendment. It introduced the `Vault` ledger entry and the vault transactions; that behavior is the parent of the patches below.
 - `fixCleanup3_1_3`, as described in [XLS-65.1](./65.1-fix-cleanup-3_1_3/README.md):
   - checks a share-denominated `VaultWithdraw` against the destination's trust-line limit at the asset value of the shares, and clamps a zero-`Amount` `VaultClawback` to `Vault.AssetsAvailable`
 - `fixCleanup3_2_0`, as described in [XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md):
@@ -99,7 +100,7 @@ A protocol connecting to a Vault must track its debt. Furthermore, the updates t
 - `LendingProtocolV1_1`, as described in [XLS-65.4](./65.4-lending-protocol-v1_1/README.md):
   - [65.4.1 Unmodifiable Vault Fields](./65.4-lending-protocol-v1_1/65.4.1-unmodifiable-vault-fields.md): makes `Sequence`, `OwnerNode`, `Owner`, `WithdrawalPolicy`, `Scale` and `LEVersion` immutable on the Vault once set
   - [65.4.2 Vault Deletion Memo](./65.4-lending-protocol-v1_1/65.4.2-vault-deletion-memo.md): adds an optional `MemoData` field to `VaultDelete` that, if present, must be 1–256 bytes
-  - [65.4.3 Cash-Basis Vault](./65.4-lending-protocol-v1_1/65.4.3-cash-basis-vault.md): adds `LEVersion`; Vaults created under the amendment recognise Loan interest when it is paid, and are not subject to the `LoanSet` cap checks
+  - [65.4.3 Cash-Basis Vault](./65.4-lending-protocol-v1_1/65.4.3-cash-basis-vault.md): adds `LEVersion`; Vaults created under the amendment recognize Loan interest when it is paid, and are not subject to the `LoanSet` cap checks
   - [65.4.4 Closed-Ended Vault](./65.4-lending-protocol-v1_1/65.4.4-closed-ended-vault.md): adds the `ClosedEnded` vault kind with `SubscriptionDate` and `RedemptionDate`, and phase-gates `VaultDeposit` and `VaultWithdraw` on such vaults
 - `fixCleanup3_4_0`, as described in [XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md):
   - admits one unit of rounding slack in the `LossUnrealized` invariant and in IOU accounting and state-change deltas for `VaultDeposit`, `VaultWithdraw` and `VaultClawback`, requires `LossUnrealized` to be non-negative, and narrows `VaultSet` cap enforcement to transactions that supply `AssetsMaximum` or otherwise change the cap
@@ -131,7 +132,7 @@ A vault has the following fields:
 | Field Name          | Constant |  Required   |     JSON Type      | Internal Type | Default Value | Description                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------- | :------: | :---------: | :----------------: | :-----------: | :-----------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LedgerEntryType`   |    No    |     Yes     |      `string`      |   `UINT16`    |   `0x0084`    | Ledger object type.                                                                                                                                                                                                                                                                                                                                                     |
-| `LedgerIndex`       |    No    |     Yes     |      `string`      |   `UINT16`    |     `N/A`     | Ledger object identifier.                                                                                                                                                                                                                                                                                                                                               |
+| `LedgerIndex`       |    No    |     Yes     |      `string`      |   `UINT256`   |     `N/A`     | Ledger object identifier.                                                                                                                                                                                                                                                                                                                                               |
 | `Flags`             |   Yes    |     Yes     |      `string`      |   `UINT32`    |       0       | Ledger object flags.                                                                                                                                                                                                                                                                                                                                                    |
 | `PreviousTxnID`     |    No    |     Yes     |      `string`      |   `HASH256`   |     `N/A`     | Identifies the transaction ID that most recently modified this object.                                                                                                                                                                                                                                                                                                  |
 | `PreviousTxnLgrSeq` |    No    |     Yes     |      `number`      |   `UINT32`    |     `N/A`     | The sequence of the ledger that contains the transaction that most recently modified this object.                                                                                                                                                                                                                                                                       |
@@ -209,7 +210,7 @@ The share `MPTokenIssuance` and the _pseudo-account_'s holding of `Vault.Asset` 
 3. `MPTokenIssuance(Vault.ShareMPTID).OutstandingAmount` is zero (no outstanding shares remain).
 4. The _pseudo-account_'s `OwnerDirectory` contains no objects after cleanup.
 
-**Account Deletion Blocker:** TODO: content pass.
+**Account Deletion Blocker:** Yes. An account that owns a `Vault` cannot be deleted. `AccountDelete` fails with `tecHAS_OBLIGATIONS` while the account's `OwnerDirectory` contains a `Vault`. The Vault Owner must first delete the Vault with `VaultDelete`.
 
 #### 3.1.7. Pseudo-Account
 
@@ -321,7 +322,7 @@ Exchange Algorithm refers to the logic that is used to exchange assets into shar
 
 ##### 3.1.11.1. Unrealized Loss
 
-A well-informed depositor may learn of an incoming loss and redeem their shares early, causing the remaining depositors to bear the full loss. To discourage such behaviour, we introduce a concept of "paper loss," captured by the `Vault` object's `LossUnrealized` attribute. The "paper loss" captures a potential loss the vault may experience and thus temporarily decreases the vault value. Only a protocol connected to the `Vault` may increase or decrease the `LossUnrealized` attribute; for the [Lending Protocol](../XLS-0066-lending-protocol/README.md) that means `LoanManage` and `LoanPay` alone.
+A well-informed depositor may learn of an incoming loss and redeem their shares early, causing the remaining depositors to bear the full loss. To discourage such behavior, we introduce a concept of "paper loss," captured by the `Vault` object's `LossUnrealized` attribute. The "paper loss" captures a potential loss the vault may experience and thus temporarily decreases the vault value. Only a protocol connected to the `Vault` may increase or decrease the `LossUnrealized` attribute; for the [Lending Protocol](../XLS-0066-lending-protocol/README.md) that means `LoanManage` and `LoanPay` alone.
 
 The "paper loss" temporarily decreases the vault value. A malicious depositor may take advantage of this to deposit assets at a lowered price and withdraw them once the price increases.
 
@@ -452,7 +453,7 @@ The Vault does not apply the [Transfer Fee](https://xrpl.org/docs/concepts/token
 
 #### 3.1.13. RPC Name
 
-TODO: content pass.
+**RPC Type Name:** `vault`
 
 #### 3.1.14. Example JSON
 
@@ -634,7 +635,7 @@ The `VaultSet` updates an existing `Vault` ledger object.
 
 #### 3.3.2. Transaction Fee
 
-TODO: content pass.
+`VaultSet` uses the standard transaction fee.
 
 #### 3.3.3. Failure Conditions
 
@@ -701,7 +702,7 @@ The `VaultDelete` transaction deletes an existing vault object.
 
 #### 3.4.2. Transaction Fee
 
-TODO: content pass.
+`VaultDelete` uses the standard transaction fee.
 
 #### 3.4.3. Failure Conditions
 
@@ -762,7 +763,7 @@ The `VaultDeposit` transaction adds Liqudity in exchange for vault shares.
 
 #### 3.5.2. Transaction Fee
 
-TODO: content pass.
+`VaultDeposit` uses the standard transaction fee.
 
 #### 3.5.3. Failure Conditions
 
@@ -780,8 +781,11 @@ TODO: content pass.
    - `LendingProtocolV1_1`: The Vault is closed-ended and the parent ledger close time is greater than `Vault.SubscriptionDate`. (`tecEXPIRED`)
 3. The `Amount` asset does not match `Vault.Asset`. (`tecWRONG_ASSET`)
 
-4. If `Vault.Asset` is an `MPT`:
-   1. The `lsfMPTCanTransfer` flag is not set in the `MPTokenIssuance` object (the asset is not transferable). (`tecNO_AUTH`)
+4. The asset cannot be transferred from the depositor to the _pseudo-account_. The check passes if the depositor is the asset issuer.
+   - For an `MPT`:
+     1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+     2. The `lsfMPTCanTransfer` flag is not set in the `MPTokenIssuance` object (the asset is not transferable). (`tecNO_AUTH`)
+   - For an `IOU`: rippling is disabled on both the depositor's and the _pseudo-account_'s trust line to the issuer, or the line is absent and the issuer lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
 
 5. Freeze checks:
    - `SingleAssetVault`:
@@ -795,7 +799,8 @@ TODO: content pass.
 
 6. If the vault has `lsfVaultPrivate` set and the depositor is not the vault owner:
    1. No `PermissionedDomain` is configured on `MPTokenIssuance(Vault.ShareMPTID)`. (`tecNO_AUTH`)
-   2. The depositor is not a valid member of the permissioned domain. (`tecNO_AUTH`) An expired credential is not a failure here, because the transaction deletes it.
+   2. The `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
+   3. The depositor is not a valid member of the permissioned domain. (`tecNO_AUTH`) An expired credential does not fail this check. The transaction deletes each expired credential of the depositor that the domain accepts. If no accepted credential remains, the transaction then fails with `tecEXPIRED`.
 
 7. The depositor does not have a required authorized holding for the vault asset (e.g., missing `MPToken` for a restricted `MPT`). (`tecNO_AUTH`)
 8. - `SingleAssetVault`: The check does not apply.
@@ -894,7 +899,7 @@ In sections below assume the following variables:
 
 #### 3.6.2. Transaction Fee
 
-TODO: content pass.
+`VaultWithdraw` uses the standard transaction fee.
 
 #### 3.6.3. Failure Conditions
 
@@ -939,7 +944,8 @@ TODO: content pass.
     4. For an `MPT`, `lsfMPTCanTransfer` is not set. (`tecNO_AUTH`)
 13. `fixCleanup3_4_0`: The Vault has `lsfVaultPrivate` set, the destination is neither the submitter nor the asset issuer, and the submitter or the destination is not a member of the permissioned domain:
     1. The membership check fails. (`tecNO_AUTH`)
-    2. The credential check fails. (The credential failure code. TODO: content pass.)
+    2. The `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
+    3. The account has a matching credential, but the credential has expired. (`tecEXPIRED`)
 14. Freeze checks:
     - `SingleAssetVault`:
       1. The asset is frozen for the destination, including a global freeze or lock:
@@ -1045,7 +1051,7 @@ The transfer fee is not charged.
 
 #### 3.7.2. Transaction Fee
 
-TODO: content pass.
+`VaultClawback` uses the standard transaction fee.
 
 #### 3.7.3. Failure Conditions
 
@@ -1176,11 +1182,16 @@ _None._
       3. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the destination account.
       4. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the `pseudo-account`.
 
-TODO: content pass. (The result code of each failure above.)
+The result codes for a direct share `Payment` are:
+
+- Item 1 (domain membership): `tecNO_AUTH`. The same check applies to the payer. Each account passes if it is a member of the domain, or if it holds an authorized share `MPToken`. If the account holds no share `MPToken`, the code of the domain check is returned: `tecOBJECT_NOT_FOUND` if the `PermissionedDomain` does not exist, `tecEXPIRED` if the only matching credential has expired, or `tecNO_AUTH`.
+- Item 2 (non-transferable shares): `tecNO_AUTH`. This check does not apply when the payer or the destination is the share issuer.
+- Item 3.1 (`MPT` asset not transferable): `tecNO_AUTH`. This check applies only with `fixCleanup3_2_0` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). With `fixCleanup3_2_0`, an `IOU` asset with rippling disabled on both trust lines also fails, with `terNO_RIPPLE`.
+- Items 3.2 to 3.5 and 4 (asset frozen or locked): `tecLOCKED`. These checks apply only to a payment between two holders. A payment to or from the share issuer passes them.
 
 #### 3.8.4. State Changes
 
-1. If `MPToken`object for shares does not exist for the destination account, create one.
+1. The `Payment` does not create a share `MPToken`. A destination other than the share issuer must already hold one, or the payment fails with `tecNO_AUTH`.
 
 #### 3.8.5. Example JSON
 
