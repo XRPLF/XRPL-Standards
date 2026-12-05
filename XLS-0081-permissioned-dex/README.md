@@ -2,13 +2,14 @@
   xls: 81
   title: Permissioned DEXes
   description: A permissioned DEX system for the XRPL to enable regulated financial institutions to participate while adhering to compliance requirements
+  implementation: https://github.com/XRPLF/rippled/pull/5404
   author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   requires: XLS-70, XLS-80
   created: 2024-09-12
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # Permissioned DEXes
@@ -40,6 +41,28 @@ They include:
 
 While these features provide an excellent foundation for compliance, they fall short in one crucial area: the use of the DEX.
 
+### 2.2. Amendments
+
+- `PermissionedDEX` (`featurePermissionedDEX`): the original amendment. It adds the `DomainID` field to `OfferCreate`, `Payment`, `Offer`, and offer `DirectoryNode` entries, hybrid offers, and the domain order books. The rules in this document apply under `PermissionedDEX` unless they name a later amendment.
+- `fixDirectoryLimit`, as described in [XLS-81.1](./81.1-fix-directory-limit/README.md):
+  - removes the 262,144-page directory limit that can make `OfferCreate` fail with `tecDIR_FULL` when it places a domain or hybrid offer
+- `fixCleanup3_1_3`, as described in [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md):
+  - a hybrid offer must have exactly one `AdditionalBooks` entry, in the invariant and in the domain offer check
+- `fixCleanup3_2_0`, as described in [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md):
+  - `OfferCreate` and `Payment` fail with `temMALFORMED` if `DomainID` is zero
+  - a hybrid offer goes into the open book directory at its original quality
+  - adds the book directory invariant and `LedgerStateFix` type 2, which repairs a book directory `ExchangeRate`
+  - the invariant does not count deleted open offers
+- `fixCleanup3_3_0`, as described in [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md):
+  - the domain membership of an offer owner is checked only in a domain order book
+  - AMM liquidity is not used to estimate the quality of a domain order book
+- `fixCleanup3_4_0`, as described in [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md):
+  - `OfferCreate` and `Payment` delete the expired credentials of their domain members, and fail with `tecEXPIRED` if no valid credential remains
+  - an offer in a domain order book that does not have the same `DomainID` makes the transaction fail with `tecINTERNAL`
+  - the invariant does not count deleted domain offers and directories
+- `fixCleanup3_5_0`, as described in [XLS-81.6](./81.6-fix-cleanup-3_5_0/README.md):
+  - `LedgerStateFix` type 2 fails with `temINVALID` if `BookDirectory` is zero
+
 ## 3. Specification
 
 This proposal builds on top of [XLS-80, Permissioned Domains](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0080-permissioned-domains), as Permissioned Domains are needed to handle the permissioning aspect.
@@ -50,7 +73,9 @@ We propose:
 - Modifying the `OfferCreate` transaction.
 - Modifying the `Payment` transaction.
 
-This feature will require an amendment, tentatively titled `featurePermissionedDEX`. The orderbook and pathing-related RPCs will also need to be updated.
+This feature requires the `PermissionedDEX` amendment. The orderbook and pathing-related RPCs are also updated.
+
+For the transactions in this proposal, an account is a member of a domain if it is the domain owner, or if it has a valid credential for the domain as defined in [XLS-80](../XLS-0080-permissioned-domains/README.md). The domain owner does not need a credential.
 
 **Terminology:**
 
@@ -105,22 +130,24 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 This spec proposes adding the following fields:
 
-| Field Name      | Constant            | Required    | Internal Type | Default Value | Description                                                                                                                     |
-| --------------- | ------------------- | ----------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| DomainID        | TODO: content pass. | Conditional | HASH256       | N/A           | The domain that the offer must be a part of.                                                                                    |
-| AdditionalBooks | TODO: content pass. | Conditional | ARRAY         | N/A           | An additional list of order book directories that this offer belongs to. Currently this field only applicable to hybrid offers. |
+| Field Name      | Constant | Required    | Internal Type | Default Value | Description                                                                                                                     |
+| --------------- | -------- | ----------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| DomainID        | Yes      | Conditional | HASH256       | N/A           | The domain that the offer must be a part of. Required for a permissioned offer, and so for a hybrid offer.                      |
+| AdditionalBooks | Yes      | Conditional | ARRAY         | N/A           | An additional list of order book directories that this offer belongs to. Currently this field only applicable to hybrid offers. |
 
 ##### 3.1.2.1. `DomainID`
 
-A permissioned offer has a `DomainID` field included.
+A permissioned offer has a `DomainID` field included. It is the `DomainID` of the `OfferCreate` transaction that created the offer.
 
 An open offer does not include a `DomainID` field.
 
 ##### 3.1.2.2. `AdditionalBooks`
 
-This is an array of inner objects referencing a specific page of an offer directory, and is currently only used if the offer is hybrid (which links to two directories).
+This is an array of inner objects referencing a specific page of an offer directory, and is currently only used if the offer is hybrid (which links to two directories). Each inner object is a `Book` object. `OfferCreate` sets the array on a hybrid offer with exactly 1 entry: the open book directory. An offer that is not hybrid does not have this field.
 
 > Note: For a hybrid offer, its domain directory is stored in the outer `BookDirectory` and `BookNode`, and its open directory is stored in `AdditionalBooks`.
+
+When an offer is deleted, it is removed from its `BookDirectory` and from each directory in `AdditionalBooks`.
 
 | Field Name    | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                |
 | ------------- | -------- | --------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -148,21 +175,25 @@ The reserves of this ledger entry do not change.
 A permissioned offer on the orderbook can become invalid if:
 
 1. The domain specified by the `DomainID` field is deleted.
-2. The credential that allows the offer's owner to be a member of the domain expires or is deleted.
+2. The offer's owner is no longer a member of the domain. For example, the credential that allows the owner to be a member expires or is deleted. The domain owner is always a member.
+3. The offer is hybrid and does not have the `AdditionalBooks` field. `fixCleanup3_1_3` changes this rule (see [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md)).
 
-An invalid offer will be processed similarly to an unfunded offer, where it is deleted if and when processed/crossed.
+An invalid offer will be processed similarly to an unfunded offer, where it is deleted if and when processed/crossed. The check does not change credentials: a transaction does not delete an expired credential when it finds an invalid offer.
+
+Under `PermissionedDEX`, the payment engine checks each offer that has a `DomainID` when it processes the offer, in any order book. A hybrid offer in the open order book is checked as well. `fixCleanup3_3_0` limits the check to domain order books (see [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md)).
 
 #### 3.1.7. Invariants
 
-1. No permissioned offer with a `DomainID` field will be filled by:
-   - An invalid domain offer.
-   - An offer from a different domain.
-   - An open offer.
-2. No permissioned offer will be placed in:
-   - An orderbook for a different domain.
-   - The open orderbook.
-3. No open offer will be placed in a permissioned orderbook.
-4. No open offer will be filled by a permissioned offer.
+The order book structure gives these properties: a permissioned offer is in the order book of its own domain, an open offer is only in the open order book, and a permissioned transaction only uses the order book of its domain.
+
+The invariant checks a successful `OfferCreate` or `Payment`. It checks each `Offer` and `DirectoryNode` object that the transaction creates, modifies, or deletes:
+
+1. An `OfferCreate` does not leave a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or has more than 1 entry in `AdditionalBooks`. `fixCleanup3_1_3` requires exactly 1 entry (see [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md)).
+2. If the transaction has a `DomainID`, that domain exists after the transaction.
+3. If the transaction has a `DomainID`, each `Offer` and `DirectoryNode` object with a `DomainID` has the `DomainID` of the transaction. This includes deleted objects. `fixCleanup3_4_0` excludes deleted objects (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+4. If the transaction has a `DomainID`, it does not affect an open offer. This includes deleted offers. `fixCleanup3_2_0` excludes deleted offers (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)).
+
+A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`.
 
 #### 3.1.8. RPC Name
 
@@ -170,7 +201,40 @@ The RPC name of this ledger entry does not change.
 
 #### 3.1.9. Example JSON
 
-TODO: content pass.
+A hybrid offer in Owen's domain (see [§3.3.6](#336-example-json)):
+
+```typescript
+{
+  LedgerEntryType: "Offer",
+  Account: "rTRACY......",
+  Flags: 262144, // lsfHybrid
+  Sequence: 8,
+  TakerGets: {
+    currency: "USD",
+    issuer: "rUSDISSUER.......",
+    value: "11"
+  },
+  TakerPays: {
+    currency: "EUR",
+    issuer: "rEURISSUER.......",
+    value: "10"
+  },
+  DomainID: "ABCDEF1234567890",
+  BookDirectory: "DOMAINBOOKDIR......",
+  BookNode: "0",
+  AdditionalBooks: [
+    {
+      Book: {
+        BookDirectory: "OPENBOOKDIR......",
+        BookNode: "0"
+      }
+    }
+  ],
+  OwnerNode: "0",
+  PreviousTxnID: "TXHASH......",
+  PreviousTxnLgrSeq: 1234
+}
+```
 
 ### 3.2. Ledger Entry: `DirectoryNode`
 
@@ -233,13 +297,13 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 This spec proposes these additions:
 
-| Field Name | Constant            | Required    | Internal Type | Default Value | Description                                       |
-| ---------- | ------------------- | ----------- | ------------- | ------------- | ------------------------------------------------- |
-| DomainID   | TODO: content pass. | Conditional | HASH256       | N/A           | The domain that the offer directory is a part of. |
+| Field Name | Constant | Required    | Internal Type | Default Value | Description                                       |
+| ---------- | -------- | ----------- | ------------- | ------------- | ------------------------------------------------- |
+| DomainID   | Yes      | Conditional | HASH256       | N/A           | The domain that the offer directory is a part of. |
 
 ##### 3.2.2.1. `DomainID`
 
-A domain has its own set of orderbooks.
+A domain has its own set of orderbooks. `OfferCreate` sets `DomainID` on the first page of a domain offer directory when it creates the directory. The open book directory of a hybrid offer does not have a `DomainID`.
 
 #### 3.2.3. Ownership
 
@@ -255,7 +319,7 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.2.6. Invariants
 
-TODO: content pass.
+The `Offer` invariant in [§3.1.7](#317-invariants) also checks `DirectoryNode` objects with a `DomainID`. `fixCleanup3_2_0` adds a book directory invariant (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)).
 
 #### 3.2.7. RPC Name
 
@@ -263,7 +327,22 @@ The RPC name of this ledger entry does not change.
 
 #### 3.2.8. Example JSON
 
-TODO: content pass.
+The first page of a domain offer directory:
+
+```typescript
+{
+  LedgerEntryType: "DirectoryNode",
+  Flags: 0,
+  RootIndex: "DOMAINBOOKDIR......",
+  Indexes: ["OFFERID......"],
+  TakerPaysCurrency: "EUR_CURRENCY_HEX......",
+  TakerPaysIssuer: "EUR_ISSUER_HEX......",
+  TakerGetsCurrency: "USD_CURRENCY_HEX......",
+  TakerGetsIssuer: "USD_ISSUER_HEX......",
+  ExchangeRate: "QUALITY_HEX......",
+  DomainID: "ABCDEF1234567890"
+}
+```
 
 ### 3.3. Transaction: `OfferCreate`
 
@@ -301,6 +380,8 @@ This spec proposes an additional flag, `tfHybrid`, to indicate whether the offer
 | ---------- | ------------ | --------------------------------------------------------------------------------------------- |
 | `tfHybrid` | `0x00100000` | Indicates the offer is hybrid. This flag cannot be set if the offer doesn't have a `DomainID` |
 
+Without `PermissionedDEX`, `tfHybrid` is an invalid flag (`temINVALID_FLAG`).
+
 #### 3.3.3. Transaction Fee
 
 The fee for this transaction does not change.
@@ -311,19 +392,26 @@ The existing set of failure conditions for `OfferCreate` will continue to exist.
 
 ##### 3.3.4.1. Data Verification
 
-1. A hybrid offer with flag `tfHybrid` is attempted to be created without specifying the `DomainID`. (TODO: content pass — result code.)
+1. `DomainID` is included and the `PermissionedDEX` amendment is not enabled. (`temDISABLED`)
+2. A hybrid offer with flag `tfHybrid` is attempted to be created without specifying the `DomainID`. (`temINVALID_FLAG`)
+3. `fixCleanup3_2_0`: `DomainID` is zero (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)). (`temMALFORMED`)
 
 ##### 3.3.4.2. Protocol-Level Failures
 
-1. The domain doesn't exist. (TODO: content pass — result code.)
-2. The domain offer creater is neither part of the domain or the domain owner. (TODO: content pass — result code.)
+1. The domain doesn't exist. (`tecNO_PERMISSION`)
+2. The domain offer creator is neither a member of the domain nor the domain owner. (`tecNO_PERMISSION`) `fixCleanup3_4_0` changes this check (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+
+These checks use the membership rules of [§3](#3-specification). They do not delete expired credentials.
 
 #### 3.3.5. State Changes
 
 The existing set of state changes for `OfferCreate` will continue to exist.
 
-1. If the `DomainID` is included in the `OfferCreate` transaction, the DEX will use the domain-specific orderbook to process the offer. This applies to hybrid offers as well - hybrid offers will only use the domain-specific order book by default for offer crossing in the execution of that transaction (it can be crossed by open offers later).
+1. If the `DomainID` is included in the `OfferCreate` transaction, the DEX will use the domain-specific orderbook to process the offer. This applies to hybrid offers as well - hybrid offers will only use the domain-specific order book by default for offer crossing in the execution of that transaction (it can be crossed by open offers later). The offer does not cross AMM liquidity.
 2. If the offer owner is no longer part of the domain, the offer will be treated as "unfunded" whenever it is attempted to be crossed. Like existing unfunded offers, it will be automatically removed.
+3. If the offer is placed in the order book, and `DomainID` is included, the new `Offer` has that `DomainID`. It goes into the domain book directory at the original quality of the offer. If the directory is new, its first page gets the `DomainID`.
+4. If the offer is hybrid, the new `Offer` also has the `lsfHybrid` flag. It also goes into the open book directory, which does not get a `DomainID`. `AdditionalBooks` has 1 entry for the open book directory. Under `PermissionedDEX`, the quality of the open book directory comes from the `TakerPays` and `TakerGets` that remain after crossing. `fixCleanup3_2_0` changes this (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)).
+5. If a book directory is full, the transaction fails with `tecDIR_FULL`. `fixDirectoryLimit` changes when a directory is full (see [XLS-81.1](./81.1-fix-directory-limit/README.md)).
 
 #### 3.3.6. Example JSON
 
@@ -369,6 +457,8 @@ In this sample `OfferCreate` transaction, Tracy is trading USD for EUR within Ow
   Sequence: 8
 }
 ```
+
+To make this offer hybrid, add `Flags: 1048576` (`tfHybrid`).
 
 ##### 3.3.6.2. Placing an Unpermissioned Offer
 
@@ -432,6 +522,8 @@ The `DomainID` can be included if the sender intends it to be a cross-currency p
 
 An existing hybrid offer can be consumed like a regular offer on the ledger. To consume a hybrid offer using the open orderbook, omit the `DomainID` from `Payment` and include a valid `path` involving the hybrid offer. To consume a hybrid offer using domain orderbook, include the `DomainID` in `Payment`.
 
+If `DomainID` is included, each order book step of the payment uses the order book of that domain, and does not use AMM liquidity. `fixCleanup3_3_0` also removes AMM liquidity from the quality estimate of a domain order book step (see [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md)). The domain does not apply to the other steps of a path, for example rippling through a trust line of an intermediate account.
+
 #### 3.4.2. Transaction Fee
 
 The fee for this transaction does not change.
@@ -442,26 +534,51 @@ The existing set of failure conditions for `Payment` will continue to exist.
 
 ##### 3.4.3.1. Data Verification
 
-TODO: content pass.
+1. `DomainID` is included and the `PermissionedDEX` amendment is not enabled. (`temDISABLED`)
+2. `fixCleanup3_2_0`: `DomainID` is zero (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)). (`temMALFORMED`)
 
 ##### 3.4.3.2. Protocol-Level Failures
 
-There will also be the following in addition, if the `DomainID` is included:
+There will also be the following in addition, if the `DomainID` is included. These checks apply to every `Payment` with a `DomainID`, also one that does not use the DEX:
 
-1. The domain doesn't exist. (TODO: content pass — result code.)
-2. The `Account` or `Destination` is not a domain member. (TODO: content pass — result code.)
-3. The offer owner during a payment path is no longer part of the domain (if there are no other valid offers). (TODO: content pass — result code.)
-4. The paths do not satisfy the domain's rules (e.g. a path includes an account that isn't a part of the domain). (TODO: content pass — result code.)
+1. The domain doesn't exist. (`tecNO_PERMISSION`)
+2. The `Account` or `Destination` is not a domain member. (`tecNO_PERMISSION`) `fixCleanup3_4_0` changes this check (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+
+These checks use the membership rules of [§3](#3-specification). They do not delete expired credentials.
+
+If an offer owner in the domain order book is no longer a member of the domain, the payment engine removes the offer and does not use it (see [§3.1.6](#316-deletion)). If no other liquidity is available, the payment fails with the result that the payment engine gives for a dry path, for example `tecPATH_DRY` or `tecPATH_PARTIAL`.
 
 #### 3.4.4. State Changes
 
 The existing set of state changes for a successful `Payment` transaction will continue to exist.
 
-1. This transaction will not delete expired credentials as it traverses offers on the permissioned order book.
+1. This transaction will not delete expired credentials of offer owners as it traverses offers on the permissioned order book.
+2. Under `PermissionedDEX`, it does not delete expired credentials of the `Account` or `Destination`. `fixCleanup3_4_0` changes this (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
 
 #### 3.4.5. Example JSON
 
-TODO: content pass.
+In this sample `Payment` transaction, Tracy pays Marko 10 EUR, and spends up to 11 USD through the order books of Owen's domain (see [§3.3.6](#336-example-json)).
+
+```typescript
+{
+  TransactionType: "Payment",
+  Account: "rTRACY......",
+  Destination: "rMARKO......",
+  Amount: {
+    currency: "EUR",
+    issuer: "rEURISSUER.......",
+    value: "10"
+  },
+  SendMax: {
+    currency: "USD",
+    issuer: "rUSDISSUER.......",
+    value: "11"
+  },
+  DomainID: "ABCDEF1234567890",
+  Fee: "12",
+  Sequence: 9
+}
+```
 
 ### 3.5. RPC: `book_offers`
 
@@ -482,9 +599,9 @@ As a reference, here are the fields that `book_offers` currently accepts:
 
 This proposal puts forward the following addition:
 
-| Field Name | Required | JSON Type | Description                                                                                                                                                                                                                                                                                       |
-| ---------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is provided, the response will include only valid domain offers associated with that specific domain. If omitted, the response will include only hybrid and open offers for the trading pair, excluding all domain-specific offers. |
+| Field Name | Required | JSON Type | Description                                                                                                                                                                                                                                                                                                                           |
+| ---------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is provided, the response will include the offers in the order book of that specific domain, which includes hybrid offers of that domain. If omitted, the response will include only hybrid and open offers for the trading pair, excluding all domain-specific offers. |
 
 #### 3.5.2. Response Fields
 
@@ -497,17 +614,34 @@ This proposal does not suggest any changes to the response fields. As a referenc
 | ledger_hash          | No              | string           | The identifying hash of the ledger version that was used when retrieving this data, as requested.        |
 | offers               | Yes             | array            | Array of offer objects, each of which has the fields of an Offer object.                                 |
 
+The response does not check that the owners of the offers are domain members, and does not check that the domain exists. An offer whose owner is no longer a member stays in the response until a transaction removes it (see [§3.1.6](#316-deletion)).
+
 #### 3.5.3. Failure Conditions
 
-TODO: content pass.
+The existing failure conditions of `book_offers` continue to exist. In addition:
+
+1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`)
 
 #### 3.5.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "book_offers",
+  "taker_gets": {
+    "currency": "USD",
+    "issuer": "rUSDISSUER......."
+  },
+  "taker_pays": {
+    "currency": "EUR",
+    "issuer": "rEURISSUER......."
+  },
+  "domain": "ABCDEF1234567890"
+}
+```
 
 #### 3.5.5. Example Response
 
-TODO: content pass.
+The response format does not change. `offers` holds the offers of the domain order book, for example the hybrid offer in [§3.1.9](#319-example-json).
 
 ### 3.6. RPC: `path_find`
 
@@ -530,9 +664,9 @@ As a reference, here are the fields that the `path_find` `create` subcommand cur
 
 This proposal puts forward the following addition:
 
-| Field Name | Required | JSON Type | Description                                                                                                                        |
-| ---------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, then only valid paths for this domain will be returned. |
+| Field Name | Required | JSON Type | Description                                                                                                                                                                                             |
+| ---------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, then only valid paths for this domain will be returned. The order book steps of each path use the order books of the domain. |
 
 #### 3.6.2. Response Fields
 
@@ -546,23 +680,34 @@ As a reference, here are the fields that `path_find` currently returns:
 | source_account      | Yes             | string           | The address that would send a transaction.                                                                                                                                                                                                                                                                                                               |
 | full_reply          | Yes             | boolean          | If `false`, this is the result of an incomplete search. A later reply may have a better path. If `true`, then this is the best path found. (It is still theoretically possible that a better path could exist, but `rippled` won't find it.) Until you close the pathfinding request, `rippled` continues to send updates each time a new ledger closes. |
 
-This proposal puts forward the following addition:
-
-| Field Name | Always Present? | JSON Type | Description                                                                                      |
-| ---------- | --------------- | --------- | ------------------------------------------------------------------------------------------------ |
-| domain     | No              | string    | The object ID of a `PermissionedDomain` object, if the orderbook shown is for a specific domain. |
+This proposal does not change the response fields. The response does not include the `domain` of the request.
 
 #### 3.6.3. Failure Conditions
 
-TODO: content pass.
+The existing failure conditions of `path_find` continue to exist. In addition:
+
+1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`)
 
 #### 3.6.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "path_find",
+  "subcommand": "create",
+  "source_account": "rTRACY......",
+  "destination_account": "rMARKO......",
+  "destination_amount": {
+    "currency": "EUR",
+    "issuer": "rEURISSUER.......",
+    "value": "10"
+  },
+  "domain": "ABCDEF1234567890"
+}
+```
 
 #### 3.6.5. Example Response
 
-TODO: content pass.
+The response format does not change. `alternatives` holds only paths whose order book steps use the order books of the domain.
 
 ### 3.7. RPC: `ripple_path_find`
 
@@ -584,9 +729,9 @@ As a reference, here are the fields that `ripple_path_find` currently accepts:
 
 This proposal puts forward the following addition:
 
-| Field Name | Required | JSON Type | Description                                                                                                                        |
-| ---------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, then only valid paths for this domain will be returned. |
+| Field Name | Required | JSON Type | Description                                                                                                                                                                                             |
+| ---------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, then only valid paths for this domain will be returned. The order book steps of each path use the order books of the domain. |
 
 #### 3.7.2. Response Fields
 
@@ -600,15 +745,31 @@ This proposal does not suggest any changes to the response fields. As a referenc
 
 #### 3.7.3. Failure Conditions
 
-TODO: content pass.
+The existing failure conditions of `ripple_path_find` continue to exist. In addition:
+
+1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`)
 
 #### 3.7.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "ripple_path_find",
+  "source_account": "rTRACY......",
+  "destination_account": "rMARKO......",
+  "destination_amount": {
+    "currency": "EUR",
+    "issuer": "rEURISSUER.......",
+    "value": "10"
+  },
+  "domain": "ABCDEF1234567890"
+}
+```
 
 #### 3.7.5. Example Response
 
-TODO: content pass.
+The response format does not change. `alternatives` holds only paths whose order book steps use the order books of the domain.
+
+The `sign`, `sign_for`, and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. They fail with `domainMalformed` if `DomainID` is not a 64-character hex string.
 
 ### 3.8. RPC: `books` Subscription
 
@@ -628,9 +789,9 @@ As a reference, here are the fields that `books` currently accepts:
 
 This proposal puts forward the following addition:
 
-| Field Name | Required | JSON Type | Description                                                                                                                                                       |
-| ---------- | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, then the offers will be filtered to only show the valid domain offers for that domain. |
+| Field Name | Required | JSON Type | Description                                                                                                                            |
+| ---------- | -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, then the subscription is for the order book of that domain. |
 
 #### 3.8.2. Response Fields
 
@@ -648,17 +809,41 @@ This proposal does not suggest any changes to the response fields. As a referenc
 | transaction           | Yes             | object    | The definition of the transaction in JSON format.                                                                                                           |
 | validated             | Yes             | boolean   | If `true`, this transaction is included in a validated ledger and its outcome is final. Responses from the `transaction` stream should always be validated. |
 
+With `domain`, the snapshot holds the offers of the domain order book, and the stream sends each transaction that creates, modifies, or deletes an offer with that `DomainID`. Without `domain`, the stream sends each transaction that affects an offer with no `DomainID`. A change to a hybrid offer goes only to the subscribers of its domain book, also if the offer was consumed through the open book. The stream and the snapshot do not check that the owners of the offers are domain members.
+
+The `unsubscribe` method accepts the same `domain` field in each `books` entry.
+
 #### 3.8.3. Failure Conditions
 
-TODO: content pass.
+The existing failure conditions of the `books` subscription continue to exist. In addition:
+
+1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`)
 
 #### 3.8.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "subscribe",
+  "books": [
+    {
+      "taker_gets": {
+        "currency": "USD",
+        "issuer": "rUSDISSUER......."
+      },
+      "taker_pays": {
+        "currency": "EUR",
+        "issuer": "rEURISSUER......."
+      },
+      "domain": "ABCDEF1234567890",
+      "snapshot": true
+    }
+  ]
+}
+```
 
 #### 3.8.5. Example Response
 
-TODO: content pass.
+The response format does not change.
 
 ### 3.9. RPC: `book_changes`
 
@@ -685,17 +870,33 @@ This proposal puts forward the following addition:
 | ---------- | --------------- | --------- | --------------------------------------------------------------------------------------------------- |
 | domain     | No              | string    | The object ID of a `PermissionedDomain` object, if the orderbook changes are for a specific domain. |
 
+Each entry of `changes` is for one pair of assets. The entry is not split by domain: the changes of offers in all the order books of the pair, open and domain, are added together in one entry. `domain` is the `DomainID` of the last offer in the ledger that changed the entry. It is absent if that offer has no `DomainID`.
+
 #### 3.9.3. Failure Conditions
 
-TODO: content pass.
+The failure conditions of `book_changes` do not change.
 
 #### 3.9.4. Example Request
 
-TODO: content pass.
+The request format does not change.
 
 #### 3.9.5. Example Response
 
-TODO: content pass.
+An entry of `changes`:
+
+```json
+{
+  "currency_a": "rEURISSUER......./EUR",
+  "currency_b": "rUSDISSUER......./USD",
+  "volume_a": "10",
+  "volume_b": "11",
+  "high": "0.9090909090909091",
+  "low": "0.9090909090909091",
+  "open": "0.9090909090909091",
+  "close": "0.9090909090909091",
+  "domain": "ABCDEF1234567890"
+}
+```
 
 ## 4. Rationale
 
@@ -715,7 +916,7 @@ The trust assumptions are the same as with [permissioned domains](https://github
 
 ### A.1: How are AMMs handled?
 
-AMMs are not explicitly supported within permissioned DEXes in this proposal. They could be added to permissioned DEXes in a future proposal.
+AMMs are not supported within permissioned DEXes in this proposal. A domain order book step does not use AMM liquidity. They could be added to permissioned DEXes in a future proposal.
 
 ### A.2: How will performance/TPS be affected from all these additional checks?
 
@@ -743,6 +944,8 @@ No, because they don't go through the DEX. The issuer and destination can be dir
 
 ### A.8: Why doesn't Payment transaction delete expired credentials?
 
+This is about the credentials of offer owners. `fixCleanup3_4_0` makes `OfferCreate` and `Payment` delete the expired credentials of the `Account` and `Destination` (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+
 Each domain can have up to 10 credentials. This means that when a payment traverses the order book, it could potentially delete up to 10 credential objects for each offer. This would substantially increase the transaction metadata size and could impact ledger throughput. Adding this functionality would require additional performance evaluation.
 
 ## Appendix B: Basic Flow
@@ -762,3 +965,12 @@ Each domain can have up to 10 credentials. This means that when a payment traver
 
 - Marko has placed open offers on the XRP-EUR orderbook.
 - Tracy places an offer on the XRP-EUR orderbook that crosses one of Marko's offers. Her offer cannot be filled by his, since hers is a permissioned offer and his is an open offer.
+
+## Appendix C: Changelog
+
+- [XLS-81.1](./81.1-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the book and owner directory page limit for domain and hybrid offers.
+- [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A hybrid offer must have exactly one `AdditionalBooks` entry.
+- [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. Zero `DomainID`, hybrid open-book quality, book directory invariant and `LedgerStateFix` type 2, and deleted open offers in the invariant.
+- [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Domain membership checked only in domain order books, and no AMM liquidity in domain book quality.
+- [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Deletion of expired credentials in `OfferCreate` and `Payment`, the domain check of offers in domain books, and deleted objects in the invariant.
+- [XLS-81.6](./81.6-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Zero `BookDirectory` in `LedgerStateFix` type 2.
