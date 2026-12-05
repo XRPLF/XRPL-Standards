@@ -5,11 +5,11 @@
   implementation: https://github.com/XRPLF/rippled/pull/5509
   author: Vito Tumas <vtumas@ripple.com>
   category: Amendment
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/267
   requires: XLS-33, XLS-65, XLS-80
   created: 2025-02-18
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # Permissioned Domains for MPTs
@@ -29,10 +29,19 @@ The `DomainID` functionality described by this specification is available only w
 An `MPTokenIssuance` with a `DomainID` must also have `lsfMPTRequireAuth` set. When authorization for such an issuance is checked, an account is authorized if any of the following is true:
 
 1. The account is the MPT issuer.
-2. The account has a valid, accepted credential matching the referenced permissioned domain.
+2. The account has a valid credential that the referenced permissioned domain accepts.
 3. The account has an `MPToken` object with `lsfMPTAuthorized` set.
 
 Permissioned-domain and explicit issuer authorization therefore form a union. Authorization is evaluated against the current `MPTokenIssuance.DomainID`; no domain-related flag is added to individual `MPToken` objects.
+
+A valid credential is a `Credential` entry whose `Subject` is the account, whose `Issuer` and `CredentialType` match an entry of the domain's `AcceptedCredentials`, that has `lsfAccepted` set, and that is not expired (the parent ledger close time is not greater than its `Expiration`). This is domain membership as [XLS-80](../XLS-0080-permissioned-domains/README.md) defines it. The domain owner has no exemption: it is authorized only through a credential or an authorized `MPToken`.
+
+The authorization check does not change the ledger. It does not delete expired credentials and does not create an `MPToken`. Its result depends on whether the account has an `MPToken`:
+
+- **The account has an `MPToken`.** If the domain check passes, the account is authorized. If not (the domain does not exist, or the account has no valid credential), the domain error is ignored, and the account is authorized only if its `MPToken` has `lsfMPTAuthorized` set. If not, the result is `tecNO_AUTH`.
+- **The account has no `MPToken`.** A check that requires an `MPToken`, for example the check of a direct MPT `Payment` (§3.4), fails with `tecNO_AUTH` before the domain is checked. A check that does not require an `MPToken` returns the result of the domain check: `tesSUCCESS` for a valid credential, `tecOBJECT_NOT_FOUND` if the domain does not exist, `tecEXPIRED` if a matching credential is expired and no matching credential is valid, and `tecNO_AUTH` otherwise.
+
+Other specifications define the transactions that use the check without an `MPToken`, and the cases where a _pseudo-account_ or a vault share changes the check. See [XLS-65](../XLS-0065-single-asset-vault/README.md) for vault shares, including the `VaultDeposit` check that deletes expired credentials and creates the depositor's `MPToken`, and [XLS-64](../XLS-0064-pseudo-account/README.md) for pseudo-accounts.
 
 ### 3.1. Ledger Entry: `MPTokenIssuance`
 
@@ -58,7 +67,9 @@ This proposal adds the optional `DomainID` field to the existing `MPTokenIssuanc
 
 ##### 3.1.2.1. `DomainID`
 
-If present, `DomainID` identifies the permissioned domain used to authorize MPT holders. The field is mutable and can be added, replaced, or removed with `MPTokenIssuanceSet`.
+If present, `DomainID` identifies the permissioned domain used to authorize MPT holders. The field is mutable and can be added, replaced, or removed with `MPTokenIssuanceSet`. `VaultCreate` and `VaultSet` also set and remove it on the share issuance of a private Vault ([XLS-65](../XLS-0065-single-asset-vault/README.md)).
+
+The referenced `PermissionedDomain` can be deleted while an issuance names it. The issuance keeps the `DomainID`, and the domain check then fails as described in §3.
 
 #### 3.1.3. Flags
 
@@ -79,6 +90,8 @@ The deletion rules of this ledger entry do not change.
 #### 3.1.7. Invariants
 
 1. If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
+
+No invariant check tests this rule directly. It holds because `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. The `fixCleanup3_5_0` patch of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) adds an invariant that rejects a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked`.
 
 #### 3.1.8. RPC Name
 
@@ -111,7 +124,7 @@ This proposal adds `DomainID` to the existing transaction. Other fields shown ar
 | `TransactionType` | Yes       | `string`  | `UINT16`      | `MPTokenIssuanceCreate` | Identifies the transaction.                               |
 | `Account`         | Yes       | `string`  | `ACCOUNT`     | N/A                     | The MPT issuer.                                           |
 | `Flags`           | No        | `number`  | `UINT32`      | `0`                     | Must include `tfMPTRequireAuth` when `DomainID` is set.   |
-| `Fee`             | No        | `string`  | `AMOUNT`      | N/A                     | The transaction fee in drops.                             |
+| `Fee`             | Yes       | `string`  | `AMOUNT`      | N/A                     | The transaction fee in drops.                             |
 | `DomainID`        | No        | `string`  | `HASH256`     | N/A                     | The ID of the permissioned domain used for authorization. |
 
 #### 3.2.2. Transaction Fee
@@ -161,7 +174,7 @@ This proposal adds `DomainID` to the existing transaction. Other fields shown ar
 | `TransactionType`   | Yes       | `string`  | `UINT16`      | `MPTokenIssuanceSet` | Identifies the transaction.                                               |
 | `Account`           | Yes       | `string`  | `ACCOUNT`     | N/A                  | The MPT issuer.                                                           |
 | `MPTokenIssuanceID` | Yes       | `string`  | `UINT192`     | N/A                  | Identifies the issuance to modify.                                        |
-| `Fee`               | No        | `string`  | `AMOUNT`      | N/A                  | The transaction fee in drops.                                             |
+| `Fee`               | Yes       | `string`  | `AMOUNT`      | N/A                  | The transaction fee in drops.                                             |
 | `DomainID`          | No        | `string`  | `HASH256`     | N/A                  | A domain ID to set, or all zeroes to remove the current `DomainID` field. |
 
 #### 3.3.2. Transaction Fee
@@ -179,8 +192,10 @@ The fee for this transaction does not change.
 
 1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
 2. `Account` is not the issuance's `Issuer`. (`tecNO_PERMISSION`)
-3. The issuance does not have `lsfMPTRequireAuth` set. (`tecNO_PERMISSION`)
+3. `DomainID` is present and the issuance does not have `lsfMPTRequireAuth` set. (`tecNO_PERMISSION`) This applies also to a zero `DomainID`. The check reads the issuance before the transaction, so `tfMPTSetRequireAuth` in the same transaction does not satisfy it.
 4. `DomainID` is non-zero and the referenced `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
+
+Failures 1 and 2 are not specific to `DomainID`. They apply to every `MPTokenIssuanceSet`.
 
 #### 3.3.4. State Changes
 
@@ -213,7 +228,7 @@ This proposal adds no fields to `Payment`. The relevant existing fields are show
 | `Account`         | Yes       | `string`  | `ACCOUNT`     | N/A           | The sending account.          |
 | `Destination`     | Yes       | `string`  | `ACCOUNT`     | N/A           | The receiving account.        |
 | `Amount`          | Yes       | `object`  | `AMOUNT`      | N/A           | The MPT amount to deliver.    |
-| `Fee`             | No        | `string`  | `AMOUNT`      | N/A           | The transaction fee in drops. |
+| `Fee`             | Yes       | `string`  | `AMOUNT`      | N/A           | The transaction fee in drops. |
 
 #### 3.4.2. Transaction Fee
 
@@ -227,15 +242,14 @@ This proposal adds no data-verification failures to `Payment`.
 
 ##### 3.4.3.2. Protocol-Level Failures
 
-For an MPT whose issuance has `DomainID`, authorization is checked for both `Account` and `Destination`, except that the MPT issuer is always authorized.
+For a direct MPT payment whose issuance has `DomainID`, authorization (§3) is checked for `Account`, then for `Destination`. The MPT issuer is always authorized. The check requires an `MPToken`.
 
-1. An account has neither a valid credential accepted by the domain nor an `MPToken` with `lsfMPTAuthorized` set, and it has no expired matching credentials. (`tecNO_AUTH`)
-2. An account has neither a valid credential accepted by the domain nor an `MPToken` with `lsfMPTAuthorized` set, and its matching credentials are expired. (`tecEXPIRED`)
-3. The referenced `PermissionedDomain` does not exist and the account does not have an `MPToken` with `lsfMPTAuthorized` set. (`tecOBJECT_NOT_FOUND`)
+1. The account has no `MPToken`. (`tecNO_AUTH`) A valid credential does not change this result.
+2. The account has an `MPToken`, it has no valid credential that the domain accepts, and the `MPToken` does not have `lsfMPTAuthorized` set. (`tecNO_AUTH`) This includes the cases where the referenced `PermissionedDomain` does not exist and where the matching credentials are expired.
 
 #### 3.4.4. State Changes
 
-This proposal adds no state changes to `Payment`.
+This proposal adds no state changes to `Payment`. The authorization check does not delete expired credentials and does not create an `MPToken`.
 
 #### 3.4.5. Example JSON
 
