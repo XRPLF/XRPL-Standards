@@ -2,9 +2,10 @@
   xls: 30.1
   title: AMM Pseudo-Account Owned Entries and LP Token Authorization
   description: Lists the entries an AMM pseudo-account may own, requires authorization for both pool assets to get or bid LP tokens, and adds AMMBid price and burn checks
+  implementation: https://github.com/XRPLF/rippled/pull/8181
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-11-25
   updated: 2026-12-04
