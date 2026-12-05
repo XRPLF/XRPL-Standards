@@ -2,12 +2,13 @@
   xls: 45
   title: Prepublish Validator Lists
   description: Future activation date and improved expiration handling of UNLs
+  implementation: https://github.com/XRPLF/rippled/pull/3720
   author: Ed Hennis <ed@ripple.com>
   category: System
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/pull/124
   created: 2020-06-17
-  updated: 2026-11-30
+  updated: 2026-12-05
 </pre>
 
 # Prepublish Validator Lists
@@ -53,7 +54,7 @@ https://vl.ripple.com/) is
 {
   "public_key" : string representing the publisher's hex-encoded master
     public key,
-  "manifest" : string representing the base-64 or hex-encoded manifest
+  "manifest" : string representing the base64-encoded manifest
     containing the publisher's master and signing public keys,
   "version": unsigned integer representing the VL format version. Currently
     only 1 is valid,
@@ -70,14 +71,13 @@ The `blob` format is
 {
   "sequence" : Unsigned integer sequence of this VL. The sequence number
     must increase monotonically. More specifically, validator lists with
-    sequences less than the current are ignored. The special sequence
-    UInt(-1) indicates that the master key is revoked,
+    sequences less than the current are ignored,
   "expiration" : Unsigned integer representing the ripple time point when
     this list will no longer be valid,
   "validators" : [
     {
       "validation_public_key" : hex-encoded master public key,
-      "manifest" : (optional) base64 or hex-encoded validator manifest
+      "manifest" : (optional) base64-encoded validator manifest
     },
     ...Optionally repeats...
   ]
@@ -104,9 +104,10 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 1. Add functionality to the UNL to include a future effective date. Change
    the published file format to allow multiple UNLs to be returned.
-   All nodes will start using the new UNL after the first validated ledger with
-   an earlier close time (falling back to the wall clock if necessary, such
-   as when the node is not synced).
+   All nodes will start using the new UNL at the start of the first consensus
+   round whose previous ledger has a close time at or after the effective
+   date (falling back to the wall clock if necessary, such as when the node
+   is not synced).
 2. Add enforcement of the expiration date by changing rippled's behavior
    to something similar to being amendment blocked.
 
@@ -142,8 +143,7 @@ So the full `blob` v2 format will be:
 {
   "sequence" : Unsigned integer sequence of this VL. The sequence number
     must increase monotonically. More specifically, validator lists with
-    sequences less than the current are ignored. The special sequence
-    UInt(-1) indicates that the master key is revoked,
+    sequences less than the current are ignored,
   "effective" : Unsigned integer representing the ripple
     time point when the list will become valid,
   "expiration" : Unsigned integer representing the ripple time point when
@@ -151,7 +151,7 @@ So the full `blob` v2 format will be:
   "validators" : [
     {
       "validation_public_key" : hex-encoded master public key,
-      "manifest" : (optional) base64 or hex-encoded validator manifest
+      "manifest" : (optional) base64-encoded validator manifest
     },
     ...Optionally repeats...
   ]
@@ -167,9 +167,9 @@ Using this `blob` v2 format, the VL v2 file format will remove `blob`
 and `signature` and add:
 
 ```
-"blobs-v2" : [
+"blobs_v2" : [
   {
-    "manifest" : OPTIONAL string representing the base-64 or hex-encoded
+    "manifest" : OPTIONAL string representing the base64-encoded
       manifest containing the publisher's master and signing public keys,
     "signature": string representing the hex-encoded signature of the blob
       using the publisher's signing key,
@@ -186,16 +186,15 @@ So the full VL v2 format will be:
 {
   "public_key" : string representing the publisher's hex-encoded master
     public key,
-  "manifest" : string representing the base-64 or hex-encoded manifest
+  "manifest" : string representing the base64-encoded manifest
     containing the publisher's master and signing public keys,
   "version": unsigned integer representing the VL format version. Both
-    1 and 2 will be valid, with 1 signfiying the old format, and
-      2 signifying the new.
-  "blobs-v2" : [
+    1 and 2 are valid, with 1 signifying the old format, and
+    2 signifying the new.
+  "blobs_v2" : [
     {
-      "manifest" : OPTIONAL string representing the base-64 or
-        hex-encoded manifest containing the publisher's master and signing
-        public keys,
+      "manifest" : OPTIONAL string representing the base64-encoded
+        manifest containing the publisher's master and signing public keys,
       "signature": string representing the hex-encoded signature of the blob
         using the publisher's signing key,
       "blob" : string representing the base64-encoded json representation of
@@ -206,28 +205,136 @@ So the full VL v2 format will be:
 }
 ```
 
+A VL file (v1 or v2) MAY also contain a top-level `refresh_interval` field:
+an unsigned integer number of minutes until the server fetches the site again.
+The server clamps the value to the range 1 minute to 24 hours. If the field is
+absent, the server uses 5 minutes.
+
 #### 3.2.4. Validation rules
 
 If the file version is 1, then rippled will follow
 the v1 rules, and if it's 2, rippled will follow the v2 rules.
 
-All `blob`s will be validated independently.
+The file is malformed, and the server ignores the whole file, if any of these
+is true:
 
-If the `expiration` of a `blob` is not greater than `effective`, the
-`blob` will be considered malformed. Clients MAY process the other
-`blob`s in the file as if the blob with that sequence were not present.
+1. The top-level `manifest` is missing or is not a string, or `version` is
+   missing or is not an integer.
+2. `version` is 1, and `blob` or `signature` is missing or is not a string, or
+   `blobs_v2` is present.
+3. `version` is not 1, and `blobs_v2` is missing, is not an array, or has more
+   than 5 entries, or `blob` or `signature` is present at the top level.
+4. An entry in `blobs_v2` is not an object, its `blob` or `signature` is
+   missing or is not a string, or its `manifest` is present and is not a
+   string.
 
-If the `manifest` is not present in a `blobs-v2` array entry, then the
+The server then checks the collection as a whole. All `blob`s get the same
+result, and none of them is applied, if any of these is true:
+
+1. `version` is not 1 or 2 (`unsupported_version`).
+2. The top-level `manifest` is longer than the base64 encoding of 358 bytes
+   (480 characters), cannot be decoded, or has an invalid signature
+   (`invalid`).
+3. The master public key of the top-level `manifest` is not in
+   `[validator_list_keys]` (`untrusted`).
+
+All `blob`s will be validated independently, in the order they appear. Each
+`blob` gets one of the [list dispositions](#326-list-dispositions). The checks
+for one `blob` are, in order:
+
+1. The manifest for the `blob` is its own `manifest` if present, otherwise
+   the top-level `manifest`. If that manifest is longer than 480 base64
+   characters or cannot be decoded, the result is `invalid`.
+2. If the master public key of that manifest is not the master public key of
+   the top-level `manifest`, the result is `invalid`.
+3. The server applies the manifest to its publisher manifest cache. If the
+   manifest revokes the master key, the server removes the publisher's
+   lists, including all future VLs, and the result is `untrusted`. If the
+   publisher key is revoked, the server has no signing key for it, or the
+   cache rejects the manifest as invalid (bad signature, or no signing key),
+   the result is `untrusted`. Other manifest results do not cause a failure.
+   For example, with a stale manifest (a sequence not greater than the
+   manifest the server already has), the server checks the `blob` with the
+   signing key of the manifest it already has.
+4. If `signature` is not valid hex, or is not a valid signature of the decoded
+   `blob` by the publisher's signing key, the result is `invalid`.
+5. If the decoded `blob` is not valid JSON, or `sequence`, `expiration`, or
+   `validators` is missing, or `effective` is present and is not an integer,
+   or `validators` is not an array, the result is `invalid`. `sequence`,
+   `effective`, and `expiration` MUST be integers no larger than 2^31 - 1.
+6. If `expiration` is not greater than `effective`, the result is `invalid`.
+   Clients MAY process the other `blob`s in the file as if the blob with that
+   sequence were not present.
+7. If `sequence` is less than the sequence of the `current` VL, the result is
+   `stale`.
+8. If `sequence` is equal to the sequence of the `current` VL, the result is
+   `same_sequence`.
+9. If `expiration` is not later than the server's clock, the result is
+   `expired`. The server still stores this VL as `current`, and marks the
+   publisher as expired, not available.
+10. If `effective` is later than the server's clock, the result is `pending`
+    or `known_sequence` (see [List dispositions](#326-list-dispositions)).
+11. Otherwise the result is `accepted`.
+
+In `validators`, the server skips an entry that is not an object or whose
+`validation_public_key` is not a string. It logs and skips a
+`validation_public_key` that is not a valid hex public key. A validator
+`manifest` that is not a string is ignored.
+
+If the `manifest` is not present in a `blobs_v2` array entry, then the
 top-level `manifest` will be used when checking the signature. This allows
 a publisher to keep any old, `blob`s and their `signature`s if they ever need
 to update their manifest. Most publishers will only need to use this field
 very rarely.
 
-In the initial release, to prevent potential abuse and attacks,
+To prevent potential abuse and attacks,
 **any VL collection with more than 5 entries will be considered malformed.**
 
 The processor can safely ignore any older VLs, including any that are
 expired, or which have a lower sequence number than the `current`.
+
+#### 3.2.5. Configuration
+
+The server reads these sections from the config file, or from the file that
+`[validators_file]` names (default `validators.txt`):
+
+| Section                      | Content                                                                                                                                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `[validator_list_sites]`     | URIs from which the server downloads VL files. The schemes are `http`, `https`, and `file`. If this section has entries, `[validator_list_keys]` MUST also have entries.                                                                                                                   |
+| `[validator_list_keys]`      | Hex-encoded master public keys of the trusted VL publishers. The server rejects an invalid key at startup.                                                                                                                                                                                 |
+| `[validator_list_threshold]` | The number of publisher lists that must contain a validator before the server trusts it. It MUST NOT exceed the number of `[validator_list_keys]`. If it is absent or `0`, the value is 1 with fewer than 3 publishers, and otherwise half the number of publishers (rounded down) plus 1. |
+| `[validators]`               | Validator public keys that the server trusts without a publisher. These keys never expire.                                                                                                                                                                                                 |
+
+The server follows at most 3 HTTP redirects for one site, and a redirect MUST
+use `http` or `https`. Section `[vl]` with `enabled = false` turns off the
+[`/vl/` endpoint](#336-expand-vl-url-handling). The default is `true`.
+
+#### 3.2.6. List dispositions
+
+The server reports the result of processing each VL as one of these values,
+for example in the `last_refresh_status` field of the
+[`validator_list_sites`](#335-reporting) RPC. They are in order from the best
+result to the worst. When a file or message has more than one `blob`, the
+server uses the best result for the site status.
+
+| Value                 | Meaning                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `accepted`            | The VL is valid and effective. It is now `current`.                                                                        |
+| `expired`             | The VL is expired, but has the largest non-pending sequence seen. It is now `current`, and the publisher is not available. |
+| `pending`             | The VL becomes effective in the future, and is new. It is stored in `remaining`.                                           |
+| `same_sequence`       | The VL has the same sequence as `current`. It is ignored.                                                                  |
+| `known_sequence`      | The VL becomes effective in the future, and its sequence was already seen. It is ignored.                                  |
+| `stale`               | The publisher is trusted, but the sequence is less than the sequence of `current`. It is ignored.                          |
+| `untrusted`           | The publisher key is not trusted, or is revoked. It is ignored.                                                            |
+| `unsupported_version` | The file or message version is not supported. It is ignored.                                                               |
+| `invalid`             | The format, manifest, or signature is not valid. It is ignored.                                                            |
+
+A future VL is `pending`, not `known_sequence`, if one of these is true:
+
+- The server has no VL from this publisher yet.
+- Its `sequence` is larger than the largest sequence seen from this publisher.
+- It is not already in `remaining`, and its `effective` is earlier than the
+  `effective` of the VL with the largest sequence seen.
 
 ### 3.3. Server behavior
 
@@ -236,20 +343,30 @@ updated network protocol message with more than one VL, it will store all
 valid and potentially valid current and future VLs internally. This may
 include VLs already in memory in addition to the ones downloaded (this is
 particularly relevant if a peer splits a single file into multiple
-messages). The automatic cache files will always be written as v2 for
-simplicity.
+messages).
+
+After each publisher's VLs are processed, the server writes them to a cache
+file named `cache.<hex publisher key>` in the `database_path` directory. The
+file uses the highest `version` received from that publisher, and version 2
+if any future VL is stored. The file also has `public_key` and a
+`refresh_interval` of 1440 minutes (24 hours). If `[validator_list_sites]` is
+empty, or a site fetch fails, the server adds the cache file of each publisher
+that has no available VL as a `file://` site. A site that fails is fetched
+again after 30 seconds.
 
 As with current behavior, after processing new VLs, rippled will broadcast
-them to peers. If the peer supports a protocol version which supports v2 VLs,
-rippled will broadcast the same set of VLs that it is storing. If not, it will
-only send the currently active VL. As now, rippled will avoid transmitting VLs
-that it believes the peer already has.
+them to peers. It broadcasts the same set of VLs that it is storing. As now,
+rippled will avoid transmitting VLs that it believes the peer already has.
+The server broadcasts if the best result is `accepted`, `expired`, `pending`,
+`same_sequence`, or `known_sequence`, and the publisher is available or
+expired. When an inbound peer connects, the server sends it all of the VLs of
+each available publisher.
 
 Before starting a new consensus round, in addition to checking the expiration
 date of the current VL, also check the effective date of the next VL, based
 on the previous ledger close time if reasonable or the wall clock if not.
-Rotate to the next VL if it becomes effective, and broadcast to peers that
-don't understand the v2 format. If the current VL has expired without a
+Rotate to the next VL if it becomes effective, and broadcast it to peers that
+do not have it. If the current VL has expired without a
 replacement, rippled will go into a state similar to being amendment blocked.
 Unlike being amendment blocked, rippled will be able to resume normal
 operations if it downloads or receives a valid active VL.
@@ -300,127 +417,184 @@ it's not yet effective.
 #### 3.3.2. Expiration and automatic rotation
 
 Before starting a new consensus round, the VLs are checked against the
-`closeTime` of the validated ledger.
+`closeTime` of the previous ledger (the parent of the new round).
 
 For all time comparisons, if the wall clock time is more than 30 seconds
 ahead of the `closeTime`, it will be used instead.
 
 - While iterating over the publisher lists, if the first entry in `remaining`
-  has an `effective` date before the `closeTime`, then it will be moved to
-  `current`, and removed from `remaining`.
+  has an `effective` date at or before the `closeTime`, then the last entry in
+  `remaining` with an `effective` date at or before the `closeTime` is moved
+  to `current`. That entry, and all entries before it, are removed from
+  `remaining`. If the new `current` VL is already expired, it has no
+  validators.
 - Additionally, the `expiration` will be compared to the `closeTime`. If
-  the `current` VL has expired and no replacement has been pulled out of
-  `remaining`, the server enters the [UNL-blocked state](#333-unl-blocked-state).
-  - If the number of trusted validators is 0, the server also enters the
-    UNL-blocked state. This addresses the scenario where all the publisher
-    manifests are revoked.
-- Finally, any updated `current` VLs will be broadcast to older peers (those
-  that don't support the updated protocol version) so that they can get on
-  the new VL as soon as possible.
+  the `current` VL has an `expiration` at or before the `closeTime` and no
+  replacement has been pulled out of `remaining`, the server removes the
+  publisher's validators, marks the publisher as expired, and enters the
+  [UNL-blocked state](#333-unl-blocked-state).
+- If every publisher is available after this check, the server leaves the
+  UNL-blocked state.
+- If the server has configured publishers or validators, and the number of
+  trusted validators is 0, the server also enters the UNL-blocked state. This
+  addresses the scenario where all the publisher manifests are revoked.
+- Finally, any updated `current` VLs will be broadcast to peers that do not
+  have them, so that they can get on the new VL as soon as possible.
 
 When computing the next expiration time, starting with `current` and continuing into
 `remaining`, find the last VL where the `effective` date overlaps with
 the `expiration` date of the previous. Use that VL's `expiration` date
-in the return value calculation.
+in the return value calculation. The server's expiration time is the earliest
+of these values over all publishers. If any configured publisher has no VL,
+the expiration time is unknown. Validators in `[validators]` never expire.
 
 #### 3.3.3. UNL-blocked state
 
 Entering the UNL-blocked state also sets the operating mode to
-`TRACKING`. This parallels the amendment blocked state except that the
+`CONNECTED`. While the server is blocked, its operating mode cannot go above
+`CONNECTED`. This parallels the amendment blocked state except that the
 UNL-blocked state can be cleared.
 
 Wherever the server checks the amendment blocked state, except where it
 reports that state, it treats the server as blocked if it is amendment
-blocked or UNL-blocked. At the reporting sites, the UNL-blocked state is
-reported separately.
+blocked or UNL-blocked. A blocked server does not validate, and does not set
+the amendment blocked state. At the reporting sites, the UNL-blocked state is
+reported separately:
+
+- Each RPC method that requires a synced server fails with the error
+  `unlBlocked` (code 80, message "Validator list expired.", HTTP status 503).
+- `server_info` and `server_state` include a warning with `id` 1003 in the
+  `warnings` array.
+- The HTTP status page for load balancers fails with the reason "No valid
+  validator list available".
+
+Separately, a validator stops validating if its configured VLs have an
+unknown or past expiration time, unless it runs in standalone mode.
 
 The server enters the UNL-blocked state when a VL expired, as
 [described above](#332-expiration-and-automatic-rotation). When a new VL is
 accepted, the server iterates over _all_ of the known publishers. If all of
-them are valid and up to date, it clears the UNL-blocked state. This is the
-only mechanism that will allow node to resume normal operation if a VL
-expires without a replacement.
+them are available, it clears the UNL-blocked state. The server also clears
+the state at the start of a consensus round if all publishers are available,
+for example after a future VL becomes `current`. These are the only
+mechanisms that allow a node to resume normal operation if a VL expires
+without a replacement.
 
 #### 3.3.4. Protocol changes for V2 UNL broadcasts
 
-A new peer protocol version is added, incrementing the current maximum version.
-
-We could reuse the `TMValidatorList` message for sending VL collections,
-but that will waste a lot of bandwidth because of duplicated data, such
-as the `manifest`. Instead, create two new message types that will
-mimic the v2 file format:
+Peers send VLs in the `TMValidatorListCollection` message (message type
+`mtVALIDATOR_LIST_COLLECTION`, value 56). It mimics the v2 file format, so that
+the `manifest` is sent only once:
 
 ```
-message TMValidatorListV2
+message ValidatorBlobInfo
 {
-  optional bytes manifest;
-  required bytes blob;
-  required bytes signature;
+  optional bytes manifest = 1;
+  required bytes blob = 2;
+  required bytes signature = 3;
 }
 message TMValidatorListCollection
 {
-  required uint32 version;
-  required bytes manifest;
-  repeated TMValidatorListV2 blobs;
+  required uint32 version = 1;
+  required bytes manifest = 2;
+  repeated ValidatorBlobInfo blobs = 3;
 }
 ```
 
-Peers that do not support the incremented protocol version will be sent
-a single `TMValidatorList` containing the `current` VL. Those that do
-will be sent one or more `TMValidatorListCollection`s.
+Every supported peer protocol version (2.2 and 2.3) supports this message. The
+server sends `version` 2 if the stored version is lower than 2. The older
+`TMValidatorList` message, which held one VL, is no longer part of the
+protocol: message type 54 is reserved and is not reused.
 
 The `TMValidatorListCollection` will be built from the stored VLs,
-creating one `TMValidatorListV2` for each `blob`, then populating the
+creating one `ValidatorBlobInfo` for each `blob`, then populating the
 `blobs` array in the `TMValidatorListCollection`. When building the message for the peer,
-continue to only send VLs the peer has not seen.
+continue to only send VLs the peer has not seen: only VLs with a sequence
+larger than the last sequence sent to or received from that peer.
 
 Before sending, check the message size, splitting it into multiple
 messages if necessary. If the size is
-larger than the message size limit (64Mb), split the array of
-`TMValidatorListV2`s in half until it's small enough. If it gets down to
-a single `blob`, send a `TMValidatorList`. If that is still larger
+larger than the message size limit (64 MB), split the array of
+`ValidatorBlobInfo`s in half until it's small enough. A message with a single
+`blob` is not split further. If that message is still larger
 than the limit, don't send it at all.
 
-Fortunately, because the messages are distinct, no conditional
-processing needs to be done for the different messages. Processing of
-the old `TMValidatorList` does not need to change at all.
+When the server receives a `TMValidatorListCollection`, it checks it as
+follows, and charges the peer for bad data:
+
+1. If `version` is less than 2, the server ignores the message.
+2. If `blobs` is empty or has more than 5 entries, the server ignores the
+   message.
+3. If the top-level `manifest` or any `blob` `manifest` is longer than 480
+   characters, the server ignores the message.
+4. If the server already received the same message, it ignores it.
+5. Otherwise, the server processes the message as it processes a VL file, and
+   [broadcasts](#33-server-behavior) the result. It records the largest
+   sequence from that publisher for the peer, if the best result is
+   `accepted`, `expired`, or `pending`.
 
 #### 3.3.5. Reporting
 
-There are two reports that return validator information through the RPC
-interface:
+There are three reports that return validator information through the RPC
+interface. All of them report times as text in UTC.
 
-- The server information report
-  - Will be left unchanged, since it only reports the number of sources
-    and the next expiration time.
-- The validator list report
+- The server information report (`server_info` and `server_state`)
+  - Reports only the next expiration time, as described in
+    [Expiration and automatic rotation](#332-expiration-and-automatic-rotation).
+    With `human`, it is `validator_list` with `count`, `expiration`, and
+    `status`. Otherwise, it is `validator_list_expires` in ripple time, or `0`
+    if unknown.
+- The validator list report (the admin `validators` method)
+  - `validator_list` has `count` (the number of publishers, plus 1 if
+    `[validators]` has keys), `expiration` (the next expiration time, `never`,
+    or `unknown`), `status` (`active`, `expired`, or `unknown`), and
+    `validator_list_threshold`.
   - This report includes information about all of the VLs of each
-    publisher in the JSON `publisher_lists` array of objects.
-  - Keep the same format and fields for the `current` VL (`seq, expiration,
-list`). I don't think it's necessary to include `effective` for the
-    `current` VL because it's no longer relevant.
-  - Add an array of objects for `remaining` containing the same fields
-    as `current`, plus a new field for `effective`.
+    publisher in the JSON `publisher_lists` array of objects. Each object has
+    `pubkey_publisher` and `available`.
+  - Each object has the fields of the `current` VL: `uri`, `seq`,
+    `expiration`, `effective` (if the VL has an `effective` date), and `list`.
+    It also has `version`, the highest VL format version received from that
+    publisher. If the server has no VL from the publisher, the object has only
+    `uri` and an empty `list`.
+  - If the publisher has future VLs, the object has a `remaining` array. Each
+    entry has the same fields as `current`, with `effective`, and without
+    `version`.
+  - The report also has `validation_quorum`, `local_static_keys`,
+    `trusted_validator_keys`, `signing_keys`, and `NegativeUNL` (if it is not
+    empty).
+- The site report (the admin `validator_list_sites` method)
+  - `validator_sites` is an array with one object for each site in
+    `[validator_list_sites]`: `uri`, `next_refresh_time`, `refresh_interval_min`,
+    and, after the first fetch, `last_refresh_time` and `last_refresh_status`.
+    `last_refresh_status` is one of the
+    [list dispositions](#326-list-dispositions). It is the best result of the
+    `blob`s in the file, or `invalid` if the fetch failed.
+    `last_refresh_message` holds the error text if the fetch failed.
 
 #### 3.3.6. Expand `/vl/` URL handling
 
-Currently a request sent on the peer port to `/vl/{public key}` will
-return the current (and only) VL for the publisher with that public key
-if that key is trusted (`[validator_list_keys]` in the config). This
-behavior will remain unchanged, and thus will stay backward compatible.
+A request sent on the peer port to `/vl/{public key}` returns the current VL
+for the publisher with that public key. This behavior is backward compatible.
 
-To support V2, the URL format will be changed to
-`/vl[/{version}]/{public_key}`, where `version` is optional and defaults
-to 1.
+The URL format is `/vl[/{version}]/{public_key}`, where `version` is optional
+and defaults to 1. `public_key` is the hex-encoded master public key of the
+publisher.
 
-If version is 1, the endpoint will return a version 1 JSON object in
-the same format as returned now, using the values from `current`.
+If version is 1, the endpoint returns a version 1 JSON object, using the
+values from `current`.
 
 If version is 2, the endpoint returns a version 2 JSON object as
-described [above](#323-vl-v2-file-format), building the `blobs-v2` array from `current`
-and `remaining`. Don't forget to include `public_key`!
+described [above](#323-vl-v2-file-format), building the `blobs_v2` array from `current`
+and `remaining`. Both versions include `public_key`.
 
-Any other value of version will return an unseated optional.
+The endpoint returns these HTTP status codes:
+
+| Status | Condition                                                                                                                                                |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200    | The publisher is available. The body is the VL file.                                                                                                     |
+| 400    | `version` is not a number, `public_key` is empty, or `version` is not 1 or 2.                                                                            |
+| 404    | `public_key` is not a valid public key, is not in `[validator_list_keys]`, or the publisher has no available VL (for example, it is expired or revoked). |
 
 ## 4. Rationale
 
@@ -429,11 +603,11 @@ Any other value of version will return an unseated optional.
 Pros of the new format:
 
 - By signing each `blob` separately, the VL file can be modified to
-  move the `blob`s around in the `blobs-v2` array as older `blob`s expire
+  move the `blob`s around in the `blobs_v2` array as older `blob`s expire
   and new `blob`s are added without requiring any extra signing.
-- The objects in the `blobs-v2` array don't necessarily need to be in
+- The objects in the `blobs_v2` array don't necessarily need to be in
   order, but it will simplify maintenance if they are.
-- Old `blob`s can be left in the `blobs-v2` array without causing any harm, as
+- Old `blob`s can be left in the `blobs_v2` array without causing any harm, as
   long as a more recent blob has already been added. In other words, old data
   can be cleaned up when it's convenient.
 
@@ -453,7 +627,7 @@ and processing a v2 node before it's effective was deemed unacceptable.
 
 The UNL file format will be allowed to have multiple versions
 simultaneously. The v1 data will be in the top-level `blob` and `signature`
-fields. The v2 data will be in a single new top-level `blobs-v2` field,
+fields. The v2 data will be in a single new top-level `blobs_v2` field,
 described below.
 
 The `blob` v2 format will only add fields to the v1 format,
@@ -465,11 +639,11 @@ problems until they get upgraded or amendment blocked for another
 reason.
 
 If `version` is 1, then `blob` and `signature` MUST be present, and will be
-treated as if they are included in the `blobs-v2` array, even if there is no
-`blobs-v2` array, or it's empty. This helps avoid data duplication and allows
+treated as if they are included in the `blobs_v2` array, even if there is no
+`blobs_v2` array, or it's empty. This helps avoid data duplication and allows
 for backward compatibility.
 
-If `version` is 2, then `blobs-v2` MUST be present, and the file will be
+If `version` is 2, then `blobs_v2` MUST be present, and the file will be
 considered malformed if either `blob` or `signature` are present, though
 clients MAY ignore them.
 
@@ -482,7 +656,7 @@ Pros:
 Cons:
 
 - To maintain backward compatibility with `version` 1, the "next" `blob`
-  (i.e. the first blob listed in `blobs-v2`) will have to be manually moved
+  (i.e. the first blob listed in `blobs_v2`) will have to be manually moved
   into the top level `blob` and `signature` sometime between the
   new VL's `effective` and the old VL's `expiration`. Until this is done,
   old clients will be using the outdated VL. This could be mitigated if
@@ -551,7 +725,7 @@ Cons:
   to manually change their config file.
 - Like with their "backward compatibility" option, to maintain backward
   compatibility with `version` 1, the "next" `blob`
-  (i.e. the first blob listed in `blobs-v2`) will have to be manually
+  (i.e. the first blob listed in `blobs_v2`) will have to be manually
   moved into the v1 file sometime between the new VL's `effective` and
   the old VL's `expiration`. Until this is done, old clients will be
   using the outdated VL. This could be mitigated if newer nodes
@@ -602,13 +776,20 @@ Cons:
   will most likely be when an amendment is enabled that no v1-only nodes
   support.
 
+Peer protocol version 2.1, which sent only the `current` VL in a
+`TMValidatorList` message, is no longer supported. All connected peers receive
+`TMValidatorListCollection` messages.
+
 See [Roads not taken](#42-roads-not-taken) for descriptions of some other migration
 strategies that were considered and rejected.
 
 ## 6. Reference Implementation
 
-As noted above, this has already be implemented in rippled in commit
-[4b9d3ca](https://github.com/XRPLF/rippled/commit/4b9d3ca7de7c5758fbd6ae774c74196fa6b4268c).
+As noted above, this has already been implemented in rippled in commit
+[4b9d3ca](https://github.com/XRPLF/rippled/commit/4b9d3ca7de7c5758fbd6ae774c74196fa6b4268c),
+released in [1.7.0-b10](https://github.com/XRPLF/rippled/pull/3720).
+[rippled #7432](https://github.com/XRPLF/rippled/pull/7432) later removed peer
+protocol version 2.1 and the `TMValidatorList` message.
 
 [Appendix A](#appendix-a-rippled-implementation-notes) describes the `rippled` changes.
 
@@ -629,14 +810,27 @@ to reactivate.
 
 ### 7.3. Stale manifests
 
-Currently, if the VL processing sees a `stale` manifest, where
+If the VL processing sees a `stale` manifest, where
 the public key hasn't been completely revoked, it will be used without a
-problem. I'm not sure this behavior is correct. Consider treating a
+problem: the server checks the signature with the signing key of the newest
+manifest it has. I'm not sure this behavior is correct. Consider treating a
 `stale` manifest as an `untrusted` list.
+
+### 7.4. Peer messages
+
+A peer can send VLs at any time. The server limits the cost of each message:
+it rejects a message with more than 5 `blob`s or an oversized manifest before
+it checks any signature, it ignores a message it has already received, and it
+charges the peer for each duplicate, stale, untrusted, unsupported, or invalid
+VL. The server relays only VLs that pass the checks in
+[Validation rules](#324-validation-rules).
 
 # Appendix
 
 ## Appendix A: rippled implementation notes
+
+These notes record the original implementation plan. Where they differ from
+the [Specification](#3-specification), the Specification is correct.
 
 ### A.1. Data structures
 
@@ -677,7 +871,7 @@ hash_map<PublicKey, PublisherListCollection> publisherLists_;
 File download code will not need any changes.
 
 The `ValidatorSite::parseJsonResponse` function will need to be modified to
-deal with the new top level `blobs-v2` field, and pass an array of
+deal with the new top level `blobs_v2` field, and pass an array of
 `blob/signature/manifest` tuples (where the manifest is only provided if it
 overrides) to `ValidatorList::applyListAndBroadcast`. For the remainder
 of this document, these tuples will be referred to as `BlobInfo`, though
@@ -737,7 +931,7 @@ decision is made, and in the way the VL is treated.
 
 `verify` will be modified to reject any `applyManifest` result that
 isn't `ManifestDisposition::accepted`. Any VL files that use the
-`blobs-v2` object `manifest` entry should be processed before any that
+`blobs_v2` object `manifest` entry should be processed before any that
 don't, and will be cached in memory until rippled restarts. This will be
 important to test. However, it is important to document that best
 practice when incrementing the Manifest sequence number is to resign all
@@ -750,13 +944,13 @@ this rare situation worth the extra complexity and data field?)_
 
 Reading cache files (e.g.
 `cache.ED2677ABFFD1B33AC6FBC3062B71F1E8397C1505E1C42C64D11AD1B28FF73F4734`
-written to the `[node_db]` directory) will not require any extra
+written to the `database_path` directory) will not require any extra
 changes, because the same code path is used for processing files as
 http(s) URLs.
 
 The only change needed is to write the files out in the v2 format. The
 `CacheValidatorFile` function will need to set up the JSON object to
-populate `blobs-v2` instead of `blob/signature` from `current` and
+populate `blobs_v2` instead of `blob/signature` from `current` and
 `remaining`. Always write the blobs in sequence order. [Also add a field
 to write out the publisher's public
 key.](https://github.com/ripple/rippled/pull/3488) Change the JSON
@@ -772,15 +966,16 @@ A new entry will need to be added to `suppportedProtocolList`, incrementing
 the current maximum version.
 
 The `TMValidatorListCollection` will be built from the
-`PublisherListCollection`, creating one `TMValidatorListV2` for each
+`PublisherListCollection`, creating one `ValidatorBlobInfo` for each
 `BlobInfo`. Currently, the `Peer` object keeps track of
 the latest sequence sent to that peer. For optimization, this may
 require grouping peers by most recent sequence before building the message(s).
 
 To check the message size, use `Message.getBuffer().size()`.
 
-Processing of the old `TMValidatorList` does not need to change (other than to
-update for the changed API). The new `TMValidatorListCollection` should
+Processing of the old `TMValidatorList` did not need to change (other than to
+update for the changed API). [rippled #7432](https://github.com/XRPLF/rippled/pull/7432)
+later removed the `TMValidatorList` message. The new `TMValidatorListCollection` should
 be able to build the `BlobInfo` array directly from the `blobs` member
 of the message and pass that to the updated
 `ValidatorList::applyListAndBroadcast`.
@@ -822,7 +1017,7 @@ to max), also call `NetworkOPs::setUNLBlocked`.
 Define a new `std::atomic<bool> unlBlocked_{false};` in
 `NetworkOPsImp`. The set and clear functions will set and clear the flag
 respectively. The set function will also set the operating mode to
-`TRACKING`. Also define an `isUNLBlocked` that returns the
+`CONNECTED`. Also define an `isUNLBlocked` that returns the
 value of the new flag. This parallels the `setAmendmentBlocked`
 function except that this flag can be cleared. Reuse the amendment blocked
 code as much as possible.
