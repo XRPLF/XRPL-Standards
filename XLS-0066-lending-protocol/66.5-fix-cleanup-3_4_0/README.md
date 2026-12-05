@@ -2,12 +2,13 @@
   xls: 66.5
   title: Lending Protocol Cleanup 3.4.0
   description: Lending Protocol changes of the fixCleanup3_4_0 amendment, including late-only impairment, exclusive due-date boundaries, and relaxed authorization and holding checks
+  implementation: https://github.com/XRPLF/rippled/pull/6557; https://github.com/XRPLF/rippled/pull/7107; https://github.com/XRPLF/rippled/pull/7932; https://github.com/XRPLF/rippled/pull/8013; https://github.com/XRPLF/rippled/pull/8154; https://github.com/XRPLF/rippled/pull/8143; https://github.com/XRPLF/rippled/pull/7877
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-09-04
-  updated: 2026-11-30
+  updated: 2026-12-05
 </pre>
 
 # 66.5 Lending Protocol Cleanup 3.4.0

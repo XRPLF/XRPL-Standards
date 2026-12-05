@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   requires: XLS-65, XLS-64
   created: 2024-10-18
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # Lending Protocol
@@ -140,7 +140,7 @@ The parent protocol is `LendingProtocol` (`featureLendingProtocol`). Amendment c
   - prevents impairing a loan before it is late, stops impairment and unimpairment from rewriting `Loan.NextPaymentDueDate`, and makes the due-date and grace-period boundaries exclusive.
   - removes redundant pseudo-account authorization checks from `LoanPay`, relaxes the holding check in `LoanSet`, adds a holding check to `LoanBrokerCoverWithdraw`, allows `CredentialIDs` on `LoanBrokerCoverWithdraw`, and exempts `LoanManage` default from the freeze invariants.
 - `fixCleanup3_5_0`, as described in [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md):
-  - rejects value fields outside the asset's range, and makes `LoanBrokerDelete` check and create the owner's holding for the cover payout.
+  - rejects value fields outside the asset's range, rejects a `LoanSet` whose overpayment rates take the whole overpayment, adds signing-key checks to `CounterpartySignature`, makes `LoanBrokerDelete` check and create the owner's holding for the cover payout, and waives `lsfMPTCanTransfer` in the MPT transfer invariant for a default and a broker deletion.
 - `LendingProtocolV1_2`, as described in [XLS-66.7](./66.7-lending-protocol-v1_2/README.md):
   - [66.7.1 Fixed-Precision Loans](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md): for Vaults with `LEVersion` 2, `LoanBroker` and `Loan` amounts stay on the Vault's fixed precision grid, and new Loans and cover deposits are bounded by the Vault's capacity zones.
   - [66.7.2 Private Loan Broker](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md): adds a private `LoanBroker` that only lends to members of a Permissioned Domain.
@@ -258,6 +258,7 @@ After every transaction, each `LoanBroker` that the transaction modified, or who
 6. `LoanBroker.CoverAvailable` is not less than the _pseudo-account_ balance of the `Vault.Asset`.
 7. Before `fixCleanup3_1_3`: there is no upper bound on `LoanBroker.CoverAvailable`.
 8. `fixCleanup3_1_3`: `LoanBroker.CoverAvailable` is not greater than the _pseudo-account_ balance of the `Vault.Asset`, except in `LoanBrokerDelete`. See [XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md).
+9. A transaction that modifies an existing `LoanBroker` does not change its `LedgerEntryType`, `LedgerIndex`, `Sequence`, `OwnerNode`, `VaultNode`, `VaultID`, `Account`, `Owner`, `ManagementFeeRate`, `CoverRateMinimum` or `CoverRateLiquidation`. The check also applies to a field that is added or removed.
 
 `LendingProtocolV1_1` adds deletion invariants ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)). `LendingProtocolV1_2` adds flag and `DomainID` invariants ([XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md)).
 
@@ -546,8 +547,9 @@ After every transaction, each `Loan` that the transaction created or modified sa
 3. The `lsfLoanOverpayment` flag does not change.
 4. `Loan.LoanServiceFee`, `Loan.LatePaymentFee`, `Loan.ClosePaymentFee`, `Loan.PrincipalOutstanding`, `Loan.TotalValueOutstanding` and `Loan.ManagementFeeOutstanding` are not negative.
 5. `Loan.PeriodicPayment > 0`.
+6. A transaction that modifies an existing `Loan` does not change its `LedgerEntryType`, `LedgerIndex`, `OwnerNode`, `LoanBrokerNode`, `LoanBrokerID`, `Borrower`, `LoanOriginationFee`, `LoanServiceFee`, `LatePaymentFee`, `ClosePaymentFee`, `OverpaymentFee`, `InterestRate`, `LateInterestRate`, `CloseInterestRate`, `OverpaymentInterestRate`, `StartDate`, `PaymentInterval`, `GracePeriod` or `LoanScale`. The check also applies to a field that is added or removed. This check does not apply to a `Loan` that the transaction deleted.
 
-Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
+Under `LendingProtocol (parent)` checks 1 to 5 also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
 
 #### 3.2.8. Loan Total Value
 
@@ -787,6 +789,7 @@ This transaction uses the standard transaction fee.
 #### 3.4.5. Invariants
 
 1. If `LoanBroker.OwnerCount = 0` the `DirectoryNode` will have at most one node (the root), which will hold at most one entry, a `RippleState` or an `MPToken`.
+2. `fixCleanup3_5_0`: The MPT invariants allow one `MPToken` to be created (the owner's holding) and one to be deleted (the _pseudo-account_ holding), and the MPT transfer invariant does not require `lsfMPTCanTransfer` for this transaction. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
 #### 3.4.6. Example JSON
 
@@ -937,6 +940,7 @@ This transaction uses the standard transaction fee.
 14. The broker _pseudo-account_ holds less than `Amount` of the asset. (`tecINSUFFICIENT_FUNDS`)
 15. - Before `fixCleanup3_2_0`: The check does not apply.
     - `fixCleanup3_2_0`: `Amount` is zero, or rounds to zero at the precision of `LoanBroker.CoverAvailable`. (`tecPRECISION_LOSS`) This check runs after check 4. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
+16. `Destination` is a third party other than the `Issuer`, `Vault.Asset` is an `IOU`, and `Amount` exceeds the room left under the destination's trust line limit to the `Issuer`. A destination with no trust line has no room. (`tecNO_LINE`) For `XRP` and `MPT` this check always passes. This check runs after check 8 and before check 9.
 
 `fixCleanup3_4_0` adds checks for `CredentialIDs` and for a withdrawal to the submitter without a holding; see [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 
@@ -1121,6 +1125,8 @@ The final transaction must include exactly one of
 1. The `SigningPubKey` and `TxnSignature` fields, or
 2. The `Signers` field and, optionally, an empty `SigningPubKey`.
 
+Under `fixCleanup3_5_0`, option 2 does not allow an empty `SigningPubKey`; see [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
+
 The total fee for the transaction will be increased due to the extra signatures that need to be processed, similar to the additional fees for multisigning. The minimum additional fee will be $(|signatures|) \times base\\_fee$ where $|signatures| == max(1, |tx.CounterPartySignature.Signers|)$
 
 If the `LoanSet` transaction is **not** part of a [`Batch` transaction](../XLS-0056-batch/README.md), the total fee calculation for signatures will now be $(1 + |tx.Signers| + |signatures|) \times base\\_fee$. In other words, even without a `tx.Signers` list, the minimum fee will be $2 \times base\\_fee$. Otherwise, the fee is based on the total number of signatures in the outer transaction. See [Batch Fees](../XLS-0056-batch/README.md#223-transaction-fee) for further details.
@@ -1174,7 +1180,7 @@ The account specified in the `Account` field pays the transaction fee.
 2. `CounterpartySignature` is not present and the transaction is not part of a `Batch` inner transaction. (`temBAD_SIGNER`) The `Batch` inner exception applies only under `LendingProtocolV1_2`, because before it a `LoanSet` cannot be a `Batch` inner transaction.
 3. - `LendingProtocol (parent)`: The check does not apply; a `LoanSet` cannot be a `Batch` inner transaction.
    - `LendingProtocolV1_2`: The transaction is a `Batch` inner transaction and the `Counterparty` field is not specified. (`temBAD_SIGNER`; the outer `Batch` fails with `temINVALID_INNER_BATCH`) See [XLS-66.7.3](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
-4. `CounterpartySignature` contains an invalid signing key. (`temBAD_SIGNER`)
+4. `CounterpartySignature.SigningPubKey`, or the `SigningPubKey` of an entry in `CounterpartySignature.Signers`, is not empty and is not a valid public key. (`temBAD_SIGNATURE`)
 5. `Data` field is present, non-empty, and exceeds 256 bytes. (`temINVALID`)
 6. `LoanServiceFee`, `LatePaymentFee`, or `ClosePaymentFee` is negative. (`temINVALID`)
 7. `PrincipalRequested <= 0`. (`temINVALID`)
@@ -1187,6 +1193,8 @@ The account specified in the `Account` field pays the transaction fee.
 14. `PaymentTotal <= 0`. (`temINVALID`)
 15. `PaymentInterval` is less than `60` seconds. (`temINVALID`)
 16. `GracePeriod` is less than `60` seconds or greater than the `PaymentInterval`. (`temINVALID`)
+
+`fixCleanup3_5_0` adds a check on the overpayment rates and adds signing-key checks to `CounterpartySignature`; see [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
 ##### 3.8.5.2. Protocol-Level Failures
 
@@ -1481,6 +1489,7 @@ The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invaria
 2. `LendingProtocolV1_1`: `lsfLoanDefault` changes only in `LoanManage` and is never cleared, and `lsfLoanImpaired` changes only in `LoanManage` or `LoanPay`. See [XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md).
 3. `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 4. `fixCleanup3_4_0`: The freeze and lock invariants exempt the First-Loss Capital transfer of a default. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
+5. `fixCleanup3_5_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
 #### 3.10.7. Example JSON
 
@@ -1503,7 +1512,7 @@ The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For 
 
 | Field Name        | Required |      JSON Type       | Internal Type | Default Value | Description                                                                                                                                               |
 | ----------------- | :------: | :------------------: | :-----------: | :-----------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TransactionType` |   Yes    |       `string`       |   `UINT16`    |     `83`      | The transaction type.                                                                                                                                     |
+| `TransactionType` |   Yes    |       `string`       |   `UINT16`    |     `84`      | The transaction type.                                                                                                                                     |
 | `LoanID`          |   Yes    |       `string`       |   `HASH256`   |     `N/A`     | The ID of the Loan object to be paid to.                                                                                                                  |
 | `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The maximum amount the borrower can be charged. The amount actually charged can be lower; see [Appendix C](#appendix-c-loanpay-implementation-reference). |
 | `Flags`           |    No    |       `number`       |   `UINT32`    |       0       | Specifies the flags for the Loan Payment.                                                                                                                 |
