@@ -5,7 +5,7 @@
   implementation: https://github.com/XRPLF/rippled/pull/5142
   author: Shawn Xie <shawnxie@ripple.com>, Yinyi Qian <yqian@ripple.com>
   category: Amendment
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   requires: XLS-39, XLS-30
   created: 2024-08-02
