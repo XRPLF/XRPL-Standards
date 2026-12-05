@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-11-30
+  updated: 2026-12-05
 </pre>
 
 # Sponsored Fees and Reserves
@@ -26,6 +26,14 @@ As the blockchain industry grows, many projects want to be able to build on the 
 Some projects also want to onboard users more easily, allowing users to create accounts without needing to pay for their own account reserve or needing to gift accounts free XRP to cover the reserve (this could get rather expensive if it is exploited).
 
 The primary motivation for this design is to enable companies, token issuers, and other entities to reduce onboarding friction for end users by covering transaction fees and reserve requirements on their behalf. Today, users must self-fund both, or companies must essentially donate XRP to users with no controls over how they use it, before interacting with the XRPL. This creates a barrier to entry for use cases such as token distribution, NFT minting, or enterprise onboarding. Sponsorship provides a mechanism for entities with established XRP balances to subsidize these costs while maintaining strong on-chain accountability.
+
+### 2.1. Amendments
+
+- `Sponsor` (`featureSponsor`, [rippled #7350](https://github.com/XRPLF/rippled/pull/7350)): the amendment that enables this specification.
+- `fixCleanup3_4_0`, as described in [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md):
+  - gives `SponsorSignature` its own signature prefixes, and makes a `SponsorshipTransfer` that ends the sponsorship of an object check that the owner can hold the object reserve.
+- `fixCleanup3_5_0`, as described in [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md):
+  - rejects weak Ed25519 keys and an empty `SigningPubKey` next to `Signers` in `SponsorSignature`, and rejects a `SponsorshipTransfer` with a zero `ObjectID` in preflight.
 
 ## 3. Specification
 
@@ -49,7 +57,7 @@ We propose:
 
 In addition, there will be a modification to the `account_objects` RPC method, and a new Clio RPC method called `account_sponsoring`.
 
-This feature will require an amendment, tentatively titled `Sponsor`.
+This feature requires the `Sponsor` amendment.
 
 #### 3.1.1. Terminology
 
@@ -181,9 +189,9 @@ _NOTE: A sponsor may also be a sponsee._
 
 The presence or absence of `Sponsor` is the authoritative indication of whether an object is sponsored for reserves. The presence of this field triggers the following behaviors:
 
-- The object's reserve is counted against the sponsor's `SponsoringOwnerCount` (or `SponsoringAccountCount` for `AccountRoot`), not the owner's `OwnerCount`.
+- The object's reserve is counted against the sponsor's `SponsoringOwnerCount` (or `SponsoringAccountCount` for `AccountRoot`). The owner's `OwnerCount` still counts the object, but the owner's `SponsoredOwnerCount` removes it from the owner's reserve (see [section 3.4.5](#345-account-reserve-calculation)).
 - The sponsor's `SponsoringOwnerCount` (or `SponsoringAccountCount` for `AccountRoot`) is incremented.
-- The owner's `SponsoredOwnerCount` is incremented (for non-`AccountRoot` objects).
+- The owner's `OwnerCount` and `SponsoredOwnerCount` are incremented (for non-`AccountRoot` objects).
 - The reserve calculation for both sponsor and owner accounts is adjusted accordingly.
 
 _NOTE: These values are likely not recalculated later due to performance issues, and the implementation should make sure that the `SponsoringOwnerCount`, `SponsoredOwnerCount`, and `SponsoringAccountCount` fields in all accounts are updated appropriately. The accuracy will only be verifiable via off-chain mechanisms._
@@ -274,7 +282,7 @@ The following invariants must always hold for a `Sponsorship` object:
 - `Owner != Sponsee` (an account cannot create a `Sponsorship` object with itself as both sponsor and sponsee)
 - `FeeAmount >= 0` AND `FeeAmount` is denominated in XRP (drops)
 - `RemainingOwnerCount >= 0`
-- At least one of `FeeAmount` and `RemainingOwnerCount` must be non-zero/present (a `Sponsorship` object with no budget at all is rejected)
+- A `SponsorshipSet` that creates or updates the object must leave a positive `FeeAmount` or a positive `RemainingOwnerCount` (see [section 3.7.4.2](#3742-protocol-level-failures), items 5 and 6). This is a `SponsorshipSet` precondition, not a runtime invariant: sponsored fees and sponsored reserves can later bring both values to `0`. The object then stays in the ledger, with no budget, until it is deleted.
 - Both `Owner` and `Sponsee` must be valid `AccountID` values that exist on the ledger
 
 _NOTE: The invariants in [3.2.3](#323-invariant-checks) also apply to `Sponsorship` objects, as they apply to all objects._
@@ -358,7 +366,11 @@ _Note: Some transactions waive the object reserve for a sponsee under certain co
 
 #### 3.4.6. Deletion
 
-TODO: content pass.
+An `AccountRoot` is deleted with `AccountDelete`. Sponsorship adds these rules (see [section 3.10](#310-transaction-accountdelete)):
+
+- If the account has a `Sponsor`, the `Destination` of the `AccountDelete` must be the `Sponsor`.
+- An account that has a non-zero `SponsoringOwnerCount` or `SponsoringAccountCount` cannot be deleted.
+- A `Sponsorship` object in the account's owner directory, as sponsor or as sponsee, is a deletion blocker (see [section 3.3.6.3](#3363-account-deletion-blocker)).
 
 #### 3.4.7. Invariants
 
@@ -424,7 +436,11 @@ The ownership of this ledger entry does not change.
 
 #### 3.5.4. Reserves
 
-TODO: content pass.
+Each side of a trust line holds its own reserve, as shown by `lsfLowReserve` and `lsfHighReserve`. Sponsorship applies to each side separately:
+
+- When a reserve-sponsored `TrustSet` sets the reserve for the side of `tx.Account`, the sponsor pays that side's reserve, and the matching `LowSponsor` or `HighSponsor` field is set to the sponsor. The reserve of the other side is never sponsored by `tx.Sponsor`.
+- When the reserve of a side is cleared, the matching `LowSponsor` or `HighSponsor` field is removed, and the sponsor's `SponsoringOwnerCount` and the account's `SponsoredOwnerCount` are decremented.
+- The trust line reserve carve-out (no reserve check while the account's owner count is below 2) does not apply when the transaction has a reserve sponsor. The sponsor always pays the full object reserve (see [section 3.15.2](#3152-reserve-carve-outs)).
 
 #### 3.5.5. Deletion
 
@@ -513,7 +529,7 @@ Either `TxnSignature` or `Signers` must be included in the final transaction.
 
 There will be no additional transaction fee required for the use of the `TxnSignature` field.
 
-`TxnSignature` and `Signers` **will not** be signing fields (they will not be included in transaction signatures, though they will still be included in the stored transaction).
+`SponsorSignature` is not a signing field. The account's signature and the sponsor's signature do not cover it or any of its fields, including `SigningPubKey`. It is still part of the stored transaction and of the transaction ID.
 
 Either `SigningPubKey`+`TxnSignature` or `Signers` must be included in the transaction. There is one exception to this: if a `Sponsorship` object exists and `lsfSponsorshipRequireSignForFee`/`lsfSponsorshipRequireSignForReserve` are not enabled for the type(s) of sponsorship in the transaction.
 
@@ -526,7 +542,10 @@ The bytes that a `SponsorSignature` signs over are prefixed with a role-specific
 | Single-signing (`SigningPubKey` + `TxnSignature`) | `SPN`       |
 | Multi-signing (`Signers`)                         | `SPM`       |
 
-These prefixes are gated on `fixCleanup3_4_0` (see [section 5.5](#55-amendment-activation)). Their purpose is to prevent signature-substitution attacks: a signature made for one role (or for the account's own signature) cannot be copied into `SponsorSignature`, and vice versa. Before `fixCleanup3_4_0`, all signatures on a transaction covered the same bytes, so a signature produced for one slot could be moved into another.
+The prefix depends on the amendments:
+
+- `Sponsor`: `SponsorSignature` uses the same prefixes as the account's own signature (`STX` for single-signing, `SMT` for multi-signing). All signatures on a transaction cover the same bytes, so a signature made for one slot can be moved into another.
+- `fixCleanup3_4_0`: `SponsorSignature` uses the `SPN` and `SPM` prefixes in the table above. A signature made for one role, or for the account itself, does not verify in `SponsorSignature`, and the reverse is also true. See [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md).
 
 #### 3.6.2. Transaction Fee
 
@@ -540,20 +559,24 @@ The total fee calculation for signatures will now be $( 1+|tx.Signers| + |tx.Spo
 
 ###### 3.6.3.1.1. Data Verification
 
-1. `SponsorSignature.TxnSignature` is invalid (`temBAD_SIGNATURE`).
-2. An invalid sponsorship flag is used (`temINVALID_FLAG`).
-3. `SponsorSignature.SigningPubKey`, `SponsorSignature.TxnSignature`, and `SponsorSignature.Signers` are all included, or other incorrect combinations of signing fields — this is not a dedicated check; it is caught by the same signature-validity logic used elsewhere ("cannot both single- and multi-sign"), so it surfaces as `temBAD_SIGNATURE`, not a distinct malformed error.
-4. `Sponsor`, `SponsorFlags`, or `SponsorSignature` is included in a transaction that does not support sponsorship (see section [3.6.3.4](#3634-transactions-that-cannot-be-sponsored)) (`temINVALID_FLAG`).
+1. `SponsorSignature.TxnSignature` does not verify, or the signing fields of `SponsorSignature` are not a valid combination (for example, both single-signing and multi-signing fields, or a `Signers` array that is not sorted or has the wrong size). This is checked with the transaction signature, so the result is the one for an invalid transaction signature (`temINVALID`).
+2. `Sponsor`, `SponsorFlags`, or `SponsorSignature` is included and the `Sponsor` amendment is not enabled (`temDISABLED`).
+3. `SponsorSignature.SigningPubKey`, or the `SigningPubKey` of an entry in `SponsorSignature.Signers`, is not empty and is not a valid public key (`temBAD_SIGNATURE`).
+4. `SponsorFlags` includes `spfSponsorReserve`, and the transaction type is not on the reserve sponsorship allow-list (see section [3.6.3.4](#3634-transactions-that-cannot-be-sponsored)) (`temINVALID_FLAG`).
 5. Exactly one of `Sponsor` and `SponsorFlags` is included (they must either both be included, if the transaction is sponsored, or neither, if it is not) (`temINVALID_FLAG`).
 6. `SponsorSignature` is included but `Sponsor` or `SponsorFlags` is missing (`temMALFORMED`).
-7. `SponsorFlags` includes invalid flags — currently, the only two valid flags are `spfSponsorFee` and `spfSponsorReserve` (`temINVALID_FLAG`).
+7. `SponsorFlags` is `0` or includes invalid flags — currently, the only two valid flags are `spfSponsorFee` and `spfSponsorReserve` (`temINVALID_FLAG`).
 8. `Sponsor` is equal to `tx.Account` (an account may not sponsor its own transaction) (`temMALFORMED`).
+9. `fixCleanup3_5_0`: `SponsorSignature.SigningPubKey`, or the `SigningPubKey` of an entry in `SponsorSignature.Signers`, is a weak Ed25519 key (`temBAD_SIGNATURE`). See [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md).
+10. `fixCleanup3_5_0`: The transaction is not a `Batch` inner transaction, and `SponsorSignature` has a `Signers` field and an empty `SigningPubKey` field (`temBAD_SIGNATURE`). See [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md).
 
 ###### 3.6.3.1.2. Protocol-Level Failures
 
-1. `SponsorSignature.Signers` is invalid — the signer list isn't on the account, quorum isn't reached, the public key(s) are invalid, or signature(s) are invalid (`tefBAD_AUTH` / `tefBAD_QUORUM` / `tefBAD_SIGNATURE` as appropriate).
-2. `SponsorSignature.SigningPubKey` is invalid — the public key doesn't match the account's master key or regular key, or the public key is otherwise invalid (`tefBAD_AUTH` or `temBAD_SIGNATURE`).
-3. The `Sponsor` doesn't exist on the ledger (`terNO_ACCOUNT`).
+1. `SponsorSignature.Signers` is included and the `Sponsor` has no signer list (`tefNOT_MULTI_SIGNING`).
+2. `SponsorSignature.Signers` is invalid — a signer is not on the `Sponsor`'s signer list, or a signer's key does not match that signer's account (`tefBAD_SIGNATURE`), or the signer weights do not reach the quorum (`tefBAD_QUORUM`).
+3. `SponsorSignature.SigningPubKey` doesn't match the `Sponsor`'s master key or regular key (`tefBAD_AUTH`), or it is the master key and the master key is disabled (`tefMASTER_DISABLED`).
+4. The `Sponsor` doesn't exist on the ledger (`terNO_ACCOUNT`).
+5. The `Sponsor` is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) and `SponsorSignature` is included. A pseudo-account cannot sign (`tefBAD_AUTH`). This check applies when `LendingProtocol`, `BatchV1_1`, or `fixCleanup3_3_0` is enabled.
 
 ##### 3.6.3.2. Fee Sponsorship Failures
 
@@ -618,7 +641,7 @@ Transaction types not on this list (e.g. `OfferCreate`, `TicketCreate`, `NFToken
   - `Batch` does not create any objects on its own, and therefore its use in the outer transaction would be confusing, as users may think that that means that all inner transactions are sponsored. The inner transactions should use `spfSponsorReserve` instead. See [section 3.11](#311-transaction-batch) for the full rules on sponsorship of `Batch` and its inner transactions.
 - All [pseudo-transactions](https://xrpl.org/docs/references/protocol/transactions/pseudo-transaction-types/pseudo-transaction-types) (currently `EnableAmendment`, `SetFee`, and `UNLModify`)
   - The fees and reserves for those objects are covered by the network, not by any one account.
-- Transactions whose `tx.Account` is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts), and transactions that would create or modify a ledger object owned by a pseudo-account. Pseudo-accounts (AMM, Vault/SAV/LP, Loan) and their owned objects cannot be sponsored; see [section 3.15.3](#3153-pseudo-accounts).
+- Transactions whose `tx.Account` is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts). A pseudo-account cannot sign a transaction. For a ledger object owned by a pseudo-account, `spfSponsorReserve` has no effect: the object is not sponsored, and the transaction does not fail. See [section 3.15.3](#3153-pseudo-accounts).
 - `SponsorshipSet` itself — the reserve for a newly-created `Sponsorship` object cannot be sponsored via `spfSponsorReserve` on the outer transaction (though the outer transaction's _fee_ can still be sponsored via `spfSponsorFee`; see [section 3.7.5](#375-state-changes)).
 
 Also, many transactions, such as `AccountSet`, will have no change in output when using the `spfSponsorReserve` flag, if they do not create any new objects or accounts.
@@ -627,7 +650,7 @@ Also, many transactions, such as `AccountSet`, will have no change in output whe
 
 ##### 3.6.4.1. Fee Sponsorship State Changes
 
-If a `Sponsorship` object exists, the `tx.Fee` value is decremented from the `Sponsorship.FeeAmount`.
+If a `Sponsorship` object exists, the `tx.Fee` value is decremented from the `Sponsorship.FeeAmount`. If the result is `0`, the `FeeAmount` field is removed.
 
 If a `Sponsorship` object does not exist, the `tx.Fee` value is decremented from the sponsor's `AccountRoot.Balance`.
 
@@ -703,8 +726,8 @@ This transaction uses the standard transaction fee (currently 10 drops, subject 
 ##### 3.7.4.2. Protocol-Level Failures
 
 1. `CounterpartySponsor` or `Sponsee` does not exist on the ledger (`tecNO_DST`)
-2. `CounterpartySponsor` does not have sufficient XRP to cover the reserve for the `Sponsorship` object (`tecUNFUNDED`)
-3. `CounterpartySponsor` does not have sufficient XRP to cover the `FeeAmountDelta` being committed (`tecUNFUNDED`)
+2. On creation, the `CounterpartySponsor`'s balance, less a positive `FeeAmountDelta`, is below its reserve with the new `Sponsorship` object included (`tecUNFUNDED`)
+3. A positive `FeeAmountDelta` is greater than the `CounterpartySponsor`'s balance (`tecUNFUNDED`). On an update, the `CounterpartySponsor`'s balance after the `FeeAmountDelta` is applied is also checked against its reserve, and a balance below the reserve fails with the same code. This reserve check runs whenever `FeeAmountDelta` is present, also for a negative delta.
 4. `Sponsee` **or** `CounterpartySponsor` is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (`tecPSEUDO_ACCOUNT` — see [section 3.15.3](#3153-pseudo-accounts))
 5. On creation, `FeeAmountDelta` is present and not positive, or `RemainingOwnerCountDelta` is present and not positive — each is checked independently, so a negative value on either field fails even if the other field would establish a valid budget (`tecNO_PERMISSION`)
 6. The resulting `Sponsorship` object would have no budget at all — neither a positive `FeeAmount` nor a positive `RemainingOwnerCount` once `FeeAmountDelta`/`RemainingOwnerCountDelta` (or, for omitted fields, a delta of `0`) are applied to the object's existing stored values (`tecNO_PERMISSION`)
@@ -716,7 +739,10 @@ This transaction uses the standard transaction fee (currently 10 drops, subject 
 If creating a new `Sponsorship` object:
 
 - Create the `Sponsorship` ledger entry. Since the object has no prior `FeeAmount`/`RemainingOwnerCount`, `FeeAmountDelta` and `RemainingOwnerCountDelta` are each checked independently against `0`: if present, `FeeAmountDelta` must be positive, and if present, `RemainingOwnerCountDelta` must be positive — a non-positive value on _either_ field fails the transaction outright (see [section 3.7.4.2](#3742-protocol-level-failures), item 5), even if the other field would establish a valid budget. Omitting a field (rather than setting it non-positive) is what results in it being left absent from the new object.
+- If `FeeAmountDelta` is present, set `FeeAmount` to it and deduct the same amount of XRP from the counterparty sponsor's balance.
 - `MaxFee` is stored on the new object only if positive; a value of `0` (or an absent field) results in `MaxFee` being omitted, meaning the sponsorship is uncapped.
+- If `RemainingOwnerCountDelta` is present, set `RemainingOwnerCount` to it.
+- Set `lsfSponsorshipRequireSignForFee` if `tfSponsorshipSetRequireSignForFee` is enabled, and `lsfSponsorshipRequireSignForReserve` if `tfSponsorshipSetRequireSignForReserve` is enabled. The clear flags have no effect on creation.
 - Increment the counterparty sponsor's `OwnerCount` by 1
 - Add the object to both the counterparty sponsor's and sponsee's owner directories
 - Deduct the object reserve from the counterparty sponsor's available XRP
@@ -874,12 +900,13 @@ Additional failure conditions specific to `SponsorshipTransfer`:
 
 1. Exactly one flag must be set (`temINVALID_FLAG`)
 2. The set of fields included in the transaction does not match the expected set for the specified flag. The exact error code depends on which field is misused: `Sponsor` present without `spfSponsorReserve` on the Create/Reassign path, or `SponsorFlags` present on the End path (`temINVALID_FLAG`); `Sponsee` present on the Create/Reassign path, `Sponsor` present on the End path, or `Sponsee` equal to `tx.Account` on the End path (`temMALFORMED`)
-3. (Create path) The `Sponsor` field or the `SponsorFlags` field is missing (`temMALFORMED`)
+3. (Create path) The `Sponsor` field and the `SponsorFlags` field are both missing (`temMALFORMED`). If only one of them is present, the common check in [section 3.6.3.1.1](#36311-data-verification), item 5, fails first (`temINVALID_FLAG`).
 4. (Create path) The `SponsorFlags` field does not include the `spfSponsorReserve` flag (`temINVALID_FLAG`)
 5. (Create path) `ObjectID` is not specified (account-level) and `SponsorSignature` is not included (`temMALFORMED`) — account-level creation always requires a co-signature; object-level creation may instead rely on a pre-funded `Sponsorship` object.
-6. (Reassign path) The `Sponsor` field or the `SponsorFlags` field is missing (`temMALFORMED`)
+6. (Reassign path) The `Sponsor` field and the `SponsorFlags` field are both missing (`temMALFORMED`). If only one of them is present, the common check in [section 3.6.3.1.1](#36311-data-verification), item 5, fails first (`temINVALID_FLAG`).
 7. (Reassign path) The `SponsorFlags` field does not include the `spfSponsorReserve` flag (`temINVALID_FLAG`)
 8. (Reassign path) `ObjectID` is not specified (account-level) and `SponsorSignature` is not included (`temMALFORMED`)
+9. `fixCleanup3_5_0`: `ObjectID` is present and is zero (`temMALFORMED`). See [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md).
 
 ##### 3.8.5.2. Protocol-Level Failures
 
@@ -896,7 +923,10 @@ Additional failure conditions specific to `SponsorshipTransfer`:
 11. (Reassign path) The new sponsor account does not exist (`terNO_ACCOUNT`)
 12. (Reassign path) The new sponsor does not have enough XRP to cover the reserve for this object/account (`tecINSUFFICIENT_RESERVE`)
 13. (Reassign path) The new sponsor is the same as the object/account's current sponsor (reassigning to the currently-assigned sponsor is disallowed, since it would double-count against that sponsor's budget) (`tecNO_PERMISSION`)
-14. (End path) The sponsee does not have enough XRP to cover the reserve on its own once sponsorship ends (`tecINSUFFICIENT_RESERVE`). For account-level sponsorships this check is unconditional; for object-level sponsorships it only applies once the `fixCleanup3_4_0` amendment is also enabled (see [section 5.5](#55-amendment-activation)).
+14. (End path) The sponsee does not have enough XRP to cover the reserve on its own once sponsorship ends (`tecINSUFFICIENT_RESERVE`):
+    - `Sponsor`: The check applies only to an account-level sponsorship.
+    - `fixCleanup3_4_0`: The check also applies to an object-level sponsorship. See [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md).
+15. (End path) `Sponsee` is present and the account does not exist (`terNO_ACCOUNT`).
 
 #### 3.8.6. State Changes
 
@@ -905,8 +935,8 @@ The state change applied to the `Sponsor` field is driven purely by the transact
 1. `tfSponsorshipEnd`: the `Sponsor` field on the object specified by `ObjectID` (or on the sponsored `AccountRoot`) is unconditionally removed.
 2. `tfSponsorshipCreate` / `tfSponsorshipReassign`: the `Sponsor` field is unconditionally set to `tx.Sponsor`.
 3. The old sponsor (if applicable) has its `SponsoringOwnerCount`/`SponsoringAccountCount` decremented, and the new sponsor (if applicable) has it incremented. For account-level transfers this delta is always 1. For object-level transfers, the delta is the object's owner-count contribution (usually 1, but `2 + len(SignerEntries)` for a legacy, pre-`MultiSignReserve` `SignerList`).
-4. If there is no new sponsor, then the owner's `SponsoredOwnerCount` will be decremented by the same delta.
-5. On the `tfSponsorshipCreate`/`tfSponsorshipReassign` paths, if a `Sponsorship` object exists between the new sponsor and the sponsee, its `RemainingOwnerCount` is checked and decremented by the same delta. Consistent with [section 3.6.4.2](#3642-reserve-sponsorship-state-changes), the old sponsor's `RemainingOwnerCount` is **not** credited back on a reassignment.
+4. For object-level transfers, the owner's `SponsoredOwnerCount` is incremented by the same delta on the `tfSponsorshipCreate` path and decremented by the same delta on the `tfSponsorshipEnd` path. The owner's `OwnerCount` does not change.
+5. For object-level transfers on the `tfSponsorshipCreate`/`tfSponsorshipReassign` paths, if a `Sponsorship` object exists between the new sponsor and the sponsee, its `RemainingOwnerCount` is checked and decremented by the same delta. Account-level transfers do not use or change a `Sponsorship` object. Consistent with [section 3.6.4.2](#3642-reserve-sponsorship-state-changes), the old sponsor's `RemainingOwnerCount` is **not** credited back on a reassignment.
 
 #### 3.8.7. Example JSON
 
@@ -966,19 +996,19 @@ Additional failure conditions when `tfSponsorCreatedAccount` is enabled:
 ##### 3.9.4.1. Data Verification
 
 1. `tfNoRippleDirect`, `tfPartialPayment`, or `tfLimitQuality` are enabled (`temINVALID_FLAG`)
-2. `Amount` specifies a non-XRP currency (`temBAD_AMOUNT`)
-3. `SendMax` or `Paths` is included (`temINVALID`)
+2. `SendMax` or `Paths` is included (`temINVALID`)
+3. `Amount` specifies a non-XRP currency (`temBAD_AMOUNT`)
 
 ##### 3.9.4.2. Protocol-Level Failures
 
 1. `Destination` already exists (`tecNO_SPONSOR_PERMISSION`)
-2. `Account` (the sponsor) does not have enough XRP to fund the payment (`tecUNFUNDED_PAYMENT`). Note: the usual `tecNO_DST_INSUF_XRP` check (that a direct-XRP payment to a new account must be at least the account reserve) is waived when this flag is set, not replaced by a new check — `tecUNFUNDED_PAYMENT` is simply the ordinary insufficient-funds failure that already applies to any direct XRP payment.
+2. `Account` (the sponsor) does not have enough XRP to fund the payment: its balance before the fee is less than `Amount` plus its reserve, and that reserve includes the account reserve of the new account (`tecUNFUNDED_PAYMENT`). Note: the usual `tecNO_DST_INSUF_XRP` check (that a direct-XRP payment to a new account must be at least the account reserve) is waived when this flag is set, not replaced by a new check — `tecUNFUNDED_PAYMENT` is simply the ordinary insufficient-funds failure that already applies to any direct XRP payment.
 
 #### 3.9.5. State Changes
 
 Existing state changes still apply (see [Payment documentation](https://xrpl.org/docs/references/protocol/transactions/types/payment)).
 
-If `tfSponsorCreatedAccount` is enabled, the created account's `AccountRoot` will have a `Sponsor` field pointing to the `tx.Account`.
+If `tfSponsorCreatedAccount` is enabled, the created account's `AccountRoot` will have a `Sponsor` field pointing to the `tx.Account`, and the `SponsoringAccountCount` of `tx.Account` is incremented by 1.
 
 #### 3.9.6. Example JSON
 
@@ -1221,7 +1251,7 @@ _Note: `limit` continues to bound the number of directory entries **scanned**, n
 
 #### 3.13.6. Related: `ledger_entry` Sponsorship Lookup
 
-In addition to the `account_objects` filter above, the existing [`ledger_entry` RPC method](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/ledger-methods/ledger_entry) gains a new object-lookup shape for `Sponsorship` objects, alongside its existing `signer_list`, `check`, etc. sub-objects. It accepts a `sponsorship` request field of the form `{"sponsor": "...", "sponsee": "..."}` and resolves it to the `Sponsorship` object keyed by that sponsor/sponsee pair (see [section 3.3.1.2](#3312-id-calculation-algorithm)).
+In addition to the `account_objects` filter above, the existing [`ledger_entry` RPC method](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/ledger-methods/ledger_entry) gains a new object-lookup shape for `Sponsorship` objects, alongside its existing `signer_list`, `check`, etc. sub-objects. It accepts a `sponsorship` request field of the form `{"sponsor": "...", "sponsee": "..."}` and resolves it to the `Sponsorship` object keyed by that sponsor/sponsee pair (see [section 3.3.1.2](#3312-id-calculation-algorithm)). The `sponsorship` field can also be the object ID as a hex string. If `sponsor` or `sponsee` is missing, the request fails with `malformedRequest`. If `sponsor` is not a valid account, it fails with `malformedSponsor`. If `sponsee` is not a valid account, it fails with `malformedSponsee`.
 
 ```json
 {
@@ -1407,6 +1437,19 @@ In addition to the aggregate balance in [section 3.16.2](#3162-balancing-sponsor
 #### 3.16.4. `SponsoringAccountCount` Matches `Sponsor` Field Presence
 
 The transaction-level delta of `SponsoringAccountCount` (summed across all accounts) must equal the transaction-level delta of the number of `AccountRoot` objects that have a `Sponsor` field present. This ensures every account-level sponsorship recorded via `SponsoringAccountCount` corresponds to exactly one sponsored `AccountRoot`.
+
+#### 3.16.5. `OwnerCount` Covers `SponsoredOwnerCount`
+
+For every `AccountRoot` that a transaction creates or modifies, `OwnerCount` must be greater than or equal to `SponsoredOwnerCount`.
+
+#### 3.16.6. Pseudo-Accounts and Deleted Accounts
+
+- A [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) must not have a `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount`, or `SponsoringAccountCount` field.
+- An `AccountRoot` that a transaction deletes must not have a `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount`, or `SponsoringAccountCount` field.
+
+#### 3.16.7. XRP Is Not Created
+
+The XRP in `Sponsorship.FeeAmount` is part of the total XRP that the "XRP is not created" invariant counts, with the XRP in `AccountRoot.Balance`, `PayChannel`, and `Escrow`. A transaction that moves XRP between an account balance and a `FeeAmount` does not change the total.
 
 ### 3.17. Example Flows
 
@@ -1659,7 +1702,10 @@ The `Sponsor` amendment must be enabled via the standard amendment process. Once
 
 Before activation, transactions attempting to use these features will be rejected.
 
-Some behaviors within this feature are additionally gated on separate fix amendments, rather than on `Sponsor` alone. For example, the object-level reserve check on the `tfSponsorshipEnd` path of `SponsorshipTransfer` (see [section 3.8.5.2](#3852-protocol-level-failures), item 14) requires `fixCleanup3_4_0` to also be enabled; until then, ending an object's sponsorship does not check whether the sponsee can carry the reserve on its own.
+Some behaviors within this feature are additionally gated on separate fix amendments, rather than on `Sponsor` alone. See [section 2.1](#21-amendments):
+
+- `fixCleanup3_4_0` ([XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md)) adds the `SponsorSignature` signature prefixes and the object-level reserve check on the `tfSponsorshipEnd` path of `SponsorshipTransfer` (see [section 3.8.5.2](#3852-protocol-level-failures), item 14). Until then, ending an object's sponsorship does not check whether the sponsee can carry the reserve on its own.
+- `fixCleanup3_5_0` ([XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md)) adds the `SponsorSignature` key checks and the zero `ObjectID` check on `SponsorshipTransfer`.
 
 ## 6. Test Plan
 
@@ -1820,6 +1866,9 @@ This section outlines the testing strategy for the sponsored fees and reserves f
 
 - https://github.com/XRPLF/rippled/pull/5887 (initial)
 - https://github.com/XRPLF/rippled/pull/7350 (continuation)
+- https://github.com/XRPLF/rippled/pull/8162 (`fixCleanup3_4_0` signature prefixes)
+- https://github.com/XRPLF/rippled/pull/8044 (`fixCleanup3_4_0` reserve check when an object sponsorship ends)
+- https://github.com/XRPLF/rippled/pull/8254 (`fixCleanup3_5_0` zero `ObjectID` check)
 
 ## 8. Security Considerations
 
@@ -1924,3 +1973,8 @@ See [section 4.3](#43-other-designs-considered) for the alternate designs that w
 ### A.17: How does this proposal work in conjunction with [XLS-49](../XLS-0049-multiple-signer-lists/README.md)? What signer list(s) have the power to sponsor fees or reserves?
 
 Currently, only the global signer list is supported. Another `SignerListID` value could be added to support sponsorship. Transaction values can only go up to $2^{16}$, since the `TransactionType` field is a `UInt16`, but the `SignerListID` field goes up to $2^{32}$, so there is room in the design for additional values that do not correlate to a specific transaction type.
+
+## Appendix B: Changelog
+
+- [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. `SponsorSignature` signature prefixes, and the reserve check when a `SponsorshipTransfer` ends the sponsorship of an object.
+- [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. `SponsorSignature` key checks, and the zero `ObjectID` check on `SponsorshipTransfer`.
