@@ -2,12 +2,13 @@
     xls: 13
     title: Tickets & Ticket Batching
     description: Tickets allow selected transactions on a single account to be processed out of order, which could benefit some multisigning situations.
+    implementation: https://github.com/XRPLF/rippled/pull/3271
     author: Nik Bougalis (@nbougalis)
     category: Amendment
     status: Final
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/18
     created: 2020-09-01
-    updated: 2026-11-30
+    updated: 2026-12-04
 </pre>
 
 # Tickets
@@ -64,9 +65,17 @@ The proposed solution to this problem (one transaction blocking another due to s
 
 So Bonnie, Claudine, Prince, Elvis, and Moby could all solve their problems by creating a bunch of Tickets on their accounts first. Those Tickets would then be assigned to individuals. The individuals can then create their transactions, using Tickets instead of sequence numbers, without having to worry about the sequence number ordering of their own, or anybody else's, transactions.
 
+### 2.5. Amendments
+
+- `TicketBatch`: the original amendment. It adds the `Ticket` ledger entry, the `TicketCreate` transaction, the `TicketSequence` common field, and the `TicketCount` field of `AccountRoot`. It replaced the older `Tickets` amendment, which was never enabled and is not in the code. `TicketBatch` is retired, so the rules in this document apply on every ledger unless they name a later amendment.
+- `fixDirectoryLimit`, as described in [XLS-13.1](./13.1-fix-directory-limit/README.md):
+  - removes the 262,144-page owner-directory limit that can make `TicketCreate` fail with `tecDIR_FULL`
+- `fixIncludeKeyletFields`, as described in [XLS-13.2](./13.2-fix-include-keylet-fields/README.md):
+  - `Escrow` and `PayChannel` entries store the `TicketSequence` (or `Sequence`) of the transaction that created them in a `Sequence` field
+
 ## 3. Specification
 
-The `TicketBatch` amendment enables the features in this specification.
+The rules in this section apply under `TicketBatch` unless they name a later amendment (see [Amendments](#25-amendments)).
 
 ### 3.1. Ledger Entry: `Ticket`
 
@@ -87,6 +96,7 @@ A `Ticket` holds a `TicketSequence` that a future transaction on the owning acco
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                          |
 | ----------------- | -------- | -------- | ------------- | ------------- | -------------------------------------------------------------------- |
 | LedgerEntryType   | Yes      | Yes      | UINT16        | `0x0054`      | Identifies this as a `Ticket` object.                                |
+| Flags             | Yes      | Yes      | UINT32        | `0`           | A `Ticket` has no flags. This value is always `0`.                   |
 | Account           | Yes      | Yes      | ACCOUNT       | N/A           | The ID of the account that owns the `Ticket`.                        |
 | TicketSequence    | Yes      | Yes      | UINT32        | N/A           | The `TicketSequence`, an unsigned 32-bit integer.                    |
 | OwnerNode         | No       | Yes      | UINT64        | N/A           | The page number for this `Ticket` in the `Ticket` owner's directory. |
@@ -112,10 +122,11 @@ Adding a `Ticket` to the account takes one standard reserve increment on that ac
 **Deletion Conditions:**
 
 1. When a transaction with a `TicketSequence` is applied to the ledger, with either a `tesSUCCESS` or a `tec` code, that `Ticket` is removed from the ledger.
+2. When the owning account is deleted with `AccountDelete`, each of its `Ticket`s is removed from the ledger.
 
-`Ticket`s cannot be canceled; they must be consumed to be removed.
+`Ticket`s cannot be canceled. A transaction must consume a `Ticket`, or `AccountDelete` must delete its account, to remove it.
 
-**Account Deletion Blocker:** TODO: content pass.
+**Account Deletion Blocker:** No. `AccountDelete` removes the `Ticket`s of the deleted account.
 
 #### 3.1.6. Invariants
 
@@ -128,7 +139,18 @@ Adding a `Ticket` to the account takes one standard reserve increment on that ac
 
 #### 3.1.8. Example JSON
 
-TODO: content pass.
+```json
+{
+  "Account": "rDg53Haik2475DJx8bjMDSDPj4VX7htaMd",
+  "Flags": 0,
+  "LedgerEntryType": "Ticket",
+  "OwnerNode": "0",
+  "PreviousTxnID": "F19AD4577212D3BEACA0F75FE1BA1644F2E854D46E8D62E9C95D18E9708CBFB1",
+  "PreviousTxnLgrSeq": 4,
+  "TicketSequence": 3,
+  "index": "CCA41E834387D87548236929F51AACE22A9DACD542A000EF2B339148D75E47A4"
+}
+```
 
 ### 3.2. Ledger Entry: `AccountRoot`
 
@@ -170,7 +192,17 @@ The RPC name of this ledger entry does not change.
 
 #### 3.2.8. Example JSON
 
-TODO: content pass.
+Only some fields are shown.
+
+```json
+{
+  "Account": "rDg53Haik2475DJx8bjMDSDPj4VX7htaMd",
+  "LedgerEntryType": "AccountRoot",
+  "OwnerCount": 2,
+  "Sequence": 6,
+  "TicketCount": 2
+}
+```
 
 ### 3.3. Transaction: Common Fields
 
@@ -206,7 +238,7 @@ Similarly, if a transaction uses a `TicketSequence` with a number that is equal 
 
 **Canonical order.** Transactions are applied to a final ledger in a canonical order. Every node on the network must use this same ordering so the nodes agree on the ledgers they construct. The sorting must allow for the possibility of two transactions having the same `Sequence` number or the same `TicketSequence`; if that occurs then only one transaction with a given `Sequence` number or `TicketSequence` is actually accepted into the ledger. Transactions with `Ticket`s are sorted _behind_ all transactions with `Sequence` numbers for a given account. Two transactions are compared this way:
 
-1. The smaller account ID goes in front. If the account IDs are equal, then...
+1. The smaller salted account ID goes in front. The salted account ID is the account ID XORed with the hash of the transaction set that consensus agreed on, so an account cannot get an earlier position from a low account ID. If the account IDs are equal, then...
 1. The smaller non-zero `Sequence` number goes in front. Zero `Sequence` numbers go to the back. If the `Sequence` numbers are equal, then...
 1. If both transactions have `TicketSequence`s then the `TicketSequence` with the smaller number goes to the front. If either transaction has no `TicketSequence` or if the `TicketSequence` numbers are the same, then...
 1. The smaller transaction ID goes in front. There should never be equal transaction IDs.
@@ -219,14 +251,15 @@ The fee for transactions does not change.
 
 ##### 3.3.3.1. Data Verification
 
-1. The `Sequence` field is omitted. The transaction is malformed. (TODO: content pass — result code.)
-2. The transaction includes both a non-zero `Sequence` number and a `TicketSequence` field. The transaction is malformed and returns a `tem` code. (TODO: content pass — exact result code.)
-3. The transaction uses a `TicketSequence` and also includes an `AccountTxnID` field (`temINVALID`).
+1. The `Sequence` field is omitted. The transaction does not match the transaction format, so the server rejects it before it runs the transaction checks. There is no transaction result code.
+2. The transaction includes both a non-zero `Sequence` number and a `TicketSequence` field. (`temSEQ_AND_TICKET`)
+3. The transaction uses a `TicketSequence` and also includes an `AccountTxnID` field. (`temINVALID`)
 
 ##### 3.3.3.2. Protocol-Level Failures
 
-1. The transaction uses a `TicketSequence`, the `Ticket` is not in the ledger, and the account root `Sequence` is past the `TicketSequence`. The transaction can never succeed; it fails with a `tef` code and is never forwarded to the network. (TODO: content pass — exact result code.)
-2. The transaction uses a `TicketSequence` that is equal to or higher than the account root `Sequence`, and the `Ticket` is not in the local ledger. The transaction is retried locally and is not forwarded to the network. (TODO: content pass — result code.)
+1. The transaction uses a `TicketSequence` that is less than the account root `Sequence`, and the `Ticket` is not in the ledger. The transaction can never succeed, and it is not forwarded to the network. (`tefNO_TICKET`)
+2. The transaction uses a `TicketSequence` that is equal to or higher than the account root `Sequence`. The `Ticket` cannot be in the ledger yet. The transaction is retried locally and is not forwarded to the network. (`terPRE_TICKET`)
+3. The `Sequence` is zero and the transaction has no `TicketSequence`. The account root `Sequence` is always greater than zero, so the transaction uses a past sequence number. (`tefPAST_SEQ`)
 
 #### 3.3.4. State Changes
 
@@ -241,7 +274,7 @@ When a transaction that uses a `TicketSequence` is applied to the ledger, with e
 5. The account root `TicketCount` is decremented, and removed if it reaches zero.
 6. Typically the `OwnerCount` field in the account root decreases, but that is not required. If the transaction adds one entry to the account's directory, then the removed `Ticket` is counter-balanced by the added directory entry (say an `Offer`) which could cause the `OwnerCount` field to be left unchanged.
 7. Typically the account root `Balance` field changes due to the fee, but this too is not required. If the transaction does not require a fee (for example, a [Key Reset Transaction](https://xrpl.org/transaction-cost.html#key-reset-transaction)) then no fee is consumed. Or, say with a `CheckCash` transaction, the transaction could bring just enough XRP into the account to counterbalance the fee. If this were to occur, then the `Balance` would not change.
-8. Ledger objects that use the transaction's `Sequence` in their ledger index use the `TicketSequence` in its place. `Offer` and `Check` store the `TicketSequence` in their `Sequence` field and use it to build their ledger index. `Escrow` and `PayChannel` use it to build their ledger index but do not store it.
+8. Ledger objects that use the transaction's `Sequence` in their ledger index use the `TicketSequence` in its place. `Offer` and `Check` store the `TicketSequence` in their `Sequence` field and use it to build their ledger index. `Escrow` and `PayChannel` use it to build their ledger index. Without `fixIncludeKeyletFields`, they do not store it. With `fixIncludeKeyletFields`, they store it in their `Sequence` field (see [XLS-13.2](./13.2-fix-include-keylet-fields/README.md)).
 
 #### 3.3.5. Example JSON
 
@@ -284,7 +317,7 @@ A `TicketCreate` transaction may itself use a `Sequence` or a `TicketSequence` (
 
 #### 3.4.2. Flags
 
-TODO: content pass.
+`TicketCreate` has no transaction-specific flags. A flag other than the universal transaction flags fails with `temINVALID_FLAG`.
 
 #### 3.4.3. Transaction Fee
 
@@ -296,12 +329,13 @@ The fee for the transaction that creates one or more `Ticket`s is the same fee a
 
 ##### 3.4.4.1. Data Verification
 
-1. `TicketCount` is less than 1 or greater than 250. (TODO: content pass — result code.)
+1. `TicketCount` is less than 1 or greater than 250. (`temINVALID_COUNT`)
 
 ##### 3.4.4.2. Protocol-Level Failures
 
-1. The Account would end up with more than 250 `Ticket`s in ledger as a consequence of this `TicketCreate` (`tecDIR_FULL`).
-2. The Account does not have sufficient funds to meet the reserve for all requested `Ticket`s (`tecINSUFFICIENT_RESERVE`).
+1. The Account would end up with more than 250 `Ticket`s in ledger as a consequence of this `TicketCreate`. The count is the account root `TicketCount`, plus the `TicketCount` of the transaction, minus 1 if the `TicketCreate` uses a `Ticket`. (`tecDIR_FULL`)
+2. The XRP balance of the Account before the fee is paid is less than the reserve for its owner count plus all requested `Ticket`s. If the `TicketCreate` uses a `Ticket`, that `Ticket` is already removed from the owner count. (`tecINSUFFICIENT_RESERVE`)
+3. A `Ticket` cannot be added to the owner directory of the Account. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-13.1](./13.1-fix-directory-limit/README.md).
 
 #### 3.4.5. State Changes
 
@@ -361,7 +395,7 @@ The following example is a `TicketCreate` transaction that creates 250 `Ticket`s
       }
     ],
     "SigningPubKey" : "",
-    "TransactionType" : "TicketCreate",
+    "TransactionType" : "TicketCreate"
 }
 ```
 
@@ -375,21 +409,29 @@ The `account_objects` RPC command is modified to accept `"type": "ticket"` in it
 | ---------- | -------- | --------- | ----------------------------------------------------------------------------------- |
 | type       | No       | string    | `"ticket"` causes the command to return all of the `Ticket` objects on the account. |
 
+The command also accepts the ledger entry name `"Ticket"`, in any letter case.
+
 #### 3.5.2. Response Fields
 
-TODO: content pass.
+There are no new response fields. Each entry in `account_objects` is a `Ticket` in the format of [§3.1.8](#318-example-json).
 
 #### 3.5.3. Failure Conditions
 
-TODO: content pass.
+1. `type` is not a string, or is not a known ledger entry type. (`invalidParams`)
 
 #### 3.5.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "account_objects",
+  "account": "rDg53Haik2475DJx8bjMDSDPj4VX7htaMd",
+  "type": "ticket"
+}
+```
 
 #### 3.5.5. Example Response
 
-TODO: content pass.
+The response has the standard `account_objects` format. Its `account_objects` array holds only `Ticket` entries, in the format of [§3.1.8](#318-example-json).
 
 ### 3.6. RPC: `ledger_data`
 
@@ -401,21 +443,29 @@ The `ledger_data` RPC command accepts an argument `"type"`. The command is augme
 | ---------- | -------- | --------- | ------------------------------------------------ |
 | type       | No       | string    | `"ticket"` returns only `Ticket` ledger objects. |
 
+The command also accepts the ledger entry name `"Ticket"`, in any letter case.
+
 #### 3.6.2. Response Fields
 
-TODO: content pass.
+There are no new response fields. Each entry in `state` is a `Ticket` in the format of [§3.1.8](#318-example-json).
 
 #### 3.6.3. Failure Conditions
 
-TODO: content pass.
+1. `type` is not a string, or is not a known ledger entry type. (`invalidParams`)
 
 #### 3.6.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "ledger_data",
+  "ledger_index": "validated",
+  "type": "ticket"
+}
+```
 
 #### 3.6.5. Example Response
 
-TODO: content pass.
+The response has the standard `ledger_data` format. Its `state` array holds only `Ticket` entries, in the format of [§3.1.8](#318-example-json).
 
 ### 3.7. RPC: `ledger_entry`
 
@@ -423,25 +473,55 @@ The `ledger_entry` command is modified to return a `Ticket` object.
 
 #### 3.7.1. Request Fields
 
-| Field Name | Required | JSON Type        | Description                                                                                                                                                                     |
-| ---------- | -------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ticket     | No       | string or object | The `Ticket` to return, specified either as a string containing the `Ticket` index as hexadecimal, or as a JSON object containing an `"owner"` and a `"ticket_sequence"` field. |
+| Field Name | Required | JSON Type        | Description                                                                                                                                                                  |
+| ---------- | -------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ticket     | No       | string or object | The `Ticket` to return, specified either as a string containing the `Ticket` index as hexadecimal, or as a JSON object containing an `"account"` and a `"ticket_seq"` field. |
 
 #### 3.7.2. Response Fields
 
-TODO: content pass.
+There are no new response fields. `index` is the ledger index of the `Ticket`. `node` holds the `Ticket` in JSON. If the request sets `binary`, `node_binary` holds it in binary instead.
 
 #### 3.7.3. Failure Conditions
 
-TODO: content pass.
+1. `ticket` is a string that is not a 256-bit hexadecimal value. (`malformedRequest`)
+2. `ticket` is an object, and `account` is missing. (`malformedRequest`)
+3. `ticket` is an object, and `account` is not a valid, non-zero address. (`malformedAddress`)
+4. `ticket` is an object, and `ticket_seq` is missing or is not a number. (`malformedRequest`)
+5. The ledger has no entry with the computed index. (`entryNotFound`)
+6. The entry with the given index is not a `Ticket`. (`unexpectedLedgerType`)
 
 #### 3.7.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "ledger_entry",
+  "ledger_index": "validated",
+  "ticket": {
+    "account": "rDg53Haik2475DJx8bjMDSDPj4VX7htaMd",
+    "ticket_seq": 3
+  }
+}
+```
 
 #### 3.7.5. Example Response
 
-TODO: content pass.
+```json
+{
+  "index": "CCA41E834387D87548236929F51AACE22A9DACD542A000EF2B339148D75E47A4",
+  "ledger_index": 5,
+  "node": {
+    "Account": "rDg53Haik2475DJx8bjMDSDPj4VX7htaMd",
+    "Flags": 0,
+    "LedgerEntryType": "Ticket",
+    "OwnerNode": "0",
+    "PreviousTxnID": "F19AD4577212D3BEACA0F75FE1BA1644F2E854D46E8D62E9C95D18E9708CBFB1",
+    "PreviousTxnLgrSeq": 4,
+    "TicketSequence": 3,
+    "index": "CCA41E834387D87548236929F51AACE22A9DACD542A000EF2B339148D75E47A4"
+  },
+  "validated": true
+}
+```
 
 ## 4. Rationale
 
@@ -652,7 +732,7 @@ This feature has not been added. Once `Ticket`s are in active use on the network
 
 ## 5. Backwards Compatibility
 
-The preexisting `Tickets` amendment is removed, and the new `TicketBatch` amendment enables the features in this specification. Even though the `Tickets` amendment has been available for a long time it has never been enabled. Since it was never enabled, removing the amendment will not leave any servers amendment blocked.
+The preexisting `Tickets` amendment is removed, and the new `TicketBatch` amendment enables the features in this specification. Even though the `Tickets` amendment has been available for a long time it has never been enabled. Since it was never enabled, removing the amendment will not leave any servers amendment blocked. `TicketBatch` is enabled on the XRP Ledger mainnet and is retired, so its rules apply on every ledger.
 
 The `account_tx` RPC command has been tested with `Ticket`s. No modifications to that command are required in order to support `Ticket`s.
 
@@ -820,6 +900,8 @@ The `CanonicalTxSet` sorts transactions before they are applied to the ledger. T
 
 The `TxQ` keeps two distinct kinds of ordered lists. One list is of all transactions by `FeeLevel`. (`FeeLevel` is similar to the ratio of the actual fee paid to the minimum fee that would allow the transaction into a non-busy ledger.) This particular list ignores account IDs and `Sequence` numbers. So `Ticket`s will have very little impact in this list. For every `AccountID` stored in the `TxQ` there's also a sorted list of the transactions queued for that account. These lists were sorted by `Sequence`. With `Ticket`s these lists need the same sort order as the `CanonicalTxSet`.
 
+A `TicketCreate` tells the `TxQ` that it consumes `TicketCount` sequence values, so the `TxQ` can predict the account root `Sequence` after it applies. The `TxQ` does not queue a transaction that uses a `Ticket` unless the `Ticket` is in the ledger.
+
 The `TxQ` contains a few `std::map`s that use the transaction's `Sequence` number as the key. Those keys are replaced with a `SeqProxy` object. That change has spread out and affected users of the `TxQ`. Considerable effor was put into making the `TxQ` and `CanonicalTXSet` behave as similarly as possible.
 
 The `TxQ` has the concept of blocker transactions for an account. The `TxQ` considers a transaction to be a blocker if the transaction changes how later transactions on that account can be signed. So, for instance, a `SetRegularKey` transaction is a blocker. The introduction of `Ticket`s affects blocker handling by the `TxQ`.
@@ -889,3 +971,12 @@ Since neither of these methodologies rely on the transaction's `Sequence` number
 ### B.7. RPC Tests
 
 Tests for `Ticket`s in `account_objects`, `ledger_data`, and `ledger_entry` are added. `ledger_data` support for `"type": "ticket"` occurred as a side effect of the fix for `account_objects`.
+
+## Appendix C: Changelog
+
+This spec describes XLS-13 as implemented in rippled 3.5.0. For earlier versions of this spec, see [the commit history](https://github.com/XRPLF/XRPL-Standards/commits/master/XLS-0013-tickets/README.md).
+
+Subsequent amendments:
+
+- [XLS-13.1](./13.1-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit for `TicketCreate`.
+- [XLS-13.2](./13.2-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields`. `Escrow` and `PayChannel` store the `TicketSequence` that created them.
