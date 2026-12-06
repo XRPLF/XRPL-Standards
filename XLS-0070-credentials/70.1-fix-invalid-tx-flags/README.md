@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 70.1 Credential Transaction Flag Checks
@@ -31,7 +31,7 @@ The fields of the three transactions do not change.
 
 ##### 3.1.1.1. Data Verification
 
-Adds to [XLS-70](../README.md) §3.3.3.1:
+Adds to [XLS-70](../README.md) §3.3.3.1, as the first check:
 
 - A flag other than the universal transaction flags is set. (`temINVALID_FLAG`)
 
@@ -41,7 +41,7 @@ Adds to [XLS-70](../README.md) §3.3.3.1:
 
 ##### 3.2.1.1. Data Verification
 
-Adds to [XLS-70](../README.md) §3.4.3.1:
+Adds to [XLS-70](../README.md) §3.4.3.1, as the first check:
 
 - A flag other than the universal transaction flags is set. (`temINVALID_FLAG`)
 
@@ -51,13 +51,13 @@ Adds to [XLS-70](../README.md) §3.4.3.1:
 
 ##### 3.3.1.1. Data Verification
 
-Adds to [XLS-70](../README.md) §3.5.3.1:
+Adds to [XLS-70](../README.md) §3.5.3.1, as the first check:
 
 - A flag other than the universal transaction flags is set. (`temINVALID_FLAG`)
 
 ## 4. Rationale
 
-The check uses the same universal mask as other transactions that have no flags of their own. It is gated by an amendment, because a transaction with an unknown flag that was valid must stay valid until the amendment is enabled.
+The check uses the same universal mask as other transactions that have no flags of their own. It runs with the common transaction checks, before the checks of each transaction. It is gated by an amendment, because a transaction with an unknown flag that was valid must stay valid until the amendment is enabled.
 
 ## 5. Security Considerations
 

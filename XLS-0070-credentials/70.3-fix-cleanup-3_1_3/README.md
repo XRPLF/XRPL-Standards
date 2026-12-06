@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 70.3 Expired Credential Deletion Errors
@@ -33,10 +33,12 @@ No fields are added or removed.
 
 Changes check 4 in [XLS-70](../README.md) §3.7.3.2:
 
-- With `fixCleanup3_1_3`: if the deletion of an expired credential fails, the transaction fails with the result of the deletion (for example `tefBAD_LEDGER` or `tecINTERNAL`), and does not delete the other credentials in the list.
+- With `fixCleanup3_1_3`: if the deletion of an expired credential fails, the transaction stops and fails with the result of the deletion (for example `tefBAD_LEDGER` or `tecINTERNAL`). No credential deletion stays in the ledger, because only a `tecEXPIRED` result keeps them.
 - Without `fixCleanup3_1_3`: the error is ignored, and the transaction fails with `tecEXPIRED`.
 
 The same rule applies when a domain check deletes expired credentials ([XLS-70.7](../70.7-permissioned-domains/README.md)).
+
+`CredentialAccept` and `CredentialDelete` return the result of a failed deletion with or without this amendment.
 
 ## 4. Rationale
 

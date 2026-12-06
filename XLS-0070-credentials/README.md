@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2024-06-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # On-Chain Credentials
@@ -60,6 +60,8 @@ Importantly, the KYC documents that Alice sends to Isabel can include personally
   - `CredentialCreate` cannot name a pseudo-account as `Subject`, and `DepositPreauth` cannot authorize a pseudo-account
 - `fixCleanup3_4_0`, as described in [XLS-70.5](./70.5-fix-cleanup-3_4_0/README.md):
   - a zero entry in `CredentialIDs` fails with `temMALFORMED`
+- `fixCleanup3_5_0`, as described in [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md):
+  - an entry of `AuthorizeCredentials` or `UnauthorizeCredentials` that is not a `Credential` object fails with `temMALFORMED`
 - Later feature amendments that have their own XLS and change Credentials behavior:
   - `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)), as described in [XLS-70.6](./70.6-sponsor/README.md): a sponsor can carry the reserve of a `Credential` or a credential `DepositPreauth`
   - `PermissionedDomains` ([XLS-80](../XLS-0080-permissioned-domains/README.md)), as described in [XLS-70.7](./70.7-permissioned-domains/README.md): domain membership is a set of accepted credentials, and domain checks delete expired credentials
@@ -77,6 +79,8 @@ We propose:
 - Modifying other transactions that are affected by Deposit Authorization
 
 This feature requires the `Credentials` amendment. Later amendments change some of these rules (see [Amendments](#23-amendments)).
+
+`CredentialCreate`, `CredentialAccept`, `CredentialDelete`, and `DepositPreauth` can be delegated as whole transactions under `PermissionDelegationV1_1` ([XLS-75](../XLS-0075-permission-delegation/README.md)). The `PaymentMint` and `PaymentBurn` granular permissions allow the `CredentialIDs` field. All four transactions can be inner transactions of a `Batch` ([XLS-56](../XLS-0056-batch/README.md)). Those specifications hold the rules.
 
 This proposal only supports blocking the interactions that Deposit Authorization supports, such as direct payments. However, future proposals could add support for credential-gating in other parts of the XRPL, such as AMMs or lending pools.
 
@@ -98,9 +102,11 @@ This ledger object is an on-chain representation of a credential.
 
 #### 3.1.1. Object Identifier
 
-**Key Space:** `'D'`
+**Key Space:** `0x0044` (`'D'`)
 
-**ID Calculation Algorithm:** The ID of this object is the `SHA512-Half` of the `Credential` space key (`0x0044`, `'D'`), the `Subject`, the `Issuer`, and the `CredentialType`, in that order.
+**Ledger Entry Type:** `0x0081`
+
+**ID Calculation Algorithm:** The ID of this object is the `SHA512-Half` of the key space as a 16-bit big-endian integer, the 20-byte `Subject`, the 20-byte `Issuer`, and the bytes of `CredentialType` (with no length prefix), in that order.
 
 #### 3.1.2. Fields
 
@@ -161,10 +167,22 @@ In other words, if the `Subject` or `Issuer` deletes their account, the `Credent
 
 #### 3.1.7. Invariants
 
-The following rules hold for every `Credential` object. rippled does not have an invariant checker for them; the transactors keep them.
+The following rules hold for every `Credential` object. No invariant checker tests them. The checks in `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` enforce them.
 
 1. If the `lsfAccepted` flag is off, the burden of reserve is with the issuer. The credential is in the issuer's owner directory, and also in the subject's owner directory if the subject is a different account.
 2. If the `lsfAccepted` flag is on, the burden of reserve is with the subject. The credential is in the owner directories of both the subject and the issuer. A self-issued credential always has `lsfAccepted` on, and is in that account's owner directory one time.
+
+These general invariant checkers also apply to `Credential` and `DepositPreauth` objects:
+
+| Checker                       | What it checks                                                                                                                                                                              | Gate                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `LedgerEntryTypesMatch`       | A transaction does not change the type of an entry, and adds only known entry types.                                                                                                        | None                                                                                                           |
+| `AccountRootsDeletedClean`    | A deleted account has a zero owner count and leaves none of the objects that `AccountDelete` must delete.                                                                                   | Enforced with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`; before them, logged only |
+| `SponsorshipOwnerCountsMatch` | The change in the reserve that sponsors carry matches the change in the `Sponsor` fields of objects, including `Credential` and `DepositPreauth`. See [XLS-70.6](./70.6-sponsor/README.md). | `Sponsor` (the field cannot be set before it)                                                                  |
+| `ValidPseudoAccounts`         | Each new entry in the owner directory of a pseudo-account belongs to its AMM, Vault, or LoanBroker. A `Credential` with a pseudo-account subject fails this check.                          | `fixCleanup3_5_0`. `CredentialCreate` rejects such a subject first, under `fixCleanup3_3_0`.                   |
+| `ValidPermissionedDomain`     | The `AcceptedCredentials` of a domain have 1 to 10 entries, with no duplicates, in sorted order. See [XLS-70.7](./70.7-permissioned-domains/README.md).                                     | `PermissionedDomains`; the checks of failed and unrelated transactions need `fixCleanup3_1_3`                  |
+
+The three credential transactions and `DepositPreauth` have no transaction-specific invariant checks.
 
 #### 3.1.8. RPC Name
 
@@ -172,17 +190,22 @@ The RPC name is `credential`. The `ledger_entry` method accepts `credential` as 
 
 #### 3.1.9. Example JSON
 
-This is the object created by the `CredentialCreate` transaction.
+This is the object that the `CredentialCreate` transaction in [its example](#335-example-json) creates. `CredentialType` is `KYC` in hex, `URI` is `isabel.com/credentials/kyc/alice` in hex, and `Expiration` is the end of 2024. The `PreviousTxnID` and `PreviousTxnLgrSeq` values are examples.
 
-```typescript
+```json
 {
-    LedgerEntryType: "Credential",
-    Flags: 0,
-    Subject: "rALICE.......",
-    Issuer: "rISABEL......",
-    CredentialType: "4B5943", // "KYC" in hex
-    Expiration: 789004799, // the end of the year
-    URI: "isabel.com/credentials/kyc/alice" // This will be converted into hex
+  "LedgerEntryType": "Credential",
+  "Flags": 0,
+  "Subject": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
+  "Issuer": "rJbrMBUWTVD2h7zijckhWcPePPUAxk93CA",
+  "CredentialType": "4B5943",
+  "Expiration": 789004799,
+  "URI": "69736162656C2E636F6D2F63726564656E7469616C732F6B79632F616C696365",
+  "IssuerNode": "0",
+  "SubjectNode": "0",
+  "PreviousTxnID": "03CCB7EB8A2A5756079FC3CAC0A0EA2D42EB23CF19D4E871CF0FF3EAF8B21AA5",
+  "PreviousTxnLgrSeq": 1234567,
+  "index": "2C6E4F623D6E03D7A62AF39671D35F28ADB2969630964A7F8BB86344D6655AA9"
 }
 ```
 
@@ -192,7 +215,14 @@ The `DepositPreauth` object tracks a preauthorization from one account to anothe
 
 #### 3.2.1. Object Identifier
 
-**ID Calculation Algorithm:** An account-based `DepositPreauth` object has the existing ID: the `SHA512-Half` of the space key `'p'`, the `Account`, and the `Authorize` account. A credential-based `DepositPreauth` object has a different space key (`'P'`), so that the two kinds cannot collide. Its ID is the `SHA512-Half` of `'P'`, the `Account`, and a list of hashes, one for each credential in `AuthorizeCredentials`. Each hash is the `SHA512-Half` of the credential's `Issuer` and `CredentialType`. The list is in the order of the credentials sorted by `Issuer`, then by `CredentialType`.
+**Key Space:** `0x0070` (`'p'`) for an account-based object, and `0x0050` (`'P'`) for a credential-based object. The ledger entry type is `0x0070` for both.
+
+**ID Calculation Algorithm:** An account-based `DepositPreauth` object has the existing ID: the `SHA512-Half` of the key space `'p'`, the `Account`, and the `Authorize` account. A credential-based `DepositPreauth` object has a different key space (`'P'`), so that the two kinds cannot collide. Its ID is the `SHA512-Half` of these values, in this order:
+
+1. The key space `'P'`, as a 16-bit big-endian integer.
+2. The 20-byte `Account`.
+3. One 32-byte hash for each credential in `AuthorizeCredentials`. Each hash is the `SHA512-Half` of the 20-byte `Issuer` and the bytes of `CredentialType` (with no length prefix). The hashes are in the order of the credentials sorted by `Issuer`, then by `CredentialType`. Both sorts compare bytes, and a `CredentialType` that is a prefix of a longer one comes first.
+4. The number of credentials, as a 64-bit big-endian integer.
 
 #### 3.2.2. Fields
 
@@ -226,7 +256,7 @@ A valid `DepositPreauth` object must have **exactly one of** the `Authorize` fie
 
 ##### 3.2.2.1. `AuthorizeCredentials`
 
-This field is an array of `Credential` inner objects. The contents of these inner objects determine the credential(s) that are accepted. The object stores them sorted by `Issuer`, then by `CredentialType`.
+This field is an array of `Credential` inner objects. The contents of these inner objects determine the credential(s) that are accepted. The object stores them sorted by `Issuer`, then by `CredentialType`, in the byte order of [Object Identifier](#321-object-identifier).
 
 If more than one credential is included in the list, all of those credentials must be included (effectively ANDing them together).
 
@@ -251,7 +281,7 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.2.6. Invariants
 
-The following rules hold for every `DepositPreauth` object. rippled does not have an invariant checker for them; the `DepositPreauth` transaction keeps them.
+The following rules hold for every `DepositPreauth` object. No invariant checker tests them. The checks in the `DepositPreauth` transaction enforce them. The general checkers in [Invariants](#317-invariants) also apply.
 
 1. A `DepositPreauth` ledger object always has exactly one of the `Authorize` field and the `AuthorizeCredentials` field.
 2. If the `AuthorizeCredentials` field is included, the array contains between 1 and 8 credentials, with no duplicates.
@@ -262,20 +292,25 @@ The RPC name (`deposit_preauth`) does not change. The `ledger_entry` method acce
 
 #### 3.2.8. Example JSON
 
-```typescript
+This is the object that the `DepositPreauth` transaction in [its example](#365-example-json) creates. The `PreviousTxnID` and `PreviousTxnLgrSeq` values are examples.
+
+```json
 {
-    LedgerEntryType: "DepositPreauth",
-    Flags: 0,
-    Account: "rVERITY......",
-    AuthorizeCredentials: [
-        {
-            Credential: {
-                Issuer: "rISABEL......",
-                CredentialType: "4B5943"
-            }
-        }
-    ],
-    OwnerNode: "0"
+  "LedgerEntryType": "DepositPreauth",
+  "Flags": 0,
+  "Account": "rfUSmZBJ7aYEbXtVtUN4YGJ55knSKioozV",
+  "AuthorizeCredentials": [
+    {
+      "Credential": {
+        "Issuer": "rJbrMBUWTVD2h7zijckhWcPePPUAxk93CA",
+        "CredentialType": "4B5943"
+      }
+    }
+  ],
+  "OwnerNode": "0",
+  "PreviousTxnID": "EBB5B683BDA8D1FF0D89E886D133C3FC1AC73C207227342C7454A145DCBC7F07",
+  "PreviousTxnLgrSeq": 1234570,
+  "index": "A21A8FAA696997F3567B9C868D79B642340515C4C17E8728EE39979B73843E10"
 }
 ```
 
@@ -302,10 +337,10 @@ The standard transaction fee applies.
 
 ##### 3.3.3.1. Data Verification
 
-1. `Subject` is the zero account. (`temMALFORMED`)
-2. The `URI` field is present and is empty or too long (limit 256 bytes). (`temMALFORMED`)
-3. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
-4. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
+1. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) This check runs with the common transaction checks, before the other checks in this list. See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
+2. `Subject` is the zero account. (`temMALFORMED`)
+3. The `URI` field is present and is empty or too long (limit 256 bytes). (`temMALFORMED`)
+4. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -329,14 +364,18 @@ The standard transaction fee applies.
 
 Isabel creates the credential for Alice, after confirming her KYC status off-chain.
 
-```typescript
+`CredentialType` is `KYC` in hex, `URI` is `isabel.com/credentials/kyc/alice` in hex, and `Expiration` is the end of 2024 in seconds since the Ripple Epoch.
+
+```json
 {
-    TransactionType: "CredentialCreate",
-    Account: "rISABEL......",
-    Subject: "rALICE.......",
-    CredentialType: "4B5943", // "KYC" in hex
-    Expiration: 789004799, // the end of the year
-    URI: "isabel.com/credentials/kyc/alice" // This will be converted into hex
+  "TransactionType": "CredentialCreate",
+  "Account": "rJbrMBUWTVD2h7zijckhWcPePPUAxk93CA",
+  "Subject": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
+  "CredentialType": "4B5943",
+  "Expiration": 789004799,
+  "URI": "69736162656C2E636F6D2F63726564656E7469616C732F6B79632F616C696365",
+  "Fee": "10",
+  "Sequence": 5
 }
 ```
 
@@ -361,9 +400,9 @@ The standard transaction fee applies.
 
 ##### 3.4.3.1. Data Verification
 
-1. `Issuer` is the zero account. (`temINVALID_ACCOUNT_ID`)
-2. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
-3. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
+1. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) This check runs with the common transaction checks, before the other checks in this list. See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
+2. `Issuer` is the zero account. (`temINVALID_ACCOUNT_ID`)
+3. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
 
 ##### 3.4.3.2. Protocol-Level Failures
 
@@ -371,7 +410,7 @@ The standard transaction fee applies.
 2. There is no credential with the `Account` as subject and the given `Issuer` and `CredentialType`. (`tecNO_ENTRY`)
 3. The credential has already been accepted. (`tecDUPLICATE`)
 4. The `Account` doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
-5. The credential has expired. The credential is deleted, and the deletion stays in the ledger. (`tecEXPIRED`)
+5. The credential has expired. The credential is deleted, and the deletion stays in the ledger. (`tecEXPIRED`) If the deletion fails, the transaction fails with the result of the deletion (for example `tefBAD_LEDGER`). This rule does not depend on `fixCleanup3_1_3`.
 
 #### 3.4.4. State Changes
 
@@ -386,12 +425,14 @@ The standard transaction fee applies.
 
 Alice accepts the credential, thereby making it valid.
 
-```typescript
+```json
 {
-    TransactionType: "CredentialAccept",
-    Account: "rALICE.......",
-    Issuer: "rISABEL......",
-    CredentialType: "4B5943"
+  "TransactionType": "CredentialAccept",
+  "Account": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
+  "Issuer": "rJbrMBUWTVD2h7zijckhWcPePPUAxk93CA",
+  "CredentialType": "4B5943",
+  "Fee": "10",
+  "Sequence": 3
 }
 ```
 
@@ -427,10 +468,10 @@ The standard transaction fee applies.
 
 ##### 3.5.3.1. Data Verification
 
-1. Neither `Subject` nor `Issuer` is specified. (`temMALFORMED`)
-2. `Subject` or `Issuer` is present and is the zero account. (`temINVALID_ACCOUNT_ID`)
-3. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
-4. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
+1. `fixInvalidTxFlags`: a flag other than the universal transaction flags is set. (`temINVALID_FLAG`) This check runs with the common transaction checks, before the other checks in this list. See [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md).
+2. Neither `Subject` nor `Issuer` is specified. (`temMALFORMED`)
+3. `Subject` or `Issuer` is present and is the zero account. (`temINVALID_ACCOUNT_ID`)
+4. The `CredentialType` field is empty or too long (limit 64 bytes). (`temMALFORMED`)
 
 ##### 3.5.3.2. Protocol-Level Failures
 
@@ -448,12 +489,14 @@ The standard transaction fee applies.
 
 Isabel deletes the credential that she issued to Alice.
 
-```typescript
+```json
 {
-    TransactionType: "CredentialDelete",
-    Account: "rISABEL......",
-    Subject: "rALICE.......",
-    CredentialType: "4B5943"
+  "TransactionType": "CredentialDelete",
+  "Account": "rJbrMBUWTVD2h7zijckhWcPePPUAxk93CA",
+  "Subject": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
+  "CredentialType": "4B5943",
+  "Fee": "10",
+  "Sequence": 6
 }
 ```
 
@@ -498,6 +541,10 @@ Existing failure conditions for `DepositPreauth` will still be obeyed.
 6. If authorizing/unauthorizing a credential, the `CredentialType` of a credential is empty or too long (limit 64 bytes). (`temMALFORMED`)
 7. If authorizing/unauthorizing a credential, there are duplicates (same `Issuer` and `CredentialType`) in the list provided. (`temMALFORMED`)
 
+Checks 3 and 4 run first. Then checks 5, 6, and 7 run for each entry in turn.
+
+`fixCleanup3_5_0`: an entry of `AuthorizeCredentials` or `UnauthorizeCredentials` is not a `Credential` object. (`temMALFORMED`) This check runs with the common transaction checks, before the checks in this list. See [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md).
+
 ##### 3.6.3.2. Protocol-Level Failures
 
 1. If `AuthorizeCredentials` is included, the issuer of a credential doesn't exist. (`tecNO_ISSUER`)
@@ -505,7 +552,7 @@ Existing failure conditions for `DepositPreauth` will still be obeyed.
 3. If `UnauthorizeCredentials` is included, the credentials are not currently authorized. (`tecNO_ENTRY`)
 4. If `AuthorizeCredentials` is included, the account doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
 5. If `AuthorizeCredentials` is included, the object cannot be added to the account's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.2](./70.2-fix-directory-limit/README.md).
-6. `fixCleanup3_3_0`: if `Authorize` is included, the authorized account is a pseudo-account. (`tecPSEUDO_ACCOUNT`) See [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md).
+6. `fixCleanup3_3_0`: if `Authorize` is included, the authorized account is a pseudo-account. (`tecPSEUDO_ACCOUNT`) This check runs after the existing check that the account exists (`tecNO_TARGET`) and before the existing duplicate check (`tecDUPLICATE`). See [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md).
 
 #### 3.6.4. State Changes
 
@@ -519,18 +566,20 @@ Existing failure conditions for `DepositPreauth` will still be obeyed.
 
 Verity sets up her account to only interact with accounts that Isabel has KYC'd.
 
-```typescript
+```json
 {
-    TransactionType: "DepositPreauth",
-    Account: "rVERITY......",
-    AuthorizeCredentials: [
-        {
-            Credential: {
-                Issuer: "rISABEL......",
-                CredentialType: "4B5943"
-            }
-        }
-    ]
+  "TransactionType": "DepositPreauth",
+  "Account": "rfUSmZBJ7aYEbXtVtUN4YGJ55knSKioozV",
+  "AuthorizeCredentials": [
+    {
+      "Credential": {
+        "Issuer": "rJbrMBUWTVD2h7zijckhWcPePPUAxk93CA",
+        "CredentialType": "4B5943"
+      }
+    }
+  ],
+  "Fee": "10",
+  "Sequence": 8
 }
 ```
 
@@ -598,65 +647,85 @@ _Note: the transaction will succeed if (non-expired) credentials are included, b
 1. If a credential is expired, the credential is deleted, and the transaction fails with `tecEXPIRED`.
 2. If the transaction is pre-authorized (either via account or via credential), the transaction will succeed.
 
+`PaymentChannelClaim` runs checks 4 and 5 only when it has a `Balance` field. `EscrowFinish` runs them after its time checks. A `Payment` runs them only for an XRP payment outside the reserve exception, or for a payment that uses the payment engine or sends an MPT.
+
 For `AccountDelete`, with `CredentialIDs` present, the Deposit Authorization check runs when the transaction is applied, not before. Without `CredentialIDs`, the check runs before the transaction is applied, as before this amendment.
 
 #### 3.7.5. Example JSON
 
+In these examples, Verity has Deposit Authorization enabled and has the `DepositPreauth` object in [its example](#328-example-json). Bob does not have Deposit Authorization enabled. `CredentialIDs` holds the ID of Alice's accepted credential from Isabel. Each `Amount` is more than the base reserve.
+
 This transaction will succeed, since Alice has attached the authorized credential from Isabel.
 
-```typescript
+```json
 {
-    TransactionType: "Payment",
-    Account: "rALICE......",
-    Destination: "rVERITY......",
-    Amount: "10000000",
-    CredentialIDs: ["DD40031C6C21164E7673...17D467CEEE9"]
+  "TransactionType": "Payment",
+  "Account": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
+  "Destination": "rfUSmZBJ7aYEbXtVtUN4YGJ55knSKioozV",
+  "Amount": "10000000",
+  "CredentialIDs": [
+    "2C6E4F623D6E03D7A62AF39671D35F28ADB2969630964A7F8BB86344D6655AA9"
+  ],
+  "Fee": "10",
+  "Sequence": 4
 }
 ```
 
 This transaction will fail, since Alice has not attached the authorized credential from Isabel. This is akin to trying to go through airport security without a form of ID.
 
-```typescript
+```json
 {
-    TransactionType: "Payment",
-    Account: "rALICE......",
-    Destination: "rVERITY......",
-    Amount: "10000000"
+  "TransactionType": "Payment",
+  "Account": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
+  "Destination": "rfUSmZBJ7aYEbXtVtUN4YGJ55knSKioozV",
+  "Amount": "10000000",
+  "Fee": "10",
+  "Sequence": 4
 }
 ```
 
 This transaction will fail, since the attached credential isn't Bob's.
 
-```typescript
+```json
 {
-    TransactionType: "Payment",
-    Account: "rBOB......",
-    Destination: "rVERITY......",
-    Amount: "10000000",
-    CredentialIDs: ["DD40031C6C21164E7673...17D467CEEE9"]
+  "TransactionType": "Payment",
+  "Account": "rpqWrL9KmffA152aMvqu2CKCABB2f5KURv",
+  "Destination": "rfUSmZBJ7aYEbXtVtUN4YGJ55knSKioozV",
+  "Amount": "10000000",
+  "CredentialIDs": [
+    "2C6E4F623D6E03D7A62AF39671D35F28ADB2969630964A7F8BB86344D6655AA9"
+  ],
+  "Fee": "10",
+  "Sequence": 2
 }
 ```
 
 This transaction will fail, since Bob doesn't have a valid credential from Isabel.
 
-```typescript
+```json
 {
-    TransactionType: "Payment",
-    Account: "rBOB......",
-    Destination: "rVERITY......",
-    Amount: "10000000"
+  "TransactionType": "Payment",
+  "Account": "rpqWrL9KmffA152aMvqu2CKCABB2f5KURv",
+  "Destination": "rfUSmZBJ7aYEbXtVtUN4YGJ55knSKioozV",
+  "Amount": "10000000",
+  "Fee": "10",
+  "Sequence": 2
 }
 ```
 
-This transaction will fail, since Bob doesn't have Deposit Authorization set up.
+This transaction will succeed, since Bob does not have Deposit Authorization enabled. The credential is valid, so it does not make the transaction fail.
 
-```typescript
+```json
 {
-    TransactionType: "Payment",
-    Account: "rALICE......",
-    Destination: "rBOB......",
-    Amount: "10000000",
-    CredentialIDs: ["DD40031C6C21164E7673...17D467CEEE9"]
+  "TransactionType": "Payment",
+  "Account": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
+  "Destination": "rpqWrL9KmffA152aMvqu2CKCABB2f5KURv",
+  "Amount": "10000000",
+  "CredentialIDs": [
+    "2C6E4F623D6E03D7A62AF39671D35F28ADB2969630964A7F8BB86344D6655AA9"
+  ],
+  "Fee": "10",
+  "Sequence": 4
 }
 ```
 
@@ -692,17 +761,20 @@ If the destination has Deposit Authorization enabled and is not the source, `dep
 #### 3.8.3. Failure Conditions
 
 1. `source_account` or `destination_account` is missing or is not a string. (`invalidParams`)
-2. `source_account` or `destination_account` is not a valid address. (`actMalformed`)
-3. The source account doesn't exist in the ledger. (`srcActNotFound`)
-4. The destination account doesn't exist in the ledger. (`dstActNotFound`)
-5. `credentials` is not an array, or is empty. (`invalidParams`)
-6. `credentials` has more than 8 entries. (`invalidParams`)
-7. An entry of `credentials` is not a 256-bit hex string. (`invalidParams`)
-8. A credential doesn't exist. A zero ID never names a credential. (`badCredentials`, "credentials don't exist")
-9. A credential has not been accepted. (`badCredentials`, "credentials aren't accepted")
-10. A credential has expired. (`badCredentials`, "credentials are expired")
-11. A credential's `Subject` isn't the source account. (`badCredentials`, "credentials doesn't belong to the root account")
-12. Two credentials have the same `Issuer` and `CredentialType`. (`badCredentials`, "duplicates in credentials")
+2. `source_account` or `destination_account` is not a valid address. (`actMalformed`) Checks 1 and 2 run for `source_account`, then for `destination_account`.
+3. The ledger in `ledger_hash` or `ledger_index` is not valid or is not found. (the standard ledger lookup errors, for example `lgrNotFound`)
+4. The source account doesn't exist in the ledger. (`srcActNotFound`)
+5. The destination account doesn't exist in the ledger. (`dstActNotFound`)
+6. `credentials` is not an array, or is empty. (`invalidParams`)
+7. `credentials` has more than 8 entries. (`invalidParams`)
+8. An entry of `credentials` is not a 256-bit hex string. (`invalidParams`)
+9. A credential doesn't exist. A zero ID never names a credential. (`badCredentials`, "credentials don't exist")
+10. A credential has not been accepted. (`badCredentials`, "credentials aren't accepted")
+11. A credential has expired. (`badCredentials`, "credentials are expired")
+12. A credential's `Subject` isn't the source account. (`badCredentials`, "credentials doesn't belong to the root account")
+13. Two credentials have the same `Issuer` and `CredentialType`. (`badCredentials`, "duplicates in credentials")
+
+Checks 8 to 13 run for each entry of `credentials` in turn. The method checks `credentials` also when the destination does not require authorization.
 
 The RPC does not delete expired credentials.
 
@@ -711,24 +783,30 @@ The RPC does not delete expired credentials.
 ```json
 {
   "command": "deposit_authorized",
-  "source_account": "rALICE.......",
-  "destination_account": "rVERITY......",
+  "source_account": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
+  "destination_account": "rfUSmZBJ7aYEbXtVtUN4YGJ55knSKioozV",
   "ledger_index": "validated",
-  "credentials": ["DD40031C6C21164E7673...17D467CEEE9"]
+  "credentials": [
+    "2C6E4F623D6E03D7A62AF39671D35F28ADB2969630964A7F8BB86344D6655AA9"
+  ]
 }
 ```
 
 #### 3.8.5. Example Response
 
+The `ledger_hash` and `ledger_index` values are examples.
+
 ```json
 {
   "result": {
-    "credentials": ["DD40031C6C21164E7673...17D467CEEE9"],
+    "credentials": [
+      "2C6E4F623D6E03D7A62AF39671D35F28ADB2969630964A7F8BB86344D6655AA9"
+    ],
     "deposit_authorized": true,
-    "destination_account": "rVERITY......",
-    "ledger_hash": "...",
-    "ledger_index": 1234567,
-    "source_account": "rALICE.......",
+    "destination_account": "rfUSmZBJ7aYEbXtVtUN4YGJ55knSKioozV",
+    "ledger_hash": "3FBE38D8CBD88A9F25133390172BFB882FAAEA30EB68C1E940870A7A847B01CA",
+    "ledger_index": 1234580,
+    "source_account": "rKW2pf6kpc6jPULbfKtozdm1jxBRCQ2NtN",
     "validated": true
   }
 }
@@ -825,5 +903,6 @@ No, you have to delete the `DepositPreauth` object and recreate it with the new 
 - [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A failure to delete an expired credential stops the transaction.
 - [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Pseudo-accounts cannot be a credential subject or a preauthorized account.
 - [XLS-70.5](./70.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in `CredentialIDs` is malformed.
+- [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. An entry of `AuthorizeCredentials` or `UnauthorizeCredentials` must be a `Credential` object.
 - [XLS-70.6](./70.6-sponsor/README.md): `Sponsor` (XLS-68). Reserve sponsorship of `Credential` and `DepositPreauth` objects.
 - [XLS-70.7](./70.7-permissioned-domains/README.md): `PermissionedDomains` (XLS-80). Domain membership by credentials, and deletion of expired credentials by domain checks.

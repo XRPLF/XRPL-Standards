@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/228
   created: 2024-09-12
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 70.7 Permissioned Domains
@@ -31,7 +31,7 @@ An account is a member of a domain if it is the subject of a credential that is 
 
 #### 3.1.2. Deletion
 
-Adds to XLS-70 §3.1.6: a transaction that checks domain membership when it is applied deletes each expired credential of the account that matches the domain. The deletion stays in the ledger although the transaction can fail with `tecEXPIRED`. The transactions that do this are defined in their own specifications, and some are gated by later amendments, for example a `Payment` or `OfferCreate` with a `DomainID` under `fixCleanup3_4_0`, a `VaultDeposit` into a private Vault, and a `LoanSet` with a private `LoanBroker`.
+Adds to XLS-70 §3.1.6: a transaction that checks domain membership when it is applied deletes each expired credential of the account that matches the domain. The deletion stays in the ledger although the transaction can fail with `tecEXPIRED`. The transactions that do this are defined in their own specifications, and some are gated by later amendments, for example a `Payment` or `OfferCreate` with a `DomainID` under `fixCleanup3_4_0`, and a `VaultDeposit` into a private Vault.
 
 A check that runs before the transaction is applied cannot delete credentials. It does not count an expired credential as a match.
 

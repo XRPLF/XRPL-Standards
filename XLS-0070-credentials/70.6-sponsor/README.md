@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 70.6 Sponsored Fees and Reserves
@@ -35,7 +35,7 @@ The account that carries the reserve (XLS-70 §3.1.5) is the issuer before accep
 
 #### 3.1.3. Deletion
 
-`CredentialDelete` and the deletion of an expired credential (XLS-70 §3.1.6) release the reserve from the account or sponsor that carries it. `DepositPreauth` with `UnauthorizeCredentials` does the same for a `DepositPreauth` object.
+`CredentialDelete` and the deletion of an expired credential (XLS-70 §3.1.6) release the reserve from the account or sponsor that carries it. `DepositPreauth` with `Unauthorize` or `UnauthorizeCredentials` does the same for a `DepositPreauth` object. `AccountDelete` releases the reserve of each `Credential` and `DepositPreauth` object that it deletes.
 
 ### 3.2. Ledger Entry: `DepositPreauth`
 
@@ -59,7 +59,9 @@ The reserve moves from the issuer to the subject (XLS-70 §3.4.4). The issuer si
 
 #### 3.5.1. State Changes
 
-If the transaction is reserve-sponsored, the new `DepositPreauth` object gets the `Sponsor` field (XLS-70 §3.6.4).
+If the transaction is reserve-sponsored, the new `DepositPreauth` object gets the `Sponsor` field (XLS-70 §3.6.4), for both `Authorize` and `AuthorizeCredentials`.
+
+`CredentialCreate`, `CredentialAccept`, `CredentialDelete`, and `DepositPreauth` are in the list of transactions that can be reserve-sponsored.
 
 ## 4. Rationale
 
