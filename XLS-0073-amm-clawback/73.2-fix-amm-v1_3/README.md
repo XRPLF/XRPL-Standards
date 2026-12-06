@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 73.2 AMMClawback Rounding and Invariants
@@ -17,7 +17,7 @@
 
 The `fixAMMv1_3` amendment makes these changes to the parent [XLS-73](../README.md):
 
-- A withdrawal of all the holder's LP tokens, when the holder does not hold all the LP tokens of the AMM, rounds the asset amounts down. If the LP tokens round to zero, the transaction fails.
+- A withdrawal of all the holder's LP tokens, when the holder does not hold all the LP tokens of the AMM, rounds the asset amounts down.
 - With `Amount`, the LP tokens are not adjusted after the calculation.
 - The AMM invariants fail the transaction when they are broken.
 
@@ -44,7 +44,7 @@ When the amendment is not enabled, the calculations use the default rounding.
 
 #### 3.1.2. Failure Conditions
 
-Adds to parent [§3.3.4.2](../README.md#3342-protocol-level-failures), during `doApply`: without `Amount`, when $t$ is less than $T$, the LP tokens round to zero. (`tecAMM_INVALID_TOKENS`)
+Adds to parent [§3.3.4.2](../README.md#3342-protocol-level-failures), during `doApply`: for a withdrawal of all the holder's LP tokens, when $t$ is less than $T$, the LP tokens to redeem are zero. (`tecAMM_INVALID_TOKENS`) The LP tokens of this withdrawal are not rounded or adjusted, and parent check 4 fails first for a holder with no LP tokens. Thus this check does not fail an `AMMClawback`.
 
 Also, when `fixCleanup3_3_0` is enabled, the precision loss check of [XLS-73.4](../73.4-fix-cleanup-3_3_0/README.md) applies.
 

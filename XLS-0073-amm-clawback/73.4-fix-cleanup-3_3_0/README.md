@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 73.4 AMMClawback Freeze, Precision, and Deletion Checks
@@ -20,6 +20,7 @@ The `fixCleanup3_3_0` amendment makes these changes to the parent [XLS-73](../RE
 - The `AMMDeposit` checks of both pool assets use the common _pseudo-account_ deposit freeze rules of [XLS-64.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md) ([rippled#7382](https://github.com/XRPLF/rippled/pull/7382)).
 - With `fixAMMv1_3`, `AMMClawback` fails with `tecPRECISION_LOSS` if the new LP token balance breaks the AMM invariant ([rippled#7032](https://github.com/XRPLF/rippled/pull/7032)).
 - Only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry ([rippled#7295](https://github.com/XRPLF/rippled/pull/7295)).
+- A deleted `AMM` entry must have an `Account` field, and its AMM account must be deleted in the same transaction.
 
 [XLS-30.9](../../XLS-0030-automated-market-maker/30.9-fix-cleanup-3_3_0/README.md) describes the `AMMDeposit` and `AMMWithdraw` changes of this amendment. All other parent behavior is unchanged.
 
@@ -50,7 +51,10 @@ Adds to parent [§3.3.4.2](../README.md#3342-protocol-level-failures), during `d
 
 #### 3.2.2. State Changes
 
-Adds to parent [§3.3.5](../README.md#335-state-changes): the AMM invariant accepts an `AMMClawback` that deletes the `AMM` entry. A transaction type other than `AMMWithdraw`, `AMMClawback`, or `AMMDelete` that deletes the `AMM` entry fails with `tecINVARIANT_FAILED`. These rules apply even when `fixAMMv1_3` is not enabled.
+Adds to parent [§3.3.5](../README.md#335-state-changes):
+
+- The `ValidAMM` invariant accepts an `AMMClawback` that deletes the `AMM` entry, and does not check the pool balances. A transaction type other than `AMMWithdraw`, `AMMClawback`, or `AMMDelete` that deletes the `AMM` entry fails with `tecINVARIANT_FAILED`. These rules apply even when `fixAMMv1_3` is not enabled.
+- The `ObjectHasPseudoAccount` invariant fails the transaction with `tecINVARIANT_FAILED` if a deleted `AMM` entry has no `Account` field, or if its AMM account still exists after the transaction.
 
 ## 4. Rationale
 
@@ -58,4 +62,4 @@ One set of freeze rules for all _pseudo-accounts_ makes the rules easier to chec
 
 ## 5. Security Considerations
 
-The freeze rules stop a deposit into an AMM whose account is frozen for a pool asset, which would trap the depositor's funds. The deletion rule makes sure that only a withdrawal of the last LP tokens, or `AMMDelete`, can delete an AMM.
+The freeze rules stop a deposit into an AMM whose account is frozen for a pool asset, which would trap the depositor's funds. The deletion rules make sure that only a withdrawal of the last LP tokens, or `AMMDelete`, can delete an AMM, and that the AMM account is deleted with it.

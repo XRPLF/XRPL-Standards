@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 73.1 AMMClawback Holder Reserve Check
@@ -33,13 +33,13 @@ No fields are added or removed.
 
 Adds to parent [§3.3.4.2](../README.md#3342-protocol-level-failures), during `doApply`, before each asset is sent to the holder:
 
-- The asset is a token, the holder has no trust line for it, and the holder does not have the reserve for one more object. A holder that owns fewer than two objects needs no reserve. (`tecINSUFFICIENT_RESERVE`)
+- The asset is a token, the holder has no trust line for it, and the holder does not have the reserve for one more object. The larger of the holder's XRP balance and the issuer's XRP balance before the transaction fee is compared with the holder's reserve. A holder that owns fewer than two objects needs no reserve. (`tecINSUFFICIENT_RESERVE`)
 
 When the amendment is not enabled, the withdrawal creates the trust line without a reserve check.
 
 ## 4. Rationale
 
-`AMMClawback` uses the `AMMWithdraw` withdrawal, so the amendment applies the same reserve rule to both.
+`AMMClawback` uses the `AMMWithdraw` withdrawal, so the amendment applies the same reserve rule to both. The withdrawal code compares the reserve with the balance before the fee of the account that sends the transaction, which for `AMMClawback` is the issuer, not the holder.
 
 ## 5. Security Considerations
 

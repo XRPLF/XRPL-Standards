@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 73.3 AMMClawback Last Holder and Amount Rounding
@@ -44,7 +44,7 @@ Replaces the calculation with `Amount` in parent [§3.3.5](../README.md#335-stat
 2. When `fixAMMv1_3` is enabled, the fraction is calculated again as $f = t' / T$.
 3. The amounts $A * f$ of `Asset` and $B * f$ of `Asset2` are rounded down. The withdrawal is these amounts and $t'$ LP tokens.
 
-When `fixAMMv1_3` is not enabled, steps 1 and 3 use the default rounding.
+When `fixAMMv1_3` is not enabled, step 1 calculates $T * f$ with the default rounding and does not adjust it, and step 3 uses the default rounding. Then the withdrawal adjusts the LP tokens and scales the amounts, as in parent [§3.3.5](../README.md#335-state-changes).
 
 #### 3.1.2. Failure Conditions
 

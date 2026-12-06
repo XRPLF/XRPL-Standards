@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   requires: XLS-39, XLS-30
   created: 2024-08-02
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # AMMClawback
@@ -36,7 +36,7 @@ At present, if an account is not authorized to hold a token in the AMM pool, it 
 
 ### 2.3. AMM and Clawback
 
-Currently, accounts that have enabled clawback cannot create AMM pools. This proposal introduces the following:
+Currently, a token whose issuer has enabled clawback cannot be put in an AMM pool. This proposal introduces the following:
 
 - Allow an account to create AMM pool even if one of the tokens has enabled `lsfAllowTrustLineClawback`. However, token issuers will not be allowed to claw back from the AMM account using the `Clawback` transaction.
 - Introduce a new `AMMClawback` transaction to allow token issuers to exclusively claw back from AMM pools that has one of their tokens, according to the current proportion in the pool.
@@ -53,11 +53,13 @@ Currently, accounts that have enabled clawback cannot create AMM pools. This pro
 - `fixCleanup3_3_0`, as described in [XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md):
   - the `AMMDeposit` checks of both pool assets use the common _pseudo-account_ freeze rules; `AMMClawback` checks for precision loss; only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry.
 - `fixCleanup3_4_0`, as described in [XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md):
-  - an `Amount` whose LP tokens equal the holder's LP tokens claws back all of them; an `Amount` that rounds a pool asset to zero fails; the holder's reserve does not stop the clawback.
+  - an `Amount` whose LP tokens equal the holder's LP tokens claws back all of them; an `Amount` that rounds a pool asset to zero fails; the holder's reserve does not stop the clawback; the frozen transfer invariant does not stop the clawback on a frozen AMM trust line.
 
 Other amendments change behavior that this document uses, but their own specifications hold the rules:
 
 - `SingleAssetVault` ([XLS-65](../XLS-0065-single-asset-vault/README.md)): a `Clawback` from an AMM account fails with `tecPSEUDO_ACCOUNT` instead of `tecAMM_ACCOUNT`. See [XLS-39.3](../XLS-0039-clawback/39.3-single-asset-vault/README.md).
+- `DeepFreeze` ([XLS-77](../XLS-0077-deep-freeze/README.md)): the frozen transfer invariant fails a transaction that breaks it. Before `DeepFreeze`, a broken rule is only logged. See [§3.3.5](#335-state-changes).
+- `PermissionDelegationV1_1` ([XLS-75](../XLS-0075-permission-delegation/README.md)): a delegate can send `AMMClawback` for the issuer.
 
 ## 3. Specification
 
@@ -77,10 +79,10 @@ The fee for this transaction does not change.
 
 ##### 3.1.3.1. Protocol-Level Failures
 
-The checks run in `preclaim`, after the AMM is found, for `Asset` and then for `Asset2`. In each check, A is that pool asset. With `fixCleanup3_3_0`, the rules of [XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md) replace these checks.
+The checks run in `preclaim`, after the AMM is found and after its empty-state checks (`tecAMM_NOT_EMPTY`, `tecAMM_EMPTY`). Checks 1 and 2 run for `Asset`, then checks 1 and 2 run for `Asset2`. In each check, A is that pool asset. With `fixCleanup3_3_0`, the rules of [XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md) replace these checks.
 
 1. The issuer of A has set `lsfRequireAuth` and the holder is not authorized to hold A. When the holder is not allowed to hold one of the tokens in the AMM pool, depositing the other asset is prohibited. The result is `tecNO_AUTH` if the holder has a trust line for A that is not authorized, and `tecNO_LINE` if the holder has no trust line for A. The issuer of A passes this check.
-2. Asset A is frozen (either individually or globally). Deposits are prohibited for the non-frozen asset B when its paired asset A is frozen. A is frozen if its issuer has `lsfGlobalFreeze`, or if the issuer froze the holder's trust line for A. (`tecFROZEN`)
+2. Asset A is frozen (either individually or globally). Deposits are prohibited for the non-frozen asset B when its paired asset A is frozen. A is frozen if its issuer has `lsfGlobalFreeze`, or if the issuer froze the holder's trust line for A. The issuer of A is not stopped by a freeze of its own trust line, but is stopped by its `lsfGlobalFreeze`. (`tecFROZEN`)
 
 #### 3.1.4. State Changes
 
@@ -116,6 +118,8 @@ The JSON format of this transaction does not change.
 
 This proposal introduces a new transaction type `AMMClawback` to allow asset issuers to claw back their assets from the AMM pool.
 
+`AMMClawback` can be an inner transaction of a `Batch` ([XLS-56](../XLS-0056-batch/README.md)).
+
 #### 3.3.1. Fields
 
 | Field Name      | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                  |
@@ -131,10 +135,10 @@ This proposal introduces a new transaction type `AMMClawback` to allow asset iss
 
 Always put the token to be clawed back in `Asset` instead of `Asset2`. It has the following subfields:
 
-| Field Name | Required | Description                                                                                          |
-| ---------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `issuer`   | Yes      | Specifies the issuer of the token being clawed back. This should be the same as the `Account` field. |
-| `currency` | Yes      | Specifies the currency to be clawed back.                                                            |
+| Field Name | Required | Description                                                                                        |
+| ---------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `issuer`   | Yes      | Specifies the issuer of the token being clawed back. This must be the same as the `Account` field. |
+| `currency` | Yes      | Specifies the currency to be clawed back.                                                          |
 
 ##### 3.3.1.2. `Asset2`
 
@@ -149,11 +153,11 @@ It has the following subfields:
 
 It has the following subfields:
 
-| Field Name | Required | Description                                                                                          |
-| ---------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `issuer`   | Yes      | Specifies the issuer of the token being clawed back. This should be the same as the `Account` field. |
-| `currency` | Yes      | Specifies the currency to be clawed back.                                                            |
-| `value`    | Yes      | Specifies the maximum amount of this currency to be clawed back.                                     |
+| Field Name | Required | Description                                                                            |
+| ---------- | -------- | -------------------------------------------------------------------------------------- |
+| `issuer`   | Yes      | Specifies the issuer of the token being clawed back. This must be the same as `Asset`. |
+| `currency` | Yes      | Specifies the currency to be clawed back.                                              |
+| `value`    | Yes      | Specifies the maximum amount of this currency to be clawed back.                       |
 
 #### 3.3.2. Flags
 
@@ -161,7 +165,7 @@ It has the following subfields:
 | ----------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
 | `tfClawTwoAssets` | `0x00000001` | Indicates if the issuer wants to claw back both tokens in the pool. The two assets must both be issued by the issuer. |
 
-Any other flag fails the transaction with `temINVALID_FLAG`.
+A flag other than `tfClawTwoAssets` and the universal flags (`tfFullyCanonicalSig`, `tfInnerBatchTxn`) fails the transaction with `temINVALID_FLAG`.
 
 #### 3.3.3. Transaction Fee
 
@@ -175,10 +179,10 @@ The checks run in this order:
 
 1. The `AMMClawback` amendment is not enabled. (`temDISABLED`)
 2. `Asset`, `Asset2`, or `Amount` is an MPT. (`temDISABLED`)
-3. `Flags` has a flag other than `tfClawTwoAssets`. (`temINVALID_FLAG`)
+3. `Flags` has a flag other than `tfClawTwoAssets` and the universal flags. (`temINVALID_FLAG`)
 4. `Holder` is the same as `Account`. (`temMALFORMED`)
 5. `Asset` is XRP. (`temMALFORMED`)
-6. The `tfClawTwoAssets` flag is set, but the issuer does not issue both assets in the AMM pool. `tfClawTwoAssets` can only be set if the issuer issues both assets in the AMM pool. An `Asset2` of XRP fails this check. (`temINVALID_FLAG`)
+6. The `tfClawTwoAssets` flag is set, and the issuers of `Asset` and `Asset2` differ. `tfClawTwoAssets` can only be set if the issuer issues both assets in the AMM pool. An `Asset2` of XRP fails this check. (`temINVALID_FLAG`)
 7. The provided `Asset`'s issuer does not match `Account` (`temMALFORMED`).
 8. `Amount` is not in the `Asset` token. (`temBAD_AMOUNT`)
 9. `Amount` is zero or negative. (`temBAD_AMOUNT`)
@@ -194,9 +198,9 @@ The checks in `preclaim` run in this order:
 During `doApply`:
 
 4. The holder holds no LP tokens of the AMM. (`tecAMM_BALANCE`)
-5. The LP tokens to redeem are zero or negative, or more than the holder holds. (`tecAMM_INVALID_TOKENS`)
-6. The withdrawal takes all of one pool asset but not all of the other, takes all LP tokens but not all of both assets, or takes more than the pool holds. (`tecAMM_BALANCE`)
-7. The withdrawal redeems all the holder's LP tokens, the holder does not hold all the LP tokens of the AMM, and the amount of one pool asset rounds to zero. (`tecAMM_FAILED`)
+5. The withdrawal redeems all the holder's LP tokens (no `Amount`, or $T * f$ greater than $t$ in [§3.3.5](#335-state-changes)), the holder does not hold all the LP tokens of the AMM, and the amount of one pool asset rounds to zero. (`tecAMM_FAILED`)
+6. The LP tokens to redeem are zero or negative, or more than the holder holds. (`tecAMM_INVALID_TOKENS`)
+7. The withdrawal takes all of one pool asset but not all of the other, takes all LP tokens but not all of both assets, or takes more than the pool holds. (`tecAMM_BALANCE`)
 
 Later amendments add checks. See [XLS-73.1](./73.1-fix-amm-v1_2/README.md), [XLS-73.2](./73.2-fix-amm-v1_3/README.md), [XLS-73.3](./73.3-fix-amm-clawback-rounding/README.md), [XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md), and [XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md).
 
@@ -226,31 +230,45 @@ The withdrawal works as an `AMMWithdraw` by the holder, with these differences:
 - The freeze and authorization state of the holder and of the AMM account do not stop the withdrawal.
 - No transfer fee applies.
 - If the holder has no trust line for a withdrawn token, the withdrawal creates it.
-- If the `LPTokenBalance` becomes zero, the `AMM` entry is deleted, or stays in the empty state, as in [XLS-30 §3.3.5](../XLS-0030-automated-market-maker/README.md#335-deletion). `AMMClawback` is a deletion transaction for the `AMM` entry, and the `AMMWithdraw` rule of [XLS-30 §3.3.6](../XLS-0030-automated-market-maker/README.md#336-invariants) applies to it.
+- If the `LPTokenBalance` becomes zero, the `AMM` entry is deleted, or stays in the empty state, as in [XLS-30 §3.3.5](../XLS-0030-automated-market-maker/README.md#335-deletion). The transaction succeeds in both cases. When the `AMM` entry is deleted, the AMM `AccountRoot` and its owner directory are also deleted.
+
+After the withdrawal, the holder sends the `Asset` amount to the issuer, and also the `Asset2` amount if `tfClawTwoAssets` is set. These transfers have no transfer fee.
+
+**Invariants:** These invariant checkers test `AMMClawback`:
+
+- `ValidAMM`: the `AMMWithdraw` rule of [XLS-30 §3.3.6](../XLS-0030-automated-market-maker/README.md#336-invariants). Before `fixAMMv1_3`, a broken rule is only logged ([XLS-73.2](./73.2-fix-amm-v1_3/README.md)). `fixCleanup3_3_0` adds deletion rules ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
+- `AccountRootsNotDeleted`: a successful `AMMClawback` can delete at most one `AccountRoot`, the AMM account.
+- `AccountRootsDeletedClean`: a deleted AMM account has a zero balance, a zero owner count, and no entries left, and its `AMM` entry is also deleted. A broken rule fails the transaction only with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`.
+- `TransfersNotFrozen` ([XLS-77](../XLS-0077-deep-freeze/README.md)): `AMMClawback` has the `OverrideFreeze` privilege, so it can move funds on a frozen or deep-frozen trust line, with one exception. If the line is an AMM trust line (`lsfAMMNode`) and its issuer does not have `lsfGlobalFreeze`, the privilege does not apply, and the transaction fails with `tecINVARIANT_FAILED` (with `DeepFreeze`). For example, this happens if the issuer of `Asset2` freezes the AMM account's trust line for `Asset2`, and `Asset2` goes to the holder. With `fixCleanup3_4_0`, the exception is removed ([XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md)).
+- `ObjectHasPseudoAccount`: with `fixCleanup3_3_0`, a deleted `AMM` entry has an `Account` field, and its AMM account is deleted in the same transaction ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
 
 #### 3.3.6. Example JSON
 
+These examples are not taken from a ledger. The pool ratios in the text are for illustration.
+
 ##### 3.3.6.1. Only one token is issued by the issuer
 
-Assume we have an AMM pool consisting two tokens FOO and Bar. And the proportion of FOO and BAR is 1:2. And the issuer `rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL` only issues FOO, BAR is issued by some other account.
+Assume we have an AMM pool consisting two tokens FOO and BAR. And the proportion of FOO and BAR is 1:2. And the issuer `rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL` only issues FOO, BAR is issued by some other account.
 
-```
+```json
 {
   "TransactionType": "AMMClawback",
   "Account": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
+  "Fee": "10",
+  "Sequence": 5,
   "Holder": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "Asset": {
-      "currency" : "FOO",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
+    "currency": "FOO",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
   },
-  "Asset2" : {
-      "currency" : "BAR",
-      "issuer" : "rHtptZx1yHf6Yv43s1RWffM3XnEYv3XhRg"
+  "Asset2": {
+    "currency": "BAR",
+    "issuer": "rHtptZx1yHf6Yv43s1RWffM3XnEYv3XhRg"
   },
   "Amount": {
-      "currency" : "FOO",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
-      "value" : "1000"
+    "currency": "FOO",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
+    "value": "1000"
   }
 }
 ```
@@ -264,25 +282,27 @@ Assume we have an AMM pool consisting two tokens FOO and Bar. And the proportion
 
 ##### 3.3.6.2. Both tokens are issued by the same issuer
 
-Assume we have an AMM pool consisting two tokens FOO and Bar. And the proportion of FOO and BAR is 1:2. And the issuer `rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL` issues both FOO and BAR.
+Assume we have an AMM pool consisting two tokens FOO and BAR. And the proportion of FOO and BAR is 1:2. And the issuer `rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL` issues both FOO and BAR.
 
-```
+```json
 {
   "TransactionType": "AMMClawback",
   "Account": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
+  "Fee": "10",
+  "Sequence": 6,
   "Holder": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "Asset": {
-      "currency" : "FOO",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
+    "currency": "FOO",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
   },
   "Asset2": {
-      "currency" : "BAR",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
+    "currency": "BAR",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
   },
   "Amount": {
-      "currency" : "FOO",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
-      "value" : "1000"
+    "currency": "FOO",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
+    "value": "1000"
   },
   "Flags": 1
 }
@@ -293,18 +313,20 @@ Assume we have an AMM pool consisting two tokens FOO and Bar. And the proportion
 
 ##### 3.3.6.3. Clawback all the tokens
 
-```
+```json
 {
   "TransactionType": "AMMClawback",
   "Account": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
+  "Fee": "10",
+  "Sequence": 7,
   "Holder": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "Asset": {
-      "currency" : "FOO",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
+    "currency": "FOO",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
   },
-  "Asset2" : {
-      "currency" : "BAR",
-      "issuer" : "rHtptZx1yHf6Yv43s1RWffM3XnEYv3XhRg"
+  "Asset2": {
+    "currency": "BAR",
+    "issuer": "rHtptZx1yHf6Yv43s1RWffM3XnEYv3XhRg"
   }
 }
 ```
@@ -314,18 +336,20 @@ Assume we have an AMM pool consisting two tokens FOO and Bar. And the proportion
 
 ##### 3.3.6.4. Clawback all the tokens issued by the same issuer
 
-```
+```json
 {
   "TransactionType": "AMMClawback",
   "Account": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
+  "Fee": "10",
+  "Sequence": 8,
   "Holder": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "Asset": {
-      "currency" : "FOO",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
+    "currency": "FOO",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
   },
-  "Asset2" : {
-      "currency" : "BAR",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
+  "Asset2": {
+    "currency": "BAR",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
   },
   "Flags": 1
 }
@@ -337,22 +361,24 @@ Assume we have an AMM pool consisting two tokens FOO and Bar. And the proportion
 
 ##### 3.3.6.5. Clawback token from a pool containing XRP
 
-```
+```json
 {
   "TransactionType": "AMMClawback",
   "Account": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
+  "Fee": "10",
+  "Sequence": 9,
   "Holder": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "Asset": {
-      "currency" : "FOO",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
+    "currency": "FOO",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL"
   },
-  "Asset2" : {
-      "currency" : "XRP"
+  "Asset2": {
+    "currency": "XRP"
   },
   "Amount": {
-      "currency" : "FOO",
-      "issuer" : "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
-      "value" : "1000"
+    "currency": "FOO",
+    "issuer": "rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL",
+    "value": "1000"
   }
 }
 ```
@@ -437,7 +463,7 @@ Suppose an issuer has enabled clawback by setting the `lsfAllowTrustLineClawback
 
 - **Issuer authority.** An issuer can claw back only a token that it issues, and only if it has `lsfAllowTrustLineClawback` and does not have `lsfNoFreeze`. An account can set `lsfAllowTrustLineClawback` only while its owner directory is empty, so a holder can know before it gets the token that the issuer can claw it back. The issuer cannot claw back a paired token that a different account issues.
 - **Other liquidity providers.** The withdrawal is proportional, so the other liquidity providers keep the same share of the pool. With `fixAMMv1_3` and `fixAMMClawbackRounding`, the rounding is in favor of the pool.
-- **Holder resistance.** Freeze and authorization do not stop the withdrawal. With `fixCleanup3_4_0`, the holder's reserve does not stop it, so a holder cannot block a clawback by deleting its trust line and keeping a low XRP balance.
+- **Holder resistance.** Freeze and authorization do not stop the withdrawal. Before `fixCleanup3_4_0`, the frozen transfer invariant can stop it when a pool asset's issuer freezes the AMM account's trust line. With `fixCleanup3_4_0`, neither that invariant nor the holder's reserve stops it, so a holder cannot block a clawback by deleting its trust line and keeping a low XRP balance.
 - **Pool state.** `AMMClawback` uses the `AMMWithdraw` checks that stop a one-sided withdrawal or a withdrawal of more than the pool holds, and the AMM invariants apply to it.
 
 # Appendix
@@ -452,4 +478,4 @@ The recommended name for the `AMMClawback` transaction type in rippled is `ttAMM
 - [XLS-73.2](./73.2-fix-amm-v1_3/README.md): `fixAMMv1_3`. Rounding in favor of the AMM, and enforced invariants.
 - [XLS-73.3](./73.3-fix-amm-clawback-rounding/README.md): `fixAMMClawbackRounding`. Last liquidity provider's `LPTokenBalance`, and rounding with `Amount`.
 - [XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Common freeze checks for `AMMDeposit`, the precision loss check, and the deletion invariant.
-- [XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Equal LP tokens claw back all, a zero rounded amount fails, and no holder reserve check.
+- [XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Equal LP tokens claw back all, a zero rounded amount fails, no holder reserve check, and no frozen transfer invariant failure on an AMM trust line.
