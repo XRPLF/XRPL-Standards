@@ -2,12 +2,13 @@
   xls: 65.2
   title: Vault Precision and Redemption Fixes
   description: Rounds deposits to the Vault precision, completes full redemptions, waives unrealized loss for a sole shareholder, and records the share issuance's backing holding
+  implementation: https://github.com/XRPLF/rippled/pull/7116; https://github.com/XRPLF/rippled/pull/7077; https://github.com/XRPLF/rippled/pull/7272; https://github.com/XRPLF/rippled/pull/7139; https://github.com/XRPLF/rippled/pull/7288; https://github.com/XRPLF/rippled/pull/7347
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # 65.2 Vault Precision and Redemption Fixes
@@ -142,7 +143,7 @@ Rounding the deposit to the posterior Vault precision, rather than the current o
 
 Setting the final payout to `AssetsAvailable` resolves a full redemption from the Vault's own state rather than from a rounded share price. It cannot leave a residue behind.
 
-`ReferenceHolding` lets code that holds only the share `MPTokenIssuance` find the Vault's underlying asset without reading the Vault. Share transferability and tradability checks use it to apply the underlying asset's own checks to the shares (§3.2.2). The invariants of §3.2.3 keep the pointer valid: the holding it names cannot change, and cannot be deleted while the Vault exists.
+`ReferenceHolding` lets code that holds only the share `MPTokenIssuance` find the Vault's underlying asset without reading the Vault. Share transferability and tradability checks use it to apply the underlying asset's own checks to the shares (§3.2.2). The invariants of §3.2.3 keep `ReferenceHolding` valid: the holding it names cannot change, and cannot be deleted while the Vault exists.
 
 ## 5. Security Considerations
 

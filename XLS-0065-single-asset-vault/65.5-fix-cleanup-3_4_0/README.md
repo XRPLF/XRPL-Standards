@@ -2,12 +2,13 @@
   xls: 65.5
   title: Vault Accounting and Cap Invariants
   description: Admits one unit of rounding slack for IOU accounting invariants, requires LossUnrealized to be non-negative, narrows VaultSet cap enforcement, and tightens VaultDeposit, VaultWithdraw and VaultClawback checks
+  implementation: https://github.com/XRPLF/rippled/pull/7863; https://github.com/XRPLF/rippled/pull/7950; https://github.com/XRPLF/rippled/pull/7107; https://github.com/XRPLF/rippled/pull/8014; https://github.com/XRPLF/rippled/pull/7977; https://github.com/XRPLF/rippled/pull/8055; https://github.com/XRPLF/rippled/pull/8075; https://github.com/XRPLF/rippled/pull/8111; https://github.com/XRPLF/rippled/pull/8057; https://github.com/XRPLF/rippled/pull/8143; https://github.com/XRPLF/rippled/pull/8141; https://github.com/XRPLF/rippled/pull/8119; https://github.com/XRPLF/rippled/pull/8140; https://github.com/XRPLF/rippled/pull/8153; https://github.com/XRPLF/rippled/pull/8154
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-09-04
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # 65.5 Vault Accounting and Cap Invariants
@@ -26,11 +27,11 @@ The amendment also tightens the transactions themselves:
 
 ## 2. Motivation
 
-These changes come from the same source: the invariants as written are stricter than the arithmetic of the Vault can honour.
+These changes come from the same source: the invariants as written are stricter than the arithmetic of the Vault can honor.
 
-`LossUnrealized`, `AssetsTotal` and `AssetsAvailable` are each quantised independently when the Vault asset is an `IOU`, because they are written through `STAmount` and land on a decimal grid whose step depends on the magnitude of the value. Comparing `LossUnrealized` to `AssetsTotal - AssetsAvailable` with a strict inequality fails when the three values round in opposite directions, which is a quantisation artefact and not a solvency problem. The invariant needs a tolerance of exactly one unit at the coarsest of those grids, which is the one `AssetsTotal` sits on.
+`LossUnrealized`, `AssetsTotal` and `AssetsAvailable` are each quantized independently when the Vault asset is an `IOU`, because they are written through `STAmount` and land on a decimal grid whose step depends on the magnitude of the value. Comparing `LossUnrealized` to `AssetsTotal - AssetsAvailable` with a strict inequality fails when the three values round in opposite directions, which is a quantization artefact and not a solvency problem. The invariant needs a tolerance of exactly one unit at the coarsest of those grids, which is the one `AssetsTotal` sits on.
 
-The same quantisation can leave the vault's asset balance delta one unit away from the corresponding change in `AssetsTotal` or `AssetsAvailable`, or from the depositor's or destination's balance delta. Those comparisons need the same bounded tolerance.
+The same quantization can leave the vault's asset balance delta one unit away from the corresponding change in `AssetsTotal` or `AssetsAvailable`, or from the depositor's or destination's balance delta. Those comparisons need the same bounded tolerance.
 
 `XRP` and `MPT` are integral: a drop and a single MPT unit are the smallest representable quantities and there is no sub-unit rounding to absorb. Granting a unit of tolerance there would not paper over a rounding artefact, it would hide a whole drop or a whole MPT of real discrepancy, so the comparison must stay strict for those assets.
 
@@ -50,13 +51,13 @@ No fields are added or removed.
 
 ##### 3.1.2.1. `LossUnrealized`
 
-The unrealised loss invariant becomes:
+The unrealized loss invariant becomes:
 
-- If `Vault.Asset` is not integral, i.e. an `IOU`: `Vault.LossUnrealized <= (Vault.AssetsTotal - Vault.AssetsAvailable) + 1 unit`, where the unit is one step of the grid on which `Vault.AssetsTotal` is quantised.
+- If `Vault.Asset` is not integral, i.e. an `IOU`: `Vault.LossUnrealized <= (Vault.AssetsTotal - Vault.AssetsAvailable) + 1 unit`, where the unit is one step of the grid on which `Vault.AssetsTotal` is quantized.
 - If `Vault.Asset` is integral, i.e. `XRP` or an `MPT`: `Vault.LossUnrealized <= (Vault.AssetsTotal - Vault.AssetsAvailable)`, unchanged.
 - For every asset type: `Vault.LossUnrealized >= 0`.
 
-The single unit of slack is a tolerance for quantisation at the asset scale, not spare capacity: an implementation must not rely on it to absorb an accounting error.
+The single unit of slack is a tolerance for quantization at the asset scale, not spare capacity: an implementation must not rely on it to absorb an accounting error.
 
 ##### 3.1.2.2. Accounting-delta checks
 
@@ -92,7 +93,7 @@ The `fixCleanup3_2_0` full-redemption path in `VaultWithdraw`, which zeroes both
 
 For `XRP` and `MPT` the step is a no-op: $\Delta_{asset}$ is already integral.
 
-The rounded $\Delta_{asset}$ is then applied as in the parent transitions above. The persisted results may still disagree, because each written field is quantised independently: `Vault.AssetsTotal` and `Vault.AssetsAvailable` are `STNumber` fields quantised to the asset on write, and each `STAmount` balance sits on its own grid, so one delta can land differently on each. For an `IOU` the persisted deltas may therefore differ from each other by at most one unit at the comparison scale above; for `XRP` and `MPT` they remain equal. That bound is the invariant check on the residue, not a licence to choose per-field deltas: an implementation that persists anything other than the single rounded $\Delta_{asset}$ does not conform, even where the result passes the check. Before `fixCleanup3_4_0`, the $\Delta_{asset}$ derived from the shares is not rounded at the posterior scale. `fixCleanup3_2_0` ([XLS-65.2](../65.2-fix-cleanup-3_2_0/README.md)) already rounds the requested deposit `Amount` toward zero at that scale, but not the amount recomputed from the minted shares. Before `fixCleanup3_4_0` the comparisons are exact for every asset type. The one exception is the `fixCleanup3_2_0` `VaultWithdraw` rule that an unrepresentable sub-ULP IOU remainder may remain between vault outflow and destination inflow.
+The rounded $\Delta_{asset}$ is then applied as in the parent transitions above. The persisted results may still disagree, because each written field is quantized independently: `Vault.AssetsTotal` and `Vault.AssetsAvailable` are `STNumber` fields quantized to the asset on write, and each `STAmount` balance sits on its own grid, so one delta can land differently on each. For an `IOU` the persisted deltas may therefore differ from each other by at most one unit at the comparison scale above; for `XRP` and `MPT` they remain equal. That bound is the invariant check on the residue, not permission to choose per-field deltas: an implementation that persists anything other than the single rounded $\Delta_{asset}$ does not conform, even where the result passes the check. Before `fixCleanup3_4_0`, the $\Delta_{asset}$ derived from the shares is not rounded at the posterior scale. `fixCleanup3_2_0` ([XLS-65.2](../65.2-fix-cleanup-3_2_0/README.md)) already rounds the requested deposit `Amount` toward zero at that scale, but not the amount recomputed from the minted shares. Before `fixCleanup3_4_0` the comparisons are exact for every asset type. The one exception is the `fixCleanup3_2_0` `VaultWithdraw` rule that an unrepresentable sub-ULP IOU remainder may remain between vault outflow and destination inflow.
 
 For `VaultWithdraw`, a fixed-share withdrawal whose pre-transaction `AssetsTotal == LossUnrealized` may redeem shares while moving zero assets. Before `fixCleanup3_4_0`, the missing vault and destination balance deltas cause the invariant to fail.
 
@@ -100,7 +101,7 @@ For `VaultWithdraw`, a fixed-share withdrawal whose pre-transaction `AssetsTotal
 
 Cap enforcement becomes:
 
-- `Vault.AssetsTotal` is not required to be less than or equal to `Vault.AssetsMaximum` on every modification of the entry, and no invariant imposes that, because the excess may be interest that the Vault has recognised.
+- `Vault.AssetsTotal` is not required to be less than or equal to `Vault.AssetsMaximum` on every modification of the entry, and no invariant imposes that, because the excess may be interest that the Vault has recognized.
 - `VaultSet` fails when `Vault.AssetsMaximum` is non-zero, `Vault.AssetsTotal` exceeds it, and the transaction either supplies `AssetsMaximum` or otherwise changes the cap. A `VaultSet` that omits `AssetsMaximum` and does not otherwise change the cap is no longer failed by this check.
 
 Before `fixCleanup3_4_0`, the loss inequality is strict for every asset type and admits no slack, `LossUnrealized` is not checked for sign, and the cap is required to hold on every `VaultSet` regardless of whether the transaction touches the cap.
@@ -156,7 +157,8 @@ Add to parent [§3.6.3.2](../README.md#3632-protocol-level-failures), in this or
    4. For an `MPT`, `lsfMPTCanTransfer` is not set. (`tecNO_AUTH`)
 4. The Vault has `lsfVaultPrivate` set, the destination is neither the submitter nor the issuer of `Vault.Asset`, and either the submitter or the destination is not a member of the permissioned domain on `MPTokenIssuance(Vault.ShareMPTID)`. This is the same membership check as `VaultDeposit`, but an expired credential is a failure here, not tolerated.
    1. The membership check fails. (`tecNO_AUTH`)
-   2. The credential check fails. (The credential failure code. TODO: content pass.)
+   2. The `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
+   3. The account has a matching credential, but the credential has expired. (`tecEXPIRED`)
 
 When the transaction is applied and the withdrawal does not redeem every outstanding share:
 
@@ -201,9 +203,9 @@ When the asset issuer claws back assets:
 
 Each tolerance is one unit at the comparison scale rather than a relative epsilon. A relative tolerance would grow with the size of the Vault and would eventually be large enough to hide a real discrepancy. One unit at the comparison scale is the smallest representable difference on that grid; it can still mask a genuine one-unit accounting error, which is the bounded trade-off stated in Security Considerations. The numeric rule is unchanged: the comparison still admits at most that single unit.
 
-Restricting the tolerance to non-integral assets, rather than granting it uniformly, was deliberate. The alternative of keying the tolerance off the sign of the scale would have been wrong: an `IOU` amount at or above `1e15` has a non-negative exponent yet still quantises, so it needs the tolerance, while a drop of `XRP` has scale zero and must not get it. Integrality of the asset is the property that actually distinguishes the two cases.
+Restricting the tolerance to non-integral assets, rather than granting it uniformly, was deliberate. The alternative of keying the tolerance off the sign of the scale would have been wrong: an `IOU` amount at or above `1e15` has a non-negative exponent yet still quantizes, so it needs the tolerance, while a drop of `XRP` has scale zero and must not get it. Integrality of the asset is the property that actually distinguishes the two cases.
 
-For the cap, the alternative was to exclude recognised interest from `AssetsTotal` so that the original invariant could stand. That was rejected because `AssetsTotal` is the basis of the share exchange rate; excluding interest from it would understate the value of a share.
+For the cap, the alternative was to exclude recognized interest from `AssetsTotal` so that the original invariant could stand. That was rejected because `AssetsTotal` is the basis of the share exchange rate; excluding interest from it would understate the value of a share.
 
 Enforcing the cap on a `VaultSet` that supplies `AssetsMaximum` or otherwise changes the cap, rather than on every `VaultSet`, puts the failure where the submitter can act on it. Resubmitting the existing cap still runs the check. The `VaultDeposit` check is left alone because a deposit is exactly the event the cap exists to bound.
 
@@ -213,10 +215,10 @@ A pseudo-account belongs to a ledger object, not a person, and never holds vault
 
 ## 5. Security Considerations
 
-Relaxing an invariant weakens a check that exists to catch implementation errors. The rounding tolerances are bounded to one unit at the applicable comparison scale and apply only to assets that quantise, while the cap remains enforced on every `VaultDeposit` and on any `VaultSet` that supplies `AssetsMaximum` or otherwise changes the cap.
+Relaxing an invariant weakens a check that exists to catch implementation errors. The rounding tolerances are bounded to one unit at the applicable comparison scale and apply only to assets that quantize, while the cap remains enforced on every `VaultDeposit` and on any `VaultSet` that supplies `AssetsMaximum` or otherwise changes the cap.
 
-Rounding the delta without re-deriving the share count moves a sub-unit of value in a direction that depends on the operation. On `VaultWithdraw` and `VaultClawback` it favours the remaining shareholders, since the vault pays out less than the burned shares were worth. On `VaultDeposit` it favours the depositor, who pays the rounded amount but receives shares priced before the rounding, diluting existing shareholders by less than one unit at the posterior `AssetsTotal` scale. The bound is per transaction, so a depositor can repeat it across many deposits; each repetition gains at most that one unit, which is the smallest representable amount at that scale, and costs a transaction fee. The alternative of re-deriving the shares from the rounded delta does not remove the asymmetry, it reverses it, charging the depositor for shares that are never minted.
+Rounding the delta without re-deriving the share count moves a sub-unit of value in a direction that depends on the operation. On `VaultWithdraw` and `VaultClawback` it favors the remaining shareholders, since the vault pays out less than the burned shares were worth. On `VaultDeposit` it favors the depositor, who pays the rounded amount but receives shares priced before the rounding, diluting existing shareholders by less than one unit at the posterior `AssetsTotal` scale. The bound is per transaction, so a depositor can repeat it across many deposits; each repetition gains at most that one unit, which is the smallest representable amount at that scale, and costs a transaction fee. The alternative of re-deriving the shares from the rounded delta does not remove the asymmetry, it reverses it, charging the depositor for shares that are never minted.
 
-Adding `LossUnrealized >= 0` closes a gap in the original invariant. A negative unrealised loss would otherwise pass the inequality and inflate the assets of the Vault relative to its shares.
+Adding `LossUnrealized >= 0` closes a gap in the original invariant. A negative unrealized loss would otherwise pass the inequality and inflate the assets of the Vault relative to its shares.
 
 Applying the permissioned domain to third-party withdrawals of a private Vault stops a shareholder who lost access paying the Vault's assets out to another account outside the domain. Withdrawing to oneself, and paying the asset back to its issuer, stay open, so a depositor cannot be locked out of their own funds.

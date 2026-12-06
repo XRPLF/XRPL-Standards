@@ -2,12 +2,13 @@
   xls: 65.3
   title: Vault Freeze Checks
   description: Replaces the VaultDeposit and VaultWithdraw freeze checks with checks on every account the asset moves through
+  implementation: https://github.com/XRPLF/rippled/pull/7382
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # 65.3 Vault Freeze Checks
@@ -74,6 +75,15 @@ When `VaultWithdraw` reads the submitter's share balance to check it covers $\De
 - `SingleAssetVault`: a frozen share balance reads as zero, and the check fails with `tecINSUFFICIENT_FUNDS`.
 - `fixCleanup3_3_0`: the balance is read ignoring freeze. The freeze checks above have already decided whether a freeze blocks the withdrawal.
 
+### 3.3. Ledger Entry: `Vault`
+
+#### 3.3.1. Invariants
+
+Add to parent [§3.1.9](../README.md#319-invariants) item 10:
+
+- `SingleAssetVault`: The check does not apply.
+- `fixCleanup3_3_0`: A deleted `Vault` must have an `Account` field, and the _pseudo-account_ it names must not exist after the transaction. The same check applies to a deleted `AMM` and a deleted `LoanBroker`.
+
 ## 4. Rationale
 
 Vault shares are issued by the Vault pseudo-account, which cannot submit a transaction to lock a holder's shares. Shares become frozen only through the underlying asset. Checking the asset on each account it passes through covers that case directly, so a separate share check is redundant.
@@ -81,6 +91,8 @@ Vault shares are issued by the Vault pseudo-account, which cannot submit a trans
 Withdrawals to the issuer always pass because they return the asset to its issuer, which is the path a frozen holder is expected to use. A deep freeze still blocks receipt, as it does elsewhere on the ledger.
 
 ## 5. Security Considerations
+
+The deletion invariant makes sure that a `VaultDelete` never leaves the _pseudo-account_ behind without the object that owns it.
 
 Refusing deposits into a frozen pseudo-account holding stops funds entering a Vault from which they could not be withdrawn.
 
