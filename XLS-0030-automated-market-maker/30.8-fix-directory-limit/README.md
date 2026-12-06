@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.7
+  xls: 30.8
   title: AMM Owner Directory Limit
   description: Removes the owner-directory page limit for the AMM account
   implementation: https://github.com/XRPLF/rippled/pull/5935
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 30.7 AMM Owner Directory Limit
+# 30.8 AMM Owner Directory Limit
 
 ## 1. Abstract
 

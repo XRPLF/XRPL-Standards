@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2022-06-30
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # Automated Market Maker on XRP Ledger
@@ -96,36 +96,36 @@ As slot holder will have significant advantages for arbitrage, it’s expected t
   - `fixAMMOverflowOffer`: a single-path AMM offer with no order book offer to compare is limited to 99% of the output pool.
   - `fixAMMv1_1`: swaps round in favor of the AMM; the spot-price-quality offer solves for the side that gives a better result; the last liquidity provider's `LPTokenBalance` is set to that provider's balance.
   - `fixInnerObjTemplate`: the `AuctionSlot` and `VoteEntry` inner objects always use their templates, so a default field reads as its default value.
-- `fixAMMv1_2`, as described in [XLS-30.2](./30.2-fix-amm-v1_2/README.md):
-  - `AMMWithdraw` checks the reserve when it must create a trust line; a single-path AMM offer falls back to the maximum offer.
-- `fixAMMv1_3`, as described in [XLS-30.3](./30.3-fix-amm-v1_3/README.md):
-  - deposit and withdrawal amounts round in favor of the AMM; `AMMBid` rejects duplicate `AuthAccounts`; the AMM invariants are enforced.
-- `fixFrozenLPTokenTransfer`, as described in [XLS-30.4](./30.4-fix-frozen-lp-token-transfer/README.md):
-  - an LP token cannot be sent by an account that is frozen for a pool asset.
-- `fixReducedOffersV2`, as described in [XLS-30.5](./30.5-fix-reduced-offers-v2/README.md):
-  - a multi-path AMM offer limited by its input is reduced with strict rounding.
-- `fixPreviousTxnID`, as described in [XLS-30.6](./30.6-fix-previous-txn-id/README.md):
-  - the `AMM` entry gets the `PreviousTxnID` and `PreviousTxnLgrSeq` fields.
-- `fixDirectoryLimit`, as described in [XLS-30.7](./30.7-fix-directory-limit/README.md):
-  - removes the owner directory page limit, so the number of LP token trust lines of an AMM account has no fixed limit.
-- `fixCleanup3_2_0`, as described in [XLS-30.8](./30.8-fix-cleanup-3_2_0/README.md):
-  - a deposit into an empty AMM removes the `AuthAccounts` of the earlier auction slot.
-- `fixCleanup3_3_0`, as described in [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md):
-  - common pseudo-account freeze checks for `AMMDeposit` and `AMMWithdraw`; a precision loss check; a guard against division by zero; AMM deletion checks; AMM offers are not used in domain books.
-- `fixCleanup3_4_0`, as described in [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md):
-  - an `AMMBid` on a zero-fee AMM pays at least the minimum price for a fee of 1; an amount overflow in `AMMDeposit` or `AMMWithdraw` fails with `tecAMM_FAILED`.
 - `fixCleanup3_5_0`, as described in [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md):
   - limits the entries an AMM account may own; requires authorization for both pool assets to bid with, buy, or receive LP tokens; `AMMBid` fails if its price or burn rounds to zero or the burn leaves too few LP tokens.
-- `AMMClawback`, as described in [XLS-30.11](./30.11-amm-clawback/README.md) and [XLS-73](../XLS-0073-amm-clawback/README.md):
+- `fixPreviousTxnID`, as described in [XLS-30.2](./30.2-fix-previous-txn-id/README.md):
+  - the `AMM` entry gets the `PreviousTxnID` and `PreviousTxnLgrSeq` fields.
+- `fixAMMv1_2`, as described in [XLS-30.3](./30.3-fix-amm-v1_2/README.md):
+  - `AMMWithdraw` checks the reserve when it must create a trust line; a single-path AMM offer falls back to the maximum offer.
+- `fixReducedOffersV2`, as described in [XLS-30.4](./30.4-fix-reduced-offers-v2/README.md):
+  - a multi-path AMM offer limited by its input is reduced with strict rounding.
+- `AMMClawback`, as described in [XLS-30.5](./30.5-amm-clawback/README.md) and [XLS-73](../XLS-0073-amm-clawback/README.md):
   - `AMMCreate` accepts assets whose issuer can claw back; `AMMDeposit` checks authorization and freeze for both pool assets.
-- `SingleAssetVault`, as described in [XLS-30.12](./30.12-single-asset-vault/README.md) and [XLS-65](../XLS-0065-single-asset-vault/README.md):
+- `fixFrozenLPTokenTransfer`, as described in [XLS-30.6](./30.6-fix-frozen-lp-token-transfer/README.md):
+  - an LP token cannot be sent by an account that is frozen for a pool asset.
+- `fixAMMv1_3`, as described in [XLS-30.7](./30.7-fix-amm-v1_3/README.md):
+  - deposit and withdrawal amounts round in favor of the AMM; `AMMBid` rejects duplicate `AuthAccounts`; the AMM invariants are enforced.
+- `fixDirectoryLimit`, as described in [XLS-30.8](./30.8-fix-directory-limit/README.md):
+  - removes the owner directory page limit, so the number of LP token trust lines of an AMM account has no fixed limit.
+- `SingleAssetVault`, as described in [XLS-30.9](./30.9-single-asset-vault/README.md) and [XLS-65](../XLS-0065-single-asset-vault/README.md):
   - `AMMCreate` checks for an address collision before `doApply`; a new AMM account has `Sequence` 0.
+- `fixCleanup3_2_0`, as described in [XLS-30.10](./30.10-fix-cleanup-3_2_0/README.md):
+  - a deposit into an empty AMM removes the `AuthAccounts` of the earlier auction slot.
+- `fixCleanup3_3_0`, as described in [XLS-30.11](./30.11-fix-cleanup-3_3_0/README.md):
+  - common pseudo-account freeze checks for `AMMDeposit` and `AMMWithdraw`; a precision loss check; a guard against division by zero; AMM deletion checks; AMM offers are not used in domain books.
+- `fixCleanup3_4_0`, as described in [XLS-30.12](./30.12-fix-cleanup-3_4_0/README.md):
+  - an `AMMBid` on a zero-fee AMM pays at least the minimum price for a fee of 1; an amount overflow in `AMMDeposit` or `AMMWithdraw` fails with `tecAMM_FAILED`.
 
 Other amendments change behavior that this document uses, but their own specifications hold the rules:
 
-- `DeepFreeze` ([XLS-77](../XLS-0077-deep-freeze/README.md)): a deep-frozen trust line is also frozen, so the AMM freeze checks reject it. No AMM rule changes.
-- `PermissionedDEX` ([XLS-81](../XLS-0081-permissioned-dex/README.md)): a payment or offer that uses a domain order book does not use AMM liquidity.
-- `LendingProtocol` ([XLS-66](../XLS-0066-lending-protocol/README.md)): like `SingleAssetVault`, it makes a new AMM account start with `Sequence` 0 ([XLS-64](../XLS-0064-pseudo-account/README.md)).
+- `DeepFreeze` ([XLS-77 §3.1.7](../XLS-0077-deep-freeze/README.md#317-freezelock)): a deep-frozen trust line is also frozen, so the AMM freeze checks reject it. No AMM rule changes.
+- `PermissionedDEX` ([XLS-81](../XLS-0081-permissioned-dex/README.md)): a payment ([XLS-81 §3.4.1.1](../XLS-0081-permissioned-dex/README.md#3411-domainid)) or offer ([XLS-81 §3.3.5](../XLS-0081-permissioned-dex/README.md#335-state-changes)) that uses a domain order book does not use AMM liquidity.
+- `LendingProtocol` ([XLS-66](../XLS-0066-lending-protocol/README.md)): like `SingleAssetVault`, it makes a new AMM account start with `Sequence` 0 ([XLS-64 §3.1.2.2](../XLS-0064-pseudo-account/README.md#3122-sequence)).
 
 ## 3. Specification
 
@@ -135,7 +135,7 @@ Note that in this version, only equal-weighted two asset pools are supported. Ho
 
 A pool asset is XRP or a trust line token. A transaction in this specification that has an MPT as an asset or an amount fails with `temDISABLED`.
 
-Each AMM transaction can be sent by a delegate, as described in [XLS-75](../XLS-0075-permission-delegation/README.md).
+Each AMM transaction can be sent by a delegate, as described in [XLS-75 §3.3](../XLS-0075-permission-delegation/README.md#33-transaction-common-fields).
 
 ### 3.1. Definitions
 
@@ -192,7 +192,7 @@ There is no reserve for the `AccountRoot` ledger entry created by an `AMMCreate`
 
 #### 3.2.5. Deletion
 
-**Deletion Transactions:** `AMMWithdraw`, [`AMMDelete`](#35-transaction-ammdelete). Under `AMMClawback`, also `AMMClawback` ([XLS-73](../XLS-0073-amm-clawback/README.md)).
+**Deletion Transactions:** `AMMWithdraw`, [`AMMDelete`](#35-transaction-ammdelete). Under `AMMClawback`, also `AMMClawback` ([XLS-73 §3.3](../XLS-0073-amm-clawback/README.md#33-transaction-ammclawback)).
 
 **Deletion Conditions:**
 
@@ -205,7 +205,7 @@ The `AMM` entry, the AMM `AccountRoot`, and its owner directory are deleted toge
 
 #### 3.2.6. Pseudo-Account
 
-**Uses Pseudo-Account:** Yes. The AMM account is a _pseudo-account_ as described in [XLS-64](../XLS-0064-pseudo-account/README.md).
+**Uses Pseudo-Account:** Yes. The AMM account is a _pseudo-account_ as described in [XLS-64 §3.1](../XLS-0064-pseudo-account/README.md#31-ledger-entry-accountroot).
 
 - **Purpose:** The `Balance` field of the AMM `AccountRoot` holds the XRP pool. Trust lines between the AMM account and each issuer hold the token pools. The AMM account issues the LP tokens.
 - **AccountID Derivation:** For `i` from 0 to 255:
@@ -220,7 +220,7 @@ The `AMM` entry, the AMM `AccountRoot`, and its owner directory are deleted toge
 
 #### 3.2.7. Invariants
 
-The AMM account follows the _pseudo-account_ invariants in [XLS-64](../XLS-0064-pseudo-account/README.md). These invariant checkers test the AMM account:
+The AMM account follows the _pseudo-account_ invariants in [XLS-64 §3.1.8](../XLS-0064-pseudo-account/README.md#318-invariants). These invariant checkers test the AMM account:
 
 - `ValidNewAccountRoot`: only `AMMCreate` (and the other transactions that make a _pseudo-account_) can create it. With `SingleAssetVault` or `LendingProtocol`, its `Sequence` is 0 and its flags are exactly `lsfDisableMaster`, `lsfDefaultRipple`, and `lsfDepositAuth`.
 - `ValidPseudoAccounts`: it has exactly one _pseudo-account_ field (`AMMID`), its `Sequence` does not change, it has the three flags above, it has no `RegularKey`, and it has no sponsorship fields. A violation fails the transaction only with `SingleAssetVault`. With `fixCleanup3_5_0`, it may own only the entries listed in [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md).
@@ -278,8 +278,8 @@ The two assets are in canonical order: the asset with the lower currency code is
 | Asset             | Yes      | Yes      | ISSUE         | N/A           | The first asset of the pool, in canonical order (see [Object Identifier](#331-object-identifier)).                                                            |
 | Asset2            | Yes      | Yes      | ISSUE         | N/A           | The second asset of the pool, in canonical order.                                                                                                             |
 | OwnerNode         | No       | Yes      | UINT64        | N/A           | The page of the AMM account's owner directory that holds this entry.                                                                                          |
-| PreviousTxnID     | No       | No       | HASH256       | N/A           | `fixPreviousTxnID`: the hash of the transaction that last changed this entry. See [XLS-30.6](./30.6-fix-previous-txn-id/README.md).                           |
-| PreviousTxnLgrSeq | No       | No       | UINT32        | N/A           | `fixPreviousTxnID`: the sequence of the ledger that holds the transaction that last changed this entry. See [XLS-30.6](./30.6-fix-previous-txn-id/README.md). |
+| PreviousTxnID     | No       | No       | HASH256       | N/A           | `fixPreviousTxnID`: the hash of the transaction that last changed this entry. See [XLS-30.2](./30.2-fix-previous-txn-id/README.md).                           |
+| PreviousTxnLgrSeq | No       | No       | UINT32        | N/A           | `fixPreviousTxnID`: the sequence of the ledger that holds the transaction that last changed this entry. See [XLS-30.2](./30.2-fix-previous-txn-id/README.md). |
 
 ##### 3.3.2.1. `TradingFee`
 
@@ -331,7 +331,7 @@ There is no reserve for the AMM `AccountRoot` or the `AMM` entry. Instead, `AMMC
 
 #### 3.3.5. Deletion
 
-**Deletion Transactions:** `AMMWithdraw`, [`AMMDelete`](#35-transaction-ammdelete). Under `AMMClawback`, also `AMMClawback` ([XLS-73](../XLS-0073-amm-clawback/README.md)).
+**Deletion Transactions:** `AMMWithdraw`, [`AMMDelete`](#35-transaction-ammdelete). Under `AMMClawback`, also `AMMClawback` ([XLS-73 §3.3](../XLS-0073-amm-clawback/README.md#33-transaction-ammclawback)).
 
 **Deletion Conditions:**
 
@@ -354,7 +354,7 @@ After each successful `AMMCreate`, `AMMDeposit`, `AMMWithdraw`, `AMMClawback`, `
 6. `AMMDelete`: on `tesSUCCESS`, the `AMM` entry is deleted. On `tecINCOMPLETE`, the `AMM` entry does not change.
 7. `Payment`, `OfferCreate`, and `CheckCash`: the `AMM` entry does not change. The pool balances can change.
 
-The `ValidAMM` invariant checker tests these rules. It runs only when the result is `tesSUCCESS` or `tecINCOMPLETE`. When `fixAMMv1_3` is not enabled, the server logs a violation of these rules but does not fail the transaction. With `fixAMMv1_3`, a violation fails the transaction with `tecINVARIANT_FAILED`. See [XLS-30.3](./30.3-fix-amm-v1_3/README.md). `fixCleanup3_3_0` and `fixCleanup3_5_0` add rules; see [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md) and [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md).
+The `ValidAMM` invariant checker tests these rules. It runs only when the result is `tesSUCCESS` or `tecINCOMPLETE`. When `fixAMMv1_3` is not enabled, the server logs a violation of these rules but does not fail the transaction. With `fixAMMv1_3`, a violation fails the transaction with `tecINVARIANT_FAILED`. See [XLS-30.7](./30.7-fix-amm-v1_3/README.md). `fixCleanup3_3_0` and `fixCleanup3_5_0` add rules; see [XLS-30.11](./30.11-fix-cleanup-3_3_0/README.md) and [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md).
 
 With `fixCleanup3_3_0`, the `ObjectHasPseudoAccount` invariant checker also requires that a deleted `AMM` entry has an `Account` field and that its AMM account is deleted in the same transaction.
 
@@ -456,8 +456,8 @@ The checks run in this order:
 5. The account does not have enough XRP for the reserve of one more owned object (the LP token trust line). (`tecINSUF_RESERVE_LINE`)
 6. The account does not hold `Amount` or `Amount2`. For XRP, the balance is what is left after the reserve for one more object. Frozen and unauthorized token balances count as zero. (`tecUNFUNDED_AMM`)
 7. `Amount` or `Amount2` is an LP token. (`tecAMM_INVALID_TOKENS`)
-8. `SingleAssetVault`: no free AMM account address exists. (`terADDRESS_COLLISION`) See [XLS-30.12](./30.12-single-asset-vault/README.md).
-9. Without `AMMClawback`: the issuer of a token asset has `lsfAllowTrustLineClawback`. (`tecNO_PERMISSION`) With `AMMClawback`, this check does not apply. See [XLS-30.11](./30.11-amm-clawback/README.md).
+8. `SingleAssetVault`: no free AMM account address exists. (`terADDRESS_COLLISION`) See [XLS-30.9](./30.9-single-asset-vault/README.md).
+9. Without `AMMClawback`: the issuer of a token asset has `lsfAllowTrustLineClawback`. (`tecNO_PERMISSION`) With `AMMClawback`, this check does not apply. See [XLS-30.5](./30.5-amm-clawback/README.md).
 
 #### 3.4.4. State Changes
 
@@ -647,8 +647,8 @@ The checks in `preclaim` run in this order:
 1. No AMM exists for `Asset` and `Asset2`. (`terNO_AMM`)
 2. With `tfTwoAssetIfEmpty`, the AMM is not in the empty state. (`tecAMM_NOT_EMPTY`) With another flag, the AMM is in the empty state. (`tecAMM_EMPTY`)
 3. Authorization and freeze checks for the two pool assets. These depend on the amendments:
-   - `fixCleanup3_3_0`: for each pool asset, the account is not authorized to hold it (`tecNO_AUTH` or `tecNO_LINE`), or the deposit freeze rules of [XLS-64.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md) reject it (`tecFROZEN`). See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
-   - `AMMClawback`, without `fixCleanup3_3_0`: for each pool asset, the account is not authorized to hold it, or the asset is frozen for the account. See [XLS-30.11](./30.11-amm-clawback/README.md).
+   - `fixCleanup3_3_0`: for each pool asset, the account is not authorized to hold it (`tecNO_AUTH` or `tecNO_LINE`), or the deposit freeze rules of [XLS-64.1 §3.1.1.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3111-deposit-failure-conditions) reject it (`tecFROZEN`). See [XLS-30.11](./30.11-fix-cleanup-3_3_0/README.md).
+   - `AMMClawback`, without `fixCleanup3_3_0`: for each pool asset, the account is not authorized to hold it, or the asset is frozen for the account. See [XLS-30.5](./30.5-amm-clawback/README.md).
    - Without either amendment: no check of both pool assets.
 4. For each asset that the account deposits (with `tfLPToken`, each pool asset):
    - The account is not authorized to hold it. (`tecNO_AUTH` or `tecNO_LINE`)
@@ -663,8 +663,8 @@ During `doApply`:
 8. A minimum in the transaction is not met: the deposit amounts with `tfLPToken`, `LPTokenOut` with `tfSingleAsset` or `tfTwoAsset`, `Amount` with `tfOneAssetLPToken`, or a proportional deposit that fits neither `Amount` nor `Amount2` with `tfTwoAsset`. (`tecAMM_FAILED`)
 9. With `tfLimitLPToken`, the deposit that `EPrice` gives is zero or negative. (`tecAMM_FAILED`)
 10. A calculated deposit amount is zero or negative (`temBAD_AMOUNT`), or the account does not hold it (`tecUNFUNDED_AMM`). For XRP, the balance must leave the reserve, including one more object if the account has no LP token trust line.
-11. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`) See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
-12. `fixCleanup3_3_0` and `fixAMMv1_3`: the new LP token balance is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`) See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
+11. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`) See [XLS-30.12](./30.12-fix-cleanup-3_4_0/README.md).
+12. `fixCleanup3_3_0` and `fixAMMv1_3`: the new LP token balance is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`) See [XLS-30.11](./30.11-fix-cleanup-3_3_0/README.md).
 
 The checks for each field combination are in [Appendix A](#appendix-a-specifying-different-parameters-for-ammdeposit-transaction).
 
@@ -676,7 +676,7 @@ The checks for each field combination are in [Appendix A](#appendix-a-specifying
 2. The AMM account sends the LP tokens to the account. The LP token trust line is created if it does not exist.
 3. `LPTokenBalance` increases by the LP tokens sent.
 4. The [transfer fee](https://xrpl.org/transfer-fees.html) is not charged.
-5. With `tfTwoAssetIfEmpty`, the account gets $\sqrt{Amount * Amount2}$ LP tokens, as for `AMMCreate`, and the AMM gets a new `TradingFee`, vote slot, and auction slot, as for `AMMCreate`: the account gets the vote slot and the auction slot, and `TradingFee` is the transaction's `TradingFee`, or 0. `fixCleanup3_2_0`: the `AuthAccounts` of the earlier auction slot are removed. See [XLS-30.8](./30.8-fix-cleanup-3_2_0/README.md).
+5. With `tfTwoAssetIfEmpty`, the account gets $\sqrt{Amount * Amount2}$ LP tokens, as for `AMMCreate`, and the AMM gets a new `TradingFee`, vote slot, and auction slot, as for `AMMCreate`: the account gets the vote slot and the auction slot, and `TradingFee` is the transaction's `TradingFee`, or 0. `fixCleanup3_2_0`: the `AuthAccounts` of the earlier auction slot are removed. See [XLS-30.10](./30.10-fix-cleanup-3_2_0/README.md).
 6. The trading fee is the AMM's `TradingFee`, or the `DiscountedFee` if the account holds the auction slot or is in its `AuthAccounts` and the slot is not expired.
 
 The conservation function is not kept after a deposit; it increases. For more details refer to [Appendix A](#appendix-a-specifying-different-parameters-for-ammdeposit-transaction).
@@ -839,7 +839,7 @@ The checks in `preclaim` run in this order:
    - The amount is more than the pool balance of that asset. (`tecAMM_BALANCE`)
    - The account is not authorized to hold the asset. If the issuer has `lsfRequireAuth`, the account must have a trust line that the issuer authorized (else `tecNO_AUTH`, or `tecNO_LINE` if it has no trust line). If the issuer does not require authorization, an account with no trust line passes, because the withdrawal makes the trust line.
    - Freeze checks:
-     - `fixCleanup3_3_0`: the withdrawal freeze rules of [XLS-64.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md) reject the withdrawal. (`tecFROZEN`) See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
+     - `fixCleanup3_3_0`: the withdrawal freeze rules of [XLS-64.1 §3.1.1.2](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3112-withdrawal-failure-conditions) reject the withdrawal. (`tecFROZEN`) See [XLS-30.11](./30.11-fix-cleanup-3_3_0/README.md).
      - Without `fixCleanup3_3_0`: the asset is frozen for the AMM account, or globally; or the account's own trust line is frozen. (`tecFROZEN`)
 4. The account holds no LP tokens. LP tokens on a frozen trust line count as zero. (`tecAMM_BALANCE`)
 5. `LPTokenIn` is not the AMM's LP token. (`temBAD_AMM_TOKENS`)
@@ -853,9 +853,9 @@ During `doApply`:
 10. The withdrawal takes all of one pool asset but not all of the other, takes all LP tokens but not all of both assets, or takes more than the pool holds. (`tecAMM_BALANCE`)
 11. An equal withdrawal by LP tokens rounds one side to zero. (`tecAMM_FAILED`)
 12. A minimum in the transaction is not met (`Amount` with `tfOneAssetLPToken`, `tfOneAssetWithdrawAll`, or `tfLimitLPToken`). (`tecAMM_FAILED`)
-13. `fixAMMv1_2`: the withdrawal must create a trust line for the account, and the account does not have the reserve for it. (`tecINSUFFICIENT_RESERVE`) See [XLS-30.2](./30.2-fix-amm-v1_2/README.md).
+13. `fixAMMv1_2`: the withdrawal must create a trust line for the account, and the account does not have the reserve for it. (`tecINSUFFICIENT_RESERVE`) See [XLS-30.3](./30.3-fix-amm-v1_2/README.md).
 14. `fixCleanup3_3_0`: with `tfLimitLPToken`, `EPrice` gives a zero denominator in the effective price formula. (`tecAMM_FAILED`)
-15. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`) See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
+15. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`) See [XLS-30.12](./30.12-fix-cleanup-3_4_0/README.md).
 16. `fixCleanup3_3_0` and `fixAMMv1_3`: the new LP token balance is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`)
 
 The checks for each field combination are in [Appendix B](#appendix-b-specifying-different-parameters-for-ammwithdraw-transaction).
@@ -989,7 +989,7 @@ The failure conditions of `Payment` do not change. An AMM is a source of liquidi
 1. A `BookStep` uses the AMM for its asset pair only if the AMM is not in the empty state.
 2. An AMM offer is not used if a pool balance is zero, for example because the AMM account is frozen for that asset.
 3. If the payment engine finds that an AMM offer is consumed for more than its amounts, or breaks the pool product rule (see [State Changes](#385-state-changes)), the payment fails with `tecINVARIANT_FAILED`.
-4. `fixFrozenLPTokenTransfer`: a payment step that sends an LP token to its AMM account fails with `terNO_LINE` if the sender is frozen for a pool asset. See [XLS-30.4](./30.4-fix-frozen-lp-token-transfer/README.md).
+4. `fixFrozenLPTokenTransfer`: a payment step that sends an LP token to its AMM account fails with `terNO_LINE` if the sender is frozen for a pool asset. See [XLS-30.6](./30.6-fix-frozen-lp-token-transfer/README.md).
 5. `fixCleanup3_5_0`: a payment step that moves an LP token between an account and its AMM account fails if the account is not authorized for both pool assets. See [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md).
 
 #### 3.8.5. State Changes
@@ -1004,12 +1004,12 @@ The failure conditions of `Payment` do not change. An AMM is a source of liquidi
 
 The payment engine compares the AMM with the order book at each step:
 
-- **Single path:** if there are order book offers, the AMM makes one offer at the quality of the best order book offer. The offer is the smaller of two sizes: the size after which the AMM spot price quality equals that quality, and the size whose own quality equals it. If the rounded offer has a quality worse than the target, its size is reduced to 99.99% to improve the quality. If the quality is still worse, the AMM makes no offer. If there are no order book offers, the AMM offer is limited to 99% of the output pool. `fixAMMv1_2`: if the AMM cannot make an offer at the order book quality, it makes the 99% offer when that offer's quality is better than the order book. See [XLS-30.2](./30.2-fix-amm-v1_2/README.md).
-- **Multiple paths:** the AMM makes offers of a size that grows with the Fibonacci sequence. The first offer pays in 0.025% of the initial input pool. The AMM makes at most 30 offers in one payment. `fixReducedOffersV2`: when such an offer is reduced by its input, strict rounding is used. See [XLS-30.5](./30.5-fix-reduced-offers-v2/README.md).
+- **Single path:** if there are order book offers, the AMM makes one offer at the quality of the best order book offer. The offer is the smaller of two sizes: the size after which the AMM spot price quality equals that quality, and the size whose own quality equals it. If the rounded offer has a quality worse than the target, its size is reduced to 99.99% to improve the quality. If the quality is still worse, the AMM makes no offer. If there are no order book offers, the AMM offer is limited to 99% of the output pool. `fixAMMv1_2`: if the AMM cannot make an offer at the order book quality, it makes the 99% offer when that offer's quality is better than the order book. See [XLS-30.3](./30.3-fix-amm-v1_2/README.md).
+- **Multiple paths:** the AMM makes offers of a size that grows with the Fibonacci sequence. The first offer pays in 0.025% of the initial input pool. The AMM makes at most 30 offers in one payment. `fixReducedOffersV2`: when such an offer is reduced by its input, strict rounding is used. See [XLS-30.4](./30.4-fix-reduced-offers-v2/README.md).
 - The AMM does not make an offer if its spot price quality is not better than the order book quality, or is within a relative distance of $10^{-7}$ of it.
 - The AMM offer of one `BookStep` is used at most once in each iteration of the payment engine.
 - The trading fee is the AMM's `TradingFee`, or the `DiscountedFee` if the account that sends the payment holds the auction slot or is in its `AuthAccounts` and the slot is not expired.
-- With `PermissionedDEX`, a `BookStep` on a domain order book does not use the AMM. `fixCleanup3_3_0`: the AMM is also left out of the quality estimate for a domain order book. See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
+- With `PermissionedDEX`, a `BookStep` on a domain order book does not use the AMM. `fixCleanup3_3_0`: the AMM is also left out of the quality estimate for a domain order book. See [XLS-30.11](./30.11-fix-cleanup-3_3_0/README.md).
 - The product of the pool balances after the AMM offer is consumed must not be less than before, or must be within a relative distance of $10^{-7}$.
 
 ##### 3.8.5.1. Swap computation
@@ -1160,7 +1160,7 @@ The fee for this transaction does not change.
 1. `Asset` and `Asset2` are the same asset (`temBAD_AMM_TOKENS`), or one of them has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
 2. `BidMin` or `BidMax` has an invalid asset as in check 1 (`temBAD_CURRENCY` or `temBAD_ISSUER`), or is zero or negative (`temBAD_AMOUNT`).
 3. `AuthAccounts` has more than four members. (`temMALFORMED`)
-4. `fixAMMv1_3`: `AuthAccounts` includes the submitting account, or an account more than one time. (`temMALFORMED`) See [XLS-30.3](./30.3-fix-amm-v1_3/README.md).
+4. `fixAMMv1_3`: `AuthAccounts` includes the submitting account, or an account more than one time. (`temMALFORMED`) See [XLS-30.7](./30.7-fix-amm-v1_3/README.md).
 
 ##### 3.10.3.2. Protocol-Level Failures
 
@@ -1234,7 +1234,7 @@ The **MinSlotPrice** is:
 
 $$M = LPTokenBalance * \frac{TFee}{25}$$
 
-where $TFee$ is the AMM's `TradingFee` divided by 100,000. `fixCleanup3_4_0`: if the `TradingFee` is 0, `X` is at least the `M` for a `TradingFee` of 1. See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
+where $TFee$ is the AMM's `TradingFee` divided by 100,000. `fixCleanup3_4_0`: if the `TradingFee` is 0, `X` is at least the `M` for a `TradingFee` of 1. See [XLS-30.12](./30.12-fix-cleanup-3_4_0/README.md).
 
 #### 3.10.5. Example JSON
 
@@ -1583,14 +1583,14 @@ Following updates after a successful **`AMMWithdraw`** transaction:
 ## Appendix C: Changelog
 
 - [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Limits the entries an AMM account may own, requires LP token authorization for both pool assets, and adds `AMMBid` price, burn, and floor checks.
-- [XLS-30.2](./30.2-fix-amm-v1_2/README.md): `fixAMMv1_2`. `AMMWithdraw` reserve check and the single-path maximum offer fallback.
-- [XLS-30.3](./30.3-fix-amm-v1_3/README.md): `fixAMMv1_3`. Rounding in favor of the AMM, unique `AuthAccounts`, and enforced invariants.
-- [XLS-30.4](./30.4-fix-frozen-lp-token-transfer/README.md): `fixFrozenLPTokenTransfer`. LP tokens of an account that is frozen for a pool asset cannot move.
-- [XLS-30.5](./30.5-fix-reduced-offers-v2/README.md): `fixReducedOffersV2`. Strict rounding when a multi-path AMM offer is reduced by its input.
-- [XLS-30.6](./30.6-fix-previous-txn-id/README.md): `fixPreviousTxnID`. `PreviousTxnID` and `PreviousTxnLgrSeq` on the `AMM` entry.
-- [XLS-30.7](./30.7-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner directory page limit.
-- [XLS-30.8](./30.8-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. A deposit into an empty AMM removes old `AuthAccounts`.
-- [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Common pseudo-account freeze checks, precision loss check, `EPrice` division guard, deletion invariants, and no AMM in domain books.
-- [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Zero-fee `AMMBid` minimum price, and `tecAMM_FAILED` on overflow.
-- [XLS-30.11](./30.11-amm-clawback/README.md): `AMMClawback` (XLS-73). Clawback-enabled assets in AMMs, and the `AMMDeposit` checks of both pool assets.
-- [XLS-30.12](./30.12-single-asset-vault/README.md): `SingleAssetVault` (XLS-65). Address collision check in `preclaim`, and the AMM account starts with `Sequence` 0.
+- [XLS-30.2](./30.2-fix-previous-txn-id/README.md): `fixPreviousTxnID`. `PreviousTxnID` and `PreviousTxnLgrSeq` on the `AMM` entry.
+- [XLS-30.3](./30.3-fix-amm-v1_2/README.md): `fixAMMv1_2`. `AMMWithdraw` reserve check and the single-path maximum offer fallback.
+- [XLS-30.4](./30.4-fix-reduced-offers-v2/README.md): `fixReducedOffersV2`. Strict rounding when a multi-path AMM offer is reduced by its input.
+- [XLS-30.5](./30.5-amm-clawback/README.md): `AMMClawback` (XLS-73). Clawback-enabled assets in AMMs, and the `AMMDeposit` checks of both pool assets.
+- [XLS-30.6](./30.6-fix-frozen-lp-token-transfer/README.md): `fixFrozenLPTokenTransfer`. LP tokens of an account that is frozen for a pool asset cannot move.
+- [XLS-30.7](./30.7-fix-amm-v1_3/README.md): `fixAMMv1_3`. Rounding in favor of the AMM, unique `AuthAccounts`, and enforced invariants.
+- [XLS-30.8](./30.8-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner directory page limit.
+- [XLS-30.9](./30.9-single-asset-vault/README.md): `SingleAssetVault` (XLS-65). Address collision check in `preclaim`, and the AMM account starts with `Sequence` 0.
+- [XLS-30.10](./30.10-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. A deposit into an empty AMM removes old `AuthAccounts`.
+- [XLS-30.11](./30.11-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Common pseudo-account freeze checks, precision loss check, `EPrice` division guard, deletion invariants, and no AMM in domain books.
+- [XLS-30.12](./30.12-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Zero-fee `AMMBid` minimum price, and `tecAMM_FAILED` on overflow.

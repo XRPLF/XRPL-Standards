@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-11-25
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 30.1 AMM Pseudo-Account Owned Entries and LP Token Authorization
@@ -17,7 +17,7 @@
 
 The `fixCleanup3_5_0` amendment makes these changes to the parent [XLS-30](../README.md):
 
-- [XLS-64.2](../../XLS-0064-pseudo-account/64.2-fix-cleanup-3_5_0/README.md) requires every entry that a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. This patch lists the entries an AMM _pseudo-account_ may own.
+- [XLS-64.2 §3.1.1](../../XLS-0064-pseudo-account/64.2-fix-cleanup-3_5_0/README.md#311-invariants) requires every entry that a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. This patch lists the entries an AMM _pseudo-account_ may own.
 - An account must be authorized for both pool assets of an AMM to bid with its LP tokens, to buy them with an offer, to get them from or return them to the AMM account in a payment, or to trade them for an NFT.
 - `AMMBid` fails if the price or the LP tokens to burn round to zero, or if the burn leaves too few LP tokens for the pool.
 

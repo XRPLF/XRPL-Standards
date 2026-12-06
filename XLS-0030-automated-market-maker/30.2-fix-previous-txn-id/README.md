@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.6
+  xls: 30.2
   title: AMM PreviousTxnID
   description: Adds the PreviousTxnID and PreviousTxnLgrSeq fields to the AMM ledger entry
   implementation: https://github.com/XRPLF/rippled/pull/4751
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 30.6 AMM PreviousTxnID
+# 30.2 AMM PreviousTxnID
 
 ## 1. Abstract
 

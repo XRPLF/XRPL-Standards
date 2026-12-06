@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.4
+  xls: 30.6
   title: Frozen LP Token Transfer
   description: Treats the LP tokens of an account that is frozen for a pool asset as frozen
   implementation: https://github.com/XRPLF/rippled/pull/5227
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 30.4 Frozen LP Token Transfer
+# 30.6 Frozen LP Token Transfer
 
 ## 1. Abstract
 

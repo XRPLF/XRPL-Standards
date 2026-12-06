@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.10
+  xls: 30.12
   title: AMM Bid Price and Amount Overflow
   description: Sets a minimum AMMBid price for zero-fee AMMs, and fails deposits and withdrawals that overflow with tecAMM_FAILED
   implementation: https://github.com/XRPLF/rippled/pull/7430
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 30.10 AMM Bid Price and Amount Overflow
+# 30.12 AMM Bid Price and Amount Overflow
 
 ## 1. Abstract
 
@@ -20,7 +20,7 @@ The `fixCleanup3_4_0` amendment makes these changes to the parent [XLS-30](../RE
 - `AMMBid` on an AMM with a `TradingFee` of 0 pays at least the minimum slot price for a `TradingFee` of 1 ([rippled#7430](https://github.com/XRPLF/rippled/pull/7430)).
 - `AMMDeposit` and `AMMWithdraw` fail with `tecAMM_FAILED` when a calculated amount is out of range for its asset ([rippled#7537](https://github.com/XRPLF/rippled/pull/7537)).
 
-[XLS-73](../../XLS-0073-amm-clawback/README.md) describes the `AMMClawback` changes of this amendment ([rippled#7796](https://github.com/XRPLF/rippled/pull/7796)). All other parent behavior is unchanged.
+[XLS-73.5 §3.1](../../XLS-0073-amm-clawback/73.5-fix-cleanup-3_4_0/README.md#31-transaction-ammclawback) describes the `AMMClawback` changes of this amendment ([rippled#7796](https://github.com/XRPLF/rippled/pull/7796)). All other parent behavior is unchanged.
 
 ## 2. Motivation
 

@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.12
+  xls: 30.9
   title: Single Asset Tokenized Vault
   description: On-chain primitive for aggregating assets from depositors using Multi-Purpose-Tokens for ownership shares
   implementation: https://github.com/XRPLF/rippled/pull/5224
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2024-04-12
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 30.12 Single Asset Tokenized Vault
+# 30.9 Single Asset Tokenized Vault
 
 ## 1. Abstract
 
@@ -20,7 +20,7 @@ The `SingleAssetVault` amendment, specified in [XLS-65](../../XLS-0065-single-as
 - `AMMCreate` fails with `terADDRESS_COLLISION` if no free AMM account address exists.
 - A new AMM account has a `Sequence` of 0.
 
-XLS-65 holds the full Vault specification, and [XLS-64](../../XLS-0064-pseudo-account/README.md) holds the _pseudo-account_ rules. This patch lists the parent sections that the amendment changes. All other parent behavior is unchanged.
+XLS-65 holds the full Vault specification, and [XLS-64 §3.1](../../XLS-0064-pseudo-account/README.md#31-ledger-entry-accountroot) holds the _pseudo-account_ rules. This patch lists the parent sections that the amendment changes. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
@@ -46,4 +46,4 @@ The address check in `preclaim` finds the collision before the transaction does 
 
 ## 5. Security Considerations
 
-See [XLS-65](../../XLS-0065-single-asset-vault/README.md).
+See [XLS-65 §5](../../XLS-0065-single-asset-vault/README.md#5-security-considerations).

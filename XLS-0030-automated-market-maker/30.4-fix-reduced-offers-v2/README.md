@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.5
+  xls: 30.4
   title: Reduced AMM Offers
   description: Uses strict rounding when a multi-path AMM offer is reduced by its input
   implementation: https://github.com/XRPLF/rippled/pull/5032
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 30.5 Reduced AMM Offers
+# 30.4 Reduced AMM Offers
 
 ## 1. Abstract
 
