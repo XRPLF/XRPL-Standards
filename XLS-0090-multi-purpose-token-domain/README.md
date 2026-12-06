@@ -97,9 +97,9 @@ The deletion rules of this ledger entry do not change.
 
 1. If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
 
-No invariant checker tests this rule. The transactor checks enforce it: `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` (§3.2.3, §3.3.3), `VaultCreate`, and `VaultSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. Under `fixCleanup3_5_0`, the `MPTokenIssuance` invariant fails a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked` ([XLS-33.4 §3.2.2](../XLS-0033-multi-purpose-tokens/33.4-fix-cleanup-3_5_0/README.md#322-invariants)). This also keeps `lsfMPTRequireAuth` set.
+No invariant checker tests this rule. The transactor checks enforce it: `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` (§3.2.3, §3.3.3), `VaultCreate`, and `VaultSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. Under `fixCleanup3_5_0`, the `MPTokenIssuance` invariant fails a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked` ([XLS-33.9 §3.2.2](../XLS-0033-multi-purpose-tokens/33.9-fix-cleanup-3_5_0/README.md#322-invariants)). This also keeps `lsfMPTRequireAuth` set.
 
-The MPT transfer invariant of [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants) (invariant 4) uses the authorization check of §3 for each holder whose balance changes. A holder that is authorized only through the domain therefore passes it. That invariant fails the transaction only under `fixCleanup3_4_0` ([XLS-33.3 §3.1.3](../XLS-0033-multi-purpose-tokens/33.3-fix-cleanup-3_4_0/README.md#313-invariants)). Before it, a violation is only logged.
+The MPT transfer invariant of [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants) (invariant 4) uses the authorization check of §3 for each holder whose balance changes. A holder that is authorized only through the domain therefore passes it. That invariant fails the transaction only under `fixCleanup3_4_0` ([XLS-33.8 §3.1.3](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_4_0/README.md#313-invariants)). Before it, a violation is only logged.
 
 #### 3.1.8. RPC Name
 
