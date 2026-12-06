@@ -30,6 +30,15 @@ A blockchain oracle is a system or service that acts as a bridge between a block
   - `OracleSet` stores the `PriceDataSeries` of a new `PriceOracle` sorted by token pair, the same order that an update uses
 - `fixIncludeKeyletFields`, as described in [XLS-47.3](./47.3-fix-include-keylet-fields/README.md):
   - `OracleSet` stores `OracleDocumentID` on the `PriceOracle` object when it creates or updates the object
+- `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)), as described in [XLS-47.4](./47.4-sponsor/README.md):
+  - a sponsor can pay the fee of `OracleSet` and `OracleDelete`, but cannot carry the reserve of a `PriceOracle` object
+- `fixCleanup3_5_0`, as described in [XLS-47.5](./47.5-fix-cleanup-3_5_0/README.md):
+  - an `OracleSet` with a `PriceDataSeries` entry that is not a `PriceData` object fails with `temMALFORMED`
+
+Other amendments change these transactions through rules that apply to many transaction types. Their specifications hold the rules:
+
+- `PermissionDelegationV1_1`: `OracleSet` and `OracleDelete` can be delegated as whole transactions ([XLS-75 §3.3](../XLS-0075-permission-delegation/README.md#33-transaction-common-fields)). There are no granular permissions for them.
+- `BatchV1_1`: `OracleSet` and `OracleDelete` can be inner transactions of a `Batch` ([XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification)).
 
 ## 3. Specification
 
@@ -53,13 +62,19 @@ A new type, `STI_CURRENCY`, is introduced to support `BaseAsset` and `QuoteAsset
 
 This type can represent a standard currency code, XRP, or an arbitrary asset as a 160-bit (40 character) hexadecimal string. This type is generally conformant to the XRPL [Currency Codes](https://xrpl.org/currency-formats.html#currency-codes).
 
-The JSON value is a string:
+The JSON output is a string:
 
 - `"XRP"` for the all-zero value.
-- A 3-character code (for example `"USD"`) for a standard currency code.
-- A 40-character hexadecimal string for all other values.
+- A 3-character code (for example `"USD"`) for a standard currency code whose 3 characters are in the set `A`-`Z`, `a`-`z`, `0`-`9`, and `<>(){}[]|?!@#$%^&*`, other than `XRP`.
+- A 40-character uppercase hexadecimal string for all other values.
 
-A JSON input is not valid if it is not a string, or if it does not convert to a currency code.
+A JSON input must be a string. These inputs are accepted:
+
+- `""`, `"0"`, or `"XRP"`: the all-zero value.
+- 3 characters from the set above: a standard currency code.
+- 40 hexadecimal characters, in uppercase or lowercase: that 160-bit value.
+
+All other inputs are not valid. An input that gives the value `0000000000000000000000000000000000000001` or `0000000000000000000000005852500000000000` (the standard-code layout of `XRP`) is also not valid.
 
 #### 3.1.3. Binary Encoding
 
@@ -67,11 +82,10 @@ The value is 160 bits (20 bytes), with no length prefix. It uses the same layout
 
 #### 3.1.4. Example JSON and Binary Encoding
 
-Below is a JSON example with the `BaseAsset` representing a CUSIP code `912810RR9` as a 160-bit hexadecimal string and a `QuoteAsset` representing a standard `USD` currency code:
+Below is a JSON example with the `BaseAsset` representing a CUSIP code `912810RR9` as a 160-bit hexadecimal string (the ASCII bytes of `912810RR9`, then 11 zero bytes) and a `QuoteAsset` representing a standard `USD` currency code:
 
     {
       "PriceData" : {
-        # "912810RR9"
         "BaseAsset" : "3931323831305252390000000000000000000000",
         "QuoteAsset" : "USD",
         "Scale" : 1,
@@ -91,9 +105,9 @@ The `PriceOracle` ledger entry represents the `PriceOracle` object on XRP Ledger
 
 **ID Calculation Algorithm:** We compute the `PriceOracle` object ID as the SHA-512Half of the following values, concatenated in order:
 
-- The Oracle space key (0x52)
-- The Owner Account ID, `Owner`.
-- The Oracle Document ID, `OracleDocumentID`. This field describes a unique Price Oracle instance for the given account. The Oracle Document ID is maintained by the Oracle Provider.
+- The Oracle space key, `0x0052` (the character `R`), as a 16-bit big-endian value.
+- The Owner Account ID, `Owner` (20 bytes).
+- The Oracle Document ID, `OracleDocumentID`, as a 32-bit big-endian value. This field describes a unique Price Oracle instance for the given account. The Oracle Document ID is maintained by the Oracle Provider.
 
 The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object and must be passed to the Oracle transactions.
 
@@ -102,10 +116,11 @@ The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object an
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                                                                                                                                                 |
 | ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LedgerEntryType   | Yes      | Yes      | UINT16        | `0x0080`      | Identifies the type of ledger object. The value is `0x0080` (`Oracle`).                                                                                                                                                                     |
+| Flags             | No       | Yes      | UINT32        | `0`           | No flags are defined for this object. The value is always `0`.                                                                                                                                                                              |
 | Owner             | Yes      | Yes      | ACCOUNT       | N/A           | The account that owns this object and has the update and delete privileges. It is recommended that this account has an associated [`signer list`](https://xrpl.org/set-up-multi-signing.html).                                              |
 | OracleDocumentID  | Yes      | No       | UINT32        | N/A           | The Oracle Document ID of this object. With `fixIncludeKeyletFields`, `OracleSet` sets this field; see [XLS-47.3](./47.3-fix-include-keylet-fields/README.md). An object that no `OracleSet` changed after that amendment does not have it. |
 | Provider          | Yes      | Yes      | BLOB          | N/A           | Identifies an Oracle Provider. It can be URI or any data, for instance `chainlink`. It is 1 to 256 bytes.                                                                                                                                   |
-| PriceDataSeries   | No       | Yes      | ARRAY         | N/A           | An array of 1 to 10 `PriceData` objects, sorted by token pair. See [`PriceDataSeries`](#3221-pricedataseries).                                                                                                                              |
+| PriceDataSeries   | No       | Yes      | ARRAY         | N/A           | An array of 1 to 10 `PriceData` objects, sorted by token pair. See [`PriceDataSeries`](#3221-pricedataseries) and [XLS-47.2](./47.2-fix-price-oracle-order/README.md).                                                                      |
 | LastUpdateTime    | No       | Yes      | UINT32        | N/A           | The specific point in time when the data was last updated. The `LastUpdateTime` is represented as Unix Time - the number of seconds since January 1, 1970 (00:00 UTC).                                                                      |
 | URI               | No       | No       | BLOB          | N/A           | An optional [URI](https://datatracker.ietf.org/doc/html/rfc3986) field to reference price data off-chain. It is 1 to 256 bytes.                                                                                                             |
 | AssetClass        | Yes      | Yes      | BLOB          | N/A           | Describes a type of the assets, for instance "currency", "commodity", "index". It is 1 to 16 bytes.                                                                                                                                         |
@@ -128,7 +143,7 @@ The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object an
 
 - `BaseAsset` refers to the primary asset within a trading pair. It is the asset against which the price of the quote asset is quoted. The base asset is usually considered the 'primary' asset and forms the basis for trading. Any valid identifier, such as a stock symbol, bond CUSIP, or currency code, should be allowed and interpreted exactly like other asset identifiers in the ledger. For example, in the pair BTC/USD, BTC is the base asset; in 912810RR9/BTC, 912810RR9 is the base asset. A new type, `STI_CURRENCY`, is introduced to support the `CURRENCY` field (see [SType: `CURRENCY`](#31-stype-currency)).
 - `QuoteAsset` represents the secondary or quote asset in a trading pair. It denotes the price of one unit of the base asset. The quote asset's value is expressed in terms of the base asset. Any valid identifier such as a currency or a crypto-currency code, should be allowed and interpreted exactly like other asset identifiers in the ledger. For example, in the pair BTC/USD, USD is the quote asset; in 912810RR9/BTC, BTC is the quote asset. A new enum value STI_CURRENCY is introduced to support the `CURRENCY` field (see [SType: `CURRENCY`](#31-stype-currency)). The `BaseAsset` and `QuoteAsset` together form a trading pair, and their relationship determines the price at which one asset can be exchanged for another. `BaseAsset` and `QuoteAsset` must not be equal.
-- `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor. This is an optional field. It is not included if the last update transaction didn't include the `BaseAsset`/`QuoteAsset` pair. In JSON, `AssetPrice` is a hexadecimal string, as for other `UINT64` fields.
+- `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor. This is an optional field. It is not included if the last update transaction didn't include the `BaseAsset`/`QuoteAsset` pair. In JSON output, `AssetPrice` is a hexadecimal string, as for other `UINT64` fields. A JSON input can be a hexadecimal string or a non-negative integer.
 - `Scale` is the price's scaling factor. It represents the price's precision level. For instance, if `Scale` is `6` and the original price is `0.155` then the scaled price is `155000`. Formally, $scaledPrice = originalPrice*{10}^{scale}$. Valid `Scale` range is {0-20}. An omitted `Scale` field implies a value of 0, and a `Scale` field with the value 0 is not allowed. This is an optional field. It is not included if the last update transaction didn't include the `BaseAsset`/`QuoteAsset` pair.
 
 #### 3.2.3. Ownership
@@ -145,31 +160,40 @@ A `PriceOracle` with 1 to 5 `PriceData` objects adds 1 to the owner's `OwnerCoun
 
 #### 3.2.5. Deletion
 
-**Deletion Transactions:** `OracleDelete`
+**Deletion Transactions:** `OracleDelete`, `AccountDelete`
 
 **Deletion Conditions:**
 
 1. Only the `Owner` has the delete privileges.
 
-**Account Deletion Blocker:** No. `AccountDelete` deletes each `PriceOracle` that the account owns, and releases its reserve.
+**Account Deletion Blocker:** No. `AccountDelete` deletes each `PriceOracle` that the account owns, removes it from the owner directory, and releases its reserve (one or two `OwnerCount`, see [Reserves](#324-reserves)). See [XLS-7 §3.1.5](../XLS-0007-deletable-accounts/README.md#315-deletion).
 
 #### 3.2.6. Invariants
 
-No invariant is specific to `PriceOracle`. The general invariants apply.
+No invariant checker is specific to `PriceOracle`, `OracleSet`, or `OracleDelete`. The transaction-specific invariant checks of `OracleSet` and `OracleDelete` are empty. These general invariant checkers include `PriceOracle` objects:
+
+- `LedgerEntryTypesMatch`: a transaction does not change the `LedgerEntryType` of an object, and does not add an object of a type that is not defined. No amendment gate.
+- `NoModifiedUnmodifiableFields`: a transaction does not change the `LedgerEntryType` or `LedgerIndex` of an existing object. A violation is always logged. It makes the transaction fail only when `LendingProtocol` is enabled.
+- `SponsorshipOwnerCountsMatch`: the owner counts of sponsored objects match the sponsorship counts of the accounts. For a sponsored `PriceOracle` it uses 1 for 1 to 5 `PriceData` objects and 2 for 6 to 10. No transaction can sponsor a `PriceOracle`, so the checker counts 0 for it. No amendment gate.
+
+The other rules in this section, for example the size of `PriceDataSeries` and the reserve count, are enforced by the transactor checks. No invariant checker tests them.
 
 #### 3.2.7. RPC Name
 
 **RPC Type Name:** `oracle`
 
+The `type` filter of `account_objects` and `ledger_data` accepts `oracle`, or `Oracle` in any letter case. `account_objects` with `deletion_blockers_only` does not return `PriceOracle` objects, because they do not block account deletion.
+
 #### 3.2.8. Example JSON
+
+`Provider` is the hexadecimal form of the ASCII text `provider`, and `AssetClass` is the hexadecimal form of `currency`. `AssetPrice` `4a` is 74, so with `Scale` 2 the price is 0.74.
 
     {
         "LedgerEntryType": "Oracle",
+        "Flags": 0,
         "Owner": "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
         "OracleDocumentID": 34,
-        # "provider"
         "Provider": "70726F7669646572",
-        # "currency"
         "AssetClass": "63757272656E6379",
         "PriceDataSeries": [
           {
@@ -202,18 +226,20 @@ We define a new transaction **OracleSet** for creating or updating a `PriceOracl
 | URI              | No          | string    | BLOB          | N/A           | An optional field to reference the price data off-chain.                                                                                                                                                        |
 | AssetClass       | Conditional | string    | BLOB          | N/A           | Describes the asset's type. `AssetClass` must be included when creating a new instance of `PriceOracle`. It can be optionally included on update, in which case it has to match the current `AssetClass` value. |
 | LastUpdateTime   | Yes         | number    | UINT32        | N/A           | The specific point in time when the data was last updated. `LastUpdateTime` is represented in Unix Time.                                                                                                        |
-| PriceDataSeries  | Yes         | array     | ARRAY         | N/A           | An array of up to ten `PriceData` objects. See [`PriceDataSeries`](#3311-pricedataseries).                                                                                                                      |
+| PriceDataSeries  | Yes         | array     | ARRAY         | N/A           | An array of 1 to 10 `PriceData` objects. See [`PriceDataSeries`](#3311-pricedataseries).                                                                                                                        |
 
 **Field Details:**
 
 ##### 3.3.1.1. `PriceDataSeries`
 
-`PriceDataSeries` is an array of up to ten `PriceData` objects, where `PriceData` represents the price information for a token pair. `PriceData` includes the following fields:
+`PriceDataSeries` is an array of 1 to 10 `PriceData` objects, where `PriceData` represents the price information for a token pair. A `PriceData` object can have only the following fields:
 
 - `BaseAsset` is the asset to be priced.
 - `QuoteAsset` is the denomination in which the prices are expressed.
 - `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor. On update, a `PriceData` object without `AssetPrice` deletes that token pair from the object. On create, every `PriceData` object must have `AssetPrice`.
 - `Scale` is the price's scaling factor, with a valid range of values {1-20}. The `Scale` field must be omitted when the `Scale` value is 0. An omitted `Scale` field implies a value of 0.
+
+A `PriceData` object that does not have `BaseAsset` or `QuoteAsset`, that has another field, or that has `Scale` set to 0 does not match the `PriceData` format. The server rejects such a transaction when it parses it, before the checks in [Failure Conditions](#333-failure-conditions) run, and no result code applies.
 
 #### 3.3.2. Transaction Fee
 
@@ -223,12 +249,16 @@ The standard transaction fee applies.
 
 ##### 3.3.3.1. Data Verification
 
-1. A required field is missing, or a field is not valid for its type. (the common transaction checks)
-2. `PriceDataSeries` is empty. (`temARRAY_EMPTY`)
-3. `PriceDataSeries` has more than 10 objects. (`temARRAY_TOO_LARGE`)
-4. `Provider` is present and is empty or longer than 256 bytes. (`temMALFORMED`)
-5. `URI` is present and is empty or longer than 256 bytes. (`temMALFORMED`)
-6. `AssetClass` is present and is empty or longer than 16 bytes. (`temMALFORMED`)
+1. The `PriceOracle` amendment is not enabled. (`temDISABLED`)
+2. The common transaction checks fail, for example `Flags` has a flag other than the universal flags (`temINVALID_FLAG`).
+3. `fixCleanup3_5_0`: an entry of `PriceDataSeries` is not a `PriceData` object. (`temMALFORMED`) See [XLS-47.5](./47.5-fix-cleanup-3_5_0/README.md).
+4. `PriceDataSeries` is empty. (`temARRAY_EMPTY`)
+5. `PriceDataSeries` has more than 10 objects. (`temARRAY_TOO_LARGE`)
+6. `Provider` is present and is empty or longer than 256 bytes. (`temMALFORMED`)
+7. `URI` is present and is empty or longer than 256 bytes. (`temMALFORMED`)
+8. `AssetClass` is present and is empty or longer than 16 bytes. (`temMALFORMED`)
+
+Checks 1 to 3 are the common checks of every transaction, in that order. Checks 4 to 8 are specific to `OracleSet`. The signature check of the common checks runs after check 8.
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -236,18 +266,21 @@ These checks are in this order. Some of them return a `tem` code, but they are d
 
 1. The `Account` account does not exist. (`terNO_ACCOUNT`)
 2. `LastUpdateTime` is less than 946,684,800 (the start of the XRPL epoch, 2000-01-01 00:00 UTC, in Unix time). (`tecINVALID_UPDATE_TIME`)
-3. `LastUpdateTime` is not in the range of the parent ledger close time minus 300 seconds to the parent ledger close time plus 300 seconds, inclusive. (`tecINVALID_UPDATE_TIME`)
+3. `LastUpdateTime` minus 946,684,800 is not in the range of the close time minus 300 seconds to the close time plus 300 seconds, inclusive. (`tecINVALID_UPDATE_TIME`) The close time is the `closeTime` of the ledger view that the transaction applies to, in seconds since the XRPL epoch. In the open ledger, this is the close time of the parent ledger. When the server builds the next ledger, it is the close time of the parent ledger plus the close time resolution.
 4. A `PriceData` object has `BaseAsset` equal to `QuoteAsset`. (`temMALFORMED`)
 5. `PriceDataSeries` has the same token pair more than one time. (`temMALFORMED`)
 6. A `PriceData` object has `Scale` greater than 20. (`temMALFORMED`)
 7. The object does not exist and a `PriceData` object does not have `AssetPrice`. (`temMALFORMED`)
+
+   Checks 4 to 7 run on each `PriceData` object in array order. The first object that fails a check gives the result.
+
 8. The object exists and `LastUpdateTime` is not greater than the `LastUpdateTime` of the object. (`tecINVALID_UPDATE_TIME`)
 9. The object exists and `Provider` or `AssetClass` is present and is not equal to the value in the object. (`temMALFORMED`)
 10. The object exists and a `PriceData` object without `AssetPrice` names a token pair that is not in the object. (`tecTOKEN_PAIR_NOT_FOUND`)
 11. The object does not exist and `Provider` or `AssetClass` is not present. (`temMALFORMED`)
 12. After the update, the object has no token pairs. (`tecARRAY_EMPTY`)
 13. After the update, the object has more than 10 token pairs. (`tecARRAY_TOO_LARGE`)
-14. The account balance is less than the reserve for its `OwnerCount` plus the reserve change of this transaction (see [Reserves](#324-reserves)). (`tecINSUFFICIENT_RESERVE`)
+14. The account balance, before the fee is charged, is less than the reserve for its `OwnerCount` plus the reserve change of this transaction (see [Reserves](#324-reserves)). (`tecINSUFFICIENT_RESERVE`) With `Sponsor`, the reserve uses the account reserve calculation of [XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation); see [XLS-47.4](./47.4-sponsor/README.md).
 15. The object does not exist, and it cannot be added to the owner directory of `Account`. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-47.1](./47.1-fix-directory-limit/README.md).
 
 Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. The transaction is signed by the `Account` account or its signers in the same manner as other transactions.
@@ -275,14 +308,16 @@ An `OracleSet` transaction uniquely identifies a `PriceOracle object` with its `
 
 #### 3.3.5. Example JSON
 
+This transaction creates a `PriceOracle` object for `Account` and document ID 34 if the object does not exist, or updates it. [§3.5.5](#355-example-response) shows the object after the transaction creates it. `AssetPrice` `2e4` is 740, so with `Scale` 3 the price is 0.74.
+
     {
         "TransactionType": "OracleSet",
         "Account": "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
         "OracleDocumentID": 34,
-        # "provider"
+        "Fee": "10",
+        "Sequence": 12,
         "Provider": "70726F7669646572",
         "LastUpdateTime": 1743609014,
-        # "currency"
         "AssetClass": "63757272656E6379",
         "PriceDataSeries": [
           {
@@ -316,7 +351,10 @@ The standard transaction fee applies.
 
 ##### 3.4.3.1. Data Verification
 
-No checks other than the common transaction checks.
+1. The `PriceOracle` amendment is not enabled. (`temDISABLED`)
+2. The common transaction checks fail, for example `Flags` has a flag other than the universal flags (`temINVALID_FLAG`).
+
+`OracleDelete` has no other checks before it reads the ledger.
 
 ##### 3.4.3.2. Protocol-Level Failures
 
@@ -327,7 +365,7 @@ Because the object ID includes `Account`, the `Account` is always the `Owner` of
 
 #### 3.4.4. State Changes
 
-1. **OracleDelete** transaction deletes the `Oracle` object from the ledger and removes it from the owner directory.
+1. **OracleDelete** transaction deletes the `PriceOracle` object from the ledger and removes it from the owner directory of `Account`.
 2. On success the owner's `OwnerCount` is reduced by one or two depending on the `PriceDataSeries` array size (see [Reserves](#324-reserves)).
 
 #### 3.4.5. Example JSON
@@ -335,7 +373,9 @@ Because the object ID includes `Account`, the `Account` is always the `Owner` of
     {
         "TransactionType": "OracleDelete",
         "Account": "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
-        "OracleDocumentID": 34
+        "OracleDocumentID": 34,
+        "Fee": "10",
+        "Sequence": 13
     }
 
 ### 3.5. RPC: `ledger_entry`
@@ -356,12 +396,14 @@ The common `ledger_entry` response fields apply. `index` is the object ID, and `
 
 #### 3.5.3. Failure Conditions
 
+The common `ledger_entry` checks run first: the request has more than one ledger entry selector (`invalidParams`), or the ledger is not found (the common ledger lookup errors). Then:
+
 1. `oracle` is not an object, and is not a 256-bit hexadecimal string. (`malformedRequest`)
 2. `oracle.account` is missing. (`malformedRequest`)
 3. `oracle.account` is not a valid, nonzero account address. (`malformedAccount`)
 4. `oracle.oracle_document_id` is missing. (`malformedRequest`)
 5. `oracle.oracle_document_id` is not an unsigned 32-bit integer or a string that holds one. (`malformedDocumentID`)
-6. The object does not exist. (`entryNotFound`)
+6. The object does not exist, or the object ID is zero. (`entryNotFound`)
 7. The object at the given ID is not a `PriceOracle`. (`unexpectedLedgerType`)
 
 #### 3.5.4. Example Request
@@ -381,33 +423,34 @@ The common `ledger_entry` response fields apply. `index` is the object ID, and `
 
 #### 3.5.5. Example Response
 
+This is a response to the request in [§3.5.4](#354-example-request) after the transaction in [§3.3.5](#335-example-json) created the object. `index` is the object ID of `rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW` and document ID 34. `ledger_hash` and `PreviousTxnID` are example values.
+
     {
-       "index" : "CF2C20122022DE908C4F521A96DC2C1E5EFFD1EFD47AA244E9EE9A442451162E",
-       "ledger_current_index" : 23,
+       "index" : "767113B6B76399E02AC3BBFABEFB9679B148495D1C644A2B7D70A303D145C6FD",
+       "ledger_hash" : "4BC50C9B0D8515D3EAAE1E74B29A95804346C491EE1A95BF25E4AAB854A6A652",
+       "ledger_index" : 56865245,
        "node" : {
           "Flags" : 0,
           "LastUpdateTime" : 1743609014,
           "LedgerEntryType" : "Oracle",
-          "Owner" : "rp847ow9WcPmnNpVHMQV5A4BF6vaL9Abm6",
+          "Owner" : "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
           "OracleDocumentID" : 34,
-          # "currency"
           "AssetClass" : "63757272656E6379",
-          # "provider"
           "Provider": "70726F7669646572",
           "OwnerNode" : "0",
           "PreviousTxnID" : "6F120537D0D212FEA6E11A0DCC5410AFCA95BD98D451D046832E6C4C4398164D",
-          "PreviousTxnLgrSeq" : 22,
+          "PreviousTxnLgrSeq" : 56865244,
           "PriceDataSeries": [
             {
               "PriceData": {
                 "BaseAsset" : "XRP",
                 "QuoteAsset" : "USD",
-                "Scale" : 1,
+                "Scale" : 3,
                 "AssetPrice" : "2e4"
               }
             }
           ],
-          "index" : "CF2C20122022DE908C4F521A96DC2C1E5EFFD1EFD47AA244E9EE9A442451162E"
+          "index" : "767113B6B76399E02AC3BBFABEFB9679B148495D1C644A2B7D70A303D145C6FD"
        },
        "status" : "success",
        "validated" : true
@@ -451,9 +494,9 @@ The price data to aggregate is selected based on specific criteria:
 1. For each oracle in `oracles`, the `PriceOracle` object is read from the requested ledger. An oracle that does not exist adds no data.
 2. If the object has a `PriceData` with the `base_asset`/`quote_asset` pair and an `AssetPrice`, that price and the object's `LastUpdateTime` are added to the data set.
 3. If not, the server reads the metadata of up to three transactions in the `PreviousTxnID` chain of the object, starting with the transaction in the object's `PreviousTxnID`. For each transaction, it examines the object fields after that transaction (`FinalFields`, or `NewFields` for the transaction that created the object). The first version that has the pair with an `AssetPrice` adds its price and `LastUpdateTime`. The search stops after the version that created the object, or if a transaction or ledger is not available on the server. If the object's `PreviousTxnID` transaction created the object, there is no earlier version to examine.
-   A `PriceData` matches if the text form of its `BaseAsset` and `QuoteAsset` is equal to `base_asset` and `quote_asset`. The text form is `XRP`, a 3-character code, or 40 uppercase hexadecimal characters.
-4. Each price is `AssetPrice` × 10<sup>-`Scale`</sup>.
-5. If `time_threshold` is greater than 0, the most recent `LastUpdateTime` in the data set is the upper time threshold. Prices with a `LastUpdateTime` less than (upper threshold - `time_threshold`) are removed. If `time_threshold` is not less than the upper threshold, no prices are removed.
+   A `PriceData` matches if the text form of its `BaseAsset` and `QuoteAsset` is equal to `base_asset` and `quote_asset`. The text form is the JSON output of the `CURRENCY` type ([§3.1.2](#312-json-representation)): `XRP`, a 3-character code, or 40 uppercase hexadecimal characters. Thus a request value that is valid but is not in the text form matches no `PriceData`, for example `"0"`, a lowercase hexadecimal value, or the 40-character hexadecimal form of a standard code.
+4. Each oracle adds at most one price to the data set. Each price is `AssetPrice` × 10<sup>-`Scale`</sup> (an omitted `Scale` is 0).
+5. If `time_threshold` is greater than 0, let _latest_ be the most recent `LastUpdateTime` in the data set. Prices with a `LastUpdateTime` less than _latest_ - `time_threshold` are removed. If `time_threshold` is not less than _latest_, no prices are removed.
 
 ##### 3.6.1.3. Statistics
 
@@ -492,14 +535,19 @@ The `get_aggregate_price` fails if (in this order):
 5. `trim` is not a non-negative integer or a string that holds an unsigned 32-bit integer. (`invalidParams`)
 6. `trim` is 0 or greater than 25. (`invalidParams`)
 7. `time_threshold` is not a non-negative integer or a string that holds an unsigned 32-bit integer. (`invalidParams`)
-8. `base_asset` is empty or is not a valid currency code. (`invalidParams`)
-9. `quote_asset` is empty or is not a valid currency code. (`invalidParams`)
+8. `base_asset` is empty, or is not a valid `CURRENCY` JSON input ([§3.1.2](#312-json-representation)). (`invalidParams`)
+9. `quote_asset` is empty, or is not a valid `CURRENCY` JSON input. (`invalidParams`)
 10. The ledger is not found, or `ledger_index` or `ledger_hash` is not valid. (the common ledger lookup errors)
 11. An object in `oracles` doesn't include `account` or `oracle_document_id`. (`oracleMalformed`)
 12. An object in `oracles` has an `account` that is not a valid, nonzero account address, or an `oracle_document_id` that is not valid. (`invalidParams`)
+
+    Checks 11 and 12 run on each object in array order. The first object that fails a check gives the result.
+
 13. The resulting data set is empty. (`objectNotFound`)
 
 #### 3.6.4. Example Request
+
+The 10 oracles each have an XRP/USD `PriceData` with `Scale` 1. Their `AssetPrice` values are 740 to 749 (prices 74.0 to 74.9).
 
     {
     "method": "get_aggregate_price",
@@ -511,24 +559,44 @@ The `get_aggregate_price` fails if (in this order):
             "trim": 20,
             "oracles": [
               {
-                "account": "rp047ow9WcPmnNpVHMQV5A4BF6vaL9Abm6",
+                "account": "rauERLuC3Ak6YxwneCqG9rw42xjtmtQq36",
                 "oracle_document_id": 34
               },
               {
-                "account": "rp147ow9WcPmnNpVHMQV5A4BF6vaL9Abm7",
+                "account": "rL6dKH3BDeWrTLc9VHpd7WbEs3udV5nABb",
                 "oracle_document_id": 56
               },
               {
-                "account": "rp247ow9WcPmnNpVHMQV5A4BF6vaL9Abm8",
+                "account": "rHkPinyy3m6tMiWDVuhwJdT6SebMa4AZ2J",
                 "oracle_document_id": 2
               },
               {
-                "account": "rp347ow9WcPmnNpVHMQV5A4BF6vaL9Abm9",
+                "account": "rNnmrBVehBYRKzBTKVQbAEMrEyEXoE1gip",
                 "oracle_document_id": 7
               },
               {
-                "account": "rp447ow9WcPmnNpVHMQV5A4BF6vaL9Abm0",
+                "account": "rGGgQv4CDUHHs8bjzWwUoUYvM38PQCzt75",
                 "oracle_document_id": 109
+              },
+              {
+                "account": "rs8Pj6QiyySSctQKjpgxct6UxVh26DKxva",
+                "oracle_document_id": 1
+              },
+              {
+                "account": "r9ViPhh3UHeMkoZkSAk6EPcJHJyAR3JFj",
+                "oracle_document_id": 3
+              },
+              {
+                "account": "rUY8Vqtado2zwTeSZoKcAfKzU9JT6kDPUK",
+                "oracle_document_id": 4
+              },
+              {
+                "account": "rsh1LRVgqYw3QqCvxnEZW1Y4YAJF3umkY8",
+                "oracle_document_id": 5
+              },
+              {
+                "account": "rL12V7NCufYLJqfRoKoHAJjENxC6QtiPSY",
+                "oracle_document_id": 6
               }
             ]
         }
@@ -537,22 +605,24 @@ The `get_aggregate_price` fails if (in this order):
 
 #### 3.6.5. Example Response
 
+The statistics are the values that the rippled unit tests expect for this data set. `ledger_current_index` and `time` are example values. With `trim` 20, floor(10 × 20 / 100) = 2 prices are trimmed from each end.
+
     {
       "entire_set" : {
-         "mean" : "74.75",
+         "mean" : "74.45",
          "size" : 10,
-         "standard_deviation" : "0.1290994448735806"
+         "standard_deviation" : "0.3027650354097491666"
       },
       "ledger_current_index" : 25,
-      "median" : "74.75",
+      "median" : "74.45",
       "status" : "success",
       "trimmed_set" : {
-        "mean" : "74.75",
+        "mean" : "74.45",
         "size" : 6,
-        "standard_deviation" : "0.1290994448735806"
+        "standard_deviation" : "0.1870828693386970693"
       },
       "validated" : false,
-      "time" : 78937648
+      "time" : 1743609014
     }
 
 ## 4. Rationale
@@ -575,6 +645,8 @@ Before the transaction can be submitted to create a new `PriceOracle` instance, 
 
 ## Appendix B: Changelog
 
-- [XLS-47.1](./47.1-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
-- [XLS-47.2](./47.2-fix-price-oracle-order/README.md): `fixPriceOracleOrder`. A new `PriceOracle` stores its `PriceDataSeries` sorted by token pair.
-- [XLS-47.3](./47.3-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields`. `PriceOracle` stores `OracleDocumentID`.
+- [XLS-47.1](./47.1-fix-directory-limit/README.md): `fixDirectoryLimit` (rippled 2.6.2). Removes the owner-directory page limit.
+- [XLS-47.2](./47.2-fix-price-oracle-order/README.md): `fixPriceOracleOrder` (rippled 3.0.0). A new `PriceOracle` stores its `PriceDataSeries` sorted by token pair.
+- [XLS-47.3](./47.3-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields` (rippled 3.0.0). `PriceOracle` stores `OracleDocumentID`.
+- [XLS-47.4](./47.4-sponsor/README.md): `Sponsor` (rippled 3.3.0). Fee sponsorship for the Oracle transactions; no reserve sponsorship.
+- [XLS-47.5](./47.5-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0` (rippled 3.5.0). `PriceDataSeries` entries must be `PriceData` objects.

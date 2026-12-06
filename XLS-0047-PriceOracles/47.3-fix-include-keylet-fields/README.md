@@ -19,7 +19,7 @@ Under the `fixIncludeKeyletFields` amendment, the `PriceOracle` object stores th
 
 ## 2. Motivation
 
-The object ID of a `PriceOracle` is a hash of `Owner` and `OracleDocumentID` ([XLS-47](../README.md) §3.2.1). Without this amendment, the object stores `Owner` but not `OracleDocumentID`. A client that reads the object cannot find its `OracleDocumentID`, so it cannot make the `OracleSet`, `OracleDelete`, or `get_aggregate_price` request for that object without other data.
+The object ID of a `PriceOracle` is a hash of `Owner` and `OracleDocumentID` ([XLS-47 §3.2.1](../README.md#321-object-identifier)). Without this amendment, the object stores `Owner` but not `OracleDocumentID`. A client that reads the object cannot find its `OracleDocumentID`, so it cannot make the `OracleSet`, `OracleDelete`, or `get_aggregate_price` request for that object without other data.
 
 ## 3. Specification
 
@@ -39,7 +39,7 @@ The field is optional because an object that no `OracleSet` changed after the am
 
 #### 3.2.1. State Changes
 
-Adds to [XLS-47](../README.md) §3.3.4 (step 6):
+Adds to [XLS-47 §3.3.4](../README.md#334-state-changes) (step 6):
 
 - Without `fixIncludeKeyletFields`: `OracleDocumentID` is not set on the object.
 - With `fixIncludeKeyletFields`: on create, `OracleDocumentID` is copied from the transaction to the object. On update, if the object does not have `OracleDocumentID`, it is copied from the transaction.

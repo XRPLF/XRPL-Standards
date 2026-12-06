@@ -29,13 +29,13 @@ An update builds the `PriceDataSeries` from a map keyed by token pair, so the up
 
 No fields are added or removed.
 
-The `PriceDataSeries` field of an object that `OracleSet` created without `fixPriceOracleOrder`, and that no `OracleSet` has updated since, can be in transaction order and not sorted ([XLS-47](../README.md) §3.2.2.1).
+The `PriceDataSeries` field of an object that `OracleSet` created without `fixPriceOracleOrder`, and that no `OracleSet` has updated since, can be in transaction order and not sorted ([XLS-47 §3.2.2.1](../README.md#3221-pricedataseries)).
 
 ### 3.2. Transaction: `OracleSet`
 
 #### 3.2.1. State Changes
 
-Replaces [XLS-47](../README.md) §3.3.4 step 4:
+Replaces [XLS-47 §3.3.4](../README.md#334-state-changes) step 4:
 
 - Without `fixPriceOracleOrder`: on create, the `PriceDataSeries` of the transaction is copied to the object in the transaction order.
 - With `fixPriceOracleOrder`: on create, each `PriceData` of the transaction is copied to the object with `BaseAsset`, `QuoteAsset`, `AssetPrice`, and `Scale` (if present). The array is sorted in ascending order of the 160-bit `BaseAsset` value, then of the 160-bit `QuoteAsset` value. This is the same order that an update uses (§3.3.4 step 5.5).

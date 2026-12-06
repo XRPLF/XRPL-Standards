@@ -31,7 +31,7 @@ No fields are added or removed. The amendment changes the shared directory code,
 
 ##### 3.1.1.1. Protocol-Level Failures
 
-Replaces the `tecDIR_FULL` condition in [XLS-47](../README.md) §3.3.3.2 (item 15):
+Replaces the `tecDIR_FULL` condition in [XLS-47 §3.3.3.2](../README.md#3332-protocol-level-failures) (item 15):
 
 - Without `fixDirectoryLimit`: the object does not exist, and the owner directory of `Account` has 262,144 pages and no space for the object. (`tecDIR_FULL`)
 - With `fixDirectoryLimit`: there is no page limit. The transaction fails with `tecDIR_FULL` only if the next page index overflows.
