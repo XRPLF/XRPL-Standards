@@ -8,14 +8,14 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 82.1 AMM Withdrawal MPToken Reserve
 
 ## 1. Abstract
 
-The `fixAMMv1_2` amendment makes this change to the parent [XLS-82](../README.md): `AMMWithdraw` checks that the account has the reserve for an `MPToken` that the withdrawal must create. This is the same check that [XLS-30.2](../../XLS-0030-automated-market-maker/30.2-fix-amm-v1_2/README.md) adds for a trust line.
+The `fixAMMv1_2` amendment makes this change to the parent [XLS-82](../README.md): `AMMWithdraw` checks that the account has the reserve for an `MPToken` that the withdrawal must create. This is the same check that [XLS-30.3](../../XLS-0030-automated-market-maker/30.3-fix-amm-v1_2/README.md) adds for a trust line.
 
 All other parent behavior is unchanged.
 
@@ -41,7 +41,7 @@ For `AMMClawback`, [XLS-73](../../XLS-0073-amm-clawback/README.md) describes whe
 
 ## 4. Rationale
 
-The reserve rule is the same as for a trust line in [XLS-30.2](../../XLS-0030-automated-market-maker/30.2-fix-amm-v1_2/README.md) and for `MPTokenAuthorize`: the first two owned objects need no reserve.
+The reserve rule is the same as for a trust line in [XLS-30.3](../../XLS-0030-automated-market-maker/30.3-fix-amm-v1_2/README.md) and for `MPTokenAuthorize`: the first two owned objects need no reserve.
 
 ## 5. Security Considerations
 

@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   requires: XLS-33, XLS-30
   created: 2024-09-19
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # MPT Integration into DEX
@@ -79,7 +79,7 @@ Other amendments change behavior that this document uses, but their own specific
 
 - `SingleAssetVault` ([XLS-65](../XLS-0065-single-asset-vault/README.md)) and `fixCleanup3_2_0` ([XLS-65.2](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md)): a vault share inherits the freeze, transfer, and trade checks of the vault's asset.
 - `AMMClawback` ([XLS-73](../XLS-0073-amm-clawback/README.md)): the issuer of an MPT pool asset can claw it back from the AMM.
-- `fixCleanup3_4_0` ([XLS-33.3](../XLS-0033-multi-purpose-tokens/33.3-fix-cleanup-3_4_0/README.md)): the MPT invariants fail the transaction on a violation.
+- `fixCleanup3_4_0` ([XLS-33.8](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_4_0/README.md)): the MPT invariants fail the transaction on a violation.
 
 ### 2.2. Transaction: `AMMCreate`
 
