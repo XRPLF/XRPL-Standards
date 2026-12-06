@@ -1,20 +1,21 @@
 <pre>
-  xls: 70.4
+  xls: 70.5
   title: Pseudo-Account Credential Checks
   description: Prevents credentials for pseudo-accounts and deposit preauthorization of pseudo-accounts
+  implementation: https://github.com/XRPLF/rippled/commit/d569f7db9e5869df2cfa7d365275ac25ef2852b2; https://github.com/XRPLF/rippled/commit/a12ab0496cb450fa6ea235a612cd15d2dc4937bc
   author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 70.4 Pseudo-Account Credential Checks
+# 70.5 Pseudo-Account Credential Checks
 
 ## 1. Abstract
 
-Under the `fixCleanup3_3_0` amendment, `CredentialCreate` fails with `tecPSEUDO_ACCOUNT` if `Subject` is a [pseudo-account](../../XLS-0064-pseudo-account/README.md). `DepositPreauth` fails with `tecPSEUDO_ACCOUNT` if `Authorize` names a pseudo-account.
+Under the `fixCleanup3_3_0` amendment, `CredentialCreate` fails with `tecPSEUDO_ACCOUNT` if `Subject` is a [pseudo-account](../../XLS-0064-pseudo-account/README.md#322-failure-conditions). `DepositPreauth` fails with `tecPSEUDO_ACCOUNT` if `Authorize` names a pseudo-account.
 
 ## 2. Motivation
 
@@ -30,7 +31,7 @@ No fields are added or removed.
 
 ##### 3.1.1.1. Protocol-Level Failures
 
-Adds to [XLS-70](../README.md) §3.3.3.2, after the duplicate check:
+Adds to [XLS-70 §3.3.3.2](../README.md#3332-protocol-level-failures), after the duplicate check:
 
 - The account in `Subject` is a pseudo-account. (`tecPSEUDO_ACCOUNT`)
 
@@ -40,7 +41,7 @@ Adds to [XLS-70](../README.md) §3.3.3.2, after the duplicate check:
 
 ##### 3.2.1.1. Protocol-Level Failures
 
-Adds to the `Authorize` checks, after the check that the account exists:
+Adds to the `Authorize` checks in [XLS-70 §3.6.3.2](../README.md#3632-protocol-level-failures), after the check that the account exists:
 
 - The account in `Authorize` is a pseudo-account. (`tecPSEUDO_ACCOUNT`)
 
@@ -48,7 +49,7 @@ The `AuthorizeCredentials` checks do not change.
 
 ## 4. Rationale
 
-The checks use the pseudo-account definition in XLS-64. Credentials that already exist for a pseudo-account stay in the ledger. The issuer can delete them with `CredentialDelete`.
+The checks use the pseudo-account definition in [XLS-64 §3.1](../../XLS-0064-pseudo-account/README.md#31-ledger-entry-accountroot). Credentials that already exist for a pseudo-account stay in the ledger. The issuer can delete them with `CredentialDelete`.
 
 ## 5. Security Considerations
 

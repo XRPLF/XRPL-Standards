@@ -1,5 +1,5 @@
 <pre>
-  xls: 70.5
+  xls: 70.7
   title: Zero Credential IDs
   description: Rejects a zero entry in the CredentialIDs field
   implementation: https://github.com/XRPLF/rippled/pull/7971
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 70.5 Zero Credential IDs
+# 70.7 Zero Credential IDs
 
 ## 1. Abstract
 
@@ -31,7 +31,7 @@ No fields are added or removed.
 
 ##### 3.1.1.1. Data Verification
 
-Adds to [XLS-70](../README.md) §3.7.3.1, after the size check and before the duplicate check:
+Adds to [XLS-70 §3.7.3.1](../README.md#3731-data-verification), after the size check and before the duplicate check:
 
 - An entry of `CredentialIDs` is zero. (`temMALFORMED`)
 

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2024-06-04
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # On-Chain Credentials
@@ -52,19 +52,19 @@ Importantly, the KYC documents that Alice sends to Isabel can include personally
 - `Credentials` (`featureCredentials`): the original amendment. It adds the `Credential` ledger entry, the `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` transactions, the `AuthorizeCredentials` and `UnauthorizeCredentials` fields of `DepositPreauth`, and the `CredentialIDs` field. The rules in this document apply under `Credentials` unless they name a later amendment.
 - `fixInvalidTxFlags`, as described in [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md):
   - `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` fail with `temINVALID_FLAG` if a non-universal flag is set
-- `fixDirectoryLimit`, as described in [XLS-70.2](./70.2-fix-directory-limit/README.md):
+- `fixDirectoryLimit`, as described in [XLS-70.3](./70.3-fix-directory-limit/README.md):
   - removes the 262,144-page owner-directory limit that can make `CredentialCreate` and `DepositPreauth` fail with `tecDIR_FULL`
-- `fixCleanup3_1_3`, as described in [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md):
+- `fixCleanup3_1_3`, as described in [XLS-70.4](./70.4-fix-cleanup-3_1_3/README.md):
   - a transaction stops and returns the error if it cannot delete an expired credential
-- `fixCleanup3_3_0`, as described in [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md):
+- `fixCleanup3_3_0`, as described in [XLS-70.5](./70.5-fix-cleanup-3_3_0/README.md):
   - `CredentialCreate` cannot name a pseudo-account as `Subject`, and `DepositPreauth` cannot authorize a pseudo-account
-- `fixCleanup3_4_0`, as described in [XLS-70.5](./70.5-fix-cleanup-3_4_0/README.md):
+- `fixCleanup3_4_0`, as described in [XLS-70.7](./70.7-fix-cleanup-3_4_0/README.md):
   - a zero entry in `CredentialIDs` fails with `temMALFORMED`
 - `fixCleanup3_5_0`, as described in [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md):
   - an entry of `AuthorizeCredentials` or `UnauthorizeCredentials` that is not a `Credential` object fails with `temMALFORMED`
 - Later feature amendments that have their own XLS and change Credentials behavior:
-  - `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)), as described in [XLS-70.6](./70.6-sponsor/README.md): a sponsor can carry the reserve of a `Credential` or a credential `DepositPreauth`
-  - `PermissionedDomains` ([XLS-80](../XLS-0080-permissioned-domains/README.md)), as described in [XLS-70.7](./70.7-permissioned-domains/README.md): domain membership is a set of accepted credentials, and domain checks delete expired credentials
+  - `Sponsor` ([XLS-68 §3.2](../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)), as described in [XLS-70.6](./70.6-sponsor/README.md): a sponsor can carry the reserve of a `Credential` or a credential `DepositPreauth`
+  - `PermissionedDomains` ([XLS-80 §3.1.2.2](../XLS-0080-permissioned-domains/README.md#3122-domain-membership)), as described in [XLS-70.2](./70.2-permissioned-domains/README.md): domain membership is a set of accepted credentials, and domain checks delete expired credentials
 
 ## 3. Specification
 
@@ -80,7 +80,7 @@ We propose:
 
 This feature requires the `Credentials` amendment. Later amendments change some of these rules (see [Amendments](#23-amendments)).
 
-`CredentialCreate`, `CredentialAccept`, `CredentialDelete`, and `DepositPreauth` can be delegated as whole transactions under `PermissionDelegationV1_1` ([XLS-75](../XLS-0075-permission-delegation/README.md)). The `PaymentMint` and `PaymentBurn` granular permissions allow the `CredentialIDs` field. All four transactions can be inner transactions of a `Batch` ([XLS-56](../XLS-0056-batch/README.md)). Those specifications hold the rules.
+`CredentialCreate`, `CredentialAccept`, `CredentialDelete`, and `DepositPreauth` can be delegated as whole transactions under `PermissionDelegationV1_1` ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)). The `PaymentMint` and `PaymentBurn` granular permissions allow the `CredentialIDs` field ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)). All four transactions can be inner transactions of a `Batch` ([XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification)). Those specifications hold the rules.
 
 This proposal only supports blocking the interactions that Deposit Authorization supports, such as direct payments. However, future proposals could add support for credential-gating in other parts of the XRPL, such as AMMs or lending pools.
 
@@ -157,7 +157,7 @@ This object costs one owner reserve for either the issuer or the subject of the 
 
 #### 3.1.6. Deletion
 
-**Deletion Transactions:** `CredentialDelete` (see [Transaction: `CredentialDelete`](#35-transaction-credentialdelete) for who can send it). An expired credential is also deleted by `CredentialAccept` and by the transactions in [Transaction: Common Fields](#37-transaction-common-fields). These transactions delete the expired credential and fail with `tecEXPIRED`. The deletion stays in the ledger although the transaction fails. Under `PermissionedDomains`, transactions that check domain membership also delete expired credentials (see [XLS-70.7](./70.7-permissioned-domains/README.md)).
+**Deletion Transactions:** `CredentialDelete` (see [Transaction: `CredentialDelete`](#35-transaction-credentialdelete) for who can send it). An expired credential is also deleted by `CredentialAccept` and by the transactions in [Transaction: Common Fields](#37-transaction-common-fields). These transactions delete the expired credential and fail with `tecEXPIRED`. The deletion stays in the ledger although the transaction fails. Under `PermissionedDomains`, transactions that check domain membership also delete expired credentials (see [XLS-70.2](./70.2-permissioned-domains/README.md)).
 
 **Account Deletion Blocker:** No
 
@@ -180,7 +180,7 @@ These general invariant checkers also apply to `Credential` and `DepositPreauth`
 | `AccountRootsDeletedClean`    | A deleted account has a zero owner count and leaves none of the objects that `AccountDelete` must delete.                                                                                   | Enforced with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`; before them, logged only |
 | `SponsorshipOwnerCountsMatch` | The change in the reserve that sponsors carry matches the change in the `Sponsor` fields of objects, including `Credential` and `DepositPreauth`. See [XLS-70.6](./70.6-sponsor/README.md). | `Sponsor` (the field cannot be set before it)                                                                  |
 | `ValidPseudoAccounts`         | Each new entry in the owner directory of a pseudo-account belongs to its AMM, Vault, or LoanBroker. A `Credential` with a pseudo-account subject fails this check.                          | `fixCleanup3_5_0`. `CredentialCreate` rejects such a subject first, under `fixCleanup3_3_0`.                   |
-| `ValidPermissionedDomain`     | The `AcceptedCredentials` of a domain have 1 to 10 entries, with no duplicates, in sorted order. See [XLS-70.7](./70.7-permissioned-domains/README.md).                                     | `PermissionedDomains`; the checks of failed and unrelated transactions need `fixCleanup3_1_3`                  |
+| `ValidPermissionedDomain`     | The `AcceptedCredentials` of a domain have 1 to 10 entries, with no duplicates, in sorted order. See [XLS-70.2](./70.2-permissioned-domains/README.md).                                     | `PermissionedDomains`; the checks of failed and unrelated transactions need `fixCleanup3_1_3`                  |
 
 The three credential transactions and `DepositPreauth` have no transaction-specific invariant checks.
 
@@ -346,10 +346,10 @@ The standard transaction fee applies.
 
 1. The account in `Subject` doesn't exist. (`tecNO_TARGET`)
 2. A credential with the same `Subject`, `Issuer`, and `CredentialType` already exists. (`tecDUPLICATE`)
-3. `fixCleanup3_3_0`: the account in `Subject` is a pseudo-account. (`tecPSEUDO_ACCOUNT`) See [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md).
+3. `fixCleanup3_3_0`: the account in `Subject` is a pseudo-account. (`tecPSEUDO_ACCOUNT`) See [XLS-70.5](./70.5-fix-cleanup-3_3_0/README.md).
 4. `Expiration` is present and is less than the parent ledger's close time. (`tecEXPIRED`)
 5. The issuer doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
-6. The object cannot be added to the issuer's or the subject's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.2](./70.2-fix-directory-limit/README.md).
+6. The object cannot be added to the issuer's or the subject's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.3](./70.3-fix-directory-limit/README.md).
 
 #### 3.3.4. State Changes
 
@@ -551,8 +551,8 @@ Checks 3 and 4 run first. Then checks 5, 6, and 7 run for each entry in turn.
 2. If `AuthorizeCredentials` is included, the credentials are already authorized. (`tecDUPLICATE`)
 3. If `UnauthorizeCredentials` is included, the credentials are not currently authorized. (`tecNO_ENTRY`)
 4. If `AuthorizeCredentials` is included, the account doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
-5. If `AuthorizeCredentials` is included, the object cannot be added to the account's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.2](./70.2-fix-directory-limit/README.md).
-6. `fixCleanup3_3_0`: if `Authorize` is included, the authorized account is a pseudo-account. (`tecPSEUDO_ACCOUNT`) This check runs after the existing check that the account exists (`tecNO_TARGET`) and before the existing duplicate check (`tecDUPLICATE`). See [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md).
+5. If `AuthorizeCredentials` is included, the object cannot be added to the account's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.3](./70.3-fix-directory-limit/README.md).
+6. `fixCleanup3_3_0`: if `Authorize` is included, the authorized account is a pseudo-account. (`tecPSEUDO_ACCOUNT`) This check runs after the existing check that the account exists (`tecNO_TARGET`) and before the existing duplicate check (`tecDUPLICATE`). See [XLS-70.5](./70.5-fix-cleanup-3_3_0/README.md).
 
 #### 3.6.4. State Changes
 
@@ -594,9 +594,9 @@ These fields apply to any transaction affected by Deposit Authorization. The `Cr
 
 Later amendments add the same field, with the same rules, to other transactions:
 
-- `VaultWithdraw` (`fixCleanup3_4_0`, [XLS-65.5](../XLS-0065-single-asset-vault/65.5-fix-cleanup-3_4_0/README.md))
-- `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md))
-- `ConfidentialMPTSend` (`ConfidentialTransfer`, [XLS-96](../XLS-0096-confidential-mpt/README.md))
+- `VaultWithdraw` (`fixCleanup3_4_0`, [XLS-65.5 §3.3](../XLS-0065-single-asset-vault/65.5-fix-cleanup-3_4_0/README.md#33-transaction-vaultwithdraw))
+- `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5 §3.4](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#34-transaction-loanbrokercoverwithdraw))
+- `ConfidentialMPTSend` (`ConfidentialTransfer`, [XLS-96 §3.7.2](../XLS-0096-confidential-mpt/README.md#372-fields))
 
 #### 3.7.1. Fields
 
@@ -620,7 +620,7 @@ If a credential isn't valid, the transaction fails.
 
 1. `CredentialIDs` is included and the `Credentials` amendment is not enabled. (`temDISABLED`)
 2. `CredentialIDs` is empty or has more than 8 entries. (`temMALFORMED`)
-3. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.5](./70.5-fix-cleanup-3_4_0/README.md).
+3. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.7](./70.7-fix-cleanup-3_4_0/README.md).
 4. There are duplicates in the list of `CredentialIDs`. (`temMALFORMED`)
 
 ##### 3.7.3.2. Protocol-Level Failures
@@ -633,7 +633,7 @@ These checks run in this order for each entry of `CredentialIDs`:
 
 When the transaction does the transfer, these checks follow:
 
-4. A credential in `CredentialIDs` has expired. Every expired credential in the list is deleted, and the deletions stay in the ledger. (`tecEXPIRED`) `fixCleanup3_1_3`: if a deletion fails, the transaction fails with that error; see [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md).
+4. A credential in `CredentialIDs` has expired. Every expired credential in the list is deleted, and the deletions stay in the ledger. (`tecEXPIRED`) `fixCleanup3_1_3`: if a deletion fails, the transaction fails with that error; see [XLS-70.4](./70.4-fix-cleanup-3_1_3/README.md).
 5. The destination has Deposit Authorization enabled, is not the sender, has not preauthorized the sender's account, and has no `DepositPreauth` object for exactly the set of credentials (`Issuer` and `CredentialType`) in `CredentialIDs`. (`tecNO_PERMISSION`)
 
 There is an [existing exception](https://xrpl.org/docs/concepts/accounts/depositauth#precise-semantics) in the Deposit Auth design to allow an XRP payment to an account with Deposit Auth enabled that has a balance less than or equal to the base reserve requirement. This is to prevent an account from becoming "stuck" by being unable to send transactions but also unable to receive XRP. A direct XRP `Payment` that meets this exception (the amount and the destination's balance are both less than or equal to the base reserve) skips checks 4 and 5. It succeeds if `CredentialIDs` passes checks 1 to 3, even if the destination has not preauthorized those credentials, and it does not delete expired credentials.
@@ -899,10 +899,10 @@ No, you have to delete the `DepositPreauth` object and recreate it with the new 
 ## Appendix B: Changelog
 
 - [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md): `fixInvalidTxFlags`. `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` reject non-universal flags.
-- [XLS-70.2](./70.2-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
-- [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A failure to delete an expired credential stops the transaction.
-- [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Pseudo-accounts cannot be a credential subject or a preauthorized account.
-- [XLS-70.5](./70.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in `CredentialIDs` is malformed.
-- [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. An entry of `AuthorizeCredentials` or `UnauthorizeCredentials` must be a `Credential` object.
+- [XLS-70.2](./70.2-permissioned-domains/README.md): `PermissionedDomains` (XLS-80). Domain membership by credentials, and deletion of expired credentials by domain checks.
+- [XLS-70.3](./70.3-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
+- [XLS-70.4](./70.4-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A failure to delete an expired credential stops the transaction.
+- [XLS-70.5](./70.5-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Pseudo-accounts cannot be a credential subject or a preauthorized account.
 - [XLS-70.6](./70.6-sponsor/README.md): `Sponsor` (XLS-68). Reserve sponsorship of `Credential` and `DepositPreauth` objects.
-- [XLS-70.7](./70.7-permissioned-domains/README.md): `PermissionedDomains` (XLS-80). Domain membership by credentials, and deletion of expired credentials by domain checks.
+- [XLS-70.7](./70.7-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in `CredentialIDs` is malformed.
+- [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. An entry of `AuthorizeCredentials` or `UnauthorizeCredentials` must be a `Credential` object.

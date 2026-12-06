@@ -2,19 +2,20 @@
   xls: 70.8
   title: Credential Array Element Checks
   description: Rejects an AuthorizeCredentials or UnauthorizeCredentials entry that is not a Credential object
+  implementation: https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e
   author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 70.8 Credential Array Element Checks
 
 ## 1. Abstract
 
-Under the `fixCleanup3_5_0` amendment, a transaction fails with `temMALFORMED` if an entry of an array field is not the inner object that the array declares. For [XLS-70](../README.md), each entry of `AuthorizeCredentials` and `UnauthorizeCredentials` in a `DepositPreauth` transaction must be a `Credential` object.
+Under the `fixCleanup3_5_0` amendment, a transaction fails with `temMALFORMED` if an entry of an array field is not the inner object that the array declares. For [XLS-70 §3.6.1.1](../README.md#3611-authorizecredentials-and-unauthorizecredentials), each entry of `AuthorizeCredentials` and `UnauthorizeCredentials` in a `DepositPreauth` transaction must be a `Credential` object.
 
 ## 2. Motivation
 
@@ -32,7 +33,7 @@ No fields are added or removed.
 
 ##### 3.1.1.1. Data Verification
 
-Adds to [XLS-70](../README.md) §3.6.3.1, before the other checks:
+Adds to [XLS-70 §3.6.3.1](../README.md#3631-data-verification), before the other checks:
 
 - With `fixCleanup3_5_0`: an entry of `AuthorizeCredentials` or `UnauthorizeCredentials` is not a `Credential` object. (`temMALFORMED`)
 - Without `fixCleanup3_5_0`: the transaction engine does not check the name of an entry. The local checks of a server reject the transaction before it is relayed.

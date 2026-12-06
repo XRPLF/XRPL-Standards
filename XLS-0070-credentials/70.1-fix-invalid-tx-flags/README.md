@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 70.1 Credential Transaction Flag Checks
@@ -31,7 +31,7 @@ The fields of the three transactions do not change.
 
 ##### 3.1.1.1. Data Verification
 
-Adds to [XLS-70](../README.md) §3.3.3.1, as the first check:
+Adds to [XLS-70 §3.3.3.1](../README.md#3331-data-verification), as the first check:
 
 - A flag other than the universal transaction flags is set. (`temINVALID_FLAG`)
 
@@ -41,7 +41,7 @@ Adds to [XLS-70](../README.md) §3.3.3.1, as the first check:
 
 ##### 3.2.1.1. Data Verification
 
-Adds to [XLS-70](../README.md) §3.4.3.1, as the first check:
+Adds to [XLS-70 §3.4.3.1](../README.md#3431-data-verification), as the first check:
 
 - A flag other than the universal transaction flags is set. (`temINVALID_FLAG`)
 
@@ -51,7 +51,7 @@ Adds to [XLS-70](../README.md) §3.4.3.1, as the first check:
 
 ##### 3.3.1.1. Data Verification
 
-Adds to [XLS-70](../README.md) §3.5.3.1, as the first check:
+Adds to [XLS-70 §3.5.3.1](../README.md#3531-data-verification), as the first check:
 
 - A flag other than the universal transaction flags is set. (`temINVALID_FLAG`)
 

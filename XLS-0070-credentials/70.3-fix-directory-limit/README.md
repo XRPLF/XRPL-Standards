@@ -1,5 +1,5 @@
 <pre>
-  xls: 70.2
+  xls: 70.3
   title: Credential Owner Directory Limit
   description: Removes the owner-directory page limit for Credential and DepositPreauth objects
   implementation: https://github.com/XRPLF/rippled/pull/5935
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 70.2 Credential Owner Directory Limit
+# 70.3 Credential Owner Directory Limit
 
 ## 1. Abstract
 
@@ -31,7 +31,7 @@ No fields are added or removed. The amendment changes the shared directory code,
 
 ##### 3.1.1.1. Protocol-Level Failures
 
-Replaces the `tecDIR_FULL` condition in [XLS-70](../README.md) §3.3.3.2:
+Replaces the `tecDIR_FULL` condition in [XLS-70 §3.3.3.2](../README.md#3332-protocol-level-failures):
 
 - Without `fixDirectoryLimit`: the issuer's or the subject's owner directory has 262,144 pages and no space for the object. (`tecDIR_FULL`)
 - With `fixDirectoryLimit`: there is no page limit. The transaction fails with `tecDIR_FULL` only if the next page index overflows.
@@ -42,7 +42,7 @@ Replaces the `tecDIR_FULL` condition in [XLS-70](../README.md) §3.3.3.2:
 
 ##### 3.2.1.1. Protocol-Level Failures
 
-Replaces the `tecDIR_FULL` condition in [XLS-70](../README.md) §3.6.3.2 in the same way.
+Replaces the `tecDIR_FULL` condition in [XLS-70 §3.6.3.2](../README.md#3632-protocol-level-failures) in the same way.
 
 ## 4. Rationale
 
