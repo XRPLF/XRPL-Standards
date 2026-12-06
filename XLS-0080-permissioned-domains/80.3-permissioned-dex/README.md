@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   created: 2024-09-12
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 80.3 Permissioned DEXes
