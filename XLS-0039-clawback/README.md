@@ -232,7 +232,7 @@ These general invariant checkers also apply to `Clawback`:
 
 - `TransfersNotFrozen` ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)) does not block `Clawback`. The funds go only to the issuer, and a transfer to the issuer is not checked for freezes.
 - `ValidMPTIssuance` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 6, and [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants), rule 5): `Clawback` creates and deletes no `MPTokenIssuance` and no `MPToken`. A violation fails the transaction.
-- `ValidMPTBalanceChanges` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV1`, a violation is logged and the transaction does not fail. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.3](../XLS-0033-multi-purpose-tokens/33.3-fix-cleanup-3_4_0/README.md)).
+- `ValidMPTBalanceChanges` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV1`, a violation is logged and the transaction does not fail. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.8](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_4_0/README.md)).
 
 #### 3.3.7. Example JSON
 
