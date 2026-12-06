@@ -81,7 +81,7 @@ No fields are added or removed.
 This changes parent [§2.2.6](../README.md#226-invariants) invariant 2, the `OutstandingAmount` balance of `MPTAmount` and `LockedAmount`:
 
 - `TokenEscrow`: the `ValidMPTBalanceChanges` invariant checks only a successful transaction, and a violation is only logged.
-- `fixCleanup3_4_0`: a violation fails the transaction with `tecINVARIANT_FAILED`. The invariant also checks a transaction that fails with a `tec` code: such a transaction must not change the `MPTAmount` or `LockedAmount` of any `MPToken`. [XLS-33.3 §3.1.3](../../XLS-0033-multi-purpose-tokens/33.3-fix-cleanup-3_4_0/README.md#313-invariants) specifies this change for all MPT transactions.
+- `fixCleanup3_4_0`: a violation fails the transaction with `tecINVARIANT_FAILED`. The invariant also checks a transaction that fails with a `tec` code: such a transaction must not change the `MPTAmount` or `LockedAmount` of any `MPToken`. [XLS-33.8 §3.1.3](../../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_4_0/README.md#313-invariants) specifies this change for all MPT transactions.
 
 ## 4. Rationale
 

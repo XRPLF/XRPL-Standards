@@ -22,7 +22,7 @@ The proposed `TokenEscrow` amendment to the XRP Ledger (XRPL) protocol enhances 
 
 ### 1.1. Amendments
 
-- `TokenEscrow` (`featureTokenEscrow`): the original amendment. It lets `EscrowCreate` lock an IOU or MPT amount, and it adds the `asfAllowTrustLineLocking` `AccountSet` flag. That behavior is the parent of the patches below. The MPT part of this amendment is also listed in [XLS-33.5](../XLS-0033-multi-purpose-tokens/33.5-token-escrow/README.md).
+- `TokenEscrow` (`featureTokenEscrow`): the original amendment. It lets `EscrowCreate` lock an IOU or MPT amount, and it adds the `asfAllowTrustLineLocking` `AccountSet` flag. That behavior is the parent of the patches below. The MPT part of this amendment is also listed in [XLS-33.1](../XLS-0033-multi-purpose-tokens/33.1-token-escrow/README.md).
 - `fixDirectoryLimit`, as described in [XLS-85.1](./85.1-fix-directory-limit/README.md):
   - removes the page limit of the owner directories that hold an `Escrow`, including the issuer directory of an IOU escrow
 - `fixTokenEscrowV1`, as described in [XLS-85.2](./85.2-fix-token-escrow-v1/README.md):
@@ -146,7 +146,7 @@ An `MPToken` with a non-zero `LockedAmount` cannot be deleted with `MPTokenAutho
 #### 2.2.6. Invariants
 
 1. `MPToken.MPTAmount` and `MPToken.LockedAmount` are each between 0 and `0x7FFFFFFFFFFFFFFF`. The `NoZeroEscrow` invariant checks this for each `MPToken` that the transaction changes, and fails the transaction (`tecINVARIANT_FAILED`).
-2. For each MPT, the change in `OutstandingAmount` is equal to the sum of the changes in `MPTAmount` and `LockedAmount` of all `MPToken` entries for that MPT ([XLS-33.5 §3.2.3](../XLS-0033-multi-purpose-tokens/33.5-token-escrow/README.md#323-invariants)). The `ValidMPTBalanceChanges` invariant checks this. Under `TokenEscrow`, a violation is only logged, and the invariant checks only successful transactions. Under `fixCleanup3_4_0`, see [XLS-85.6](./85.6-fix-cleanup-3_4_0/README.md).
+2. For each MPT, the change in `OutstandingAmount` is equal to the sum of the changes in `MPTAmount` and `LockedAmount` of all `MPToken` entries for that MPT ([XLS-33.1 §3.2.3](../XLS-0033-multi-purpose-tokens/33.1-token-escrow/README.md#323-invariants)). The `ValidMPTBalanceChanges` invariant checks this. Under `TokenEscrow`, a violation is only logged, and the invariant checks only successful transactions. Under `fixCleanup3_4_0`, see [XLS-85.6](./85.6-fix-cleanup-3_4_0/README.md).
 3. When `SingleAssetVault` or `LendingProtocol` is enabled, the `ValidMPTIssuance` invariant fails a successful `EscrowFinish` that creates or deletes an `MPTokenIssuance`, creates an `MPToken` for the issuer of its MPT, or (under `LendingProtocol`) creates and deletes more than one `MPToken` in total. Before them, it does not check `EscrowFinish`.
 4. The `ValidMPTIssuance` invariant fails any successful `EscrowCreate` or `EscrowCancel` that creates or deletes an `MPToken` or `MPTokenIssuance`. No amendment gates this check. The transactor checks of §2.7.3.2 already stop an `EscrowCancel` that would create an `MPToken`, so no invariant checker tests that case.
 
