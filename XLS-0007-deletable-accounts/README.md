@@ -2,12 +2,13 @@
   xls: 7
   title: Deletable Accounts
   description: A feature for completely removing accounts from the ledger and recovering the reserve from those accounts
+  implementation: https://github.com/XRPLF/rippled/commit/a3a9dc26b4d4f049cf87fb7152f1fcef6697e505
   author: Scott Schurr <scott@ripple.com>, Nik Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
   created: 2019-10-01
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # Deletable Accounts
@@ -22,7 +23,7 @@ There are three primary concerns with deleting accounts:
 1. Once an account is deleted, if that account were to be recreated it should not be possible to replay old transactions on the newly created account.
 1. Abuse should be discouraged. We'd like to avoid a situation, say, where someone creates thousands of accounts and later recovers all of the funds that were tied up in the account reserves.
 
-An account is deleted with a new `AccountDelete` transaction, which sends the XRP left over after the account is deleted to a `Destination`. All newly created accounts have their `AccountRoot`'s `Sequence` field initialized to the current `LedgerSequence` value, not to one, so old transactions cannot be replayed on a resurrected account.
+An account is deleted with a new `AccountDelete` transaction, which sends the XRP left over after the account is deleted to a `Destination`. Each new account (other than a _pseudo-account_) has its `AccountRoot`'s `Sequence` field initialized to the current `LedgerSequence` value, not to one, so old transactions cannot be replayed on a resurrected account.
 
 ## 2. Motivation
 
@@ -91,7 +92,9 @@ The upshot is that, as long as legacy `PayChannel` or `Escrow` objects are in th
 - `DeletableAccounts`: the original amendment. It added the `AccountDelete` transaction and the new starting `Sequence`. It is retired, so its rules apply to every ledger.
 - `fix1523` and `fixPayChanRecipientOwnerDir` (retired): an `Escrow` and a `PayChannel` have a link from the owner directory of the destination. They are part of the rules in this specification.
 - `NonFungibleTokensV1_1`, as described in [XLS-7.1](./7.1-non-fungible-tokens-v1_1/README.md) and [XLS-20](../XLS-0020-non-fungible-tokens/README.md):
-  - deletes `NFTokenOffer` entries, blocks deletion of an account that owns an `NFToken` or has an `NFToken` it issued in the ledger, and adds the `FirstNFTokenSequence` gap check
+  - deletes `NFTokenOffer` entries, and blocks deletion of an account that owns an `NFToken` or has an `NFToken` it issued in the ledger
+- `fixNFTokenRemint` (retired), as described in [XLS-7.1](./7.1-non-fungible-tokens-v1_1/README.md):
+  - adds the `FirstNFTokenSequence` gap check
 - `DID`, as described in [XLS-7.2](./7.2-did/README.md) and [XLS-40](../XLS-0040-decentralized-identity/README.md):
   - deletes the `DID` of the account
 - `PriceOracle`, as described in [XLS-7.3](./7.3-price-oracle/README.md) and [XLS-47](../XLS-0047-PriceOracles/README.md):
@@ -103,7 +106,11 @@ The upshot is that, as long as legacy `PayChannel` or `Escrow` objects are in th
 - `Sponsor`, as described in [XLS-7.6](./7.6-sponsor/README.md) and [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md):
   - requires a sponsored account to send its XRP to its sponsor, blocks deletion of a sponsor, and makes `Sponsorship` a blocking entry
 - `fixCleanup3_2_0`, as described in [XLS-7.7](./7.7-fix-cleanup-3_2_0/README.md):
-  - makes the `AccountRootsDeletedClean` invariant fail the transaction, and closes an expired payment channel only after its expiration time
+  - makes the `AccountRootsDeletedClean` invariant fail the transaction, closes an expired payment channel only after its expiration time, and limits the sum that sets a channel `Expiration` to the largest 32-bit value
+- `fixCleanup3_1_3`, as described in [XLS-7.8](./7.8-fix-cleanup-3_1_3/README.md):
+  - stops the transaction if the deletion of an expired credential fails
+- `fixCleanup3_4_0`, as described in [XLS-7.9](./7.9-fix-cleanup-3_4_0/README.md):
+  - rejects a zero entry in `CredentialIDs`
 
 Other features add ledger entry types that block deletion and do not change the rules in this specification: `XChainBridge` ([XLS-38](../XLS-0038-cross-chain-bridge/README.md)), `MPTokensV1` ([XLS-33](../XLS-0033-multi-purpose-tokens/README.md)), `PermissionedDomains` ([XLS-80](../XLS-0080-permissioned-domains/README.md)), `SingleAssetVault` ([XLS-65](../XLS-0065-single-asset-vault/README.md)), `LendingProtocol` ([XLS-66](../XLS-0066-lending-protocol/README.md)), and `TokenEscrow` ([XLS-85](../XLS-0085-token-escrow/README.md)). [Deletion](#315-deletion) lists them.
 
@@ -194,8 +201,10 @@ A _legacy obligation_ is an obligation that has no link from the owner directory
 #### 3.1.6. Invariants
 
 1. **AccountRootsNotDeleted.** A successful transaction that must delete an account (`AccountDelete`, `AMMDelete`, `VaultDelete`, `LoanBrokerDelete`) deletes exactly one `AccountRoot`. A successful `AMMWithdraw` or `AMMClawback` can delete one `AccountRoot`. No other transaction deletes an `AccountRoot`.
-2. **ValidNewAccountRoot.** A transaction creates at most one `AccountRoot`. Only a successful transaction that can create an account (`Payment`, `XChainAddClaimAttestation`, `XChainAddAccountCreateAttestation`) or a pseudo-account (`AMMCreate`, `VaultCreate`, `LoanBrokerSet`) creates one. The `Sequence` of the new `AccountRoot` is as described in [`Sequence`](#3121-sequence).
+2. **ValidNewAccountRoot.** A transaction creates at most one `AccountRoot`. Only a successful transaction that can create an account (`Payment`, `XChainAddClaimAttestation`, `XChainAddAccountCreateAttestation`) or a pseudo-account (`AMMCreate`, `VaultCreate`, `LoanBrokerSet`) creates one. The `Sequence` of the new `AccountRoot` is as described in [`Sequence`](#3121-sequence). If `SingleAssetVault` or `LendingProtocol` is enabled, only a transaction that can create a pseudo-account can create a pseudo-account, and the `Flags` of the pseudo-account are exactly `lsfDisableMaster`, `lsfDefaultRipple`, and `lsfDepositAuth`.
 3. **AccountRootsDeletedClean.** A deleted `AccountRoot` has a zero `Balance`, a zero `OwnerCount`, and no `SponsoredOwnerCount`, `SponsoringOwnerCount`, `SponsoringAccountCount`, or `Sponsor` field. After the transaction, the ledger has no owner directory, `SignerList`, `DID`, or `NFTokenPage` of the deleted account. For a pseudo-account, the object that it links to is also deleted. This invariant fails a transaction only if `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled (see [XLS-7.7](./7.7-fix-cleanup-3_2_0/README.md)).
+
+Rules 1 and 2 apply to every ledger. The invariants that check every transaction also check `AccountDelete`: `XRPNotCreated` (the XRP that leaves `Account` arrives at `Destination`, and only the fee is destroyed), `XRPBalanceChecks`, and `TransactionFeeCheck`. The `Sponsor` amendment adds two invariants that check sponsor counts (see [XLS-7.6](./7.6-sponsor/README.md)).
 
 #### 3.1.7. RPC Name
 
@@ -223,26 +232,34 @@ An account is deleted with an `AccountDelete` transaction. The transaction type 
 
 The `AccountDelete` carries a `Destination` without an `Amount`. The `Destination` receives whatever XRP is left when the transaction completes.
 
+`AccountDelete` has no transaction flags. Only the universal flags (`tfFullyCanonicalSig`, and `tfInnerBatchTxn` in a `Batch`) are valid.
+
 #### 3.2.2. Transaction Fee
 
 **Fee Structure:** Custom
 
 The base fee of an `AccountDelete` transaction is one [owner reserve](https://xrpl.org/reserves.html#owner-reserves) (the reserve increment of the ledger). The base fee is the same if the transaction is multisigned. The server applies the usual load scaling to this base fee.
 
+With `BatchV1_1`, an `AccountDelete` can be an inner transaction of a `Batch` ([XLS-56](../XLS-0056-batch/README.md)). Its own `Fee` is then `0`, and the outer `Batch` pays one owner reserve for it.
+
 #### 3.2.3. Failure Conditions
 
 ##### 3.2.3.1. Data Verification
 
-1. `Account` and `Destination` are the same. (`temDST_IS_SRC`)
-2. `CredentialIDs` is present and `Credentials` is not enabled. (`temDISABLED`)
-3. `CredentialIDs` is empty, has more than 8 entries, or has a duplicate entry. (`temMALFORMED`)
+1. `CredentialIDs` is present and `Credentials` is not enabled. (`temDISABLED`)
+2. `Account` and `Destination` are the same. (`temDST_IS_SRC`)
+3. `CredentialIDs` is empty or has more than 8 entries. (`temMALFORMED`)
+4. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-7.9](./7.9-fix-cleanup-3_4_0/README.md).
+5. `CredentialIDs` has a duplicate entry. (`temMALFORMED`)
+
+The common checks of every transaction run after check 1 and before check 2. For example, a `Flags` value with a bit other than a universal flag fails with `temINVALID_FLAG`.
 
 ##### 3.2.3.2. Protocol-Level Failures
 
 The checks are in this order:
 
 1. In an open ledger, the `Fee` is less than the owner reserve after load scaling. (`telINSUF_FEE_P`)
-2. `Account` does not have sufficient XRP to pay the fee. (`terINSUF_FEE_B`, or `tecINSUFF_FEE` in a closed ledger if the balance is more than zero)
+2. `Account` does not have sufficient XRP to pay the fee. (`terINSUF_FEE_B`, or `tecINSUFF_FEE` in a closed ledger if the balance is more than zero) If the transaction has a fee sponsor, the check uses the funds of the sponsor (see [XLS-7.6](./7.6-sponsor/README.md)).
 3. `Destination` is not present in the ledger. (`tecNO_DST`)
 4. `Destination` has `lsfRequireDestTag` and the transaction has no `DestinationTag`. (`tecDST_TAG_NEEDED`)
 5. An entry of `CredentialIDs` does not exist, does not have `Account` as its subject, or is not accepted. (`tecBAD_CREDENTIALS`)
@@ -254,14 +271,18 @@ The checks are in this order:
 11. `FirstNFTokenSequence + MintedNFTokens + 255` of `Account` is greater than the `LedgerSequence`. A missing field counts as `0`. (`tecTOO_SOON`)
 12. The owner directory of `Account` has an entry of a type that blocks deletion (see [Deletion](#315-deletion)). (`tecHAS_OBLIGATIONS`)
 13. The owner directory of `Account` has more than 1000 entries. (`tefTOO_BIG`)
-14. `CredentialIDs` is present and one of the credentials is expired. The transaction deletes each expired credential in the list. (`tecEXPIRED`)
+14. `CredentialIDs` is present and one of the credentials is expired. The transaction deletes each expired credential in the list, and these deletions stay in the ledger. (`tecEXPIRED`) With `fixCleanup3_1_3`, if a deletion fails, the transaction fails with the result of that deletion instead (see [XLS-7.8](./7.8-fix-cleanup-3_1_3/README.md)).
 15. `CredentialIDs` is present, `Destination` has `lsfDepositAuth`, and `Destination` has not preauthorized `Account` or the set of credentials. (`tecNO_PERMISSION`)
+
+Checks 1 and 2 are the common fee checks. Checks 3 to 13 run before the transaction is applied. Checks 14 and 15 run when the transaction is applied.
+
+Checks 12 and 13 run together, one owner directory entry at a time, in directory order. For each entry, check 12 runs first, and then the entry is counted. The first entry that fails decides the result. Thus an account that has a blocking entry and more than 1000 entries fails with `tecHAS_OBLIGATIONS` if the first blocking entry is one of the first 1001 entries, and with `tefTOO_BIG` if it is not.
 
 #### 3.2.4. State Changes
 
 If successful, the `AccountDelete`:
 
-1. Deletes each entry in the owner directory of `Account`. Each entry is of a type that `AccountDelete` deletes (see [Deletion](#315-deletion)). If the entry is also in the owner directory of another account, it removes the entry from that directory. It reduces the `OwnerCount` of the account that owns the entry.
+1. Deletes each entry in the owner directory of `Account`. Each entry is of a type that `AccountDelete` deletes (see [Deletion](#315-deletion)). If the entry is also in the owner directory of another account, it removes the entry from that directory. It removes an `Offer` from its order book directory. It reduces the `OwnerCount` of the account that owns the entry.
 2. Transfers the XRP left in `Account` to `Destination`. The `delivered_amount` in the metadata is this amount.
 3. If `Account` has a `Sponsor`, reduces the `SponsoringAccountCount` of the sponsor by one (see [XLS-7.6](./7.6-sponsor/README.md)).
 4. Deletes the owner directory of `Account`.
@@ -270,18 +291,18 @@ If successful, the `AccountDelete`:
 
 #### 3.2.5. Example JSON
 
-The following example is an `AccountDelete` transaction that deletes account "a" and sends the remaining XRP to another account, [`rrrrrrrrrrrrrrrrrrrrrhoLvTp`](https://xrpl.org/accounts.html#special-addresses). The `Fee` is one owner reserve, for a ledger with an owner reserve of 200,000 drops.
+The following example is an `AccountDelete` transaction that deletes account "a" and sends the remaining XRP to another account, [`rrrrrrrrrrrrrrrrrrrrrhoLvTp`](https://xrpl.org/accounts.html#special-addresses). The `Fee` is one owner reserve, for a ledger with an owner reserve of 200,000 drops. This is an example, not a transaction from the ledger. The `SigningPubKey` and `TxnSignature` values are shortened.
 
-```
+```json
 {
-    "Account" : "rnUy2SHTrB9DubsPmkJZUXTf5FcNDGrYEA",
-    "Destination" : "rrrrrrrrrrrrrrrrrrrrrhoLvTp",
-    "Fee" : "200000",
-    "Flags" : 2147483648,
-    "Sequence" : 5143,
-    "SigningPubKey" : "029A80E85C9...81CC071B7D0C",
-    "TransactionType" : "AccountDelete",
-    "TxnSignature" : "3045022100F...C64162FA0630"
+  "Account": "rnUy2SHTrB9DubsPmkJZUXTf5FcNDGrYEA",
+  "Destination": "rrrrrrrrrrrrrrrrrrrrrhoLvTp",
+  "Fee": "200000",
+  "Flags": 2147483648,
+  "Sequence": 5143,
+  "SigningPubKey": "029A80E85C9...81CC071B7D0C",
+  "TransactionType": "AccountDelete",
+  "TxnSignature": "3045022100F...C64162FA0630"
 }
 ```
 
@@ -327,13 +348,13 @@ The fee for this transaction does not change.
 
 ##### 3.4.3.1. Protocol-Level Failures
 
-1. The **source** address of a channel sends XRP from the channel to the destination (the transaction has a `Balance` that is more than the channel `Balance`), and the destination account is missing from the ledger. (`tecNO_DST`) The channel does not change.
+1. The **source** address of a channel sends XRP from the channel to the destination (the transaction has a `Balance` that is more than the channel `Balance` and not more than the channel `Amount`), and the destination account is missing from the ledger. (`tecNO_DST`) The channel does not change.
 
 #### 3.4.4. State Changes
 
 If the destination account is missing from the ledger:
 
-1. The **source** address of a channel can set the channel to expire after the channel's `SettleDelay` (`tfClose`). This succeeds.
+1. The **source** address of a channel can set the channel to expire after the channel's `SettleDelay` (`tfClose`). The new `Expiration` is the close time of the previous ledger plus `SettleDelay`. It replaces the current `Expiration` only if the current one is absent or later. With `fixCleanup3_2_0`, the sum stops at the largest 32-bit value (see [XLS-7.7](./7.7-fix-cleanup-3_2_0/README.md)). This succeeds.
 2. The **source** address of a channel can clear a pending `Expiration` time (`tfRenew`). This succeeds.
 3. The **source** address of a channel can close a channel immediately if the channel has no XRP remaining (`tfClose`). This succeeds.
 4. **Any address** sending this transaction closes the channel if its `Expiration` or `CancelAfter` time has passed. The time has passed if the close time of the previous ledger is equal to or later than it. With `fixCleanup3_2_0`, the close time must be later than it (see [XLS-7.7](./7.7-fix-cleanup-3_2_0/README.md)). Any validly-formed `PaymentChannelClaim` transaction has this effect regardless of the contents of the transaction. This succeeds.
@@ -624,7 +645,7 @@ The Ripple Data team examined a recent ledger and found a total of three account
 
 ### C.1. `TxQ`
 
-If an `AccountDelete` transaction goes into the TxQ, it is considered a blocker. It is handled the same way `SetRegularKey` and `SetSignerList` transactions are handled by the Txq.
+If an `AccountDelete` transaction goes into the TxQ, it is considered a blocker. It is handled the same way `SetRegularKey` and `SignerListSet` transactions are handled by the TxQ.
 
 ## Appendix D: Changelog
 
@@ -634,4 +655,6 @@ If an `AccountDelete` transaction goes into the TxQ, it is considered a blocker.
 - [XLS-7.4](./7.4-credentials/README.md): `Credentials`. `CredentialIDs` and `Credential` deletion.
 - [XLS-7.5](./7.5-permission-delegation-v1_1/README.md): `PermissionDelegationV1_1`. `Delegate` deletion.
 - [XLS-7.6](./7.6-sponsor/README.md): `Sponsor`. Sponsored and sponsoring accounts.
-- [XLS-7.7](./7.7-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `AccountRootsDeletedClean` enforcement and the payment channel expiration boundary.
+- [XLS-7.7](./7.7-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `AccountRootsDeletedClean` enforcement, the payment channel expiration boundary, and the limit on the channel expiration sum.
+- [XLS-7.8](./7.8-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. Failed deletion of an expired credential.
+- [XLS-7.9](./7.9-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Zero entry in `CredentialIDs`.

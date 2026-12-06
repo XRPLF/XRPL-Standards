@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2024-08-21
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 7.5 Permission Delegation
@@ -37,7 +37,11 @@ Adds to XLS-7 §3.2.4 rule 1: each `Delegate` in the owner directory is deleted.
 
 #### 3.2.2. Delegation
 
-`AccountDelete` is not delegable. An `AccountDelete` with a `Delegate` field fails. (`temINVALID`)
+`AccountDelete` is not delegable, and it has no granular permissions. An `AccountDelete` with a `Delegate` field fails in the common checks, in this order:
+
+1. `PermissionDelegationV1_1` is not enabled. (`temDISABLED`)
+2. `Delegate` is the same as `Account`. (`temBAD_SIGNER`)
+3. Otherwise. (`temINVALID`)
 
 ## 4. Rationale
 

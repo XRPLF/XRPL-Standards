@@ -1,29 +1,33 @@
 <pre>
   xls: 7.7
   title: Account Deletion Cleanup Fixes
-  description: Enforces the AccountRootsDeletedClean invariant, and closes an expired payment channel only after its expiration time
+  description: Enforces the AccountRootsDeletedClean invariant, closes an expired payment channel only after its expiration time, and limits the channel expiration sum
+  implementation: https://github.com/XRPLF/rippled/pull/7116; https://github.com/XRPLF/rippled/pull/7347; https://github.com/XRPLF/rippled/commit/e29dc474b3d3eb10bb9ff3407cc378c71800124b
   author: Scott Schurr <scott@ripple.com>, Nik Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 7.7 Account Deletion Cleanup Fixes
 
 ## 1. Abstract
 
-The `fixCleanup3_2_0` amendment makes two changes to [XLS-7](../README.md):
+The `fixCleanup3_2_0` amendment makes three changes to [XLS-7](../README.md):
 
 - The `AccountRootsDeletedClean` invariant fails the transaction if it finds an error.
 - A `PaymentChannelClaim` or `PaymentChannelFund` closes an expired channel only if the close time of the previous ledger is later than the `Expiration` or `CancelAfter` time.
+- When the source closes a channel with `tfClose`, the sum of the close time of the previous ledger and `SettleDelay` stops at the largest 32-bit value.
 
 ## 2. Motivation
 
 Without the amendment, `AccountRootsDeletedClean` only writes a log message when a deleted account leaves objects or a balance in the ledger. The invariant must stop the transaction.
 
 Without the amendment, a channel closes at the same second as its expiration time. Other time checks in the ledger treat the time as exclusive. The amendment makes the channel checks agree with them.
+
+Without the amendment, a large `SettleDelay` can make the sum go past the largest 32-bit value and wrap to a small number. The channel then gets an `Expiration` in the past.
 
 ## 3. Specification
 
@@ -41,6 +45,8 @@ Replaces the last sentence of XLS-7 §3.1.6 rule 3: the invariant fails the tran
 
 Replaces the time test in XLS-7 §3.4.4 rule 4: the channel closes if the close time of the previous ledger is later than its `Expiration` or `CancelAfter` time. Without the amendment, the channel closes if the close time is equal to or later than that time.
 
+Changes XLS-7 §3.4.4 rule 1: the new `Expiration` is the close time of the previous ledger plus `SettleDelay`, and the sum stops at `4294967295`. Without the amendment, the sum is computed modulo 2^32.
+
 ### 3.3. Transaction: `PaymentChannelFund`
 
 #### 3.3.1. Failure Conditions
@@ -49,8 +55,8 @@ The time test in XLS-7 §3.5.3.1 is the same as in §3.2.1 of this patch.
 
 ## 4. Rationale
 
-These changes are part of a cleanup amendment. They make invalid states fail, and they align time boundaries with the other time checks in the ledger.
+These changes are part of a cleanup amendment. They make invalid states fail, align time boundaries with the other time checks in the ledger, and remove an overflow.
 
 ## 5. Security Considerations
 
-The invariant change can only make a transaction fail that would leave an invalid ledger state. The channel change keeps a channel open for one more second at its expiration time.
+The invariant change can only make a transaction fail that would leave an invalid ledger state. The channel time change keeps a channel open for one more second at its expiration time. The limit on the sum prevents a `tfClose` from making the channel expire at once.
