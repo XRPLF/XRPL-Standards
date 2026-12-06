@@ -47,7 +47,7 @@ A server keeps the signature check results from before and after the amendment a
 
 #### 3.2.1. Failure Conditions
 
-This changes parent [§3.8.5.2](../README.md#3852-protocol-level-failures), item 14.
+This changes parent [§3.8.5.2](../README.md#3852-protocol-level-failures), item 11.
 
 - `Sponsor`: On the End path, the reserve check applies only when `ObjectID` is not present (account-level sponsorship).
 - `fixCleanup3_4_0`: On the End path, the reserve check also applies when `ObjectID` is present. The owner of the object must have a balance that is not less than its reserve with the object's owner count added (`tecINSUFFICIENT_RESERVE`). The owner count of the object is `1` for most entries, and `2 + len(SignerEntries)` for a `SignerList` without `lsfOneOwnerCount`. If the owner is `tx.Account`, the check uses its balance before the transaction fee. Otherwise, the check uses its current balance.

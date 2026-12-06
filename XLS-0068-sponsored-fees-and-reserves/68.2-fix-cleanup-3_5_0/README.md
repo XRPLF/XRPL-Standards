@@ -21,6 +21,8 @@ The `fixCleanup3_5_0` amendment makes three changes to sponsorship:
 2. A `SponsorSignature` that has a `Signers` field must not also have an empty `SigningPubKey` field. This does not apply to a `Batch` inner transaction.
 3. A `SponsorshipTransfer` with a zero `ObjectID` fails in preflight.
 
+It also makes a `Signers` entry in `SponsorSignature` that is not a `Signer` object fail in preflight.
+
 This patch changes the parent [XLS-68](../README.md) only. It adds no fields. All other parent behavior is unchanged.
 
 ## 2. Motivation
@@ -39,22 +41,21 @@ The key checks and the array element check also apply to the account's own signa
 
 #### 3.1.1. Failure Conditions
 
-Add to parent [§3.6.3.1.1](../README.md#36311-data-verification), as items 9 and 10:
+Add to parent [§3.6.3.1.1](../README.md#36311-data-verification), as items 7, 9, and 10:
 
 - `Sponsor`: The checks do not apply.
 - `fixCleanup3_5_0`:
+  - 7. The transaction is not a `Batch` inner transaction, and `SponsorSignature` has a `Signers` field and a `SigningPubKey` field that is empty (`temBAD_SIGNATURE`). A multi-signing `SponsorSignature` must omit `SigningPubKey`.
   - 9. `SponsorSignature.SigningPubKey`, or the `SigningPubKey` of an entry in `SponsorSignature.Signers`, is a weak Ed25519 key (`temBAD_SIGNATURE`). A weak key is a 33-byte key that starts with `0xED` and is one of the known small-order point encodings, or whose y-coordinate is not reduced (greater than or equal to 2^255 - 19).
-  - 10. The transaction is not a `Batch` inner transaction, and `SponsorSignature` has a `Signers` field and a `SigningPubKey` field that is empty (`temBAD_SIGNATURE`). A multi-signing `SponsorSignature` must omit `SigningPubKey`.
+  - 10. An entry in `SponsorSignature.Signers` is not a `Signer` object (`temMALFORMED`). With `fixCleanup3_5_0`, every array field of a transaction must contain only elements of the type that the array declares; this item is the effect on sponsorship.
 
-An inner transaction of a `Batch` has an empty `SponsorSignature` (parent [§3.11.3](../README.md#3113-inner-transactions)), so check 10 does not apply to it.
-
-With `fixCleanup3_5_0`, an array field of a transaction must contain only elements of the type that the array declares. For sponsorship, a `SponsorSignature.Signers` element must be a `Signer` object (`temMALFORMED`).
+An inner transaction of a `Batch` has an empty `SponsorSignature` (parent [§3.11.3](../README.md#3113-inner-transactions)), so check 7 does not apply to it.
 
 ### 3.2. Transaction: `SponsorshipTransfer`
 
 #### 3.2.1. Failure Conditions
 
-Add to parent [§3.8.5.1](../README.md#3851-data-verification), as item 9:
+Add to parent [§3.8.5.1](../README.md#3851-data-verification), as item 8:
 
 - `Sponsor`: The check does not apply. A zero `ObjectID` fails in preclaim, because no entry exists with that ID (`tecNO_ENTRY`).
 - `fixCleanup3_5_0`: `ObjectID` is present and is zero (`temMALFORMED`).
