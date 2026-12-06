@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_4_0` amendment, an `AccountDelete` fails with `temMALFORMED` if an entry of its `CredentialIDs` field is zero. The same change applies to every transaction that has `CredentialIDs` ([XLS-70.5](../../XLS-0070-credentials/70.5-fix-cleanup-3_4_0/README.md)).
+Under the `fixCleanup3_4_0` amendment, an `AccountDelete` fails with `temMALFORMED` if an entry of its `CredentialIDs` field is zero. The same change applies to every transaction that has `CredentialIDs` ([XLS-70.5 §3.1.1.1](../../XLS-0070-credentials/70.5-fix-cleanup-3_4_0/README.md#3111-data-verification)).
 
 ## 2. Motivation
 
@@ -31,11 +31,11 @@ No fields are added or removed.
 
 ##### 3.1.1.1. Data Verification
 
-Adds XLS-7 §3.2.3.1 check 4, after the size check and before the duplicate check:
+Adds [XLS-7 §3.2.3.1](../README.md#3231-data-verification) check 4, after the size check and before the duplicate check:
 
 - An entry of `CredentialIDs` is zero. (`temMALFORMED`)
 
-Without the amendment, a zero entry passes data verification and fails XLS-7 §3.2.3.2 check 5 with `tecBAD_CREDENTIALS`.
+Without the amendment, a zero entry passes data verification and fails [XLS-7 §3.2.3.2](../README.md#3232-protocol-level-failures) check 5 with `tecBAD_CREDENTIALS`.
 
 With the amendment, the later credential checks also test for a zero entry and fail with `tecINTERNAL` or `tefINTERNAL`. Data verification rejects a zero entry first, so these results cannot occur.
 

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2021-05-24
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 7.1 Non-Fungible Token Support
@@ -35,7 +35,7 @@ An issuer that is deleted and created again starts with a new `Sequence`. If its
 
 #### 3.1.1. Deletion
 
-Adds these conditions to XLS-7 §3.1.5:
+Adds these conditions to [XLS-7 §3.1.5](../README.md#315-deletion):
 
 - `MintedNFTokens` is equal to `BurnedNFTokens`. A missing field counts as `0`.
 - No `NFTokenPage` of the account is in the ledger. The check reads the key range of the `NFTokenPage` entries of the account.
@@ -49,7 +49,7 @@ Adds these conditions to XLS-7 §3.1.5:
 
 ##### 3.2.1.1. Protocol-Level Failures
 
-Adds to XLS-7 §3.2.3.2, after the deposit authorization check:
+Adds to [XLS-7 §3.2.3.2](../README.md#3232-protocol-level-failures), after the deposit authorization check:
 
 - `MintedNFTokens` of `Account` is not equal to `BurnedNFTokens`, or `Account` owns an `NFTokenPage`. (`tecHAS_OBLIGATIONS`)
 
@@ -59,7 +59,7 @@ Adds after the `Sequence` gap check:
 
 #### 3.2.2. State Changes
 
-Adds to XLS-7 §3.2.4 rule 1: each `NFTokenOffer` in the owner directory is deleted.
+Adds to [XLS-7 §3.2.4](../README.md#324-state-changes) rule 1: each `NFTokenOffer` in the owner directory is deleted.
 
 ### 3.3. RPC: `account_objects`
 
@@ -67,8 +67,8 @@ With `deletion_blockers_only`, the response includes the `NFTokenPage` entries o
 
 ## 4. Rationale
 
-See XLS-20.
+See [XLS-20 §4.5](../../XLS-0020-non-fungible-tokens/README.md#45-uniqueness-property-of-the-nftokenid).
 
 ## 5. Security Considerations
 
-The gap check stops a deleted issuer from creating an `NFTokenID` that already exists. See XLS-20.
+The gap check stops a deleted issuer from creating an `NFTokenID` that already exists. See [XLS-20 §4.5](../../XLS-0020-non-fungible-tokens/README.md#45-uniqueness-property-of-the-nftokenid).

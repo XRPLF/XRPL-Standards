@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/100
   created: 2023-03-30
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 7.2 Decentralized Identity on XRP Ledger
@@ -27,22 +27,22 @@ A `DID` is not an obligation to another account. An account must be able to dele
 
 #### 3.1.1. Deletion
 
-Adds `DID` to the types that `AccountDelete` deletes (XLS-7 §3.1.5).
+Adds `DID` to the types that `AccountDelete` deletes ([XLS-7 §3.1.5](../README.md#315-deletion)).
 
 ### 3.2. Transaction: `AccountDelete`
 
 #### 3.2.1. State Changes
 
-Adds to XLS-7 §3.2.4 rule 1: the `DID` of the account is deleted, and its owner reserve is released.
+Adds to [XLS-7 §3.2.4](../README.md#324-state-changes) rule 1: the `DID` of the account is deleted, and its owner reserve is released.
 
 #### 3.2.2. Invariants
 
-The `AccountRootsDeletedClean` invariant (XLS-7 §3.1.6) checks that the `DID` of a deleted account is not in the ledger.
+The `AccountRootsDeletedClean` invariant ([XLS-7 §3.1.6](../README.md#316-invariants)) checks that the `DID` of a deleted account is not in the ledger.
 
 ## 4. Rationale
 
-See XLS-40.
+See [XLS-40 §3.2.5](../../XLS-0040-decentralized-identity/README.md#325-deletion).
 
 ## 5. Security Considerations
 
-See XLS-40.
+See [XLS-40 §6](../../XLS-0040-decentralized-identity/README.md#6-privacy-and-security-considerations).

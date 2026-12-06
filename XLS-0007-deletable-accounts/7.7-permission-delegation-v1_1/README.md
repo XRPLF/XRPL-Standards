@@ -1,5 +1,5 @@
 <pre>
-  xls: 7.5
+  xls: 7.7
   title: Permission Delegation
   description: Authorization delegation mechanism to enhance flexibility and usability of XRPL accounts
   implementation: https://github.com/XRPLF/rippled/pull/5354
@@ -11,7 +11,7 @@
   updated: 2026-12-06
 </pre>
 
-# 7.5 Permission Delegation
+# 7.7 Permission Delegation
 
 ## 1. Abstract
 
@@ -27,13 +27,13 @@ A `Delegate` is not an obligation. An account must be able to delete itself whil
 
 #### 3.1.1. Deletion
 
-Adds `Delegate` to the types that `AccountDelete` deletes (XLS-7 §3.1.5). A `Delegate` is in the owner directory of the account that grants the permissions (`Account`) and of the authorized account (`Authorize`). `AccountDelete` removes it from both directories, and reduces the `OwnerCount` of the granting account. A `Delegate` that has no `DestinationNode` field is only in the owner directory of the granting account, so deleting the authorized account does not delete it.
+Adds `Delegate` to the types that `AccountDelete` deletes ([XLS-7 §3.1.5](../README.md#315-deletion)). A `Delegate` is in the owner directory of the account that grants the permissions (`Account`) and of the authorized account (`Authorize`). `AccountDelete` removes it from both directories, and reduces the `OwnerCount` of the granting account. A `Delegate` that has no `DestinationNode` field is only in the owner directory of the granting account, so deleting the authorized account does not delete it.
 
 ### 3.2. Transaction: `AccountDelete`
 
 #### 3.2.1. State Changes
 
-Adds to XLS-7 §3.2.4 rule 1: each `Delegate` in the owner directory is deleted. This includes a `Delegate` that another account granted to the deleted account.
+Adds to [XLS-7 §3.2.4](../README.md#324-state-changes) rule 1: each `Delegate` in the owner directory is deleted. This includes a `Delegate` that another account granted to the deleted account.
 
 #### 3.2.2. Delegation
 
@@ -45,8 +45,8 @@ Adds to XLS-7 §3.2.4 rule 1: each `Delegate` in the owner directory is deleted.
 
 ## 4. Rationale
 
-See XLS-75.
+See [XLS-75 §3.1.5](../../XLS-0075-permission-delegation/README.md#315-deletion).
 
 ## 5. Security Considerations
 
-See XLS-75.
+See [XLS-75 §5](../../XLS-0075-permission-delegation/README.md#5-security-considerations).

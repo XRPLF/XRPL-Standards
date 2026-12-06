@@ -1,5 +1,5 @@
 <pre>
-  xls: 7.7
+  xls: 7.6
   title: Account Deletion Cleanup Fixes
   description: Enforces the AccountRootsDeletedClean invariant, closes an expired payment channel only after its expiration time, and limits the channel expiration sum
   implementation: https://github.com/XRPLF/rippled/pull/7116; https://github.com/XRPLF/rippled/pull/7347; https://github.com/XRPLF/rippled/commit/e29dc474b3d3eb10bb9ff3407cc378c71800124b
@@ -11,7 +11,7 @@
   updated: 2026-12-06
 </pre>
 
-# 7.7 Account Deletion Cleanup Fixes
+# 7.6 Account Deletion Cleanup Fixes
 
 ## 1. Abstract
 
@@ -37,21 +37,21 @@ No fields are added or removed.
 
 #### 3.1.1. Invariants
 
-Replaces the last sentence of XLS-7 §3.1.6 rule 3: the invariant fails the transaction if `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled. Without any of these amendments, a failed check only writes a log message, and the transaction is not changed.
+Replaces the last sentence of [XLS-7 §3.1.6](../README.md#316-invariants) rule 3: the invariant fails the transaction if `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled. Without any of these amendments, a failed check only writes a log message, and the transaction is not changed.
 
 ### 3.2. Transaction: `PaymentChannelClaim`
 
 #### 3.2.1. State Changes
 
-Replaces the time test in XLS-7 §3.4.4 rule 4: the channel closes if the close time of the previous ledger is later than its `Expiration` or `CancelAfter` time. Without the amendment, the channel closes if the close time is equal to or later than that time.
+Replaces the time test in [XLS-7 §3.4.4](../README.md#344-state-changes) rule 4: the channel closes if the close time of the previous ledger is later than its `Expiration` or `CancelAfter` time. Without the amendment, the channel closes if the close time is equal to or later than that time.
 
-Changes XLS-7 §3.4.4 rule 1: the new `Expiration` is the close time of the previous ledger plus `SettleDelay`, and the sum stops at `4294967295`. Without the amendment, the sum is computed modulo 2^32.
+Changes [XLS-7 §3.4.4](../README.md#344-state-changes) rule 1: the new `Expiration` is the close time of the previous ledger plus `SettleDelay`, and the sum stops at `4294967295`. Without the amendment, the sum is computed modulo 2^32.
 
 ### 3.3. Transaction: `PaymentChannelFund`
 
 #### 3.3.1. Failure Conditions
 
-The time test in XLS-7 §3.5.3.1 is the same as in §3.2.1 of this patch.
+The time test in [XLS-7 §3.5.3.1](../README.md#3531-protocol-level-failures) is the same as in [§3.2.1](#321-state-changes) of this patch.
 
 ## 4. Rationale
 

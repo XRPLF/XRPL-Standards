@@ -1,5 +1,5 @@
 <pre>
-  xls: 7.6
+  xls: 7.8
   title: Sponsored Fees and Reserves
   description: Allow an account to fund fees and reserves on behalf of another account
   implementation: https://github.com/XRPLF/rippled/pull/7350
@@ -11,7 +11,7 @@
   updated: 2026-12-06
 </pre>
 
-# 7.6 Sponsored Fees and Reserves
+# 7.8 Sponsored Fees and Reserves
 
 ## 1. Abstract
 
@@ -31,14 +31,14 @@ A sponsor pays the account reserve of a sponsored account. When the sponsored ac
 
 #### 3.1.1. Deletion
 
-Adds to XLS-7 §3.1.5:
+Adds to [XLS-7 §3.1.5](../README.md#315-deletion):
 
 - The account has no `SponsoringOwnerCount` and no `SponsoringAccountCount` field.
 - `Sponsorship` blocks deletion. A `Sponsorship` is in the owner directories of the sponsor and of the sponsee.
 
 #### 3.1.2. Invariants
 
-The `AccountRootsDeletedClean` invariant (XLS-7 §3.1.6) also checks that a deleted account has no `SponsoredOwnerCount`, `SponsoringOwnerCount`, `SponsoringAccountCount`, or `Sponsor` field. If `Sponsor` is enabled, a failed check fails the transaction.
+The `AccountRootsDeletedClean` invariant ([XLS-7 §3.1.6](../README.md#316-invariants)) also checks that a deleted account has no `SponsoredOwnerCount`, `SponsoringOwnerCount`, `SponsoringAccountCount`, or `Sponsor` field. If `Sponsor` is enabled, a failed check fails the transaction.
 
 Two invariants check sponsor counts for every transaction, `AccountDelete` included:
 
@@ -57,20 +57,20 @@ These invariants have no amendment gate. Before `Sponsor`, no ledger entry has t
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
 
-A fee sponsor (`spfSponsorFee`) can pay the fee of an `AccountDelete`. The fee check of XLS-7 §3.2.3.2 then uses the funds of the sponsor, as XLS-68 describes.
+A fee sponsor (`spfSponsorFee`) can pay the fee of an `AccountDelete`. The fee check of [XLS-7 §3.2.3.2](../README.md#3232-protocol-level-failures) then uses the funds of the sponsor, as [XLS-68 §3.6.3.2](../../XLS-0068-sponsored-fees-and-reserves/README.md#3632-fee-sponsorship-failures) describes.
 
 ##### 3.2.1.2. Protocol-Level Failures
 
-Adds to XLS-7 §3.2.3.2, after the NFT checks and before the `Sequence` gap check:
+Adds to [XLS-7 §3.2.3.2](../README.md#3232-protocol-level-failures), after the NFT checks and before the `Sequence` gap check:
 
 - `Account` has a `Sponsor` field, and `Destination` is not that sponsor. (`tecNO_SPONSOR_PERMISSION`)
 - `Account` has a `SponsoringOwnerCount` or `SponsoringAccountCount` field. (`tecHAS_OBLIGATIONS`)
 
 #### 3.2.2. State Changes
 
-Adds to XLS-7 §3.2.4, after the XRP transfer: if `Account` has a `Sponsor`, the `SponsoringAccountCount` of the sponsor goes down by one, and the `Sponsor` field is removed from `Account`.
+Adds to [XLS-7 §3.2.4](../README.md#324-state-changes), after the XRP transfer: if `Account` has a `Sponsor`, the `SponsoringAccountCount` of the sponsor goes down by one, and the `Sponsor` field is removed from `Account`.
 
-Changes XLS-7 §3.2.4 rule 1: if a deleted object has a `Sponsor`, the `SponsoredOwnerCount` of its owner and the `SponsoringOwnerCount` of its sponsor also go down by the reserve count of the object.
+Changes [XLS-7 §3.2.4](../README.md#324-state-changes) rule 1: if a deleted object has a `Sponsor`, the `SponsoredOwnerCount` of its owner and the `SponsoringOwnerCount` of its sponsor also go down by the reserve count of the object.
 
 ### 3.3. RPC: `account_objects`
 
@@ -78,8 +78,8 @@ With `deletion_blockers_only`, the response includes `Sponsorship` entries (type
 
 ## 4. Rationale
 
-See XLS-68.
+See [XLS-68 §5.2](../../XLS-0068-sponsored-fees-and-reserves/README.md#52-changes-to-accountdelete-behavior).
 
 ## 5. Security Considerations
 
-See XLS-68.
+See [XLS-68 §8.1](../../XLS-0068-sponsored-fees-and-reserves/README.md#81-security-axioms).

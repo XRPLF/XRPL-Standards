@@ -30,7 +30,7 @@ A `Destination` with `lsfDepositAuth` can preauthorize a set of credentials inst
 
 #### 3.1.1. Deletion
 
-Adds `Credential` to the types that `AccountDelete` deletes (XLS-7 §3.1.5). A `Credential` is in the owner directory of its issuer, and also of its subject if the subject is not the issuer. `AccountDelete` removes it from both directories, and reduces the `OwnerCount` of the account that owns it (the subject if accepted, else the issuer).
+Adds `Credential` to the types that `AccountDelete` deletes ([XLS-7 §3.1.5](../README.md#315-deletion)). A `Credential` is in the owner directory of its issuer, and also of its subject if the subject is not the issuer. `AccountDelete` removes it from both directories, and reduces the `OwnerCount` of the account that owns it (the subject if accepted, else the issuer).
 
 ### 3.2. Transaction: `AccountDelete`
 
@@ -44,7 +44,7 @@ Adds `Credential` to the types that `AccountDelete` deletes (XLS-7 §3.1.5). A `
 
 ##### 3.2.2.1. Data Verification
 
-Adds to XLS-7 §3.2.3.1:
+Adds to [XLS-7 §3.2.3.1](../README.md#3231-data-verification):
 
 - `CredentialIDs` is present and `Credentials` is not enabled. (`temDISABLED`)
 - `CredentialIDs` is empty, has more than 8 entries, or has a duplicate entry. (`temMALFORMED`)
@@ -53,23 +53,23 @@ Adds to XLS-7 §3.2.3.1:
 
 ##### 3.2.2.2. Protocol-Level Failures
 
-Adds to XLS-7 §3.2.3.2, after the destination tag check:
+Adds to [XLS-7 §3.2.3.2](../README.md#3232-protocol-level-failures), after the destination tag check:
 
 - An entry of `CredentialIDs` does not exist, does not have `Account` as its subject, or is not accepted. (`tecBAD_CREDENTIALS`)
 
 If `CredentialIDs` is present, the deposit authorization check runs when the transaction is applied, after the owner directory checks:
 
-- One of the credentials is expired. The transaction deletes each expired credential in the list, and this deletion stays in the ledger. (`tecEXPIRED`) For a failed deletion, see [XLS-7.8](../7.8-fix-cleanup-3_1_3/README.md).
+- One of the credentials is expired. The transaction deletes each expired credential in the list, and this deletion stays in the ledger. (`tecEXPIRED`) For a failed deletion, see [XLS-7.5](../7.5-fix-cleanup-3_1_3/README.md).
 - `Destination` has `lsfDepositAuth`, and `Destination` has not preauthorized `Account` or the set of credentials. (`tecNO_PERMISSION`)
 
 #### 3.2.3. State Changes
 
-Adds to XLS-7 §3.2.4 rule 1: each `Credential` in the owner directory is deleted.
+Adds to [XLS-7 §3.2.4](../README.md#324-state-changes) rule 1: each `Credential` in the owner directory is deleted.
 
 ## 4. Rationale
 
-See XLS-70.
+See [XLS-70 §3.1.6](../../XLS-0070-credentials/README.md#316-deletion) and [XLS-70 Appendix A.5](../../XLS-0070-credentials/README.md#a5-can-a-credential-issuer-delete-their-account).
 
 ## 5. Security Considerations
 
-See XLS-70.
+See [XLS-70 §5](../../XLS-0070-credentials/README.md#5-security-considerations).

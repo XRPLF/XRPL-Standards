@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/129
   created: 2023-08-18
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 7.3 Price Oracles on XRP Ledger
@@ -27,18 +27,18 @@ An `Oracle` is not an obligation to another account. An account must be able to 
 
 #### 3.1.1. Deletion
 
-Adds `Oracle` to the types that `AccountDelete` deletes (XLS-7 §3.1.5).
+Adds `Oracle` to the types that `AccountDelete` deletes ([XLS-7 §3.1.5](../README.md#315-deletion)).
 
 ### 3.2. Transaction: `AccountDelete`
 
 #### 3.2.1. State Changes
 
-Adds to XLS-7 §3.2.4 rule 1: each `Oracle` of the account is deleted. The `OwnerCount` of the account goes down by the reserve count of the `Oracle` (one or two, see XLS-47).
+Adds to [XLS-7 §3.2.4](../README.md#324-state-changes) rule 1: each `Oracle` of the account is deleted. The `OwnerCount` of the account goes down by the reserve count of the `Oracle` (one or two, see [XLS-47 §3.2.4](../../XLS-0047-PriceOracles/README.md#324-reserves)).
 
 ## 4. Rationale
 
-See XLS-47.
+See [XLS-47 §3.2.5](../../XLS-0047-PriceOracles/README.md#325-deletion).
 
 ## 5. Security Considerations
 
-See XLS-47.
+See [XLS-47 §5](../../XLS-0047-PriceOracles/README.md#5-security-considerations).
