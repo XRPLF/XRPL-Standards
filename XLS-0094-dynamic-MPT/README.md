@@ -46,7 +46,7 @@ This proposal introduces:
     - `lsfMPTCanTrade`
     - `lsfMPTCanTransfer`
     - `lsfMPTCanClawback`
-    - `lsfMPTCanHoldConfidentialBalance` (from XLS-96 Confidential MPT)
+    - `lsfMPTCanHoldConfidentialBalance` (from [XLS-96 §3.4.3](../XLS-0096-confidential-mpt/README.md#343-flags))
 
 This feature will require an amendment, `DynamicMPT`.
 Setting `lsfMPTCanHoldConfidentialBalance`, or making it immutable, also requires the `ConfidentialTransfer` amendment.
@@ -71,17 +71,17 @@ The field has a default value of 0. When its value is 0, the field is absent fro
 
 On-ledger bits are prefixed `lsif`, and share the same numeric values as the corresponding `tif` bits. (See [Section 2.2.1.1.](#2211-immutableflags) for the transaction bits.) The value starts at `0x00000002` and `0x00000001` is reserved for consistency purposes.
 
-| Flag Name                           |  Hex Value   | Decimal Value | Description                                                                           |
-| ----------------------------------- | :----------: | :-----------: | ------------------------------------------------------------------------------------- |
-| `lsifMPTCanLock`                    | `0x00000002` |       2       | Indicate flag `lsfMPTCanLock` immutable.                                              |
-| `lsifMPTRequireAuth`                | `0x00000004` |       4       | Indicate flag `lsfMPTRequireAuth` immutable.                                          |
-| `lsifMPTCanEscrow`                  | `0x00000008` |       8       | Indicate flag `lsfMPTCanEscrow` immutable.                                            |
-| `lsifMPTCanTrade`                   | `0x00000010` |      16       | Indicate flag `lsfMPTCanTrade` immutable.                                             |
-| `lsifMPTCanTransfer`                | `0x00000020` |      32       | Indicate flag `lsfMPTCanTransfer` immutable.                                          |
-| `lsifMPTCanClawback`                | `0x00000040` |      64       | Indicate flag `lsfMPTCanClawback` immutable.                                          |
-| `lsifMPTCanHoldConfidentialBalance` | `0x00000080` |      128      | Indicate flag `lsfMPTCanHoldConfidentialBalance` immutable. (XLS-96 Confidential MPT) |
-| `lsifMPTMetadata`                   | `0x00010000` |     65536     | Indicate field `MPTokenMetadata` immutable.                                           |
-| `lsifMPTTransferFee`                | `0x00020000` |    131072     | Indicate field `TransferFee` immutable.                                               |
+| Flag Name                           |  Hex Value   | Decimal Value | Description                                                                                                                     |
+| ----------------------------------- | :----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------------- |
+| `lsifMPTCanLock`                    | `0x00000002` |       2       | Indicate flag `lsfMPTCanLock` immutable.                                                                                        |
+| `lsifMPTRequireAuth`                | `0x00000004` |       4       | Indicate flag `lsfMPTRequireAuth` immutable.                                                                                    |
+| `lsifMPTCanEscrow`                  | `0x00000008` |       8       | Indicate flag `lsfMPTCanEscrow` immutable.                                                                                      |
+| `lsifMPTCanTrade`                   | `0x00000010` |      16       | Indicate flag `lsfMPTCanTrade` immutable.                                                                                       |
+| `lsifMPTCanTransfer`                | `0x00000020` |      32       | Indicate flag `lsfMPTCanTransfer` immutable.                                                                                    |
+| `lsifMPTCanClawback`                | `0x00000040` |      64       | Indicate flag `lsfMPTCanClawback` immutable.                                                                                    |
+| `lsifMPTCanHoldConfidentialBalance` | `0x00000080` |      128      | Indicate flag `lsfMPTCanHoldConfidentialBalance` immutable. ([XLS-96 §3.4.3](../XLS-0096-confidential-mpt/README.md#343-flags)) |
+| `lsifMPTMetadata`                   | `0x00010000` |     65536     | Indicate field `MPTokenMetadata` immutable.                                                                                     |
+| `lsifMPTTransferFee`                | `0x00020000` |    131072     | Indicate field `TransferFee` immutable.                                                                                         |
 
 #### 2.1.3. Ownership
 
@@ -99,9 +99,9 @@ The deletion rules of this ledger entry do not change.
 
 1. `DynamicMPT`: no transaction clears a bit of `ImmutableFlags`. Only `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` write the field, and `MPTokenIssuanceSet` only adds bits (see [State Changes](#236-state-changes)). The transactor checks enforce this. No invariant checker tests it.
 2. `DynamicMPT`: a field or MPT issuance flag whose bit is set in `ImmutableFlags` is not changed by `MPTokenIssuanceSet`. The checks in [Failure Conditions](#234-failure-conditions) enforce this. No invariant checker tests it.
-3. `fixCleanup3_5_0`: if an `MPTokenIssuance` exists before and after a transaction, every flag set before the transaction, other than `lsfMPTLocked`, is also set after it ([XLS-94.1](./94.1-fix-cleanup-3_5_0/README.md)). This invariant is checked for every transaction, also a failed one. Before `fixCleanup3_5_0`, no invariant checker tests this.
+3. `fixCleanup3_5_0`: if an `MPTokenIssuance` exists before and after a transaction, every flag set before the transaction, other than `lsfMPTLocked`, is also set after it ([XLS-94.1 §3.1.2](./94.1-fix-cleanup-3_5_0/README.md#312-invariants)). This invariant is checked for every transaction, also a failed one. Before `fixCleanup3_5_0`, no invariant checker tests this.
 
-No invariant checker reads `ImmutableFlags`, `MPTokenMetadata` or `TransferFee`. The `MPTokenIssuance` and `MPToken` invariants of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md#318-invariants) also apply. For example, a successful `MPTokenIssuanceSet` creates and deletes no `MPTokenIssuance` and no `MPToken`.
+No invariant checker reads `ImmutableFlags`, `MPTokenMetadata` or `TransferFee`. The `MPTokenIssuance` and `MPToken` invariants of XLS-33 ([§3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants) and [§3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants)) also apply. For example, a successful `MPTokenIssuanceSet` creates and deletes no `MPTokenIssuance` and no `MPToken`.
 
 #### 2.1.7. RPC Name
 
@@ -152,17 +152,17 @@ This is a new field added to MPTokenIssuanceCreate transaction, the other fields
 
 Transaction-level bits are prefixed `tif` (`Transaction Immutable Flag`). The corresponding on-ledger bits (prefixed `lsif` for `Ledger-Specific Immutable Flag`) share the same numeric values. (See [Section 2.1.2.1.](#2121-immutableflags) for the on-ledger bits.) The value starts at `0x00000002` and `0x00000001` is reserved for consistency purposes.
 
-| Flag Name                          |  Hex Value   | Decimal Value | Description                                                                                       |
-| ---------------------------------- | :----------: | :-----------: | ------------------------------------------------------------------------------------------------- |
-| `tifMPTCanLock`                    | `0x00000002` |       2       | Make flag `lsfMPTCanLock` immutable.                                                              |
-| `tifMPTRequireAuth`                | `0x00000004` |       4       | Make flag `lsfMPTRequireAuth` immutable.                                                          |
-| `tifMPTCanEscrow`                  | `0x00000008` |       8       | Make flag `lsfMPTCanEscrow` immutable.                                                            |
-| `tifMPTCanTrade`                   | `0x00000010` |      16       | Make flag `lsfMPTCanTrade` immutable.                                                             |
-| `tifMPTCanTransfer`                | `0x00000020` |      32       | Make flag `lsfMPTCanTransfer` immutable.                                                          |
-| `tifMPTCanClawback`                | `0x00000040` |      64       | Make flag `lsfMPTCanClawback` immutable.                                                          |
-| `tifMPTCanHoldConfidentialBalance` | `0x00000080` |      128      | Make flag `lsfMPTCanHoldConfidentialBalance` immutable. Requires `ConfidentialTransfer` (XLS-96). |
-| `tifMPTMetadata`                   | `0x00010000` |     65536     | Make field `MPTokenMetadata` immutable.                                                           |
-| `tifMPTTransferFee`                | `0x00020000` |    131072     | Make field `TransferFee` immutable.                                                               |
+| Flag Name                          |  Hex Value   | Decimal Value | Description                                                                                                                                                                    |
+| ---------------------------------- | :----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tifMPTCanLock`                    | `0x00000002` |       2       | Make flag `lsfMPTCanLock` immutable.                                                                                                                                           |
+| `tifMPTRequireAuth`                | `0x00000004` |       4       | Make flag `lsfMPTRequireAuth` immutable.                                                                                                                                       |
+| `tifMPTCanEscrow`                  | `0x00000008` |       8       | Make flag `lsfMPTCanEscrow` immutable.                                                                                                                                         |
+| `tifMPTCanTrade`                   | `0x00000010` |      16       | Make flag `lsfMPTCanTrade` immutable.                                                                                                                                          |
+| `tifMPTCanTransfer`                | `0x00000020` |      32       | Make flag `lsfMPTCanTransfer` immutable.                                                                                                                                       |
+| `tifMPTCanClawback`                | `0x00000040` |      64       | Make flag `lsfMPTCanClawback` immutable.                                                                                                                                       |
+| `tifMPTCanHoldConfidentialBalance` | `0x00000080` |      128      | Make flag `lsfMPTCanHoldConfidentialBalance` immutable. Requires `ConfidentialTransfer` ([XLS-96 §3.4.4.1](../XLS-0096-confidential-mpt/README.md#3441-mutability--defaults)). |
+| `tifMPTMetadata`                   | `0x00010000` |     65536     | Make field `MPTokenMetadata` immutable.                                                                                                                                        |
+| `tifMPTTransferFee`                | `0x00020000` |    131072     | Make field `TransferFee` immutable.                                                                                                                                            |
 
 #### 2.2.2. Transaction Fee
 
@@ -223,15 +223,15 @@ The bit layout of `ImmutableFlags` is the same as in `MPTokenIssuanceCreate` ([S
 
 These flags are added to the `Flags` field of `MPTokenIssuanceSet` (see the original values in [MPTokenIssuanceSet Flags](https://xrpl.org/docs/references/protocol/transactions/types/mptokenissuanceset#mptokenissuanceset-flags)). This proposal adds the following new `Flags` values to set MPT issuance flags. These flags are one-way: once set, they cannot be unset by `MPTokenIssuanceSet`.
 
-| Flag Name                            |  Hex Value   | Decimal Value | Description                                                                                                                                         |
-| ------------------------------------ | :----------: | :-----------: | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tfMPTSetCanLock`                    | `0x00000004` |       4       | Sets the `lsfMPTCanLock` flag. Enables the token to be locked both individually and globally.                                                       |
-| `tfMPTSetRequireAuth`                | `0x00000008` |       8       | Sets the `lsfMPTRequireAuth` flag. Requires individual holders to be authorized.                                                                    |
-| `tfMPTSetCanEscrow`                  | `0x00000010` |      16       | Sets the `lsfMPTCanEscrow` flag. Allows holders to place balances into escrow.                                                                      |
-| `tfMPTSetCanTrade`                   | `0x00000020` |      32       | Sets the `lsfMPTCanTrade` flag. Allows holders to trade balances on the XRPL DEX.                                                                   |
-| `tfMPTSetCanTransfer`                | `0x00000040` |      64       | Sets the `lsfMPTCanTransfer` flag. Allows tokens to be transferred to non-issuer accounts.                                                          |
-| `tfMPTSetCanClawback`                | `0x00000080` |      128      | Sets the `lsfMPTCanClawback` flag. Enables the issuer to claw back tokens, for example with `Clawback`.                                             |
-| `tfMPTSetCanHoldConfidentialBalance` | `0x00000100` |      256      | Sets the `lsfMPTCanHoldConfidentialBalance` flag. Enables the token to be held in a confidential balance. Requires `ConfidentialTransfer` (XLS-96). |
+| Flag Name                            |  Hex Value   | Decimal Value | Description                                                                                                                                                                                                      |
+| ------------------------------------ | :----------: | :-----------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tfMPTSetCanLock`                    | `0x00000004` |       4       | Sets the `lsfMPTCanLock` flag. Enables the token to be locked both individually and globally.                                                                                                                    |
+| `tfMPTSetRequireAuth`                | `0x00000008` |       8       | Sets the `lsfMPTRequireAuth` flag. Requires individual holders to be authorized.                                                                                                                                 |
+| `tfMPTSetCanEscrow`                  | `0x00000010` |      16       | Sets the `lsfMPTCanEscrow` flag. Allows holders to place balances into escrow.                                                                                                                                   |
+| `tfMPTSetCanTrade`                   | `0x00000020` |      32       | Sets the `lsfMPTCanTrade` flag. Allows holders to trade balances on the XRPL DEX.                                                                                                                                |
+| `tfMPTSetCanTransfer`                | `0x00000040` |      64       | Sets the `lsfMPTCanTransfer` flag. Allows tokens to be transferred to non-issuer accounts.                                                                                                                       |
+| `tfMPTSetCanClawback`                | `0x00000080` |      128      | Sets the `lsfMPTCanClawback` flag. Enables the issuer to claw back tokens, for example with `Clawback`.                                                                                                          |
+| `tfMPTSetCanHoldConfidentialBalance` | `0x00000100` |      256      | Sets the `lsfMPTCanHoldConfidentialBalance` flag. Enables the token to be held in a confidential balance. Requires `ConfidentialTransfer` ([XLS-96 §3.11.3](../XLS-0096-confidential-mpt/README.md#3113-flags)). |
 
 **Terminology**:
 We will call those flags `tfMPTSet*` as **capability-setting flags**.
@@ -250,15 +250,15 @@ The base transaction fee for this transaction follows the standard XRP Ledger fe
 
 #### 2.3.4. Failure Conditions
 
-These conditions are added to the `MPTokenIssuanceSet` failure conditions of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md#354-failure-conditions). [XLS-96](../XLS-0096-confidential-mpt/README.md) adds the checks for `IssuerEncryptionKey`, `AuditorEncryptionKey` and `ConfidentialOutstandingAmount`. [XLS-90](../XLS-0090-multi-purpose-token-domain/README.md) adds the checks for `DomainID`.
+These conditions are added to the `MPTokenIssuanceSet` failure conditions of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md#354-failure-conditions). [XLS-96 §3.11.5](../XLS-0096-confidential-mpt/README.md#3115-failure-conditions) adds the checks for `IssuerEncryptionKey`, `AuditorEncryptionKey` and `ConfidentialOutstandingAmount`. [XLS-90 §3.3.3](../XLS-0090-multi-purpose-token-domain/README.md#333-failure-conditions) adds the checks for `DomainID`.
 
-Conditions 1 and 2 are checked after XLS-33 §3.5.4.1 conditions 1 and 2, and before XLS-33 condition 3. Condition 3 is XLS-33 §3.5.4.1 condition 5. Conditions 10 to 12 are XLS-33 §3.5.4.2 conditions 1 to 3. The XLS-33 `Holder` checks (§3.5.4.2 conditions 4 and 5) and the XLS-90 `DomainID` checks come after condition 12. The XLS-33 `Holder` checks do not apply to a transaction that changes a field or flag of this specification, because condition 4 rejects `Holder` in such a transaction. The XLS-96 encryption key checks come between conditions 17 and 18, and its other checks come after condition 18.
+Conditions 1 and 2 are checked after [XLS-33 §3.5.4.1](../XLS-0033-multi-purpose-tokens/README.md#3541-data-verification) conditions 1 and 2, and before XLS-33 condition 3. Condition 3 is XLS-33 §3.5.4.1 condition 5. Conditions 10 to 12 are [XLS-33 §3.5.4.2](../XLS-0033-multi-purpose-tokens/README.md#3542-protocol-level-failures) conditions 1 to 3. The XLS-33 `Holder` checks (§3.5.4.2 conditions 4 and 5) and the [XLS-90 §3.3.3](../XLS-0090-multi-purpose-token-domain/README.md#333-failure-conditions) `DomainID` checks come after condition 12. The XLS-33 `Holder` checks do not apply to a transaction that changes a field or flag of this specification, because condition 4 rejects `Holder` in such a transaction. The [XLS-96 §3.11.5](../XLS-0096-confidential-mpt/README.md#3115-failure-conditions) encryption key checks come between conditions 17 and 18, and its other checks come after condition 18.
 
 ##### 2.3.4.1. Data Verification
 
 1. A capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags` is present, and the `DynamicMPT` amendment is not enabled. (`temDISABLED`)
 2. `tfMPTSetCanHoldConfidentialBalance` is set, or `ImmutableFlags` contains `tifMPTCanHoldConfidentialBalance`, and the `ConfidentialTransfer` amendment is not enabled. (`temDISABLED`)
-3. `Flags` is `0` and the transaction has no other field that makes a change. (`temMALFORMED`) The `SingleAssetVault` and `ConfidentialTransfer` amendments also turn on this check (XLS-33 §3.5.4.1 condition 5, [XLS-33.9](../XLS-0033-multi-purpose-tokens/33.9-single-asset-vault/README.md)).
+3. `Flags` is `0` and the transaction has no other field that makes a change. (`temMALFORMED`) The `SingleAssetVault` and `ConfidentialTransfer` amendments also turn on this check ([XLS-33 §3.5.4.1](../XLS-0033-multi-purpose-tokens/README.md#3541-data-verification) condition 5, [XLS-33.9 §3.1.1](../XLS-0033-multi-purpose-tokens/33.9-single-asset-vault/README.md#311-failure-conditions)).
 4. `Holder` is present together with a capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags`. (`temMALFORMED`)
 5. `tfMPTLock` or `tfMPTUnlock` is set together with a capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags`. (`temMALFORMED`)
 6. `TransferFee` is greater than 50000. (`temBAD_TRANSFER_FEE`)
@@ -269,7 +269,7 @@ Conditions 1 and 2 are checked after XLS-33 §3.5.4.1 conditions 1 and 2, and be
 ##### 2.3.4.2. Protocol-Level Failures
 
 10. `MPTokenIssuance` object doesn't exist for the provided `MPTokenIssuanceID`. (`tecOBJECT_NOT_FOUND`)
-11. The `MPTokenIssuance` does not have `lsfMPTCanLock`, and `tfMPTLock` or `tfMPTUnlock` is set. (`tecNO_PERMISSION`) Under `MPTokensV1` alone, the transaction fails for every change to such an issuance. With `DynamicMPT` (or `SingleAssetVault`), it fails only for a lock or unlock, so the issuer can set `lsfMPTCanLock` with `tfMPTSetCanLock` (XLS-33 §3.5.4.2 condition 2, [XLS-33.9](../XLS-0033-multi-purpose-tokens/33.9-single-asset-vault/README.md)).
+11. The `MPTokenIssuance` does not have `lsfMPTCanLock`, and `tfMPTLock` or `tfMPTUnlock` is set. (`tecNO_PERMISSION`) Under `MPTokensV1` alone, the transaction fails for every change to such an issuance. With `DynamicMPT` (or `SingleAssetVault`), it fails only for a lock or unlock, so the issuer can set `lsfMPTCanLock` with `tfMPTSetCanLock` ([XLS-33 §3.5.4.2](../XLS-0033-multi-purpose-tokens/README.md#3542-protocol-level-failures) condition 2, [XLS-33.9 §3.1.1](../XLS-0033-multi-purpose-tokens/33.9-single-asset-vault/README.md#311-failure-conditions)).
 12. `MPTokenIssuance`'s issuer is not `Account`. (`tecNO_PERMISSION`)
 13. A capability-setting flag is set, but the corresponding `lsif` bit is already set in `ImmutableFlags`. (`tecNO_PERMISSION`)
 14. `MPTokenMetadata` is present, but `lsifMPTMetadata` is set in `ImmutableFlags`. (`tecNO_PERMISSION`)
