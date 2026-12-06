@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # Sponsored Fees and Reserves
@@ -112,7 +112,7 @@ This subsection consolidates the rules that determine _which_ sponsorship source
 1. **A `Sponsorship` object always governs, and there is no fallback.** If a `Sponsorship` object exists between the sponsor and the sponsee, it is always the authoritative source for that sponsorship: its budgets (`FeeAmount`, `RemainingOwnerCount`) are the ones checked and consumed, and its limits (`MaxFee`) always apply. This holds even when the sponsor also co-signs the transaction; a co-signature never bypasses the object's budget and never falls back to the sponsor's `AccountRoot.Balance`. If the budget is exhausted, the transaction fails rather than charging the sponsor's balance. This keeps the accounting predictable; by creating the object, the sponsor has opted into explicit budgets, and those budgets are the single source of truth for what the sponsee may spend. A sponsor who wants to co-sign directly from their balance again can delete the `Sponsorship` object via `SponsorshipSet`. See [sections 3.6.3.2](#3632-fee-sponsorship-failures), [3.6.3.3](#3633-reserve-sponsorship-failures), and [4.2](#42-pre-funded-vs-co-signed-sponsorship).
 2. **Authorization comes from exactly one of two mechanisms.** Either a populated `SponsorSignature` (co-signature), or an existing `Sponsorship` object whose relevant `lsfSponsorshipRequireSignFor*` flag is unset. There is no third mechanism — in particular, there is no granular delegation permission that authorizes sponsorship. See [section 3.12](#312-sponsor-authorization-mechanism). (An inner transaction of a `Batch` is authorized differently still, via the outer transaction's `BatchSigners` array instead of a populated `SponsorSignature`; see [section 3.11.3](#3113-inner-transactions).)
 3. **A co-signed fee may not draw the sponsor below its reserve.** Unlike an ordinary, non-sponsored fee (which may draw the paying account below its reserve), a co-signed sponsored fee is capped at the sponsor's `Balance - accountReserve`. The pre-funded path has no reserve interaction — it spends from `Sponsorship.FeeAmount`, capped by `MaxFee`. In both cases a shortfall is an outright failure rather than a partial charge. See [section 3.6.3.2](#3632-fee-sponsorship-failures).
-4. **Delegation.** If the transaction is submitted by a `Delegate` ([XLS-75](../XLS-0075-permission-delegation/README.md)):
+4. **Delegation.** If the transaction is submitted by a `Delegate` ([XLS-75 §3.3.1.1](../XLS-0075-permission-delegation/README.md#3311-delegate)):
    - **Fee sponsorship** is permitted. The pre-funded relationship that is consulted is the one recorded against the `Delegate` (the transaction's initiator), not against `tx.Account`. Rule 1 still applies to that relationship.
    - **Reserve sponsorship** is unconditionally rejected with `temINVALID` when `spfSponsorReserve` and `Delegate` are both present. The combinatorial test surface across every transaction type is too large to cover confidently in V1; this is a candidate for a future amendment.
    - See [section 3.15.1](#3151-permissioned-delegation).
@@ -571,7 +571,7 @@ Either `SigningPubKey`+`TxnSignature` or `Signers` must be included in the trans
 
 ###### 3.6.1.2.2. Signature Prefixes
 
-The bytes that a `SponsorSignature` signs over are prefixed with a role-specific hash prefix, distinct from the account's own signature prefix and from other role signatures (e.g. the `CounterpartySignature` used in [XLS-66](../XLS-0066-lending-protocol/README.md)):
+The bytes that a `SponsorSignature` signs over are prefixed with a role-specific hash prefix, distinct from the account's own signature prefix and from other role signatures (e.g. the `CounterpartySignature` used in [XLS-66 §3.8.1.1](../XLS-0066-lending-protocol/README.md#3811-counterpartysignature)):
 
 | Signing mode                                      | Hash prefix |
 | ------------------------------------------------- | ----------- |
@@ -685,7 +685,7 @@ Transaction types not on this list (e.g. `OfferCreate`, `TicketCreate`, `NFToken
 
 `spfSponsorReserve` is additionally disallowed, regardless of transaction type, in the following cases:
 
-- The outer transaction of a [`Batch`](../XLS-0056-batch/README.md).
+- The outer transaction of a `Batch` ([XLS-56 §2.2](../XLS-0056-batch/README.md#22-transaction-batch)).
   - `Batch` does not create any objects on its own, and therefore its use in the outer transaction would be confusing, as users may think that that means that all inner transactions are sponsored. The inner transactions should use `spfSponsorReserve` instead. See [section 3.11](#311-transaction-batch) for the full rules on sponsorship of `Batch` and its inner transactions.
 - All [pseudo-transactions](https://xrpl.org/docs/references/protocol/transactions/pseudo-transaction-types/pseudo-transaction-types) (currently `EnableAmendment`, `SetFee`, and `UNLModify`)
   - They are not on the allow-list, and they have no fee and create no reserve for any one account.
@@ -734,7 +734,7 @@ _Note: This transaction may still be fee-sponsored, via the standard `Sponsor` f
 | `MaxFee`                   | No          | `string`  | `Amount`      | N/A           | The maximum fee per transaction that will be sponsored. This is to prevent abuse/excessive draining of the sponsored fee pool.                                                                                                                                                                                                                                                                                            |
 | `RemainingOwnerCountDelta` | No          | `number`  | `Int32`       | N/A           | The change (positive or negative) to apply to the `Sponsorship.RemainingOwnerCount` field. A positive value increases the sponsee's reserve budget; a negative value decreases it, clamped so the result never goes below zero.                                                                                                                                                                                           |
 
-`SponsorshipSet` is delegable via [XLS-75 permissioned delegation](../XLS-0075-permission-delegation/README.md) — a `Delegate` may submit this transaction on behalf of `Account` subject to the standard delegation permission checks.
+`SponsorshipSet` is delegable. A `Delegate` may submit this transaction on behalf of `Account`, subject to the delegation permission checks in [XLS-75 §3.3.1.2](../XLS-0075-permission-delegation/README.md#3312-granular-permission-checks).
 
 #### 3.7.2. Flags
 
@@ -949,7 +949,7 @@ This transaction uses the standard transaction fee (currently 10 drops, subject 
 
 #### 3.8.5. Failure Conditions
 
-All failure conditions mentioned in [section 3.6.3](#363-failure-conditions) still apply here. `SponsorshipTransfer` is **not delegable** via [XLS-75 permissioned delegation](../XLS-0075-permission-delegation/README.md). A `SponsorshipTransfer` with a `Delegate` field fails with `temINVALID` (or `temDISABLED` if `PermissionDelegationV1_1` is not enabled).
+All failure conditions mentioned in [section 3.6.3](#363-failure-conditions) still apply here. `SponsorshipTransfer` is **not delegable** ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)). A `SponsorshipTransfer` with a `Delegate` field fails with `temINVALID` (or `temDISABLED` if `PermissionDelegationV1_1` is not enabled).
 
 Additional failure conditions specific to `SponsorshipTransfer`:
 
@@ -1147,7 +1147,7 @@ Additional state changes:
 
 ### 3.11. Transaction: `Batch`
 
-[`Batch`](../XLS-0056-batch/README.md) (XLS-56) groups multiple transactions into a single atomic unit. Sponsorship interacts with `Batch` in a few specific ways.
+`Batch` ([XLS-56 §2.2](../XLS-0056-batch/README.md#22-transaction-batch)) groups multiple transactions into a single atomic unit. Sponsorship interacts with `Batch` in a few specific ways.
 
 #### 3.11.1. Fields
 
@@ -1255,7 +1255,7 @@ In this example, the outer `Flags` value is `tfAllOrNothing`, and each inner `Fl
 
 ### 3.12. Sponsor Authorization Mechanism
 
-_NOTE: There are no `SponsorFee` or `SponsorReserve` granular permissions in [XLS-75 permissioned delegation](../XLS-0075-permission-delegation/README.md). The mechanism below does not use the delegation-permission system._
+_NOTE: There are no `SponsorFee` or `SponsorReserve` granular permissions ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)). The mechanism below does not use the delegation permission checks of [XLS-75 §3.3.1.2](../XLS-0075-permission-delegation/README.md#3312-granular-permission-checks)._
 
 #### 3.12.1. Description
 
@@ -1488,7 +1488,7 @@ Sponsorship is a cross-cutting feature that touches almost every transaction typ
 
 #### 3.15.1. Permissioned Delegation
 
-Sponsorship and [permissioned delegation](../XLS-0075-permission-delegation/README.md) (XLS-75) can both appear on the same transaction. The rules are as follows:
+Sponsorship and permissioned delegation ([XLS-75 §3.3.1.1](../XLS-0075-permission-delegation/README.md#3311-delegate)) can both appear on the same transaction. The rules are as follows:
 
 - **Pre-funded sponsorship follows the transaction signer.** When a Delegate submits a transaction on behalf of `tx.Account`, the resolved sponsor is the one recorded against the delegate, regardless of who submitted the transaction. The `tx.Account`'s own sponsors are not consulted. The sponsor relationship with the Delegate is the one that is used.
 - **Reserve sponsorship + Delegation is blocked** (for now). If `spfSponsorReserve` and `tx.Delegate` are both included, the transaction fails with `temINVALID` (see [section 3.6.3.3.1](#36331-data-verification)). The combinatorial test surface across every transaction type is too large to cover confidently in V1; this case is a candidate for a future amendment.
@@ -2052,7 +2052,7 @@ The sponsor will have the standard problem of trying to get ahold of a debtor to
 
 ### A.7: What happens if the sponsor tries to `SponsorshipTransfer` but the sponsee doesn't have enough funds to cover the reserve?
 
-If the sponsor really needs to get out of the sponsor relationship ASAP without recouping the value of the reserve, they can pay the sponsee the amount of XRP they need to cover the reserve. These steps can be executed atomically via a [Batch transaction](../XLS-0056-batch/README.md), to ensure that the sponsee can't do something else with the funds before the `SponsorshipTransfer` transaction is validated.
+If the sponsor really needs to get out of the sponsor relationship ASAP without recouping the value of the reserve, they can pay the sponsee the amount of XRP they need to cover the reserve. These steps can be executed atomically via a `Batch` transaction in `ALLORNOTHING` mode ([XLS-56 §2.2.2.1](../XLS-0056-batch/README.md#2221-allornothing)), to ensure that the sponsee can't do something else with the funds before the `SponsorshipTransfer` transaction is validated.
 
 ### A.8: Would sponsored accounts carry a lower reserve?
 
