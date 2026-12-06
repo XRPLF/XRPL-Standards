@@ -63,10 +63,14 @@ When `fixCleanup3_5_0` is enabled, the following checks are added to parent §3.
 Parent §3.4.3.2 check 7: when `fixCleanup3_5_0` is enabled and `LoanBroker.CoverAvailable > 0`, the following run before parent check 5:
 
 - The asset cannot be transferred from the broker _pseudo-account_ to the owner. `lsfMPTCanTransfer` is not checked.
-  1. For MPTs. (`tecNO_AUTH`)
-  2. For IOUs. (`terNO_RIPPLE`)
-- The owner is not authorized to hold the asset.
+  1. For MPTs, the `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+  2. For IOUs, rippling is disabled on both trust lines. (`terNO_RIPPLE`)
+- The owner is not authorized to hold the asset. A missing holding passes this check unless authorization is required.
+  1. For IOUs, the `Issuer` requires authorization and the owner has no trust line (`tecNO_LINE`), or its trust line is not authorized (`tecNO_AUTH`).
+  2. For MPTs, the `MPTokenIssuance` requires authorization and the owner's `MPToken` is missing or not authorized. (`tecNO_AUTH`)
 - The owner has no holding of the asset, and a holding cannot be added.
+  1. For IOUs, the `Issuer` account does not exist (`terNO_ACCOUNT`), or it does not have `lsfDefaultRipple` set (`terNO_RIPPLE`).
+  2. For MPTs, the `MPTokenIssuance` does not have `lsfMPTCanTransfer` set. (`tecNO_AUTH`)
 
 When `fixCleanup3_5_0` is not enabled, check 7 does not apply.
 
