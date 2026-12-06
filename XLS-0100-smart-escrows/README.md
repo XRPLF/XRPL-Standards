@@ -2,6 +2,7 @@
   xls: 100
   title: Smart Escrows
   description: Custom release conditions for escrows written in WebAssembly (WASM)
+  implementation: https://github.com/XRPLF/rippled/pull/6329
   author: Mayukha Vadari (@mvadari), David Fuelling (@sappenin)
   category: Amendment
   status: Draft
@@ -398,7 +399,7 @@ All Data Verification failures return a `tem`-level error.
 
 1. Smart Escrows are temporarily disabled by fee voting — i.e., `GasLimit` or `BytecodeSizeLimit` has been voted to `0` (`temTEMP_DISABLED`).
 2. `Bytecode` exceeds `BytecodeSizeLimit` (`temMALFORMED`).
-3. `Bytecode` is not valid WASM, or does not export an `escrow_finish` function with the required signature (`temINVALID_BYTECODE`). [XLS-102](../XLS-0102-wasm-vm/README.md) gives the full list of module checks.
+3. `Bytecode` is not valid WASM, or does not export an `escrow_finish` function with the required signature (`temINVALID_BYTECODE`). [XLS-102 §3.2.2](../XLS-0102-wasm-vm/README.md#322-module-validation) gives the full list of module checks.
 4. The WASM runtime fails while it checks `Bytecode` (`telFAILED_PROCESSING`). This is a local result. It says nothing about the `Bytecode`.
 5. The account, or its sponsor, does not have the reserve for the owner count of the `Escrow` (see [Reserves](#324-reserves)), or the `Sponsorship` entry's `RemainingOwnerCount` is less than that owner count (`tecINSUFFICIENT_RESERVE`).
 6. For an XRP escrow, the account balance after it locks `Amount` is less than the account reserve with the owner count of the `Escrow` added (`tecUNFUNDED`). If a sponsor pays the reserve for the `Escrow`, the owner count of the `Escrow` is not added.
