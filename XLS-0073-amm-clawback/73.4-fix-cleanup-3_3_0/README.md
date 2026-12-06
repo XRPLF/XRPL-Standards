@@ -17,12 +17,12 @@
 
 The `fixCleanup3_3_0` amendment makes these changes to the parent [XLS-73](../README.md):
 
-- The `AMMDeposit` checks of both pool assets use the common _pseudo-account_ deposit freeze rules of [XLS-64.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md) ([rippled#7382](https://github.com/XRPLF/rippled/pull/7382)).
+- The `AMMDeposit` checks of both pool assets use the common _pseudo-account_ deposit freeze rules of [XLS-64.1 §3.1.1.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3111-deposit-failure-conditions) ([rippled#7382](https://github.com/XRPLF/rippled/pull/7382)).
 - With `fixAMMv1_3`, `AMMClawback` fails with `tecPRECISION_LOSS` if the new LP token balance breaks the AMM invariant ([rippled#7032](https://github.com/XRPLF/rippled/pull/7032)).
 - Only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry ([rippled#7295](https://github.com/XRPLF/rippled/pull/7295)).
 - A deleted `AMM` entry must have an `Account` field, and its AMM account must be deleted in the same transaction.
 
-[XLS-30.9](../../XLS-0030-automated-market-maker/30.9-fix-cleanup-3_3_0/README.md) describes the `AMMDeposit` and `AMMWithdraw` changes of this amendment. All other parent behavior is unchanged.
+[XLS-30.9 §3.1](../../XLS-0030-automated-market-maker/30.9-fix-cleanup-3_3_0/README.md#31-transaction-ammdeposit) and [§3.2](../../XLS-0030-automated-market-maker/30.9-fix-cleanup-3_3_0/README.md#32-transaction-ammwithdraw) describe the `AMMDeposit` and `AMMWithdraw` changes of this amendment. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
@@ -41,7 +41,7 @@ No fields are added or removed.
 Replaces parent [§3.1.3.1](../README.md#3131-protocol-level-failures) checks 1 and 2. For each of the two pool assets:
 
 1. The account is not authorized to hold the asset, as in parent check 1. (`tecNO_AUTH` or `tecNO_LINE`)
-2. The deposit freeze rules of XLS-64.1 reject the deposit. The rules reject a deposit if the asset is globally frozen, if the depositor is frozen for it (unless the depositor is the issuer), or if the AMM account is frozen for it. (`tecFROZEN`)
+2. The deposit freeze rules of [XLS-64.1 §3.1.1.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3111-deposit-failure-conditions) reject the deposit. The rules reject a deposit if the asset is globally frozen, if the depositor is frozen for it (unless the depositor is the issuer), or if the AMM account is frozen for it. (`tecFROZEN`)
 
 ### 3.2. Transaction: `AMMClawback`
 

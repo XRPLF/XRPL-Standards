@@ -17,7 +17,7 @@
 
 The `fixAMMClawbackRounding` amendment makes these changes to the parent [XLS-73](../README.md):
 
-- If the holder is the last liquidity provider of the AMM, the `LPTokenBalance` is set to the holder's LP token balance before the withdrawal. `AMMWithdraw` does the same since the retired `fixAMMv1_1` amendment ([XLS-30](../../XLS-0030-automated-market-maker/README.md)).
+- If the holder is the last liquidity provider of the AMM, the `LPTokenBalance` is set to the holder's LP token balance before the withdrawal. `AMMWithdraw` does the same since the retired `fixAMMv1_1` amendment ([XLS-30 §3.7.5](../../XLS-0030-automated-market-maker/README.md#375-state-changes)).
 - With `Amount`, the LP tokens and the asset amounts are rounded in favor of the AMM.
 
 All other parent behavior is unchanged.
@@ -56,7 +56,7 @@ Adds to parent [§3.3.4.2](../README.md#3342-protocol-level-failures), during `d
 
 ## 4. Rationale
 
-`AMMClawback` is a withdrawal, so it uses the same last-provider rule as `AMMWithdraw`. The rounding of the LP tokens up and of the amounts down is the `AMMWithdraw` rounding of [XLS-30.3](../../XLS-0030-automated-market-maker/30.3-fix-amm-v1_3/README.md).
+`AMMClawback` is a withdrawal, so it uses the same last-provider rule as `AMMWithdraw`. The rounding of the LP tokens up and of the amounts down is the `AMMWithdraw` rounding of [XLS-30.3 §3.2.1](../../XLS-0030-automated-market-maker/30.3-fix-amm-v1_3/README.md#321-state-changes).
 
 ## 5. Security Considerations
 

@@ -57,9 +57,9 @@ Currently, a token whose issuer has enabled clawback cannot be put in an AMM poo
 
 Other amendments change behavior that this document uses, but their own specifications hold the rules:
 
-- `SingleAssetVault` ([XLS-65](../XLS-0065-single-asset-vault/README.md)): a `Clawback` from an AMM account fails with `tecPSEUDO_ACCOUNT` instead of `tecAMM_ACCOUNT`. See [XLS-39.3](../XLS-0039-clawback/39.3-single-asset-vault/README.md).
-- `DeepFreeze` ([XLS-77](../XLS-0077-deep-freeze/README.md)): the frozen transfer invariant fails a transaction that breaks it. Before `DeepFreeze`, a broken rule is only logged. See [§3.3.5](#335-state-changes).
-- `PermissionDelegationV1_1` ([XLS-75](../XLS-0075-permission-delegation/README.md)): a delegate can send `AMMClawback` for the issuer.
+- `SingleAssetVault` ([XLS-65](../XLS-0065-single-asset-vault/README.md)): a `Clawback` from an AMM account fails with `tecPSEUDO_ACCOUNT` instead of `tecAMM_ACCOUNT`. See [XLS-39.3 §3.1.1](../XLS-0039-clawback/39.3-single-asset-vault/README.md#311-failure-conditions).
+- `DeepFreeze` ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)): the frozen transfer invariant fails a transaction that breaks it. Before `DeepFreeze`, a broken rule is only logged. See [§3.3.5](#335-state-changes).
+- `PermissionDelegationV1_1` ([XLS-75 §3.3](../XLS-0075-permission-delegation/README.md#33-transaction-common-fields)): a delegate can send `AMMClawback` for the issuer.
 
 ## 3. Specification
 
@@ -118,7 +118,7 @@ The JSON format of this transaction does not change.
 
 This proposal introduces a new transaction type `AMMClawback` to allow asset issuers to claw back their assets from the AMM pool.
 
-`AMMClawback` can be an inner transaction of a `Batch` ([XLS-56](../XLS-0056-batch/README.md)).
+`AMMClawback` can be an inner transaction of a `Batch` ([XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification)).
 
 #### 3.3.1. Fields
 
@@ -239,7 +239,7 @@ After the withdrawal, the holder sends the `Asset` amount to the issuer, and als
 - `ValidAMM`: the `AMMWithdraw` rule of [XLS-30 §3.3.6](../XLS-0030-automated-market-maker/README.md#336-invariants). Before `fixAMMv1_3`, a broken rule is only logged ([XLS-73.2](./73.2-fix-amm-v1_3/README.md)). `fixCleanup3_3_0` adds deletion rules ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
 - `AccountRootsNotDeleted`: a successful `AMMClawback` can delete at most one `AccountRoot`, the AMM account.
 - `AccountRootsDeletedClean`: a deleted AMM account has a zero balance, a zero owner count, and no entries left, and its `AMM` entry is also deleted. A broken rule fails the transaction only with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`.
-- `TransfersNotFrozen` ([XLS-77](../XLS-0077-deep-freeze/README.md)): `AMMClawback` has the `OverrideFreeze` privilege, so it can move funds on a frozen or deep-frozen trust line, with one exception. If the line is an AMM trust line (`lsfAMMNode`) and its issuer does not have `lsfGlobalFreeze`, the privilege does not apply, and the transaction fails with `tecINVARIANT_FAILED` (with `DeepFreeze`). For example, this happens if the issuer of `Asset2` freezes the AMM account's trust line for `Asset2`, and `Asset2` goes to the holder. With `fixCleanup3_4_0`, the exception is removed ([XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md)).
+- `TransfersNotFrozen` ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)): `AMMClawback` has the `OverrideFreeze` privilege, so it can move funds on a frozen or deep-frozen trust line, with one exception. If the line is an AMM trust line (`lsfAMMNode`) and its issuer does not have `lsfGlobalFreeze`, the privilege does not apply, and the transaction fails with `tecINVARIANT_FAILED` (with `DeepFreeze`). For example, this happens if the issuer of `Asset2` freezes the AMM account's trust line for `Asset2`, and `Asset2` goes to the holder. With `fixCleanup3_4_0`, the exception is removed ([XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md)).
 - `ObjectHasPseudoAccount`: with `fixCleanup3_3_0`, a deleted `AMM` entry has an `Account` field, and its AMM account is deleted in the same transaction ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
 
 #### 3.3.6. Example JSON
@@ -388,7 +388,7 @@ Assume we have an AMM pool consisting two tokens FOO and BAR. And the proportion
 
 ### 3.4. Transaction: `Clawback`
 
-The issuer can not claw back from the AMM account using the `Clawback` transaction, with or without the AMMClawback amendment ([XLS-39](../XLS-0039-clawback/README.md)). The `AMMClawback` transaction is needed for the issuer to claw back from an AMM account.
+The issuer can not claw back from the AMM account using the `Clawback` transaction, with or without the AMMClawback amendment ([XLS-39 §3.3.4.2](../XLS-0039-clawback/README.md#3342-protocol-level-failures)). The `AMMClawback` transaction is needed for the issuer to claw back from an AMM account.
 
 #### 3.4.1. Fields
 
@@ -402,7 +402,7 @@ The fee for this transaction does not change.
 
 ##### 3.4.3.1. Protocol-Level Failures
 
-1. The issuer uses the `Clawback` transaction to claw back from an AMM account. (`tecAMM_ACCOUNT`) With `SingleAssetVault`, the result is `tecPSEUDO_ACCOUNT` ([XLS-39.3](../XLS-0039-clawback/39.3-single-asset-vault/README.md)).
+1. The issuer uses the `Clawback` transaction to claw back from an AMM account. (`tecAMM_ACCOUNT`) With `SingleAssetVault`, the result is `tecPSEUDO_ACCOUNT` ([XLS-39.3 §3.1.1](../XLS-0039-clawback/39.3-single-asset-vault/README.md#311-failure-conditions)).
 
 #### 3.4.4. State Changes
 
