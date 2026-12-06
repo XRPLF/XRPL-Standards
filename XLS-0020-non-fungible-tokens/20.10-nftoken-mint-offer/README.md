@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
   created: 2023-11-21
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 20.10 NFTokenMintOffer
@@ -36,7 +36,7 @@ The amendment changes this parent section:
 The amendment changes these parent sections:
 
 - [§3.4.1 Fields](../README.md#341-fields): adds `Amount`, `Destination` and `Expiration`. Without the amendment, a transaction with any of them fails with `temDISABLED`.
-- [§3.4.4 Failure Conditions](../README.md#344-failure-conditions): if `Destination` or `Expiration` is present, `Amount` must be present (`temMALFORMED`). If `Amount` is present, the transaction fails if the `Expiration` has passed (`tecEXPIRED`), and it applies the sell-offer checks of parent [§3.6.4 Failure Conditions](../README.md#364-failure-conditions) to the new NFT.
+- [§3.4.4 Failure Conditions](../README.md#344-failure-conditions): if `Destination` or `Expiration` is present, `Amount` must be present (`temMALFORMED`). If `Amount` is present, the transaction fails if the `Expiration` has passed (`tecEXPIRED`), and it applies the sell-offer checks of parent [§3.6.4 Failure Conditions](../README.md#364-failure-conditions) to the new NFT, except the `Owner` and `tecNO_ENTRY` checks. These checks use the transaction flags as the flags of the new NFT, the `Issuer` (or `Account`) as the NFT issuer, and the `TransferFee` of the transaction.
 - [§3.4.5 State Changes](../README.md#345-state-changes): if `Amount` is present, the transaction creates a sell offer as described in parent [§3.6.5 State Changes](../README.md#365-state-changes). The reserve check counts the new offer.
 
 ### 3.3. Transaction: `NFTokenCreateOffer`

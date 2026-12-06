@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220
   created: 2024-07-08
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 20.11 Deep Freeze
@@ -35,8 +35,8 @@ No fields are added or removed.
 
 This adds a check to parent [§3.8.3.2 Protocol-Level Failures](../README.md#3832-protocol-level-failures), in both modes, after the checks of the sell offer:
 
-1. `DeepFreeze`: `NFTokenSellOffer` is present, its `Amount` is not XRP, the seller (the sell offer owner) is not the IOU issuer, and the trust line of the seller for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
-2. `DeepFreeze`: For the check in 1, the IOU issuer does not exist. (`tecNO_ISSUER`)
+1. `DeepFreeze`: `NFTokenSellOffer` is present, its `Amount` is not XRP, and the IOU issuer does not exist. (`tecNO_ISSUER`)
+2. `DeepFreeze`: `NFTokenSellOffer` is present, its `Amount` is not XRP, the seller (the sell offer owner) is not the IOU issuer, and the trust line of the seller for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
 
 With `fixEnforceNFTokenTrustlineV2`, more deep-freeze checks apply, see [XLS-20.4](../20.4-fix-enforce-nftoken-trustline-v2/README.md).
 

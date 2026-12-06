@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2021-05-24
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # Non-Fungible Token Support
@@ -50,7 +50,7 @@ Non-fungible tokens serve to encode ownership of physical, non-physical or purel
 - `fixCleanup3_4_0`, as described in [XLS-20.7](./20.7-fix-cleanup-3_4_0/README.md):
   - rejects the non-native currency code `XRP` in an offer `Amount` and in `NFTokenBrokerFee`, and exempts the IOU issuer from its own freeze check in `NFTokenCreateOffer`.
 - `fixCleanup3_5_0`, as described in [XLS-20.8](./20.8-fix-cleanup-3_5_0/README.md):
-  - the trust-line authorization check of `fixEnforceNFTokenTrustlineV2` also checks authorization for the two pool assets of an AMM LP token, and the `LedgerStateFix` page-link repair also examines the page after the first page.
+  - the trust-line authorization check of `fixEnforceNFTokenTrustlineV2` also checks authorization for the two pool assets of an AMM LP token, and the `LedgerStateFix` page-link repair also finds a page whose ID is one more than the ID of the current page.
 - `DynamicNFT`, as described in [XLS-20.9](./20.9-dynamic-nft/README.md) and [XLS-46](../XLS-0046-dynamic-non-fungible-tokens/README.md):
   - adds the `tfMutable` flag of `NFTokenMint` and the `NFTokenModify` transaction.
 - `NFTokenMintOffer`, as described in [XLS-20.10](./20.10-nftoken-mint-offer/README.md) and [XLS-52](../XLS-0052-NFTokenMintOffer/README.md):
@@ -63,7 +63,7 @@ Non-fungible tokens serve to encode ownership of physical, non-physical or purel
 - `fixPreviousTxnID`, as described in [XLS-20.13](./20.13-fix-previous-txn-id/README.md):
   - adds `PreviousTxnID` and `PreviousTxnLgrSeq` to the buy and sell offer directories of an `NFToken`.
 
-`fixInnerObjTemplate2` applies the `NFToken` inner object template to each `NFToken` object that a transaction creates. It does not change the fields of an `NFToken`, so no patch describes it here.
+`NFTokenMint` always builds each `NFToken` object from the `NFToken` inner object template, so `fixInnerObjTemplate2` does not change `NFToken` objects. No patch describes it here.
 
 ## 3. Specification
 
@@ -75,6 +75,8 @@ We propose two new objects and one new ledger structure:
 
 This proposal introduces several new transactions to allow for the minting, burning and trading of NFTs: **`NFTokenMint`** and **`NFTokenBurn`** for minting and burning NFTs respectively on XRPL, and **`NFTokenCreateOffer`**, **`NFTokenCancelOffer`** and **`NFTokenAcceptOffer`** for trading them. All transactions introduced by this proposal incorporate the [common transaction fields](https://xrpl.org/transaction-common-fields.html)
 that are shared by all transactions. Common fields are not documented in this proposal unless needed, because this proposal introduces new possible values for such fields.
+
+Each `NFToken*` transaction in this specification can be delegated as a whole with `PermissionDelegationV1_1` (see [XLS-75](../XLS-0075-permission-delegation/README.md)). No granular permission applies to them. A `Batch` (see [XLS-56](../XLS-0056-batch/README.md)) can hold each of them. Reserve sponsorship (`spfSponsorReserve`, see [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)) is not allowed for them (`temINVALID_FLAG`). With `Sponsor`, the reserve checks in this specification use the reserve rules of XLS-68.
 
 ### 3.1. Ledger Entry: `NFTokenPage`
 
@@ -88,13 +90,14 @@ The identifier of an **`NFTokenPage`** is derived by concatenating the 160-bit `
 
 More specifically, and assuming that the function `low96(x)` returns the low 96 bits of a 256-bit value, an NFT with **`NFTokenID`** `A` is stored in the page `B` of its owner with the lowest **`NFTokenPageID`** such that `low96(A) < low96(B)`. The last page of an owner has all 96 low bits set to 1. When a page is split, the new page gets the low 96 bits of the smallest **`NFTokenID`** that stays in the old page, or one more than the low 96 bits of the largest **`NFTokenID`** in the new page if the new page is full.
 
-For example, applying the `low96` function to the NFT described before, which had an ID of `000B013A95F14B0044F78A264E41713C64B5F89242540EE208C3098E00000D65` the function `low96` would return `42540EE208C3098E00000D65`.
+For example, for the NFT in [`NFTokenID` Example](#31215-nftokenid-example), which has the ID `000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65`, the function `low96` returns `42540EE2BC8B858E00000D65`.
 
 #### 3.1.2. Fields
 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                                                                                                                                    |
 | ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | LedgerEntryType   | Yes      | Yes      | UINT16        | `0x0050`      | Identifies the type of ledger object. The value is `0x0050`.                                                                                                                                                                   |
+| Flags             | No       | Yes      | UINT32        | `0`           | No flags are defined for this ledger entry. The value is `0`.                                                                                                                                                                  |
 | PreviousPageMin   | No       | No       | UINT256       | N/A           | The locator of the previous page, if any. Details about this field and how it should be used are outlined in [Appendix D](#appendix-d-nftokenpage-operations), after the construction of the **`NFTokenPageID`** is explained. |
 | NextPageMin       | No       | No       | UINT256       | N/A           | The locator of the next page, if any. Details about this field and how it should be used are outlined in [Appendix D](#appendix-d-nftokenpage-operations), after the construction of the **`NFTokenPageID`** is explained.     |
 | PreviousTxnID     | No       | Yes      | HASH256       | N/A           | Identifies the transaction ID of the transaction that most recently modified this **`NFTokenPage`** object.                                                                                                                    |
@@ -131,12 +134,12 @@ The 16-bit flags and transfer fee fields, and the 32-bit taxon and sequence numb
 
 A set of flags indicating properties or other options associated with this **`NFToken`** object. The type-specific flags proposed at this are:
 
-| Flag Name         | Flag Value | Description                                                                                                                                         |
-| ----------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lsfBurnable`     | `0x0001`   | If set, indicates that the issuer (or an entity authorized by the issuer) can destroy the object. The object's owner can _always_ do so.            |
-| `lsfOnlyXRP`      | `0x0002`   | If set, indicates that the tokens can only be offered or sold for XRP.                                                                              |
-| `lsfTrustLine`    | `0x0004`   | (**DEPRECATED**) If set, indicates that the issuer wants a trustline to be automatically created.                                                   |
-| `lsfTransferable` | `0x0008`   | If set, indicates that this NFT can be transferred. This flag has no effect if the token is being transferred _from_ the issuer or _to_ the issuer. |
+| Flag Name         | Flag Value | Description                                                                                                                                                                |
+| ----------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lsfBurnable`     | `0x0001`   | If set, indicates that the issuer (or an entity authorized by the issuer) can destroy the object. The object's owner can _always_ do so.                                   |
+| `lsfOnlyXRP`      | `0x0002`   | If set, indicates that the tokens can only be offered or sold for XRP.                                                                                                     |
+| `lsfTrustLine`    | `0x0004`   | (**DEPRECATED**) If set, indicates that the issuer wants a trustline to be automatically created.                                                                          |
+| `lsfTransferable` | `0x0008`   | If set, indicates that this NFT can be transferred. If not set, only the issuer or its `NFTokenMinter` can create an offer for the NFT (`tefNFTOKEN_IS_NOT_TRANSFERABLE`). |
 
 These flags are **immutable**: they can only be set during the **`NFTokenMint`** transaction and cannot be changed later. The `DynamicNFT` amendment adds the `lsfMutable` flag (`0x0010`), see [XLS-20.9](./20.9-dynamic-nft/README.md). `NFTokenMint` rejects all other flag values (`temINVALID_FLAG`), see [`NFTokenMint` Flags](#342-flags).
 
@@ -173,11 +176,11 @@ For example, the `NFTokenID` `000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC
 `---> Flags: 11 -> lsfBurnable, lsfOnlyXRP and lsfTransferable
 ```
 
-:information*source: Notice that the stored value of the taxon is `0xBC8B858E`: the scrambled version of the taxon specified by the issuer. But the \_actual* value of the taxon is the unscrambled value.
+:information*source: The stored value of the taxon is `0xBC8B858E`, the scrambled version of the taxon that the issuer specified. The \_actual* value of the taxon is the unscrambled value.
 
 ###### 3.1.2.1.6. `URI`
 
-A URI that points to the data and/or metadata associated with the NFT. This field need not be an HTTP or HTTPS URL; it could be an IPFS URI, a magnet link, immediate data encoded as an RFC2379 ["data" URL](https://datatracker.ietf.org/doc/html/rfc2397), or even an opaque issuer-specific encoding. The URI is **NOT** checked for validity, but the field must be 1 to 256 bytes long.
+A URI that points to the data and/or metadata associated with the NFT. This field need not be an HTTP or HTTPS URL; it could be an IPFS URI, a magnet link, immediate data encoded as an RFC 2397 ["data" URL](https://datatracker.ietf.org/doc/html/rfc2397), or even an opaque issuer-specific encoding. The URI is **NOT** checked for validity, but the field must be 1 to 256 bytes long.
 
 :memo: In the interest of reducing the size of NFT objects and their impact on the ledger as a whole as well as maximizing flexibility, this implementation recommends (but does not require) that this field be avoided. Not only does this field increase the amount of data that must be stored on ledger, but it is also immutable (unless the NFT has `lsfMutable`, see [XLS-20.9](./20.9-dynamic-nft/README.md)), which means that, if specified, it commits the issuer to hosting the data and/or metadata associated with the NFT at the specified location. See [Appendix B: Retrieving NFToken Data and Metadata](#appendix-b-retrieving-nftoken-data-and-metadata) for details on alternatives.
 
@@ -186,7 +189,7 @@ A URI that points to the data and/or metadata associated with the NFT. This fiel
 ```json
 {
   "NFToken": {
-    "NFTokenID": "000B013A95F14B0044F78A264E41713C64B5F89242540EE208C3098E00000D65",
+    "NFTokenID": "000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65",
     "URI": "697066733A2F2F62616679626569676479727A74357366703775646D37687537367568377932366E6634646675796C71616266336F636C67747179353566627A6469"
   }
 }
@@ -224,7 +227,7 @@ After each transaction, for each **`NFTokenPage`** that the transaction modifies
 1. `PreviousPageMin`, if present, has the same high 160 bits (the owner) as the page ID, and its low 96 bits are less than the low 96 bits of the page ID.
 2. `NextPageMin`, if present, has the same high 160 bits as the page ID, and its low 96 bits are greater than the low 96 bits of the page ID.
 3. A page that is not deleted holds at least 1 **`NFToken`**, and no page holds more than 32.
-4. The **`NFToken`** objects of a page are in sorted order (see [`NFTokens`](#3121-nftokens)).
+4. The **`NFToken`** objects of a page are in strictly increasing sorted order, with no duplicate (see [`NFTokens`](#3121-nftokens)).
 5. For each **`NFToken`** in a page, the low 96 bits of its `NFTokenID` are greater than or equal to the low 96 bits of `PreviousPageMin` (or 0 if `PreviousPageMin` is absent), and less than the low 96 bits of the page ID.
 6. No **`NFToken`** has a `URI` that is present and empty.
 
@@ -234,11 +237,17 @@ Also, after each transaction, over all `AccountRoot` entries that the transactio
 8. A successful `NFTokenMint` increases the sum of `MintedNFTokens`. A failed `NFTokenMint` does not change it. `NFTokenMint` does not change the sum of `BurnedNFTokens`.
 9. A successful `NFTokenBurn` increases the sum of `BurnedNFTokens`. A failed `NFTokenBurn` does not change it. `NFTokenBurn` does not change the sum of `MintedNFTokens`.
 
+The `ValidNFTokenPage` invariant checker enforces invariants 1 to 6 on every ledger, with no amendment gate. The `NFTokenCountTracking` invariant checker enforces invariants 7 to 9 on every ledger, with no amendment gate. `NFTokenMint` and `NFTokenBurn` are the only transactions with the `ChangeNftCounts` privilege.
+
 With `fixNFTokenPageLinks`, two more invariants apply, see [XLS-20.3](./20.3-fix-nftoken-page-links/README.md).
+
+The general `AccountRootsDeletedClean` invariant checker also checks that a deleted `AccountRoot` leaves no **`NFTokenPage`** behind. It logs a failure on every ledger, and it fails the invariant check only when `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault` or `LendingProtocol` is enabled. The `AccountDelete` checks in [Transaction: `AccountDelete`](#310-transaction-accountdelete) prevent this case.
 
 #### 3.1.7. RPC Name
 
 **RPC Type Name:** `nft_page`
+
+`ledger_entry` returns a page when `nft_page` is the page ID as a hex string. `account_objects` lists the **`NFTokenPage`** entries of an account first, in `NextPageMin` order, and then the entries of its owner directory. With `deletion_blockers_only`, `account_objects` includes **`NFTokenPage`** entries.
 
 #### 3.1.8. Example JSON
 
@@ -246,14 +255,14 @@ With `fixNFTokenPageLinks`, two more invariants apply, see [XLS-20.3](./20.3-fix
 {
   "LedgerEntryType": "NFTokenPage",
   "Flags": 0,
-  "PreviousPageMin": "95F14B0044F78A264E41713C64B5F89242540EE200000000000000000000A001",
-  "NextPageMin": "95F14B0044F78A264E41713C64B5F89242540EE2FFFFFFFFFFFFFFFFFFFFFFFF",
+  "PreviousPageMin": "95F14B0E44F78A264E41713C64B5F89242540EE200000000000000000000A001",
+  "NextPageMin": "95F14B0E44F78A264E41713C64B5F89242540EE2FFFFFFFFFFFFFFFFFFFFFFFF",
   "PreviousTxnID": "95C8761B22894E328646F7A70035E9DFBECC90EDD83E43B7B973F626D21A0822",
   "PreviousTxnLgrSeq": 42891441,
   "NFTokens": [
     {
       "NFToken": {
-        "NFTokenID": "000B013A95F14B0044F78A264E41713C64B5F89242540EE208C3098E00000D65",
+        "NFTokenID": "000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65",
         "URI": "697066733A2F2F62616679626569676479727A74357366703775646D37687537367568377932366E6634646675796C71616266336F636C67747179353566627A6469"
       }
     }
@@ -312,7 +321,7 @@ Indicates the `Owner` of the account that is creating and owns the offer. Only t
 
 ##### 3.2.2.2. `Amount`
 
-Indicates the amount expected or offered for the **`NFToken`**. If the token has the `lsfOnlyXRP` flag set, the amount **MUST** be specified in XRP. The amount is XRP or an IOU, and it is never negative.
+Indicates the amount expected or offered for the **`NFToken`**. If the token has the `lsfOnlyXRP` flag set, the amount **MUST** be specified in XRP. The amount is XRP or an IOU, and it is never negative. The amount cannot be an MPT: a transaction with an MPT `Amount` or `NFTokenBrokerFee` fails the local checks ("Amount can not be MPT.") and is not applied to a ledger.
 
 Buy offers, and sell offers that specify assets other than XRP, must specify a non-zero amount. Sell offers which specify XRP can be 'free' (i.e., the `Amount` field may be equal to `"0"`).
 
@@ -358,11 +367,13 @@ When an offer is deleted, it is removed from the owner directory and from the bu
 
 #### 3.2.7. Invariants
 
-No invariant is specific to the **`NFTokenOffer`** entry.
+No invariant checker is specific to the **`NFTokenOffer`** entry. The rules in this section are enforced by the transactor checks. The invariant checkers that apply to all ledger entries also check **`NFTokenOffer`** entries. For example, the general `ValidAmounts` checker logs a failure for a non-canonical XRP or MPT amount in any entry, and fails the invariant check only with `fixCleanup3_2_0`.
 
 #### 3.2.8. RPC Name
 
 **RPC Type Name:** `nft_offer`
+
+`ledger_entry` returns an offer when `nft_offer` is the offer ID as a hex string, or an object with `owner` (the offer owner) and `seq` (the `Sequence` or `TicketSequence` of the transaction that created the offer). If `owner` or `seq` is absent, or `seq` is not a number, the result is `malformedRequest`. If `owner` is not a valid account, the result is `malformedOwner`.
 
 #### 3.2.9. Example JSON
 
@@ -371,7 +382,7 @@ No invariant is specific to the **`NFTokenOffer`** entry.
   "LedgerEntryType": "NFTokenOffer",
   "Flags": 1,
   "Owner": "rNCFjv8Ek5oDrNiMJ3pw6eLLFtMjZLJnf2",
-  "NFTokenID": "000B013A95F14B0044F78A264E41713C64B5F89242540EE208C3098E00000D65",
+  "NFTokenID": "000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65",
   "Amount": "1000000",
   "Destination": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "Expiration": 760000000,
@@ -430,7 +441,7 @@ This field is used during the `Sequence` number construct of a `NFTokenID`.
 | --------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `lsfDisallowIncomingNFTokenOffer` | `0x04000000` | If set, `NFTokenCreateOffer` fails with `tecNO_PERMISSION` when this account is the `Owner` or the `Destination`. |
 
-The account sets and clears this flag with the `AccountSet` flag `asfDisallowIncomingNFTokenOffer` (`12`).
+The account sets and clears this flag with the `AccountSet` flag `asfDisallowIncomingNFTokenOffer` (`12`). With `NFTokenMintOffer`, `NFTokenMint` with an offer also fails with `tecNO_PERMISSION` when its `Destination` has this flag. `account_info` shows the flag as `account_flags.disallowIncomingNFTokenOffer`.
 
 #### 3.3.4. Ownership
 
@@ -552,7 +563,16 @@ If the transaction is successful:
 
 The token is added to its page as described in [Appendix D](#appendix-d-nftokenpage-operations).
 
-#### 3.4.6. Example JSON
+#### 3.4.6. Metadata Fields
+
+The JSON metadata of a successful transaction has these synthetic fields. They are not in the binary metadata. The `tx`, `account_tx`, `ledger`, `simulate` and `subscribe` outputs include them.
+
+| Field Name   | Validated | Always Present? | Type   | Description                                                                                                              |
+| ------------ | --------- | --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `nftoken_id` | No        | Yes             | string | The `NFTokenID` of the new **`NFToken`**, found by a comparison of the `NFTokens` of the changed pages before and after. |
+| `offer_id`   | No        | Conditional     | string | With `NFTokenMintOffer`, present when the transaction has `Amount`: the ID of the new **`NFTokenOffer`**.                |
+
+#### 3.4.7. Example JSON
 
 ```json
 {
@@ -604,7 +624,7 @@ There are no transaction-specific data verification failures.
 
 1. The `Owner` (or `Account`, if `Owner` is absent) does not hold the **`NFToken`**. (`tecNO_ENTRY`)
 2. The `Account` is not the holder of the **`NFToken`**, and the **`NFToken`** does not have the **`lsfBurnable`** flag. (`tecNO_PERMISSION`)
-3. The `Account` is not the holder of the **`NFToken`**, the **`NFToken`** has the **`lsfBurnable`** flag, and the `Account` is neither the issuer nor the `NFTokenMinter` of the issuer. (`tecNO_PERMISSION`)
+3. The `Account` is not the holder of the **`NFToken`**, the **`NFToken`** has the **`lsfBurnable`** flag, the issuer account exists, and the `Account` is neither the issuer nor the `NFTokenMinter` of the issuer. (`tecNO_PERMISSION`)
 
 #### 3.5.4. State Changes
 
@@ -622,7 +642,7 @@ If this operation succeeds:
   "TransactionType": "NFTokenBurn",
   "Account": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "Fee": "10",
-  "NFTokenID": "000B013A95F14B0044F78A264E41713C64B5F89242540EE208C3098E00000D65"
+  "NFTokenID": "000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65"
 }
 ```
 
@@ -683,9 +703,9 @@ This transaction uses the standard transaction fee.
 2. The offer is to sell a token and `Account` does not hold the **`NFToken`**, or the offer is to buy a token and `Owner` does not hold the **`NFToken`**. Only the current owner of an **`NFToken`** can create an offer to sell it (see [`Owner`](#3221-owner)). (`tecNO_ENTRY`)
 3. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the issuer of the **`NFToken`** does not exist. (`tecNO_ISSUER`)
 4. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the issuer of the **`NFToken`** has no trust line for the `Amount` currency and issuer. With `NFTokenMintOffer`, this check does not apply when the issuer of the **`NFToken`** is the issuer of the `Amount`. (`tecNO_LINE`)
-5. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the trust line of the issuer of the **`NFToken`** for the `Amount` is frozen. (`tecFROZEN`)
+5. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the `Amount` is frozen for the issuer of the **`NFToken`** (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of the **`NFToken`** issuer). (`tecFROZEN`)
 6. `Account` is not the issuer of the **`NFToken`** or its `NFTokenMinter`, and the **`NFToken`** does not have `lsfTransferable`. (`tefNFTOKEN_IS_NOT_TRANSFERABLE`)
-7. The `Amount` asset is frozen for `Account` (a global freeze of the IOU issuer, or a freeze of the trust line of `Account`). With `fixCleanup3_4_0`, this check does not apply if `Account` is the issuer of the `Amount`, see [XLS-20.7](./20.7-fix-cleanup-3_4_0/README.md). (`tecFROZEN`)
+7. The `Amount` asset is frozen for `Account` (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of `Account`). With `fixCleanup3_4_0`, this check does not apply if `Account` is the issuer of the `Amount`, see [XLS-20.7](./20.7-fix-cleanup-3_4_0/README.md). (`tecFROZEN`)
 8. The offer is to buy a token and `Account` has no funds of the `Amount` asset. (`tecUNFUNDED_OFFER`)
 9. The `Destination` account does not exist. (`tecNO_DST`)
 10. The `Destination` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
@@ -705,14 +725,20 @@ If successful:
 
 The funds of a buy offer are not held. The offer can become unfunded after it is created.
 
-#### 3.6.6. Example JSON
+#### 3.6.6. Metadata Fields
+
+| Field Name | Validated | Always Present? | Type   | Description                                                                                                                                             |
+| ---------- | --------- | --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `offer_id` | No        | Yes             | string | The ID of the new **`NFTokenOffer`**. A synthetic field in the JSON metadata of a successful transaction, as for [`NFTokenMint`](#346-metadata-fields). |
+
+#### 3.6.7. Example JSON
 
 ```json
 {
   "TransactionType": "NFTokenCreateOffer",
   "Account": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "Owner": "rNCFjv8Ek5oDrNiMJ3pw6eLLFtMjZLJnf2",
-  "NFTokenID": "000B013A95F14B0044F78A264E41713C64B5F89242540EE208C3098E00000D65",
+  "NFTokenID": "000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65",
   "Amount": "1000000",
   "Expiration": 760000000,
   "Flags": 0,
@@ -760,7 +786,13 @@ If successful:
 
 It is not an error if the **`NFTokenOffer`** cannot be found, and the transaction completes successfully if that is the case.
 
-#### 3.7.5. Example JSON
+#### 3.7.5. Metadata Fields
+
+| Field Name    | Validated | Always Present? | Type  | Description                                                                                                                                                                                                 |
+| ------------- | --------- | --------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nftoken_ids` | No        | Yes             | array | The unique `NFTokenID` values of the deleted **`NFTokenOffer`** entries, in sorted order. A synthetic field in the JSON metadata of a successful transaction, as for [`NFTokenMint`](#346-metadata-fields). |
+
+#### 3.7.6. Example JSON
 
 ```json
 {
@@ -823,9 +855,9 @@ This transaction uses the standard transaction fee.
 
 ##### 3.8.3.2. Protocol-Level Failures
 
-These checks apply in both modes, to each offer that the transaction names, in this order:
+These checks apply in both modes, to each offer that the transaction names (the buy offer first, then the sell offer), in this order:
 
-1. The offer ID is zero, or the offer does not exist. (`tecOBJECT_NOT_FOUND`)
+1. The offer ID is zero, or no **`NFTokenOffer`** has that ID. (`tecOBJECT_NOT_FOUND`)
 2. The offer has an `Expiration`, and the close time of the parent ledger is greater than or equal to it. (`tecEXPIRED`) With `fixCleanup3_1_3`, see [XLS-20.5](./20.5-fix-cleanup-3_1_3/README.md).
 3. The offer `Amount` is negative. (`temBAD_OFFER`)
 
@@ -896,7 +928,17 @@ If both offers are for the same asset, it is possible that the order in which fu
 
 The broker does not hold the **`NFToken`** or the funds at any point.
 
-#### 3.8.5. Example JSON
+##### 3.8.4.3. IOU Payments
+
+Each payment in [Direct Mode](#3841-direct-mode) and [Brokered Mode](#3842-brokered-mode) goes from the buyer to the receiver. If the `Amount` is an IOU and neither the buyer nor the receiver is the IOU issuer, the `TransferRate` of the IOU issuer applies: the receiver gets the stated amount, and the buyer pays that amount multiplied by the rate. If the receiver has no trust line for the IOU (for example, the **`NFToken`** issuer of an NFT with `lsfTrustLine`), the payment creates one, and the owner count of the receiver increases by one.
+
+#### 3.8.5. Metadata Fields
+
+| Field Name   | Validated | Always Present? | Type   | Description                                                                                                                                              |
+| ------------ | --------- | --------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nftoken_id` | No        | Yes             | string | The `NFTokenID` of the deleted offers. A synthetic field in the JSON metadata of a successful transaction, as for [`NFTokenMint`](#346-metadata-fields). |
+
+#### 3.8.6. Example JSON
 
 ```json
 {
@@ -983,6 +1025,163 @@ The data verification failures of this transaction do not change.
 
 The JSON format of this transaction does not change.
 
+### 3.11. RPC: `account_nfts`
+
+`account_nfts` returns the **`NFToken`** objects that an account holds. It walks the pages of the account from the lowest page ID, in `NextPageMin` order.
+
+#### 3.11.1. Request Fields
+
+| Field Name   | Required | JSON Type        | Description                                                                                                                                           |
+| ------------ | -------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| command      | Yes      | string           | Must be `"account_nfts"`.                                                                                                                             |
+| account      | Yes      | string           | The account that holds the NFTs.                                                                                                                      |
+| ledger_hash  | No       | string           | The ledger to use.                                                                                                                                    |
+| ledger_index | No       | string or number | The ledger to use.                                                                                                                                    |
+| limit        | No       | number           | The maximum number of NFTs to return. The default is 100. The server clamps the value to the range 20 to 400, unless the client has unlimited access. |
+| marker       | No       | string           | The `NFTokenID` from the `marker` of a previous response. The response starts after that NFT.                                                         |
+
+#### 3.11.2. Response Fields
+
+| Field Name           | Always Present? | JSON Type | Description                                                                              |
+| -------------------- | --------------- | --------- | ---------------------------------------------------------------------------------------- |
+| account_nfts         | Yes             | array     | The NFTs, in page order. See the table below.                                            |
+| account              | Conditional     | string    | The account. Present only when the response has no `marker`.                             |
+| limit                | Conditional     | number    | The limit that the server used. Present only with `marker`.                              |
+| marker               | Conditional     | string    | The `NFTokenID` of the last NFT in the response. Present only when more NFTs can follow. |
+| ledger_hash          | Conditional     | string    | The hash of the ledger, if it is closed.                                                 |
+| ledger_index         | Conditional     | number    | The sequence of the ledger, if it is closed.                                             |
+| ledger_current_index | Conditional     | number    | The sequence of the ledger, if it is open.                                               |
+| validated            | Yes             | boolean   | `true` if the ledger is validated.                                                       |
+
+Each entry of `account_nfts` has the fields of the **`NFToken`** object (`NFTokenID` and, if present, `URI`) and these fields, which the server takes from the `NFTokenID`:
+
+| Field Name   | Always Present? | JSON Type | Description                                       |
+| ------------ | --------------- | --------- | ------------------------------------------------- |
+| Flags        | Yes             | number    | The 16-bit flags of the NFT.                      |
+| Issuer       | Yes             | string    | The issuer of the NFT.                            |
+| NFTokenTaxon | Yes             | number    | The unscrambled taxon.                            |
+| nft_serial   | Yes             | number    | The 32-bit sequence number of the NFT.            |
+| TransferFee  | Conditional     | number    | The transfer fee. Present only if it is not zero. |
+
+#### 3.11.3. Failure Conditions
+
+1. The `account` does not exist in the ledger. (`actNotFound`)
+2. `marker` is present and the account does not hold an NFT with that `NFTokenID`. (`invalidParams`)
+3. The ledger cannot be found, or both `ledger_hash` and `ledger_index` are present. (the standard ledger lookup errors, for example `lgrNotFound` and `invalidParams`)
+
+#### 3.11.4. Example Request
+
+```json
+{
+  "command": "account_nfts",
+  "account": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+  "ledger_index": "validated"
+}
+```
+
+#### 3.11.5. Example Response
+
+This example response is not generated from a ledger.
+
+```json
+{
+  "result": {
+    "account": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+    "account_nfts": [
+      {
+        "Flags": 11,
+        "Issuer": "rNCFjv8Ek5oDrNiMJ3pw6eLLFtMjZLJnf2",
+        "NFTokenID": "000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65",
+        "NFTokenTaxon": 146999694,
+        "TransferFee": 314,
+        "URI": "697066733A2F2F62616679626569676479727A74357366703775646D37687537367568377932366E6634646675796C71616266336F636C67747179353566627A6469",
+        "nft_serial": 3429
+      }
+    ],
+    "ledger_hash": "95C8761B22894E328646F7A70035E9DFBECC90EDD83E43B7B973F626D21A0822",
+    "ledger_index": 42891441,
+    "status": "success",
+    "validated": true
+  }
+}
+```
+
+### 3.12. RPC: `nft_buy_offers` and `nft_sell_offers`
+
+`nft_buy_offers` returns the entries of the buy offer directory of an **`NFToken`**. `nft_sell_offers` returns the entries of the sell offer directory. The two methods have the same fields and failure conditions.
+
+#### 3.12.1. Request Fields
+
+| Field Name   | Required | JSON Type        | Description                                                                                                                                             |
+| ------------ | -------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| command      | Yes      | string           | Must be `"nft_buy_offers"` or `"nft_sell_offers"`.                                                                                                      |
+| nft_id       | Yes      | string           | The `NFTokenID` of the NFT.                                                                                                                             |
+| ledger_hash  | No       | string           | The ledger to use.                                                                                                                                      |
+| ledger_index | No       | string or number | The ledger to use.                                                                                                                                      |
+| limit        | No       | number           | The maximum number of offers to return. The default is 250. The server clamps the value to the range 50 to 500, unless the client has unlimited access. |
+| marker       | No       | string           | The offer ID from the `marker` of a previous response. The response starts with that offer.                                                             |
+
+#### 3.12.2. Response Fields
+
+| Field Name | Always Present? | JSON Type | Description                                                                               |
+| ---------- | --------------- | --------- | ----------------------------------------------------------------------------------------- |
+| nft_id     | Yes             | string    | The `NFTokenID` of the NFT.                                                               |
+| offers     | Yes             | array     | The offers. See the table below.                                                          |
+| limit      | Conditional     | number    | The limit that the server used. Present only with `marker`.                               |
+| marker     | Conditional     | string    | The ID of the first offer of the next response. Present only when more offers can follow. |
+
+Each entry of `offers` has these fields:
+
+| Field Name      | Always Present? | JSON Type        | Description                                 |
+| --------------- | --------------- | ---------------- | ------------------------------------------- |
+| nft_offer_index | Yes             | string           | The ID of the **`NFTokenOffer`**.           |
+| flags           | Yes             | number           | The `Flags` of the offer.                   |
+| owner           | Yes             | string           | The `Owner` of the offer.                   |
+| amount          | Yes             | string or object | The `Amount` of the offer.                  |
+| destination     | Conditional     | string           | The `Destination` of the offer, if present. |
+| expiration      | Conditional     | number           | The `Expiration` of the offer, if present.  |
+
+#### 3.12.3. Failure Conditions
+
+1. `nft_id` is absent. (`invalidParams`)
+2. `nft_id` is not a 256-bit hex string. (`invalidParams`)
+3. `limit` is not a positive integer. (`invalidParams`)
+4. The ledger cannot be found. (the standard ledger lookup errors, for example `lgrNotFound`)
+5. The offer directory of the NFT does not exist. (`objectNotFound`)
+6. `marker` is not a string, is not a 256-bit hex string, is not an **`NFTokenOffer`** for this NFT, or is an offer in the other directory. (`invalidParams`)
+
+#### 3.12.4. Example Request
+
+```json
+{
+  "command": "nft_sell_offers",
+  "nft_id": "000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65",
+  "ledger_index": "validated"
+}
+```
+
+#### 3.12.5. Example Response
+
+This example response is not generated from a ledger.
+
+```json
+{
+  "result": {
+    "nft_id": "000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC8B858E00000D65",
+    "offers": [
+      {
+        "amount": "1000000",
+        "destination": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+        "flags": 1,
+        "nft_offer_index": "9C92E061381C1EF37A8CDE0E8FC35188BFC30B1883825042A64309AC09F4C36D",
+        "owner": "rNCFjv8Ek5oDrNiMJ3pw6eLLFtMjZLJnf2"
+      }
+    ],
+    "status": "success"
+  }
+}
+```
+
 ## 4. Rationale
 
 While other proposals (some of which are _extremely_ interesting) have been made, the authors believe that this proposal represents a strong commitment to supporting NFTs on the XRP Ledger, and adds a rich set of flexible primitives that can be used by token issuers.
@@ -1017,7 +1216,7 @@ The `NFTokenID` is ensured to be unique by using its `Sequence` number structure
 
 Adding the `FirstNFTokenSequence` offset prevents the NFT `Sequence` from starting at 0 whenever the issuer recreates their account. This helps to ensure that the `NFTokenID` remains unique.
 
-The value 256 in the account deletion restriction was chosen as a heuristic restriction for account deletion and already exists in the account deletion constraint.
+The value 255 in the account deletion restriction (`FirstNFTokenSequence + MintedNFTokens + 255`) is the same value as the existing account deletion restriction on the account `Sequence`.
 
 The proposal adds a restriction because simply having the `NFTokenID` is not enough to prevent the issuer from making a duplicate `NFTokenID`. There are rare cases where the authorized minting feature could still allow a duplicate to be made.
 
@@ -1128,7 +1327,7 @@ Compute the **`NFTokenPageID`** using the account of the owner and the **`NFToke
 An **`NFToken`** object can be added by using the same approach to find the **`NFTokenPage`** it should be in and adding it to that page. If no page is found, a new page is created with the last page ID of the owner. If the page already holds 32 **`NFToken`** objects, it is split in two:
 
 1. The split point is the middle of the page. If tokens with the same low 96 bits are on both sides of the split point, the split point moves up until the first token with different low 96 bits. If it reaches the end of the page, the split point moves to the first token with the same low 96 bits as the token before the middle.
-2. If all 32 tokens have the same low 96 bits, and the new token also has them, the transaction fails (`tecNO_SUITABLE_NFTOKEN_PAGE`).
+2. If all 32 tokens have the same low 96 bits, and the new token also has them, the transaction fails (`tecNO_SUITABLE_NFTOKEN_PAGE`). If all 32 tokens have the same low 96 bits and the new token does not, the 32 tokens stay together on one page, and the new token goes on the other page.
 3. The tokens below the split point move to a new page, which is linked before the old page. The ID of the new page is described in [Object Identifier](#311-object-identifier). The owner count of the owner increases by one.
 4. The new token is added to the page that it belongs in.
 

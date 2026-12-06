@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 20.4 NFToken Trust Line Authorization
@@ -24,18 +24,20 @@ Before the amendment, the NFT offer transactions do not check trust-line authori
 
 ### 3.1. Authorization Check
 
-The authorization check of an account `A` for an IOU passes if `A` is the IOU issuer. Otherwise, it fails as follows:
+The authorization check of an account `A` for an IOU runs these steps in order:
 
 1. The IOU issuer account does not exist. (`tecNO_ISSUER`)
-2. The IOU issuer has `lsfRequireAuth`, and `A` has no trust line for the IOU. (`tecNO_LINE`)
-3. The IOU issuer has `lsfRequireAuth`, and the trust line of `A` is not authorized by the issuer. (`tecNO_AUTH`)
+2. If `A` is the IOU issuer, the check passes.
+3. The IOU issuer has `lsfRequireAuth`, and `A` has no trust line for the IOU. (`tecNO_LINE`)
+4. The IOU issuer has `lsfRequireAuth`, and the trust line of `A` is not authorized by the issuer. (`tecNO_AUTH`)
 
 With `fixCleanup3_5_0`, the check also covers LP tokens, see [XLS-20.8](../20.8-fix-cleanup-3_5_0/README.md).
 
-The deep-freeze check of an account `A` for an IOU passes if the `DeepFreeze` amendment is not enabled, if `A` is the IOU issuer, or if `A` has no trust line for the IOU. Otherwise, it fails as follows:
+The deep-freeze check of an account `A` for an IOU passes if the `DeepFreeze` amendment is not enabled. Otherwise, it runs these steps in order:
 
 1. The IOU issuer account does not exist. (`tecNO_ISSUER`)
-2. The trust line of `A` for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
+2. If `A` is the IOU issuer, or `A` has no trust line for the IOU, the check passes.
+3. The trust line of `A` for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
 
 ### 3.2. Transaction: `NFTokenCreateOffer`
 
