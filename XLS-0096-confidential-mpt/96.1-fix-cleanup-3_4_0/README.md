@@ -8,14 +8,14 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 96.1 Zero Credential IDs in Confidential Sends
 
 ## 1. Abstract
 
-Under the `fixCleanup3_4_0` amendment, a `ConfidentialMPTSend` fails with `temMALFORMED` if an entry of its `CredentialIDs` field is zero. The same rule applies to every transaction that has the field ([XLS-70.5](../../XLS-0070-credentials/70.5-fix-cleanup-3_4_0/README.md)).
+Under the `fixCleanup3_4_0` amendment, a `ConfidentialMPTSend` fails with `temMALFORMED` if an entry of its `CredentialIDs` field is zero. The same rule applies to every transaction that has the field ([XLS-70.7](../../XLS-0070-credentials/70.7-fix-cleanup-3_4_0/README.md)).
 
 This patch changes parent [XLS-96](../README.md) §3.7.4.1 only.
 
