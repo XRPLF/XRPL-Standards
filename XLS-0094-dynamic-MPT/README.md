@@ -258,7 +258,7 @@ Conditions 1 and 2 are checked after [XLS-33 §3.5.4.1](../XLS-0033-multi-purpos
 
 1. A capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags` is present, and the `DynamicMPT` amendment is not enabled. (`temDISABLED`)
 2. `tfMPTSetCanHoldConfidentialBalance` is set, or `ImmutableFlags` contains `tifMPTCanHoldConfidentialBalance`, and the `ConfidentialTransfer` amendment is not enabled. (`temDISABLED`)
-3. `Flags` is `0` and the transaction has no other field that makes a change. (`temMALFORMED`) The `SingleAssetVault` and `ConfidentialTransfer` amendments also turn on this check ([XLS-33 §3.5.4.1](../XLS-0033-multi-purpose-tokens/README.md#3541-data-verification) condition 5, [XLS-33.9 §3.1.1](../XLS-0033-multi-purpose-tokens/33.9-single-asset-vault/README.md#311-failure-conditions)).
+3. `Flags` is `0` and the transaction has no other field that makes a change. (`temMALFORMED`) The `SingleAssetVault` and `ConfidentialTransfer` amendments also turn on this check ([XLS-33 §3.5.4.1](../XLS-0033-multi-purpose-tokens/README.md#3541-data-verification) condition 5, [XLS-33.4 §3.1.1](../XLS-0033-multi-purpose-tokens/33.4-single-asset-vault/README.md#311-failure-conditions)).
 4. `Holder` is present together with a capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags`. (`temMALFORMED`)
 5. `tfMPTLock` or `tfMPTUnlock` is set together with a capability-setting flag, `MPTokenMetadata`, `TransferFee`, or `ImmutableFlags`. (`temMALFORMED`)
 6. `TransferFee` is greater than 50000. (`temBAD_TRANSFER_FEE`)
@@ -269,7 +269,7 @@ Conditions 1 and 2 are checked after [XLS-33 §3.5.4.1](../XLS-0033-multi-purpos
 ##### 2.3.4.2. Protocol-Level Failures
 
 10. `MPTokenIssuance` object doesn't exist for the provided `MPTokenIssuanceID`. (`tecOBJECT_NOT_FOUND`)
-11. The `MPTokenIssuance` does not have `lsfMPTCanLock`, and `tfMPTLock` or `tfMPTUnlock` is set. (`tecNO_PERMISSION`) Under `MPTokensV1` alone, the transaction fails for every change to such an issuance. With `DynamicMPT` (or `SingleAssetVault`), it fails only for a lock or unlock, so the issuer can set `lsfMPTCanLock` with `tfMPTSetCanLock` ([XLS-33 §3.5.4.2](../XLS-0033-multi-purpose-tokens/README.md#3542-protocol-level-failures) condition 2, [XLS-33.9 §3.1.1](../XLS-0033-multi-purpose-tokens/33.9-single-asset-vault/README.md#311-failure-conditions)).
+11. The `MPTokenIssuance` does not have `lsfMPTCanLock`, and `tfMPTLock` or `tfMPTUnlock` is set. (`tecNO_PERMISSION`) Under `MPTokensV1` alone, the transaction fails for every change to such an issuance. With `DynamicMPT` (or `SingleAssetVault`), it fails only for a lock or unlock, so the issuer can set `lsfMPTCanLock` with `tfMPTSetCanLock` ([XLS-33 §3.5.4.2](../XLS-0033-multi-purpose-tokens/README.md#3542-protocol-level-failures) condition 2, [XLS-33.4 §3.1.1](../XLS-0033-multi-purpose-tokens/33.4-single-asset-vault/README.md#311-failure-conditions)).
 12. `MPTokenIssuance`'s issuer is not `Account`. (`tecNO_PERMISSION`)
 13. A capability-setting flag is set, but the corresponding `lsif` bit is already set in `ImmutableFlags`. (`tecNO_PERMISSION`)
 14. `MPTokenMetadata` is present, but `lsifMPTMetadata` is set in `ImmutableFlags`. (`tecNO_PERMISSION`)
@@ -535,7 +535,7 @@ If the transaction succeeds:
 
 ### 2.5. Amendments
 
-- `DynamicMPT`: the original amendment of this specification. It adds `ImmutableFlags`, and lets the issuer change `MPTokenMetadata` and `TransferFee` and set the capability flags with `MPTokenIssuanceSet`. [XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-dynamic-mpt/README.md) lists the parts of XLS-33 that it changes.
+- `DynamicMPT`: the original amendment of this specification. It adds `ImmutableFlags`, and lets the issuer change `MPTokenMetadata` and `TransferFee` and set the capability flags with `MPTokenIssuanceSet`. [XLS-33.6](../XLS-0033-multi-purpose-tokens/33.6-dynamic-mpt/README.md) lists the parts of XLS-33 that it changes.
 - `fixCleanup3_5_0`, as described in [XLS-94.1](./94.1-fix-cleanup-3_5_0/README.md):
   - adds an invariant that no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked`
 
