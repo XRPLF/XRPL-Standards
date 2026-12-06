@@ -7,14 +7,14 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 52.1 NFTokenMint Offer Trust Line Authorization
 
 ## 1. Abstract
 
-With the `fixEnforceNFTokenTrustlineV2` amendment, `NFTokenMint` with an offer checks that `Account` is authorized to hold the IOU of the `Amount`. The check is the one that `NFTokenCreateOffer` uses, see [XLS-20.4](../../XLS-0020-non-fungible-tokens/20.4-fix-enforce-nftoken-trustline-v2/README.md).
+With the `fixEnforceNFTokenTrustlineV2` amendment, `NFTokenMint` with an offer checks that `Account` is authorized to hold the IOU of the `Amount`. The check is the one that `NFTokenCreateOffer` uses, see [XLS-20.8](../../XLS-0020-non-fungible-tokens/20.8-fix-enforce-nftoken-trustline-v2/README.md).
 
 ## 2. Motivation
 

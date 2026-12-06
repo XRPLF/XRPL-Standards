@@ -7,14 +7,14 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 52.5 NFTokenMint Offer Directory Threading
 
 ## 1. Abstract
 
-With the `fixPreviousTxnID` amendment, each transaction that creates or modifies a `DirectoryNode` sets its `PreviousTxnID` and `PreviousTxnLgrSeq` fields. For `NFTokenMint` with an offer, this includes the sell offer directory of the new NFT and the owner directory page of `Account` that holds the offer. Before the amendment, a `DirectoryNode` does not get these fields. See also [XLS-20.13](../../XLS-0020-non-fungible-tokens/20.13-fix-previous-txn-id/README.md).
+With the `fixPreviousTxnID` amendment, each transaction that creates or modifies a `DirectoryNode` sets its `PreviousTxnID` and `PreviousTxnLgrSeq` fields. For `NFTokenMint` with an offer, this includes the sell offer directory of the new NFT and the owner directory page of `Account` that holds the offer. Before the amendment, a `DirectoryNode` does not get these fields. See also [XLS-20.2](../../XLS-0020-non-fungible-tokens/20.2-fix-previous-txn-id/README.md).
 
 ## 2. Motivation
 

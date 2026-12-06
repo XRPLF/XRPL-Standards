@@ -7,14 +7,14 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 52.4 NFTokenMint Offer Directory Page Limit
 
 ## 1. Abstract
 
-Before the `fixDirectoryLimit` amendment, a directory has at most 262,144 pages, and adding an entry to a full directory fails with `tecDIR_FULL`. With the amendment, the only limit is the 64-bit page index. For `NFTokenMint` with an offer, this applies to the owner directory of `Account` and to the sell offer directory of the new NFT. The same change applies to `NFTokenCreateOffer`, see [XLS-20.12](../../XLS-0020-non-fungible-tokens/20.12-fix-directory-limit/README.md).
+Before the `fixDirectoryLimit` amendment, a directory has at most 262,144 pages, and adding an entry to a full directory fails with `tecDIR_FULL`. With the amendment, the only limit is the 64-bit page index. For `NFTokenMint` with an offer, this applies to the owner directory of `Account` and to the sell offer directory of the new NFT. The same change applies to `NFTokenCreateOffer`, see [XLS-20.9](../../XLS-0020-non-fungible-tokens/20.9-fix-directory-limit/README.md).
 
 ## 2. Motivation
 

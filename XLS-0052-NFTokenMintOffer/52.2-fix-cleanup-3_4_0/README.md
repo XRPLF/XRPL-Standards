@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 52.2 NFTokenMint Offer Currency and Issuer Freeze
@@ -19,7 +19,7 @@ The `fixCleanup3_4_0` amendment makes two changes to `NFTokenMint` with an offer
 1. The transaction fails with `temBAD_CURRENCY` if the `Amount` is an IOU with the currency code `XRP`.
 2. The freeze check of `Account` does not apply when `Account` is the issuer of the `Amount`.
 
-The same changes apply to `NFTokenCreateOffer`, see [XLS-20.7](../../XLS-0020-non-fungible-tokens/20.7-fix-cleanup-3_4_0/README.md).
+The same changes apply to `NFTokenCreateOffer`, see [XLS-20.12](../../XLS-0020-non-fungible-tokens/20.12-fix-cleanup-3_4_0/README.md).
 
 ## 2. Motivation
 

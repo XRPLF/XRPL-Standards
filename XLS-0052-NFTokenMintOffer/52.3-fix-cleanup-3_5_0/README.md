@@ -7,14 +7,14 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 52.3 NFTokenMint Offer LP Token Authorization
 
 ## 1. Abstract
 
-With the `fixCleanup3_5_0` amendment, the authorization check of [XLS-52.1](../52.1-fix-enforce-nftoken-trustline-v2/README.md) also checks that `Account` is authorized for both pool assets when the `Amount` is the LP token of an AMM. The same change applies to `NFTokenCreateOffer`, see [XLS-20.8](../../XLS-0020-non-fungible-tokens/20.8-fix-cleanup-3_5_0/README.md).
+With the `fixCleanup3_5_0` amendment, the authorization check of [XLS-52.1](../52.1-fix-enforce-nftoken-trustline-v2/README.md) also checks that `Account` is authorized for both pool assets when the `Amount` is the LP token of an AMM. The same change applies to `NFTokenCreateOffer`, see [XLS-20.13](../../XLS-0020-non-fungible-tokens/20.13-fix-cleanup-3_5_0/README.md).
 
 ## 2. Motivation
 
