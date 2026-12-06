@@ -7,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/270
   created: 2025-02-25
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # Smart Escrows
@@ -138,11 +138,14 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 | `DestinationNode`   |           | `string`  | `UInt64`      | A hint indicating which page of the destination's owner directory links to this object, in case the directory consists of multiple pages.                                                                                              |
 | `DestinationTag`    |           | `number`  | `UInt32`      | An arbitrary tag to further specify the destination for this escrow, such as a hosted recipient at the destination address.                                                                                                            |
 | `FinishAfter`       |           | `number`  | `UInt32`      | The time after which this escrow can be finished. Any `EscrowFinish` transaction before this time fails.                                                                                                                               |
+| `IssuerNode`        |           | `string`  | `UInt64`      | A hint indicating which page of the token issuer's owner directory links to this entry. Only for a trust line token escrow (`TokenEscrow`).                                                                                            |
 | `LedgerEntryType`   | ✔️        | `string`  | `UInt16`      | The value `0x0075`, mapped to the string `Escrow`, indicates that this is an `Escrow` entry.                                                                                                                                           |
 | `OwnerNode`         | ✔️        | `string`  | `UInt64`      | A hint indicating which page of the sender's owner directory links to this entry, in case the directory consists of multiple pages.                                                                                                    |
 | `PreviousTxnID`     | ✔️        | `string`  | `Hash256`     | The identifying hash of the transaction that most recently modified this entry.                                                                                                                                                        |
 | `PreviousTxnLgrSeq` | ✔️        | `number`  | `UInt32`      | The index of the ledger that contains the transaction that most recently modified this entry.                                                                                                                                          |
+| `Sequence`          |           | `number`  | `UInt32`      | The sequence number (or ticket) of the `EscrowCreate` transaction that created this entry (`fixIncludeKeyletFields`).                                                                                                                  |
 | `SourceTag`         |           | `number`  | `UInt32`      | An arbitrary tag to further specify the source for this escrow, such as a hosted recipient at the owner's address.                                                                                                                     |
+| `TransferRate`      |           | `number`  | `UInt32`      | The token's transfer rate when the escrow was created, if it is not the parity rate (`TokenEscrow`).                                                                                                                                   |
 
 </details>
 
@@ -176,7 +179,7 @@ The ownership of this ledger entry does not change.
 
 #### 3.2.4. Reserves
 
-An `Escrow` object with a `Bytecode` will cost 1. additional object reserve per 500 bytes (beyond the first 500 bytes, which are included in the first object reserve).
+An `Escrow` object with a `Bytecode` will cost one additional object reserve per 500 bytes (beyond the first 500 bytes, which are included in the first object reserve).
 
 The owner count of an `Escrow` is $\lceil length(Bytecode) / 500 \rceil$, or 1 if it has no `Bytecode`. `EscrowCreate` increases the owner count of the account by this number. `EscrowFinish` and `EscrowCancel` decrease it by the same number. If a sponsor pays the reserve for the `Escrow`, the sponsor's reserve uses the same number.
 
@@ -190,13 +193,42 @@ The deletion rules of this ledger entry do not change.
 
 This provides better security in case something goes wrong with the `Bytecode`, either due to user error or due to a bug. This restriction may be relaxed in the future.
 
+The `EscrowCreate` checks enforce this rule (`temBAD_EXPIRATION`). No invariant checker tests it, and no invariant checker tests that `Bytecode` does not change after creation.
+
+These invariant checkers apply to every `Escrow` entry, with or without a `Bytecode`. The `SmartEscrow` amendment does not gate them:
+
+- `XRPNotCreated` (no gate): the XRP in an XRP escrow counts toward the net XRP change of the transaction, which must equal the fee.
+- `NoZeroEscrow` (no gate for XRP): the escrow `Amount` is more than zero and within the limits of its asset.
+- `SponsorshipOwnerCountsMatch` (applies to entries with a `Sponsor` field, which only the `Sponsor` amendment sets): a sponsored `Escrow` counts as its owner count (see [Reserves](#324-reserves)), and the change in these counts must match the change in `SponsoredOwnerCount` and `SponsoringOwnerCount`.
+
+`EscrowCreate` and `EscrowFinish` have no transaction-specific invariants.
+
 #### 3.2.7. RPC Name
 
 The RPC name of this ledger entry does not change.
 
 #### 3.2.8. Example JSON
 
-TODO: content pass.
+This example is an `Escrow` that holds 1 XRP. Its `Bytecode` is 46 bytes, so its owner count is 1. The `Bytecode` exports an `escrow_finish` function that returns `1`.
+
+```json
+{
+  "LedgerEntryType": "Escrow",
+  "Flags": 0,
+  "Account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+  "Destination": "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
+  "Amount": "1000000",
+  "CancelAfter": 849571200,
+  "Bytecode": "0061736D010000000105016000017F030201000711010D657363726F775F66696E69736800000A0601040041010B",
+  "Data": "00000000",
+  "Sequence": 5,
+  "OwnerNode": "0",
+  "DestinationNode": "0",
+  "PreviousTxnID": "C44F2EB84196B9AD820313DBEBA6316A15C9A2D35787579ED172B87A30131DA7",
+  "PreviousTxnLgrSeq": 28991004,
+  "index": "7AD77DAEB1695C9E01674B8ECCA38F7961ABC7E8B728926B44A9B5F7630842AD"
+}
+```
 
 ### 3.3. Ledger Entry: `FeeSettings`
 
@@ -237,7 +269,7 @@ We propose three additional fields:
 | `BytecodeSizeLimit` | No       | No       | `UInt32`      | Initial value | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).                     |
 | `GasPrice`          | No       | No       | `UInt32`      | Initial value | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000 (1 thousandth of a drop). |
 
-When the `SmartEscrow` amendment is enabled, the `EnableAmendment` pseudo-transaction writes the initial values of the three fields to the `FeeSettings` entry. If a field is absent, the server uses its initial value.
+When the `SmartEscrow` amendment is enabled, the `EnableAmendment` pseudo-transaction writes the initial values of the three fields to the `FeeSettings` entry. If a field is absent, the server uses its initial value. A genesis ledger that has the `SmartEscrow` amendment gets the three fields from the server's `[voting]` configuration.
 
 The voted values have these limits:
 
@@ -274,7 +306,21 @@ The RPC name of this ledger entry does not change.
 
 #### 3.3.8. Example JSON
 
-TODO: content pass.
+```json
+{
+  "LedgerEntryType": "FeeSettings",
+  "Flags": 0,
+  "BaseFeeDrops": "10",
+  "ReserveBaseDrops": "1000000",
+  "ReserveIncrementDrops": "200000",
+  "GasLimit": 100000,
+  "BytecodeSizeLimit": 100000,
+  "GasPrice": 1000,
+  "PreviousTxnID": "4A0D58A4E4F1A4D1C2B5F6D9E8C7B6A5F4E3D2C1B0A9F8E7D6C5B4A3F2E1D0C9",
+  "PreviousTxnLgrSeq": 28991232,
+  "index": "4BC50C9B0D8515D3EAAE1E74B29A95804346C491EE1A95BF25E4AAB854A6A651"
+}
+```
 
 ### 3.4. Transaction: `EscrowCreate`
 
@@ -331,7 +377,7 @@ _This table format is taken from [here](https://xrpl.org/docs/references/protoco
 
 #### 3.4.2. Transaction Fee
 
-An `EscrowCreate` with a `Bytecode` costs costs 100 drops ($base\_fee * 10$) + 5 drops per byte in the `Bytecode`.
+An `EscrowCreate` with a `Bytecode` costs 100 drops ($base\_fee * 10$) + 5 drops per byte in the `Bytecode`.
 
 #### 3.4.3. Failure Conditions
 
@@ -354,8 +400,10 @@ All Data Verification failures return a `tem`-level error.
 2. `Bytecode` exceeds `BytecodeSizeLimit` (`temMALFORMED`).
 3. `Bytecode` is not valid WASM, or does not export an `escrow_finish` function with the required signature (`temINVALID_BYTECODE`). [XLS-102](../XLS-0102-wasm-vm/README.md) gives the full list of module checks.
 4. The WASM runtime fails while it checks `Bytecode` (`telFAILED_PROCESSING`). This is a local result. It says nothing about the `Bytecode`.
-5. The account, or its sponsor, does not have the reserve for the owner count of the `Escrow` (see [Reserves](#324-reserves)) (`tecINSUFFICIENT_RESERVE`).
+5. The account, or its sponsor, does not have the reserve for the owner count of the `Escrow` (see [Reserves](#324-reserves)), or the `Sponsorship` entry's `RemainingOwnerCount` is less than that owner count (`tecINSUFFICIENT_RESERVE`).
 6. For an XRP escrow, the account balance after it locks `Amount` is less than the account reserve with the owner count of the `Escrow` added (`tecUNFUNDED`). If a sponsor pays the reserve for the `Escrow`, the owner count of the `Escrow` is not added.
+
+Conditions 1 to 4 run after the existing destination and token checks (`tecNO_DST`, `tecNO_PERMISSION`, and the `TokenEscrow` checks). Conditions 5 and 6 are the existing reserve checks, with the owner count of the `Escrow` in place of 1. They run after the existing time checks (`tecNO_PERMISSION`). The existing destination tag check (`tecDST_TAG_NEEDED`) runs after condition 6.
 
 #### 3.4.4. State Changes
 
@@ -366,7 +414,21 @@ There are no additional state changes, other than adding the new fields to the `
 
 #### 3.4.5. Example JSON
 
-TODO: content pass.
+This example creates the `Escrow` in [§3.2.8](#328-example-json). With a base fee of 10 drops, the fee is $10 \times 10 + 5 \times 46 = 330$ drops.
+
+```json
+{
+  "TransactionType": "EscrowCreate",
+  "Account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+  "Destination": "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
+  "Amount": "1000000",
+  "CancelAfter": 849571200,
+  "Bytecode": "0061736D010000000105016000017F030201000711010D657363726F775F66696E69736800000A0601040041010B",
+  "Data": "00000000",
+  "Fee": "330",
+  "Sequence": 5
+}
+```
 
 ### 3.5. Transaction: `EscrowFinish`
 
@@ -439,11 +501,33 @@ There are two additional metadata fields:
 | `GasUsed`      | Yes        | Conditional     | `UInt32` | The amount of gas actually used by the computation of the `Bytecode` in the escrow. |
 | `VMReturnCode` | Yes        | Conditional     | `Int32`  | The integer code returned by the `Bytecode`.                                        |
 
-`GasUsed` is present when the `Bytecode` runs to completion, runs out of gas, traps, or does not instantiate. If it runs out of gas, `GasUsed` is equal to `Gas`. `VMReturnCode` is present when the `escrow_finish` function returns a value. Neither field is present if the result is `tecINTERNAL`.
+`GasUsed` is present when the `Bytecode` runs to completion, runs out of gas, traps, calls a host function without an exported linear memory, or does not instantiate. If it runs out of gas, `GasUsed` is equal to `Gas`. `VMReturnCode` is present when the `escrow_finish` function returns a value. Neither field is present if the result is `tecINTERNAL`.
 
 #### 3.5.6. Example JSON
 
-TODO: content pass.
+This example finishes the `Escrow` in [§3.2.8](#328-example-json). With a base fee of 10 drops and a `GasPrice` of 1,000, the fee is $10 + \lfloor 100{,}000 \times 1{,}000 / 1{,}000{,}000 \rfloor + 1 = 111$ drops.
+
+```json
+{
+  "TransactionType": "EscrowFinish",
+  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "Owner": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+  "OfferSequence": 5,
+  "Gas": 100000,
+  "Fee": "111",
+  "Sequence": 12
+}
+```
+
+If the `Bytecode` returns `1` and uses 1,520 gas, the metadata includes these fields:
+
+```json
+{
+  "TransactionResult": "tesSUCCESS",
+  "GasUsed": 1520,
+  "VMReturnCode": 1
+}
+```
 
 ### 3.6. Transaction: `SetFee`
 
@@ -477,7 +561,7 @@ We propose three additional fields:
 | `BytecodeSizeLimit` | No       | `number`  | `UInt32`      | N/A           | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb).                     |
 | `GasPrice`          | No       | `number`  | `UInt32`      | N/A           | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). |
 
-Validators vote on the three values in the same way as on the other fee values. A validation includes `GasLimit`, `BytecodeSizeLimit`, and `GasPrice` when the validator's configured value is different from the current value. The `[voting]` configuration section sets them with `gas_limit`, `bytecode_size_limit`, and `gas_price`. A vote outside the limits in [`FeeSettings`](#332-fields) counts as a vote for the current value. When the `SmartEscrow` amendment is enabled, a `SetFee` transaction includes all three fields.
+Validators vote on the three values in the same way as on the other fee values. When the `SmartEscrow` amendment is enabled, a validation includes each of `GasLimit`, `BytecodeSizeLimit`, and `GasPrice` whose configured value is different from the current value. The `[voting]` configuration section sets them with `gas_limit`, `bytecode_size_limit`, and `gas_price`. A vote outside the limits in [`FeeSettings`](#332-fields) counts as a vote for the current value. When the `SmartEscrow` amendment is enabled, a `SetFee` transaction includes all three fields.
 
 #### 3.6.2. Transaction Fee
 
@@ -495,7 +579,22 @@ The fee for this transaction does not change.
 
 #### 3.6.5. Example JSON
 
-TODO: content pass.
+```json
+{
+  "TransactionType": "SetFee",
+  "Account": "rrrrrrrrrrrrrrrrrrrrrhoLvTp",
+  "Fee": "0",
+  "Sequence": 0,
+  "SigningPubKey": "",
+  "LedgerSequence": 28991232,
+  "BaseFeeDrops": "10",
+  "ReserveBaseDrops": "1000000",
+  "ReserveIncrementDrops": "200000",
+  "GasLimit": 100000,
+  "BytecodeSizeLimit": 100000,
+  "GasPrice": 1000
+}
+```
 
 ## 4. Rationale
 
