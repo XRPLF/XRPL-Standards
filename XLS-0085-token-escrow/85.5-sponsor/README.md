@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 85.5 Sponsored Fees and Reserves
@@ -47,14 +47,14 @@ When the transaction creates a trust line or `MPToken` (parent [§2.6.3.2](../RE
 
 #### 3.3.2. State Changes
 
-The new trust line or `MPToken` records the sponsor, as XLS-68 specifies. Changes parent [§2.6.4](../README.md#264-state-changes) item 1 and [§2.7.4](../README.md#274-state-changes) item 1.
+The new trust line or `MPToken` records the sponsor, as [XLS-68 §3.6.4.2](../../XLS-0068-sponsored-fees-and-reserves/README.md#3642-reserve-sponsorship-state-changes) specifies. Changes parent [§2.6.4](../README.md#264-state-changes) item 1 and [§2.7.4](../README.md#274-state-changes) item 1.
 
 For `EscrowFinish`, `Sponsor` also releases the `Escrow` reserve before the delivery. [XLS-85.6](../85.6-fix-cleanup-3_4_0/README.md) §3.1 specifies this rule, which `fixCleanup3_4_0` also enables.
 
 ## 4. Rationale
 
-XLS-85 does not change how reserves are paid. XLS-68 specifies sponsored reserves for each ledger entry type it allows. This patch records only the escrow parts, so that the XLS-85 parent stays complete.
+XLS-85 does not change how reserves are paid. [XLS-68 §3.2.3.1](../../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types) specifies sponsored reserves for each ledger entry type it allows. This patch records only the escrow parts, so that the XLS-85 parent stays complete.
 
 ## 5. Security Considerations
 
-A sponsor pays only reserves, not the escrowed value, so a sponsored source cannot lock more than its own balance. See [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md) for the security considerations of sponsored reserves.
+A sponsor pays only reserves, not the escrowed value, so a sponsored source cannot lock more than its own balance. See [XLS-68 §8](../../XLS-0068-sponsored-fees-and-reserves/README.md#8-security-considerations) for the security considerations of sponsored reserves.

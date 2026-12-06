@@ -1,5 +1,5 @@
 <pre>
-  xls: 85.1
+  xls: 85.2
   title: MPT Escrow Transfer Fee Accounting
   description: Releases the full escrowed MPT amount on finish and removes the transfer fee from the outstanding amount
   implementation: https://github.com/XRPLF/rippled/pull/5571
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
-# 85.1 MPT Escrow Transfer Fee Accounting
+# 85.2 MPT Escrow Transfer Fee Accounting
 
 ## 1. Abstract
 

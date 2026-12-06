@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 85.4 Token Escrow Cancel and Create Checks
@@ -49,7 +49,7 @@ This changes parent [§2.5.3.1](../README.md#2531-data-verification) check 4:
 This changes parent [§2.5.3.2](../README.md#2532-protocol-level-failures) MPT check 9:
 
 - `TokenEscrow`: the check reads only `lsfMPTCanTransfer` of the escrowed issuance.
-- `fixCleanup3_2_0`: if the escrowed issuance has a `ReferenceHolding` (vault shares, [XLS-65.2](../../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md)), the transaction also fails if the underlying asset of the vault cannot be transferred from the source to the destination. The result code is the one that the underlying transfer check returns: `tecNO_AUTH` for an MPT without `lsfMPTCanTransfer`, or `terNO_RIPPLE` for an IOU when rippling is disabled on the trust lines of both accounts. If the destination is the issuer of the shares, the check does not apply.
+- `fixCleanup3_2_0`: if the escrowed issuance has a `ReferenceHolding` (vault shares, [XLS-65.2 §3.2.2](../../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#322-share-transferability-and-tradability)), the transaction also fails if the underlying asset of the vault cannot be transferred from the source to the destination. The result code is the one that the underlying transfer check returns: `tecNO_AUTH` for an MPT without `lsfMPTCanTransfer`, or `terNO_RIPPLE` for an IOU when rippling is disabled on the trust lines of both accounts. If the destination is the issuer of the shares, the check does not apply.
 
 ### 3.2. Transaction: `EscrowCancel`
 
