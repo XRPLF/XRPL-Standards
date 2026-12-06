@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   requires: XLS-65, XLS-64
   created: 2024-10-18
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # Lending Protocol
@@ -24,7 +24,7 @@ This version intentionally skips the complex mechanisms of automated on-chain co
 
 ## 2. Motivation
 
-The Lending Protocol uses the [Vault](../XLS-0065-single-asset-vault/README.md) on-chain object to provision assets from one or more depositors. A Loan Broker is responsible for managing the Lending Protocol and the associated Vault. The Vault Owner and Loan Broker must be on the same account, but this may change in the future.
+The Lending Protocol uses the [Vault](../XLS-0065-single-asset-vault/README.md#31-ledger-entry-vault) on-chain object to provision assets from one or more depositors. A Loan Broker is responsible for managing the Lending Protocol and the associated Vault. The Vault Owner and Loan Broker must be on the same account, but this may change in the future.
 
 The specification introduces two new ledger entries: `LoanBroker` and `Loan`. The `LoanBroker` object captures the Lending Protocol-specific details, such as fees and First-Loss Capital cover. Furthermore, it tracks the funds taken from the `Vault`. The `Loan` object captures the Loan agreement between the Loan Broker and the Borrower.
 
@@ -124,7 +124,7 @@ The parent protocol is `LendingProtocol` (`featureLendingProtocol`). Amendment c
 
 - `LendingProtocol (parent)`, `LendingProtocolV1_1` and `LendingProtocolV1_2` compare behavior before and after a feature amendment.
 - Before `fixCleanupX` and `fixCleanupX` compare behavior before and after a fix amendment, independently of the state of the other amendments.
-- Cash-basis accounting (`LendingProtocolV1_1`) and fixed precision (`LendingProtocolV1_2`) are selected by the Vault's `LEVersion`, which `VaultCreate` records from the amendments enabled when the Vault is created. A Vault keeps the rules it was created under for its whole life. `LEVersion` absent or `0` is a Legacy Vault, `1` is a cash-basis Vault, and `2` is a fixed-precision Vault (see [XLS-65](../XLS-0065-single-asset-vault/README.md)). Rules labeled `LendingProtocol (parent)` for these accounting changes apply to Legacy Vaults.
+- Cash-basis accounting (`LendingProtocolV1_1`) and fixed precision (`LendingProtocolV1_2`) are selected by the Vault's `LEVersion`, which `VaultCreate` records from the amendments enabled when the Vault is created. A Vault keeps the rules it was created under for its whole life. `LEVersion` absent or `0` is a Legacy Vault, `1` is a cash-basis Vault, and `2` is a fixed-precision Vault (see [XLS-65 §3.1.2](../XLS-0065-single-asset-vault/README.md#312-fields)). Rules labeled `LendingProtocol (parent)` for these accounting changes apply to Legacy Vaults.
 
 - `fixCleanup3_1_3`, as described in [XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md):
   - caps the `LoanPay` transaction fee, returns `tecNO_PERMISSION` for an overpayment on a Loan that does not allow it, truncates the payment amount to the Loan scale, and adds a `LoanBroker` cover-balance invariant.
@@ -222,7 +222,7 @@ Any remaining First-Loss Capital is automatically transferred back to the broker
 
 #### 3.1.6. Pseudo-Account
 
-The `LoanBroker` object _pseudo-account_ holds the First-Loss Capital deposited by the LoanBroker. The _pseudo-account_ follows the [XLS-64](../XLS-0064-pseudo-account/README.md) specification for pseudo accounts. The `AccountRoot` object is created by the `LoanBrokerSet` transaction that creates the `LoanBroker`.
+The `LoanBroker` object _pseudo-account_ holds the First-Loss Capital deposited by the LoanBroker. The _pseudo-account_ follows the [XLS-64 §3.1](../XLS-0064-pseudo-account/README.md#31-ledger-entry-accountroot) specification for pseudo accounts. The `AccountRoot` object is created by the `LoanBrokerSet` transaction that creates the `LoanBroker`.
 
 - `LendingProtocol (parent)`: What the _pseudo-account_ owns is not checked.
 - `fixCleanup3_5_0`: The _pseudo-account_ may own only the `Loan` entries of this `LoanBroker` and its holding of `Vault.Asset` ([XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md)).
@@ -1165,7 +1165,7 @@ Under `fixCleanup3_5_0`, option 2 does not allow an empty `SigningPubKey`; see [
 
 The total fee for the transaction will be increased due to the extra signatures that need to be processed, similar to the additional fees for multisigning. The additional fee is $|signatures| \times base\\_fee$, where $|signatures|$ is the number of entries in `CounterpartySignature.Signers` if that field is present, `1` if `CounterpartySignature.TxnSignature` is present, and `0` otherwise.
 
-If the `LoanSet` transaction is **not** part of a [`Batch` transaction](../XLS-0056-batch/README.md), the total fee calculation for signatures will now be $(1 + |tx.Signers| + |signatures|) \times base\\_fee$. In other words, even without a `tx.Signers` list, the minimum fee will be $2 \times base\\_fee$. Otherwise, the fee is based on the total number of signatures in the outer transaction. See [Batch Fees](../XLS-0056-batch/README.md#223-transaction-fee) for further details.
+If the `LoanSet` transaction is **not** part of a [`Batch` transaction](../XLS-0056-batch/README.md#22-transaction-batch), the total fee calculation for signatures will now be $(1 + |tx.Signers| + |signatures|) \times base\\_fee$. In other words, even without a `tx.Signers` list, the minimum fee will be $2 \times base\\_fee$. Otherwise, the fee is based on the total number of signatures in the outer transaction. See [Batch Fees](../XLS-0056-batch/README.md#223-transaction-fee) for further details.
 
 - `LendingProtocol (parent)`: A `LoanSet` cannot be a `Batch` inner transaction; the `Batch` fails with `temINVALID_INNER_BATCH`.
 - `LendingProtocolV1_2`: A `LoanSet` can be a `Batch` inner transaction, and the `Batch` fee rule above applies. See [XLS-66.7.3](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
@@ -1234,7 +1234,7 @@ The checks run in this order: 18, 3, 2, 4 to 17, then 1.
 15. `PaymentInterval` is less than `60` seconds. (`temINVALID`)
 16. `GracePeriod` is less than `60` seconds or greater than the `PaymentInterval` (`60` if `PaymentInterval` is not specified). (`temINVALID`)
 17. The transaction is simulated, and `CounterpartySignature.TxnSignature`, or a `TxnSignature` in `CounterpartySignature.Signers`, is not empty. (`temINVALID`)
-18. The transaction has a `Sponsor` field and its `SponsorFlags` include `spfSponsorReserve`. A `LoanSet` cannot have a reserve sponsor. (`temINVALID_FLAG`) See [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md).
+18. The transaction has a `Sponsor` field and its `SponsorFlags` include `spfSponsorReserve`. A `LoanSet` cannot have a reserve sponsor. (`temINVALID_FLAG`) See [XLS-68 §3.6.3.4](../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored).
 
 `fixCleanup3_5_0` adds a check on the overpayment rates and adds signing-key checks to `CounterpartySignature`; see [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
