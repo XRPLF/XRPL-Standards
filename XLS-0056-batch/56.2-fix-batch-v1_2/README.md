@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 56.2 Batch Inner Transaction Wrapper Check
@@ -20,7 +20,9 @@ This patch changes the parent [XLS-56](../README.md) `Batch` transaction only. I
 
 ## 2. Motivation
 
-Each entry of the `RawTransactions` array must be a `RawTransaction` object. The local checks at submit and relay time reject an entry of another object type. Without this amendment, the transaction engine does not check the type of the entry, so a `Batch` that reaches the ledger without the local checks can apply inner transactions in any object type.
+Each entry of the `RawTransactions` array must be a `RawTransaction` object. The local checks at submit and relay time reject an entry of another object type. Without this amendment or `fixCleanup3_5_0`, the transaction engine does not check the type of the entry, so a `Batch` that reaches the ledger without the local checks can apply inner transactions in any object type.
+
+When `fixCleanup3_5_0` is also enabled, its array element check (parent item 5) rejects the entry first with the same result, so this check is not reached.
 
 ## 3. Specification
 
@@ -28,7 +30,7 @@ Each entry of the `RawTransactions` array must be a `RawTransaction` object. The
 
 #### 3.1.1. Failure Conditions
 
-Add to parent [§2.2.4.1](../README.md#2241-data-verification), as the first check for each inner transaction (item 9.1):
+Add to parent [§2.2.4.1](../README.md#2241-data-verification), as the first check for each inner transaction (item 10.1):
 
 - `BatchV1_1`: The check does not apply.
 - `fixBatchV1_2`: The inner transaction is not in a `RawTransaction` object (`temMALFORMED`).

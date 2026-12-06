@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 56.3 Batch Signer Key and Sequence Checks
@@ -41,19 +41,19 @@ In `ALLORNOTHING` mode, one failed inner transaction makes the whole batch fail 
 
 ##### 3.1.1.1. Data Verification
 
-Add to parent [§2.2.4.1](../README.md#2241-data-verification), as item 4:
+Add to parent [§2.2.4.1](../README.md#2241-data-verification), as item 5:
 
 - `BatchV1_1`: The check does not apply.
-- `fixCleanup3_5_0`: An array field of the outer transaction contains an element of the wrong type, for example a `RawTransactions` entry that is not a `RawTransaction` object, or a `BatchSigners` entry that is not a `BatchSigner` object (`temMALFORMED`).
+- `fixCleanup3_5_0`: An array field of the outer transaction, at any depth, contains an element of the wrong type (`temMALFORMED`). Examples are a `RawTransactions` entry that is not a `RawTransaction` object, and a `BatchSigners` entry that is not a `BatchSigner` object.
 
-The same check applies to each inner transaction as part of its own Data Verification checks. An inner transaction that fails it makes the `Batch` fail with `temINVALID_INNER_BATCH` (parent item 9.14).
+The check goes into each object and array of the transaction, so it also checks the array fields of every inner transaction. An inner transaction with an array element of the wrong type makes the `Batch` fail with `temMALFORMED` at this item, before the inner transaction checks in parent item 10 run.
 
-Add to parent [§2.2.4.1](../README.md#2241-data-verification), for each `BatchSigners` entry, as items 11.4 and 11.6:
+Add to parent [§2.2.4.1](../README.md#2241-data-verification), for each `BatchSigners` entry, as items 12.4 and 12.6:
 
 - `BatchV1_1`: The checks do not apply.
 - `fixCleanup3_5_0`:
-  - 11.4. The entry has a `Signers` field and a `SigningPubKey` field that is empty (`temBAD_SIGNATURE`). A multi-signing entry must omit `SigningPubKey`.
-  - 11.6. The `SigningPubKey` of the entry, or the `SigningPubKey` of an entry in its `Signers` array, is a weak Ed25519 key (`temBAD_SIGNATURE`).
+  - 12.4. The entry has a `Signers` field and a `SigningPubKey` field that is empty (`temBAD_SIGNATURE`). A multi-signing entry must omit `SigningPubKey`.
+  - 12.6. The `SigningPubKey` of the entry, or the `SigningPubKey` of an entry in its `Signers` array, is a weak Ed25519 key (`temBAD_SIGNATURE`).
 
 ##### 3.1.1.2. Protocol-Level Failures
 

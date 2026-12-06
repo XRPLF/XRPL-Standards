@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2023-12-13
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # Atomic/Batch Transactions
@@ -40,6 +40,13 @@ Some use-cases that may be enabled by batch transactions include (but are certai
 - `fixCleanup3_5_0`, as described in [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md):
   - rejects weak Ed25519 keys and empty `SigningPubKey` fields in multi-signing `BatchSigners` entries, rejects array elements of the wrong type, and rejects an `ALLORNOTHING` `Batch` in the open ledger if an inner transaction uses a consumed `Sequence` or `Ticket`.
 
+Other amendments change checks that this specification describes. They are not part of this specification:
+
+- `PermissionDelegationV1_1` ([XLS-75](../XLS-0075-permission-delegation/README.md)): the `Delegate` checks in §2.2.4.1 item 2.
+- `fixCleanup3_2_0`: the amount check in §2.2.4.1 item 6. It applies to every transaction type.
+- `LendingProtocol` and `fixCleanup3_3_0`: each of them, as well as `BatchV1_1`, enables the pseudo-account check in §2.2.4.2 item 1.
+- `LendingProtocolV1_2` (`Supported::No`, not enabled on any network): removes the disallowed inner transaction types in §2.2.4.1 item 10.3. See [XLS-66.7.3](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
+
 ## 2. Specification
 
 This spec adds one new transaction: `Batch`. It also adds an addition to the common fields of all transactions. It will not require any new ledger objects, nor modifications to existing ledger objects. It will require an amendment.
@@ -66,7 +73,7 @@ This standard adds another global transaction flag:
 | ----------------- | ------------ |
 | `tfInnerBatchTxn` | `0x40000000` |
 
-This flag should only be used if a transaction is an inner transaction in a `Batch` transaction. This signifies that the transaction shouldn't be signed. Any normal transaction that includes this flag should be rejected. The outer `Batch` transaction must not include this flag.
+A transaction uses this flag only if it is an inner transaction in a `Batch` transaction. The flag shows that the transaction is not signed. A transaction that is not in a `Batch` and has this flag is rejected. The outer `Batch` transaction must not include this flag.
 
 #### 2.1.3. Transaction Fee
 
@@ -87,7 +94,7 @@ A transaction with `tfInnerBatchTxn` fails if:
 7. It has a `Signers` field included (`temBAD_SIGNER`).
 8. It has `TicketSequence` set and a non-zero `Sequence`, or has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`).
 
-Items 4 to 8 are checked by the outer `Batch` (see section 2.2.4.1), with the result codes given there.
+Items 4 to 8 are checked by the outer `Batch` first (see section 2.2.4.1 item 10), with the result codes given there.
 
 A standalone (non-batch) transaction that sets `tfInnerBatchTxn` is rejected. This prevents an attacker from submitting an unsigned inner transaction directly. A transaction applied via the batch path that does not set `tfInnerBatchTxn` is also rejected (this should not occur in practice; it indicates a programming error).
 
@@ -106,6 +113,8 @@ See the inner transactions in section 2.2.7.
 ### 2.2. Transaction: `Batch`
 
 #### 2.2.1. Fields
+
+The `TransactionType` value of `Batch` is `71`.
 
 | Field Name      | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                        |
 | --------------- | ----------- | --------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -142,7 +151,9 @@ Each object in this array contains the following fields:
 | TxnSignature  | Conditional | string    | BLOB          |
 | Signers       | Conditional | array     | ARRAY         |
 
-Either the `SigningPubKey` and `TxnSignature` fields must be included, or the `Signers` field.
+Either the `SigningPubKey` and `TxnSignature` fields must be included, or the `Signers` field. An entry with a non-empty `SigningPubKey` is checked as single-signing. An entry with an empty or absent `SigningPubKey` is checked as multi-signing.
+
+The `BatchSigners` field is not part of the data that the outer transaction's signature signs, but it is part of the transaction ID. Thus the outer signer can sign before or after the `BatchSigners` entries are added.
 
 ###### 2.2.1.2.1. `Account`
 
@@ -232,6 +243,8 @@ In other words, the fee is twice the base fee (a total of 20 drops when there is
 
 The fees for the individual inner transactions are paid here instead of in the inner transaction itself, to ensure that fee escalation is calculated on the total cost of the transaction instead of just the overhead.
 
+For open ledger fee escalation, a successful `Batch` in the open ledger counts as one transaction plus one for each entry in `RawTransactions`. When the server computes fee levels from a validated ledger, each inner transaction in that ledger gets the fee level of its outer `Batch`.
+
 #### 2.2.4. Failure Conditions
 
 The standard transaction failure conditions still apply here.
@@ -241,37 +254,43 @@ The standard transaction failure conditions still apply here.
 The checks run in this order. A check that names an amendment applies only when that amendment is enabled.
 
 1. The `BatchV1_1` amendment is not enabled (`temDISABLED`).
-2. The outer transaction has a `Delegate` field (`temINVALID`, or `temDISABLED` if `PermissionDelegationV1_1` is not enabled). `Batch` cannot be delegated.
+2. The outer transaction has a `Delegate` field. `Batch` cannot be delegated:
+   1. The `PermissionDelegationV1_1` amendment is not enabled (`temDISABLED`).
+   2. The `Delegate` is the same as the `Account` (`temBAD_SIGNER`).
+   3. Otherwise (`temINVALID`).
 3. The `Flags` field includes `tfInnerBatchTxn` or an undefined flag (`temINVALID_FLAG`).
-4. `fixCleanup3_5_0`: An array field of the outer transaction contains an element of the wrong type, for example a `RawTransactions` entry that is not a `RawTransaction` object, or a `BatchSigners` entry that is not a `BatchSigner` object (`temMALFORMED`). See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
-5. The `Flags` field is not set to exactly one of the supported batch modes (`temINVALID_FLAG`).
-6. `Sponsor`: The outer transaction has `SponsorFlags` with `spfSponsorReserve` set (`temINVALID_FLAG`). See [XLS-56.1](./56.1-sponsor/README.md).
-7. `RawTransactions`
+4. A standard common field check fails, for example on the `Account`, `Fee`, `SigningPubKey`, or `Sponsor` fields. These checks are the same as for any other transaction. Two of them affect `Batch` directly:
+   1. Before the `Sponsor` amendment, the outer transaction has a `Sponsor`, `SponsorFlags`, or `SponsorSignature` field (`temDISABLED`).
+   2. `Sponsor`: The outer transaction has `SponsorFlags` with `spfSponsorReserve` set (`temINVALID_FLAG`). `Batch` is not one of the transaction types that allow reserve sponsorship. See [XLS-56.1](./56.1-sponsor/README.md).
+5. `fixCleanup3_5_0`: An array field of the outer transaction, at any depth, contains an element of the wrong type (`temMALFORMED`). This includes a `RawTransactions` entry that is not a `RawTransaction` object, a `BatchSigners` entry that is not a `BatchSigner` object, and an array field of an inner transaction. See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
+6. `fixCleanup3_2_0`: An amount field of the outer transaction, at any depth, is not a valid amount: an XRP amount larger than 10<sup>17</sup> drops, or an MPT amount that is negative, not an integer, or larger than 2<sup>63</sup>-1 (`temBAD_AMOUNT`). This includes the amount fields of the inner transactions.
+7. The `Flags` field is not set to exactly one of the supported batch modes (`temINVALID_FLAG`).
+8. `RawTransactions`
    1. There are fewer than 2 transactions in the `RawTransactions` field (`temARRAY_EMPTY`).
    2. There are more than 8 transactions in the `RawTransactions` field. The `Batch` fails to deserialize, so it is rejected as malformed before any transaction check runs, and no result code is returned.
    3. One of the inner transactions has `TransactionType` of `Batch`. As above, the `Batch` fails to deserialize and is rejected as malformed before any transaction check runs.
    4. The `RawTransactions` field contains a transaction that is not a valid transaction. As above, the `Batch` fails to deserialize.
-8. The length of `BatchSigners` is greater than 24 (`temARRAY_TOO_LARGE`). This is three times the maximum number of inner transactions, since a single inner transaction can require up to three distinct signers.
-9. For each inner transaction, in order:
-   1. `fixBatchV1_2`: It is not in a `RawTransaction` object (`temMALFORMED`). See [XLS-56.2](./56.2-fix-batch-v1_2/README.md).
-   2. It is a duplicate of an earlier inner transaction (`temREDUNDANT`).
-   3. Its `TransactionType` is one of these disallowed types (`temINVALID_INNER_BATCH`): `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, `LoanPay`.
-   4. It does not have the `tfInnerBatchTxn` flag set (`temINVALID_FLAG`).
-   5. It has a `TxnSignature` field included (`temBAD_SIGNATURE`).
-   6. It has a `Signers` field included (`temBAD_SIGNER`).
-   7. It has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-   8. It has a `CounterpartySignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`).
-   9. It has a `CounterpartySignature` field that includes `Signers` (`temBAD_SIGNER`).
-   10. It has a `CounterpartySignature` field with a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-   11. `Sponsor`: It has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`). See [XLS-56.1](./56.1-sponsor/README.md).
-   12. It has a `Fee` that is not XRP or is greater than 0 (`temBAD_FEE`).
-   13. `Sponsor`: It has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`). See [XLS-56.1](./56.1-sponsor/README.md).
-   14. It fails its own Data Verification checks (i.e. is invalid, irrespective of ledger state) (`temINVALID_INNER_BATCH`). This includes a pseudo-transaction, because a pseudo-transaction cannot have the `tfInnerBatchTxn` flag.
-   15. It has `TicketSequence` set and a non-zero `Sequence` (`temSEQ_AND_TICKET`).
-   16. It has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`). In other words, exactly one of the two must be used: a ticketed inner transaction sets `TicketSequence` and `Sequence: 0`, and a sequence-based inner transaction sets a non-zero `Sequence` and omits `TicketSequence`.
-   17. The mode is `ALLORNOTHING` or `UNTILFAILURE`, and it has the same `Account` and the same `Sequence` or `TicketSequence` value as an earlier inner transaction (`temREDUNDANT`). A `Sequence` and a `TicketSequence` with the same value count as the same value.
-10. The signature of the outer transaction or of a `BatchSigners` entry is not valid (`temINVALID`). Batch signer signatures are verified as part of standard transaction signature checking, alongside the outer transaction's own signature, so a bad batch signature surfaces the same way any bad signature does.
-11. For each `BatchSigners` entry, in order:
+9. The length of `BatchSigners` is greater than 24 (`temARRAY_TOO_LARGE`). This is three times the maximum number of inner transactions, since a single inner transaction can require up to three distinct signers.
+10. For each inner transaction, in order:
+    1. `fixBatchV1_2`: It is not in a `RawTransaction` object (`temMALFORMED`). See [XLS-56.2](./56.2-fix-batch-v1_2/README.md).
+    2. It is a duplicate of an earlier inner transaction (`temREDUNDANT`).
+    3. Its `TransactionType` is one of these disallowed types (`temINVALID_INNER_BATCH`): `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, `LoanPay`.
+    4. It does not have the `tfInnerBatchTxn` flag set (`temINVALID_FLAG`).
+    5. It has a `TxnSignature` field included (`temBAD_SIGNATURE`).
+    6. It has a `Signers` field included (`temBAD_SIGNER`).
+    7. It has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+    8. It has a `CounterpartySignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`).
+    9. It has a `CounterpartySignature` field that includes `Signers` (`temBAD_SIGNER`).
+    10. It has a `CounterpartySignature` field with a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+    11. `Sponsor`: It has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`). See [XLS-56.1](./56.1-sponsor/README.md).
+    12. It has a `Fee` that is not XRP or is greater than 0 (`temBAD_FEE`).
+    13. `Sponsor`: It has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`). See [XLS-56.1](./56.1-sponsor/README.md).
+    14. It fails its own Data Verification checks (i.e. is invalid, irrespective of ledger state) (`temINVALID_INNER_BATCH`). This includes a pseudo-transaction, because a pseudo-transaction cannot have the `tfInnerBatchTxn` flag.
+    15. It has `TicketSequence` set and a non-zero `Sequence` (`temSEQ_AND_TICKET`).
+    16. It has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`). In other words, exactly one of the two must be used: a ticketed inner transaction sets `TicketSequence` and `Sequence: 0`, and a sequence-based inner transaction sets a non-zero `Sequence` and omits `TicketSequence`.
+    17. The mode is `ALLORNOTHING` or `UNTILFAILURE`, and it has the same `Account` and the same `Sequence` or `TicketSequence` value as an earlier inner transaction (`temREDUNDANT`). A `Sequence` and a `TicketSequence` with the same value count as the same value.
+11. The signature of the outer transaction or of a `BatchSigners` entry is not valid (`temINVALID`). Batch signer signatures are verified as part of standard transaction signature checking, alongside the outer transaction's own signature, so a bad batch signature surfaces the same way any bad signature does. This check also fails if a multi-signing `BatchSigners` entry has fewer than 1 or more than 32 entries in its `Signers` array, if the `Signers` array is not in strictly ascending order by `Account`, or if an entry in it has the `Account` of the `BatchSigners` entry.
+12. For each `BatchSigners` entry, in order:
     1. Its `Account` is the account signing the outer transaction (`temBAD_SIGNER`).
     2. Its `Account` is the same as the previous entry (`temBAD_SIGNER`).
     3. Its `Account` is lower than the previous entry, so the array is not in strictly ascending order by `Account` (`temBAD_SIGNER`).
@@ -279,16 +298,16 @@ The checks run in this order. A check that names an amendment applies only when 
     5. Its `SigningPubKey`, or the `SigningPubKey` of an entry in its `Signers` array, is not a valid public key type (`temBAD_SIGNATURE`).
     6. `fixCleanup3_5_0`: Its `SigningPubKey`, or the `SigningPubKey` of an entry in its `Signers` array, is a weak Ed25519 key (`temBAD_SIGNATURE`). See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
     7. Its `Account` is not a required signer of any inner transaction (`temBAD_SIGNER`).
-12. The `BatchSigners` field is missing a signature from an account that is a required signer of an inner transaction (`temBAD_SIGNER`). This includes the case where the `BatchSigners` field is required but is not present at all.
+13. The `BatchSigners` field is missing a signature from an account that is a required signer of an inner transaction (`temBAD_SIGNER`). This includes the case where the `BatchSigners` field is required but is not present at all.
 
 ##### 2.2.4.2. Protocol-Level Failures
 
-The outer transaction's own sequence, fee, and signature checks are the same as for any other transaction, with one addition:
+The outer transaction's own sequence, prior transaction, sponsor, signature, and fee checks are the same as for any other transaction, and run in that order. There is one addition to the sequence check:
 
 - `BatchV1_1`: No added sequence check.
 - `fixCleanup3_5_0`: In the open ledger, an `ALLORNOTHING` `Batch` fails if an inner transaction uses a `Sequence` or `Ticket` that is already consumed (`tefPAST_SEQ` or `tefNO_TICKET`). See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
 
-After the outer signature check, each `BatchSigners` entry is checked in order:
+After the outer signature check, and before the fee check, each `BatchSigners` entry is checked in order:
 
 1. The `Account` of the entry is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (`tefBAD_AUTH`). Pseudo-accounts cannot sign batch entries.
 2. The batch signer is multi-signing (the entry has a `Signers` field):
@@ -300,7 +319,7 @@ After the outer signature check, each `BatchSigners` entry is checked in order:
    6. The signing account signs with a key that is not its master key, and the account has no regular key or the key is not its regular key (`tefBAD_SIGNATURE`).
    7. There is not enough signing weight to meet the `SignerQuorum` (`tefBAD_QUORUM`).
 3. The batch signer is single-signing:
-   1. The `SigningPubKey` is not a valid public key (`tefBAD_AUTH`). (This should be caught by the Data Verification checks, but it is an additional backup check just in case).
+   1. The `SigningPubKey` is not a valid public key (`tefBAD_AUTH`). The Data Verification checks reject this case first, so this check is a backup.
    2. The account does not exist, and the key is not its master key (`tefBAD_AUTH`).
    3. The account exists and signs with its master key, but the master key is disabled (`tefMASTER_DISABLED`).
    4. The account exists, and the key is neither its regular key nor its master key (`tefBAD_AUTH`).
@@ -313,7 +332,7 @@ After the signature checks:
 
 The state changes for the outer transaction are the same as for a normal transaction: it consumes its `Sequence` or `Ticket` and pays its fee. The outer transaction makes no other changes.
 
-If the outer transaction succeeds, the inner transactions are applied in order, according to the batch mode (see section 2.2.2). The state changes for each committed inner transaction are the same as if it were submitted as a normal transaction, except that it pays no fee.
+If the outer transaction succeeds with `tesSUCCESS`, the inner transactions are applied in order, according to the batch mode (see section 2.2.2). The state changes for each committed inner transaction are the same as if it were submitted as a normal transaction, except that it pays no fee. The inner transactions are applied only when the server builds a closed ledger. In the open ledger, only the outer transaction is applied. If no inner transaction is committed, the ledger contains only the outer transaction.
 
 Inside a `Batch`, two `Payment` failures that give a `tel` result outside a `Batch` give a `tef` result instead, because inner transactions are applied to a closed ledger view:
 
@@ -346,9 +365,11 @@ The metadata of each inner transaction also has a `ParentBatchID` field (`UINT25
 
 #### 2.2.7. Example JSON
 
+The accounts, keys, and signatures in these examples are sample values. The signatures are valid for the transactions shown. The `hash` values in the Sample Ledger sections are the transaction IDs. `Flags` `65536` is `tfAllOrNothing` and `1073741824` is `tfInnerBatchTxn`.
+
 ##### 2.2.7.1. One Account
 
-In this example, the user is creating an offer while trading on a DEX UI, and the second transaction is a platform fee.
+In this example, the user is creating an offer while trading on a DEX UI, and the second transaction is a platform fee. The fee is 40 drops: 2 base fees for the `Batch` and 1 for each of the 2 inner transactions.
 
 ###### 2.2.7.1.1. Sample Transaction
 
@@ -359,45 +380,45 @@ The inner transactions are not signed, and the `BatchSigners` field is not neede
 
 </summary>
 
-```typescript
+```json
 {
-  TransactionType: "Batch",
-  Account: "rUserBSM7T3b6nHX3Jjua62wgX9unH8s9b",
-  Flags: 0x00010000,
-  RawTransactions: [
+  "TransactionType": "Batch",
+  "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+  "Flags": 65536,
+  "RawTransactions": [
     {
-      RawTransaction: {
-        TransactionType: "OfferCreate",
-        Flags: 1073741824,
-        Account: "rUserBSM7T3b6nHX3Jjua62wgX9unH8s9b",
-        TakerGets: "6000000",
-        TakerPays: {
-          currency: "GKO",
-          issuer: "ruazs5h1qEsqpke88pcqnaseXdm6od2xc",
-          value: "2"
+      "RawTransaction": {
+        "TransactionType": "OfferCreate",
+        "Flags": 1073741824,
+        "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+        "TakerGets": "6000000",
+        "TakerPays": {
+          "currency": "GKO",
+          "issuer": "rMc1js1ZNPWSNWspNzngR9GcddzufNtaVj",
+          "value": "2"
         },
-        Sequence: 4,
-        Fee: "0",
-        SigningPubKey: ""
+        "Sequence": 4,
+        "Fee": "0",
+        "SigningPubKey": ""
       }
     },
     {
-      RawTransaction: {
-        TransactionType: "Payment",
-        Flags: 1073741824,
-        Account: "rUserBSM7T3b6nHX3Jjua62wgX9unH8s9b",
-        Destination: "rDEXfrontEnd23E44wKL3S6dj9FaXv",
-        Amount: "1000",
-        Sequence: 5,
-        Fee: "0",
-        SigningPubKey: ""
+      "RawTransaction": {
+        "TransactionType": "Payment",
+        "Flags": 1073741824,
+        "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+        "Destination": "rsRBQx8hf327yhCvfEHE8ieV6CsYjLmMzc",
+        "Amount": "1000",
+        "Sequence": 5,
+        "Fee": "0",
+        "SigningPubKey": ""
       }
     }
   ],
-  Sequence: 3,
-  Fee: "40",
-  SigningPubKey: "022D40673B44C82DEE1DDB8B9BB53DCCE4F97B27404DB850F068DD91D685E337EA",
-  TxnSignature: "3045022100EC5D367FAE2B461679AD446FBBE7BA260506579AF4ED5EFC3EC25F4DD1885B38022018C2327DB281743B12553C7A6DC0E45B07D3FC6983F261D7BCB474D89A0EC5B8"
+  "Sequence": 3,
+  "Fee": "40",
+  "SigningPubKey": "023233DFB8920D51915C8ABCADF86B91FB8411CBDACA31F0FB17E426FF84DE7F14",
+  "TxnSignature": "3045022100E3AAE6236125621EFDCA4FA9D290957E048FB8187C6E54FD6CA779EC71107335022032FF067C86D7810E890D3695927C05C2C279EA999E957A1941AB4C2A37FB42E1"
 }
 ```
 
@@ -413,81 +434,82 @@ Note that the inner transactions are committed as normal transactions.
 
 </summary>
 
-```typescript
+```json
 [
   {
-    TransactionType: "Batch",
-    Account: "rUserBSM7T3b6nHX3Jjua62wgX9unH8s9b",
-    Flags: 0x00010000,
-    RawTransactions: [
+    "TransactionType": "Batch",
+    "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+    "Flags": 65536,
+    "RawTransactions": [
       {
-        RawTransaction: {
-          TransactionType: "OfferCreate",
-          Flags: 1073741824,
-          Account: "rUserBSM7T3b6nHX3Jjua62wgX9unH8s9b",
-          TakerGets: "6000000",
-          TakerPays: {
-            currency: "GKO",
-            issuer: "ruazs5h1qEsqpke88pcqnaseXdm6od2xc",
-            value: "2",
+        "RawTransaction": {
+          "TransactionType": "OfferCreate",
+          "Flags": 1073741824,
+          "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+          "TakerGets": "6000000",
+          "TakerPays": {
+            "currency": "GKO",
+            "issuer": "rMc1js1ZNPWSNWspNzngR9GcddzufNtaVj",
+            "value": "2"
           },
-          Sequence: 4,
-          Fee: "0",
-          SigningPubKey: "",
-        },
+          "Sequence": 4,
+          "Fee": "0",
+          "SigningPubKey": ""
+        }
       },
       {
-        RawTransaction: {
-          TransactionType: "Payment",
-          Flags: 1073741824,
-          Account: "rUserBSM7T3b6nHX3Jjua62wgX9unH8s9b",
-          Destination: "rDEXfrontEnd23E44wKL3S6dj9FaXv",
-          Amount: "1000",
-          Sequence: 5,
-          Fee: "0",
-          SigningPubKey: "",
-        },
-      },
+        "RawTransaction": {
+          "TransactionType": "Payment",
+          "Flags": 1073741824,
+          "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+          "Destination": "rsRBQx8hf327yhCvfEHE8ieV6CsYjLmMzc",
+          "Amount": "1000",
+          "Sequence": 5,
+          "Fee": "0",
+          "SigningPubKey": ""
+        }
+      }
     ],
-    Sequence: 3,
-    Fee: "40",
-    SigningPubKey:
-      "022D40673B44C82DEE1DDB8B9BB53DCCE4F97B27404DB850F068DD91D685E337EA",
-    TxnSignature:
-      "3045022100EC5D367FAE2B461679AD446FBBE7BA260506579AF4ED5EFC3EC25F4DD1885B38022018C2327DB281743B12553C7A6DC0E45B07D3FC6983F261D7BCB474D89A0EC5B8",
+    "Sequence": 3,
+    "Fee": "40",
+    "SigningPubKey": "023233DFB8920D51915C8ABCADF86B91FB8411CBDACA31F0FB17E426FF84DE7F14",
+    "TxnSignature": "3045022100E3AAE6236125621EFDCA4FA9D290957E048FB8187C6E54FD6CA779EC71107335022032FF067C86D7810E890D3695927C05C2C279EA999E957A1941AB4C2A37FB42E1",
+    "hash": "B5E38B28E7442C9505373F151DBC2BEB406A4E1B8D99B74975F233568E98FBB8"
   },
   {
-    TransactionType: "OfferCreate",
-    Flags: 1073741824,
-    Account: "rUserBSM7T3b6nHX3Jjua62wgX9unH8s9b",
-    TakerGets: "6000000",
-    TakerPays: {
-      currency: "GKO",
-      issuer: "ruazs5h1qEsqpke88pcqnaseXdm6od2xc",
-      value: "2",
+    "TransactionType": "OfferCreate",
+    "Flags": 1073741824,
+    "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+    "TakerGets": "6000000",
+    "TakerPays": {
+      "currency": "GKO",
+      "issuer": "rMc1js1ZNPWSNWspNzngR9GcddzufNtaVj",
+      "value": "2"
     },
-    Sequence: 4,
-    Fee: "0",
-    SigningPubKey: "",
+    "Sequence": 4,
+    "Fee": "0",
+    "SigningPubKey": "",
+    "hash": "37C678FC868720005AC108F7B16A9DF60A330F9D4DBA684C74B59E7B4DFD4D8B"
   },
   {
-    TransactionType: "Payment",
-    Flags: 1073741824,
-    Account: "rUserBSM7T3b6nHX3Jjua62wgX9unH8s9b",
-    Destination: "rDEXfrontEnd23E44wKL3S6dj9FaXv",
-    Amount: "1000",
-    Sequence: 5,
-    Fee: "0",
-    SigningPubKey: "",
-  },
-];
+    "TransactionType": "Payment",
+    "Flags": 1073741824,
+    "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+    "Destination": "rsRBQx8hf327yhCvfEHE8ieV6CsYjLmMzc",
+    "Amount": "1000",
+    "Sequence": 5,
+    "Fee": "0",
+    "SigningPubKey": "",
+    "hash": "5D27E2FCB2276742511EB9D889F3DE860D1DA3490A38B3613FBDC56C05E1DE50"
+  }
+]
 ```
 
 </details>
 
 ##### 2.2.7.2. Multiple Accounts
 
-In this example, two users are atomically swapping their tokens, XRP for GKO.
+In this example, two users are atomically swapping their tokens, XRP for GKO. The fee is 50 drops: 2 base fees for the `Batch`, 1 for each of the 2 inner `Payment` transactions, and 1 for the single-signing `BatchSigners` entry.
 
 ###### 2.2.7.2.1. Sample Transaction
 
@@ -498,54 +520,54 @@ The inner transactions are still not signed, but the `BatchSigners` field is nee
 
 </summary>
 
-```typescript
+```json
 {
-  TransactionType: "Batch",
-  Account: "rUser1fcu9RJa5W1ncAuEgLJF2oJC6",
-  Flags: 0x00010000,
-  RawTransactions: [
+  "TransactionType": "Batch",
+  "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+  "Flags": 65536,
+  "RawTransactions": [
     {
-      RawTransaction: {
-        TransactionType: "Payment",
-        Flags: 1073741824,
-        Account: "rUser1fcu9RJa5W1ncAuEgLJF2oJC6",
-        Destination: "rUser2fDds782Bd6eK15RDnGMtxf7m",
-        Amount: "6000000",
-        Sequence: 5,
-        Fee: "0",
-        SigningPubKey: ""
+      "RawTransaction": {
+        "TransactionType": "Payment",
+        "Flags": 1073741824,
+        "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+        "Destination": "r4yQcTYYQSNheovApHxxZ8VTNq9TyjSX5i",
+        "Amount": "6000000",
+        "Sequence": 5,
+        "Fee": "0",
+        "SigningPubKey": ""
       }
     },
     {
-      RawTransaction: {
-        TransactionType: "Payment",
-        Flags: 1073741824,
-        Account: "rUser2fDds782Bd6eK15RDnGMtxf7m",
-        Destination: "rUser1fcu9RJa5W1ncAuEgLJF2oJC6",
-        Amount: {
-          currency: "GKO",
-          issuer: "ruazs5h1qEsqpke88pcqnaseXdm6od2xc",
-          value: "2"
+      "RawTransaction": {
+        "TransactionType": "Payment",
+        "Flags": 1073741824,
+        "Account": "r4yQcTYYQSNheovApHxxZ8VTNq9TyjSX5i",
+        "Destination": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+        "Amount": {
+          "currency": "GKO",
+          "issuer": "rMc1js1ZNPWSNWspNzngR9GcddzufNtaVj",
+          "value": "2"
         },
-        Sequence: 20,
-        Fee: "0",
-        SigningPubKey: ""
+        "Sequence": 20,
+        "Fee": "0",
+        "SigningPubKey": ""
       }
     }
   ],
-  BatchSigners: [
+  "Sequence": 4,
+  "Fee": "50",
+  "BatchSigners": [
     {
-      BatchSigner: {
-        Account: "rUser2fDds782Bd6eK15RDnGMtxf7m",
-        SigningPubKey: "03C6AE25CD44323D52D28D7DE95598E6ABF953EECC9ABF767F13C21D421C034FAB",
-        TxnSignature: "304502210083DF12FA60E2E743643889195DC42C10F62F0DE0A362330C32BBEC4D3881EECD022010579A01E052C4E587E70E5601D2F3846984DB9B16B9EBA05BAD7B51F912B899"
+      "BatchSigner": {
+        "Account": "r4yQcTYYQSNheovApHxxZ8VTNq9TyjSX5i",
+        "SigningPubKey": "02090F9B1D41C879AD6A27D7A2D7ED9591A7640C3057CE2E37C2E298E777D391B5",
+        "TxnSignature": "3045022100C46CE41491F9B87B6E750B47178D6DB7B6A4F21537660FA3E8EE18149FE1ED0502207D12D8217D6234C61DADC53CFA7F9A3D0FA64AB3EEB47CCB95F3943E58C6B2DA"
       }
-    },
+    }
   ],
-  Sequence: 4,
-  Fee: "50",
-  SigningPubKey: "03072BBE5F93D4906FC31A690A2C269F2B9A56D60DA9C2C6C0D88FB51B644C6F94",
-  TxnSignature: "30440220702ABC11419AD4940969CC32EB4D1BFDBFCA651F064F30D6E1646D74FBFC493902204E5B451B447B0F69904127F04FE71634BD825A8970B9467871DA89EEC4B021F8"
+  "SigningPubKey": "023233DFB8920D51915C8ABCADF86B91FB8411CBDACA31F0FB17E426FF84DE7F14",
+  "TxnSignature": "304402200DD63A0D52B9FB12FFE426AA12FD122A0015AE6D5D319B5DDD0258E7514D408E02205FA91FF2DEFECB7D3DEE2C36F72B5C7ED2DAA9F063ED0B11F5156994412169A8"
 }
 ```
 
@@ -561,85 +583,84 @@ Note that the inner transactions are committed as normal transactions.
 
 </summary>
 
-```typescript
+```json
 [
   {
-    TransactionType: "Batch",
-    Account: "rUser1fcu9RJa5W1ncAuEgLJF2oJC6",
-    Flags: 0x00010000,
-    RawTransactions: [
+    "TransactionType": "Batch",
+    "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+    "Flags": 65536,
+    "RawTransactions": [
       {
-        RawTransaction: {
-          TransactionType: "Payment",
-          Flags: 1073741824,
-          Account: "rUser1fcu9RJa5W1ncAuEgLJF2oJC6",
-          Destination: "rUser2fDds782Bd6eK15RDnGMtxf7m",
-          Amount: "6000000",
-          Sequence: 5,
-          Fee: "0",
-          SigningPubKey: "",
-        },
+        "RawTransaction": {
+          "TransactionType": "Payment",
+          "Flags": 1073741824,
+          "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+          "Destination": "r4yQcTYYQSNheovApHxxZ8VTNq9TyjSX5i",
+          "Amount": "6000000",
+          "Sequence": 5,
+          "Fee": "0",
+          "SigningPubKey": ""
+        }
       },
       {
-        RawTransaction: {
-          TransactionType: "Payment",
-          Flags: 1073741824,
-          Account: "rUser2fDds782Bd6eK15RDnGMtxf7m",
-          Destination: "rUser1fcu9RJa5W1ncAuEgLJF2oJC6",
-          Amount: {
-            currency: "GKO",
-            issuer: "ruazs5h1qEsqpke88pcqnaseXdm6od2xc",
-            value: "2",
+        "RawTransaction": {
+          "TransactionType": "Payment",
+          "Flags": 1073741824,
+          "Account": "r4yQcTYYQSNheovApHxxZ8VTNq9TyjSX5i",
+          "Destination": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+          "Amount": {
+            "currency": "GKO",
+            "issuer": "rMc1js1ZNPWSNWspNzngR9GcddzufNtaVj",
+            "value": "2"
           },
-          Sequence: 20,
-          Fee: "0",
-          SigningPubKey: "",
-        },
-      },
+          "Sequence": 20,
+          "Fee": "0",
+          "SigningPubKey": ""
+        }
+      }
     ],
-    BatchSigners: [
+    "Sequence": 4,
+    "Fee": "50",
+    "BatchSigners": [
       {
-        BatchSigner: {
-          Account: "rUser2fDds782Bd6eK15RDnGMtxf7m",
-          SigningPubKey:
-            "03C6AE25CD44323D52D28D7DE95598E6ABF953EECC9ABF767F13C21D421C034FAB",
-          TxnSignature:
-            "304502210083DF12FA60E2E743643889195DC42C10F62F0DE0A362330C32BBEC4D3881EECD022010579A01E052C4E587E70E5601D2F3846984DB9B16B9EBA05BAD7B51F912B899",
-        },
-      },
+        "BatchSigner": {
+          "Account": "r4yQcTYYQSNheovApHxxZ8VTNq9TyjSX5i",
+          "SigningPubKey": "02090F9B1D41C879AD6A27D7A2D7ED9591A7640C3057CE2E37C2E298E777D391B5",
+          "TxnSignature": "3045022100C46CE41491F9B87B6E750B47178D6DB7B6A4F21537660FA3E8EE18149FE1ED0502207D12D8217D6234C61DADC53CFA7F9A3D0FA64AB3EEB47CCB95F3943E58C6B2DA"
+        }
+      }
     ],
-    Sequence: 4,
-    Fee: "50",
-    SigningPubKey:
-      "03072BBE5F93D4906FC31A690A2C269F2B9A56D60DA9C2C6C0D88FB51B644C6F94",
-    TxnSignature:
-      "30440220702ABC11419AD4940969CC32EB4D1BFDBFCA651F064F30D6E1646D74FBFC493902204E5B451B447B0F69904127F04FE71634BD825A8970B9467871DA89EEC4B021F8",
+    "SigningPubKey": "023233DFB8920D51915C8ABCADF86B91FB8411CBDACA31F0FB17E426FF84DE7F14",
+    "TxnSignature": "304402200DD63A0D52B9FB12FFE426AA12FD122A0015AE6D5D319B5DDD0258E7514D408E02205FA91FF2DEFECB7D3DEE2C36F72B5C7ED2DAA9F063ED0B11F5156994412169A8",
+    "hash": "790B551344C19B53F2670C76112B819D473B654611E52B7FD6DB59C8EE1A6A38"
   },
   {
-    TransactionType: "Payment",
-    Flags: 1073741824,
-    Account: "rUser1fcu9RJa5W1ncAuEgLJF2oJC6",
-    Destination: "rUser2fDds782Bd6eK15RDnGMtxf7m",
-    Amount: "6000000",
-    Sequence: 5,
-    Fee: "0",
-    SigningPubKey: "",
+    "TransactionType": "Payment",
+    "Flags": 1073741824,
+    "Account": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+    "Destination": "r4yQcTYYQSNheovApHxxZ8VTNq9TyjSX5i",
+    "Amount": "6000000",
+    "Sequence": 5,
+    "Fee": "0",
+    "SigningPubKey": "",
+    "hash": "9B00221EFDF3D02E74FE72629DA0F75976E88E658DDD8D5523C5012F67A1A23E"
   },
   {
-    TransactionType: "Payment",
-    Flags: 1073741824,
-    Account: "rUser2fDds782Bd6eK15RDnGMtxf7m",
-    Destination: "rUser1fcu9RJa5W1ncAuEgLJF2oJC6",
-    Amount: {
-      currency: "GKO",
-      issuer: "ruazs5h1qEsqpke88pcqnaseXdm6od2xc",
-      value: "2",
+    "TransactionType": "Payment",
+    "Flags": 1073741824,
+    "Account": "r4yQcTYYQSNheovApHxxZ8VTNq9TyjSX5i",
+    "Destination": "rEodDskHzShiHuVcm4rqLTmAPsKvj4veTX",
+    "Amount": {
+      "currency": "GKO",
+      "issuer": "rMc1js1ZNPWSNWspNzngR9GcddzufNtaVj",
+      "value": "2"
     },
-    Sequence: 20,
-    Fee: "0",
-    SigningPubKey: "",
-  },
-];
+    "Sequence": 20,
+    "Fee": "0",
+    "SigningPubKey": "",
+    "hash": "83F6ABCEBECC77394F53558A2A65170EFCDBAEBAB8D39F3D4EF932FCC6F54B6E"
+  }
+]
 ```
 
 </details>
@@ -809,8 +830,10 @@ The `simulate` RPC does not support `Batch`. It returns a `notImpl` error for a 
 
 - The inner transaction local checks in §2.1.4 are `passesLocalChecks`.
 - The batch hash prefix in §2.2.1.2.2 is `HashPrefix::Batch`, and the multi-signing suffix is `finishMultiSigningData`.
-- In §2.2.4.1, "before any transaction check runs" (items 7.2 to 7.4) means before `preflight`, and an inner transaction's own Data Verification checks (item 9.14) are its `preflight` checks. Items 1 to 4 are `preflight1`, item 10 is `preflight2`, and items 11 and 12 are `preflightSigValidated`.
-- The Protocol-Level Failures in §2.2.4.2 are `checkSign` and `preclaim` errors. Item 3.1 is a backup to the `preflight` checks.
+- In §2.2.4.1, "before any transaction check runs" (items 8.2 to 8.4) means before `preflight`, and an inner transaction's own Data Verification checks (item 10.14) are its `preflight` checks. Item 1 is `invokePreflight`, items 2 to 5 are `preflight1`, item 6 is `preflightUniversal`, items 7 to 10 are `Batch::preflight`, item 11 is `preflight2`, and items 12 and 13 are `preflightSigValidated`.
+- The Protocol-Level Failures in §2.2.4.2 are `Batch::checkSeqProxy`, `Batch::checkSign`, and `Batch::preclaim` errors. Item 3.1 is a backup to the `preflight` checks.
+- §2.2.3 is `Batch::calculateBaseFee`. §2.2.5 is `applyBatchTransactions` in `apply.cpp`. The open ledger count is `OpenView::addInnerTxCount`.
+- No invariant checker tests `Batch` itself: `Batch::visitInvariantEntry` and `Batch::finalizeInvariants` are empty. Each inner transaction runs the standard invariant checks for its own type. The transactor checks in §2.2.4 enforce the `Batch` rules.
 
 ## Appendix C: Changelog
 
