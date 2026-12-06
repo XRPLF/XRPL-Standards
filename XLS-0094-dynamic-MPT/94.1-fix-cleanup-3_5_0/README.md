@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/289
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 94.1 MPT Issuance Flag Invariant
@@ -37,7 +37,7 @@ This adds invariant 3 to parent [§2.1.6](../README.md#216-invariants):
 
 3. `fixCleanup3_5_0`: if an `MPTokenIssuance` exists before and after the transaction, every flag set before the transaction, other than `lsfMPTLocked`, is also set after it.
 
-`lsfMPTLocked` is excluded because `MPTokenIssuanceSet` with `tfMPTUnlock` clears it. The invariant does not check `ImmutableFlags`.
+`lsfMPTLocked` is excluded because `MPTokenIssuanceSet` with `tfMPTUnlock` clears it. The invariant is checked for every transaction, also a failed one. It does not check `ImmutableFlags`.
 
 ## 4. Rationale
 
