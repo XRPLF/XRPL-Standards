@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 77.1 NFToken Deep Freeze Checks
@@ -17,7 +17,7 @@
 
 Under the `fixEnforceNFTokenTrustlineV2` amendment, `NFTokenAcceptOffer` checks that the trust line of each account that receives an IOU is not deep frozen. Without the amendment, it checks only the seller of a sell offer. This patch changes the parent [XLS-77](../README.md) `NFTokenAcceptOffer` rules. All other parent behavior is unchanged.
 
-The same amendment also adds trust-line authorization checks to the NFT offer transactions. [XLS-20.4](../../XLS-0020-non-fungible-tokens/20.4-fix-enforce-nftoken-trustline-v2/README.md) specifies all of its NFT rules.
+The same amendment also adds trust-line authorization checks to the NFT offer transactions. [XLS-20.8](../../XLS-0020-non-fungible-tokens/20.8-fix-enforce-nftoken-trustline-v2/README.md) specifies all of its NFT rules.
 
 ## 2. Motivation
 
@@ -41,7 +41,7 @@ Adds to parent [§3.5.3.1 Protocol-Level Failures](../README.md#3531-protocol-le
 2. In direct mode with `NFTokenBuyOffer`, the buy offer `Amount` is not XRP, and the deep-freeze check of `Account` (the seller) for the `Amount` fails.
 3. The `NFToken` has a non-zero transfer fee, the offer `Amount` is not XRP, and the deep-freeze check of the `NFToken` issuer for the `Amount` fails. The offer is the buy offer if present, otherwise the sell offer.
 
-Each check runs after the authorization check of the same account in XLS-20.4.
+Each check runs after the authorization check of the same account in [XLS-20.8 §3.1](../../XLS-0020-non-fungible-tokens/20.8-fix-enforce-nftoken-trustline-v2/README.md#31-authorization-check).
 
 ## 4. Rationale
 

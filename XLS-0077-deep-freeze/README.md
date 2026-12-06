@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220
   created: 2024-07-08
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # Deep-freeze
@@ -35,7 +35,7 @@ This proposal introduces a new deep-freeze feature for the trustlines that inter
 
 Other amendments apply the deep-freeze rule of this document, but their own specifications hold the rules:
 
-- `fixFrozenLPTokenTransfer` ([XLS-30.4](../XLS-0030-automated-market-maker/30.4-fix-frozen-lp-token-transfer/README.md)): an account that is frozen for a pool asset of an AMM cannot send its LP tokens. A trust line that the issuer has deep frozen is also frozen by the issuer, so the rule applies to it. No deep-freeze rule changes.
+- `fixFrozenLPTokenTransfer` ([XLS-30.6](../XLS-0030-automated-market-maker/30.6-fix-frozen-lp-token-transfer/README.md)): an account that is frozen for a pool asset of an AMM cannot send its LP tokens. A trust line that the issuer has deep frozen is also frozen by the issuer, so the rule applies to it. No deep-freeze rule changes.
 - `TokenEscrow` ([XLS-85](../XLS-0085-token-escrow/README.md)): `EscrowFinish` of an IOU fails with `tecFROZEN` if the trust line of the destination is deep frozen. `EscrowCancel` does not check the deep freeze.
 - `fixCleanup3_3_0` ([XLS-64.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md)): a withdrawal from a _pseudo-account_ (AMM, Vault, LoanBroker) fails if the destination is deep frozen for the asset.
 - `LendingProtocol` ([XLS-66](../XLS-0066-lending-protocol/README.md)): the Lending Protocol transactions check the deep freeze of the accounts that receive the asset.
@@ -221,7 +221,7 @@ The JSON format of this transaction does not change.
 
 ### 3.5. Transaction: `NFTokenAcceptOffer`
 
-[XLS-20.11](../XLS-0020-non-fungible-tokens/20.11-deep-freeze/README.md) lists the same rules as a patch to the NFT specification.
+[XLS-20.7](../XLS-0020-non-fungible-tokens/20.7-deep-freeze/README.md) lists the same rules as a patch to the NFT specification.
 
 #### 3.5.1. Fields
 
