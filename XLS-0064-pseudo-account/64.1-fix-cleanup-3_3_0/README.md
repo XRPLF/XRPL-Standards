@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-09-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 64.1 Pseudo-Account Freeze and Account Checks
@@ -36,7 +36,7 @@ The consequences of getting that wrong run in both directions. Omitting the pseu
 
 Throughout this section, an asset is _globally frozen_ when its issuance is frozen or locked, and an account is _locally frozen_ for an asset when it is individually frozen for that asset. A local freeze is a regular freeze; deep freeze is called out explicitly where it applies. For a Multi-Purpose Token, `lsfMPTLocked` on the `MPTokenIssuance` is a global freeze/lock of the issuance. `lsfMPTLocked` on the holder's `MPToken` satisfies both a local-freeze check and a deep-freeze check for that holder, so the “locally frozen” rows in the tables below include a locked MPT holder and return `tecLOCKED`.
 
-The checks operate on the asset transferred into or out of the pseudo-account. For `VaultDeposit` and `VaultWithdraw`, that asset is the Vault's underlying asset. Those transactions still apply their own Vault Share freeze and lock checks from XLS-65.
+The checks operate on the asset transferred into or out of the pseudo-account. For `VaultDeposit` and `VaultWithdraw`, that asset is the Vault's underlying asset. When the amendment is enabled, those transactions do not check the Vault Share freeze or lock. The Vault pseudo-account issues the shares and cannot lock the `MPToken` of a holder, so a share is locked only through its underlying asset, and these checks cover that asset. When the amendment is not enabled, they check the Vault Share as parent §3.1.7 describes.
 
 When the amendment is enabled, these rules take precedence over conflicting freeze or lock rules in a transaction specification that moves an asset into or out of a pseudo-account, including XLS-30, XLS-65, and XLS-66. Transaction-specific checks continue to apply and can reject a transaction before or after these checks pass; an “allowed” result in this section therefore means that these checks pass, not that the complete transaction must succeed. When the amendment is not enabled, the pre-amendment, transaction-specific checks recorded in the parent specification continue to apply.
 

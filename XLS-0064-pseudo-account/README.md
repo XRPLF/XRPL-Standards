@@ -8,7 +8,7 @@ category: Amendment
 status: Final
 proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
 created: 2025-03-04
-updated: 2026-12-04
+updated: 2026-12-05
 </pre>
 
 # Pseudo-Account
@@ -48,6 +48,11 @@ These later amendments change pseudo-accounts:
   - limits the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker.
 - `Sponsor`, as described in [XLS-64.4](./64.4-sponsor/README.md) and [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md):
   - a pseudo-account must not carry sponsorship fields, and must not take part in a sponsorship.
+
+Two more amendments are each one of several gates on a common rule. They have no patch of their own:
+
+- `fixCleanup3_2_0`: one of the four amendments that make invariant 8 of §3.1.8 fail the transaction.
+- `BatchV1_1` ([XLS-56](../XLS-0056-batch/README.md)): one of the three amendments that make the signature check of §3.2.1 fail early with `tefBAD_AUTH`.
 
 ## 3. Specification
 
@@ -126,18 +131,26 @@ A pseudo-account itself has no reserve requirement. All of its XRP balance is av
 
 #### 3.1.6. Deletion
 
-A pseudo-account must be deleted together with the associated object.
+A pseudo-account must be deleted together with the associated object. These transactions delete a pseudo-account:
+
+| Pseudo-account field | Transactions                                                                        |
+| :------------------- | :---------------------------------------------------------------------------------- |
+| `AMMID`              | `AMMDelete`; `AMMWithdraw` and `AMMClawback` when the LP token balance becomes zero |
+| `VaultID`            | `VaultDelete`                                                                       |
+| `LoanBrokerID`       | `LoanBrokerDelete`                                                                  |
+
+`AccountDelete` cannot delete a pseudo-account, because a pseudo-account cannot sign a transaction (§3.2.1).
 
 #### 3.1.7. Freeze/Lock
 
 Freeze semantics for pseudo-accounts differ from those of regular accounts. Protocols using a pseudo-account must enforce the following rules for any transaction that moves assets into or out of the pseudo-account.
 
-Throughout this section, an asset is _globally frozen_ when its issuance is frozen or locked, and an account is _locally frozen_ for an asset when it is individually frozen for that asset. A local freeze is a regular freeze; deep freeze is called out explicitly where it applies. For a Multi-Purpose Token, `lsfMPTLocked` on the `MPTokenIssuance` is a global freeze/lock of the issuance, and `lsfMPTLocked` on the holder's `MPToken` satisfies both a local-freeze check and a deep-freeze check for that holder, so the “locally frozen” rows include a locked MPT holder and return `tecLOCKED`. The common freeze table in this section applies to the asset transferred into or out of the pseudo-account. For a Vault deposit or withdrawal that is the Vault's underlying asset. `VaultDeposit` and `VaultWithdraw` still apply their own Vault Share freeze and lock checks from XLS-65.
+Throughout this section, an asset is _globally frozen_ when its issuance is frozen or locked, and an account is _locally frozen_ for an asset when it is individually frozen for that asset. A local freeze is a regular freeze; deep freeze is called out explicitly where it applies. For a Multi-Purpose Token, `lsfMPTLocked` on the `MPTokenIssuance` is a global freeze/lock of the issuance, and `lsfMPTLocked` on the holder's `MPToken` satisfies both a local-freeze check and a deep-freeze check for that holder, so the “locally frozen” rows include a locked MPT holder and return `tecLOCKED`. The common freeze table in this section applies to the asset transferred into or out of the pseudo-account. For a Vault deposit or withdrawal that is the Vault's underlying asset. Before `fixCleanup3_3_0`, `VaultDeposit` and `VaultWithdraw` also check the Vault Share, as the lists below show. With `fixCleanup3_3_0`, they do not check the Vault Share. The Vault pseudo-account issues the shares and cannot lock the `MPToken` of a holder, so a share is locked only through its underlying asset, and the common checks cover that asset.
 
 **Deposits (external account → pseudo-account)**
 
 - Before `fixCleanup3_3_0`: there is no common deposit rule. Each transaction applies its own freeze checks:
-  - Vault deposits check the depositor's underlying asset and the depositor's Vault Share.
+  - Vault deposits fail if the underlying asset is frozen for the depositor (`tecFROZEN` for an IOU, `tecLOCKED` for an MPT), then if the Vault Share is locked for the depositor (`tecLOCKED`).
   - Loan Broker cover deposits check the depositor for a regular freeze, but the broker pseudo-account only for a deep freeze.
   - AMM deposits retain their inline, per-asset freeze checks.
 - `fixCleanup3_3_0`: a deposit must be rejected if any of the following conditions hold:
@@ -153,7 +166,7 @@ A freeze on the pseudo-account blocks deposits. Unlike regular accounts — wher
 **Withdrawals (pseudo-account → destination)**
 
 - Before `fixCleanup3_3_0`: there is no common withdrawal rule. Each transaction applies its own freeze checks:
-  - Vault withdrawals check the destination's underlying asset and the submitter's Vault Share.
+  - Vault withdrawals fail if the underlying asset is frozen for the destination (`tecFROZEN` for an IOU, `tecLOCKED` for an MPT), then if the Vault Share is locked for the submitter (`tecLOCKED`). "Frozen" here includes a regular freeze and a global freeze.
   - Loan Broker cover withdrawals skip the freeze checks when the destination is the issuer; otherwise they check the broker pseudo-account for a regular freeze and the destination for a deep freeze.
   - AMM withdrawals retain their inline, per-asset freeze checks.
 - `fixCleanup3_3_0`: a withdrawal must be rejected if any of the following conditions hold, evaluated in order. Note that the issuer can always receive its own token: if the destination is the asset issuer the withdrawal is allowed and none of the conditions below are evaluated.
@@ -191,8 +204,9 @@ The following invariants are checked for every `AccountRoot` that a transaction 
 The following invariants apply when a pseudo-account is created or deleted:
 
 7. `SingleAssetVault` or `LendingProtocol`: only `AMMCreate`, `VaultCreate` and `LoanBrokerSet` can create a pseudo-account. A new pseudo-account has `Sequence` set to `0`, and its `Flags` are exactly `lsfDisableMaster`, `lsfDefaultRipple` and `lsfDepositAuth`.
-8. `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault` or `LendingProtocol`: a transaction must not delete a pseudo-account while the object that its `<Object>ID` field identifies still exists. When none of these amendments is enabled, the failure is logged and the transaction result does not change.
+8. `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault` or `LendingProtocol`: a transaction must not delete a pseudo-account while the object that its `<Object>ID` field identifies still exists. The same checker applies to every deleted `AccountRoot`, and also requires a zero `Balance`, a zero `OwnerCount`, no sponsorship fields, and no remaining entry that the account ID addresses directly. When none of these amendments is enabled, the failure is logged and the transaction result does not change.
 9. `fixCleanup3_3_0`: a transaction that deletes an `AMM`, `Vault` or `LoanBroker` must also delete its pseudo-account. See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
+10. Only the transactions in §3.1.6 can delete a pseudo-account. `AMMDelete`, `VaultDelete` and `LoanBrokerDelete` must delete exactly one `AccountRoot` when they succeed. `AMMWithdraw` and `AMMClawback` may delete one. Any other deletion of an `AccountRoot`, except by `AccountDelete`, fails. This invariant has no amendment gate.
 
 #### 3.1.9. RPC Name
 
@@ -230,13 +244,15 @@ A pseudo-account field is written only when the amendment of its object is enabl
 A pseudo-account cannot sign a transaction, because it has no enabled key.
 
 - `LendingProtocol`, `BatchV1_1` or `fixCleanup3_3_0`: when any one of these amendments is enabled, the signature check for a pseudo-account fails with `tefBAD_AUTH` before the keys are examined. This includes a pseudo-account in `BatchSigners` ([XLS-56](../XLS-0056-batch/README.md)).
-- When none of the three is enabled, the signature check fails because the master key is disabled and no regular key is set.
+- When none of the three is enabled, the normal key checks reject the signature, because the master key is disabled, no regular key is set, and a pseudo-account has no signer list. A signature with the master key fails with `tefMASTER_DISABLED`. A signature with any other key fails with `tefBAD_AUTH`. A multi-signature fails with `tefNOT_MULTI_SIGNING`.
+
+The early check applies to every account whose signature is checked: the `Account` of the transaction, each account in `BatchSigners`, and a `Sponsor` that co-signs ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)).
 
 #### 3.2.2. Failure Conditions
 
 Each of these transactions fails when the named account is a pseudo-account:
 
-1. `Payment`: `Destination`. (`tecNO_PERMISSION`)
+1. `Payment`: `Destination`. (`tecNO_PERMISSION`) A direct XRP payment checks this explicitly. An IOU or MPT payment fails the deposit authorization check with the same code, because the pseudo-account has `lsfDepositAuth` and has no `DepositPreauth` entries.
 2. `CheckCreate`: `Destination`. (`tecNO_PERMISSION`)
 3. `EscrowCreate`: `Destination`. (`tecNO_PERMISSION`)
 4. `PaymentChannelCreate`: `Destination`. (`tecNO_PERMISSION`)
@@ -249,12 +265,25 @@ Each of these transactions fails when the named account is a pseudo-account:
 11. `fixCleanup3_3_0`: `CredentialCreate`: `Subject`. (`tecPSEUDO_ACCOUNT`) See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
 12. `fixCleanup3_3_0`: `DepositPreauth`: `Authorize`. (`tecPSEUDO_ACCOUNT`) See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
 13. `Sponsor`: `SponsorshipSet`: the sponsor or the sponsee. (`tecPSEUDO_ACCOUNT`) See [XLS-64.4](./64.4-sponsor/README.md).
+14. `AccountDelete`: `Destination`. (`tecNO_PERMISSION`) This follows from `lsfDepositAuth`, because the pseudo-account has no `DepositPreauth` entries.
 
-The transactions of the protocol that owns a pseudo-account move assets into and out of it. XLS-30, XLS-65 and XLS-66 specify those transactions.
+The transactions of the protocol that owns a pseudo-account move assets into and out of it. XLS-30, XLS-65 and XLS-66 specify those transactions, including these checks that name a pseudo-account:
+
+| Transaction               | Check                                                                                | Code                    | Specification                                          |
+| :------------------------ | :----------------------------------------------------------------------------------- | :---------------------- | :----------------------------------------------------- |
+| `AMMCreate`               | An asset is issued by an AMM pseudo-account (an LP token).                           | `tecAMM_INVALID_TOKENS` | [XLS-30](../XLS-0030-automated-market-maker/README.md) |
+| `AMMCreate`               | `SingleAssetVault`: an asset is an MPT that a pseudo-account issues.                 | `tecWRONG_ASSET`        | [XLS-30](../XLS-0030-automated-market-maker/README.md) |
+| `VaultCreate`             | `Asset` is issued by a pseudo-account.                                               | `tecWRONG_ASSET`        | [XLS-65](../XLS-0065-single-asset-vault/README.md)     |
+| `VaultWithdraw`           | `fixCleanup3_4_0`: the destination is a pseudo-account.                              | `tecPSEUDO_ACCOUNT`     | [XLS-65](../XLS-0065-single-asset-vault/README.md)     |
+| `VaultClawback`           | `fixCleanup3_4_0`: `Holder` is a pseudo-account.                                     | `tecPSEUDO_ACCOUNT`     | [XLS-65](../XLS-0065-single-asset-vault/README.md)     |
+| `LoanBrokerCoverWithdraw` | The destination is a pseudo-account.                                                 | `tecPSEUDO_ACCOUNT`     | [XLS-66](../XLS-0066-lending-protocol/README.md)       |
+| `LoanBrokerCoverClawback` | The issuer of an IOU `Amount` is an account that is not a LoanBroker pseudo-account. | `tecOBJECT_NOT_FOUND`   | [XLS-66](../XLS-0066-lending-protocol/README.md)       |
 
 #### 3.2.3. Authorization
 
-`SingleAssetVault`: a pseudo-account is authorized for every MPT it holds. This includes Vault shares whose underlying asset requires authorization. Item 9 of §3.2.2 prevents the issuer from removing that authorization.
+`SingleAssetVault`: a pseudo-account is authorized for every MPT it holds. This includes Vault shares whose underlying asset requires authorization. Item 9 of §3.2.2 prevents the issuer from removing that authorization. Before `fixCleanup3_3_0`, the exemption applies only after the underlying-asset, `DomainID` and `MPToken` checks pass. See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
+
+The MPT transfer invariant also treats a pseudo-account as authorized for every MPT. That invariant fails the transaction only when `fixCleanup3_4_0` is enabled. Otherwise it logs the failure.
 
 For an IOU whose issuer requires authorization, see [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md) (`fixCleanup3_4_0`).
 
@@ -267,7 +296,7 @@ AMMs first used an `AccountRoot` that no person controls. Vaults and lending nee
 The design of pseudo-accounts includes several critical security features:
 
 - **No Direct Control:** The mandatory `lsfDisableMaster` flag and the absence of a `RegularKey` ensure that no user can directly control the pseudo-account or its assets. All fund movements are governed exclusively by the rules of the associated protocol.
-- **Transaction Prevention:** A `Sequence` of `0` makes it impossible for the account to submit transactions, preventing any misuse of the account itself.
+- **Transaction Prevention:** The disabled master key, the absence of a `RegularKey` and of a signer list, and the early signature check of §3.2.1 make it impossible for the account to submit transactions. A `Sequence` of `0` makes a pseudo-account easy to identify.
 - **Address Front-running Prevention:** The deterministic but unpredictable method for generating the account address prevents attackers from guessing the address and sending funds to it before it is officially created by the protocol.
 - **Controlled Deposits:** The `lsfDepositAuth` flag prevents arbitrary `Payment` transactions from being sent to the account, ensuring that its balances can only be modified through legitimate protocol transactions.
 

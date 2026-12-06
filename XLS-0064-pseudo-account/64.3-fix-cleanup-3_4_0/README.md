@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 64.3 Pseudo-Account Trust Line Authorization
@@ -37,7 +37,7 @@ When the amendment is enabled, the authorization check for an IOU passes for an 
 
 When the amendment is not enabled, the check fails with `tecNO_AUTH` in this case.
 
-If the pseudo-account has no trust line for the IOU, the check fails with `tecNO_LINE`, whether or not the amendment is enabled.
+If the issuer requires authorization and the pseudo-account has no trust line for the IOU, the check fails with `tecNO_LINE`, whether or not the amendment is enabled.
 
 ## 4. Rationale
 
