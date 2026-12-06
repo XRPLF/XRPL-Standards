@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2024-04-12
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 33.9 Single Asset Tokenized Vault
@@ -27,7 +27,7 @@ Vault shares and pseudo-account holders exposed some gaps in the MPT transaction
 
 #### 3.1.1. Failure Conditions
 
-1. Adds parent [§3.5.4.1](../README.md#3541-data-verification) item 4: a transaction with `Flags` of 0 and no other field that makes a change fails with `temMALFORMED`. `DynamicMPT` and `ConfidentialTransfer` also turn on this check.
+1. Adds parent [§3.5.4.1](../README.md#3541-data-verification) item 5: a transaction with `Flags` of 0 and no other field that makes a change fails with `temMALFORMED`. `DynamicMPT` and `ConfidentialTransfer` also turn on this check.
 2. Changes parent [§3.5.4.2](../README.md#3542-protocol-level-failures) item 2: an issuance without `lsfMPTCanLock` fails with `tecNO_PERMISSION` only for `tfMPTLock` or `tfMPTUnlock`. `DynamicMPT` also turns on this change.
 
 ### 3.2. Transaction: `MPTokenAuthorize`

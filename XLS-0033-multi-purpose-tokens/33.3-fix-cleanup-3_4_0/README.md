@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 33.3 MPT Lock and Balance Invariant Checks
@@ -68,7 +68,7 @@ This changes parent [§3.7.4.2](../README.md#3742-protocol-level-failures) item 
 
 The `MPToken` of a destroyed issuance can never be used again, so a lock on it protects nothing. The holder can delete it to recover the reserve.
 
-A failed transaction keeps only the fee and some deletions of offers, trust lines and credentials. None of them change an MPT balance, so the stricter checks for a failed transaction do not reject a valid transaction.
+A failed transaction keeps only the fee and some deletions of offers, trust lines, NFT offers and credentials. None of them change an MPT balance, so the stricter checks for a failed transaction do not reject a valid transaction.
 
 ## 5. Security Considerations
 

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 33.4 MPT Transfer Fee Arithmetic and Invariants
@@ -56,7 +56,7 @@ The sender pays the delivered amount plus the transfer fee on it, rounded up. Th
 
 This adds a condition to parent [§3.6.3.2](../README.md#3632-protocol-level-failures):
 
-10. `fixCleanup3_5_0`: `tfPartialPayment` is set and the delivered amount is 0. (`tecPATH_PARTIAL`)
+12. `fixCleanup3_5_0`: `tfPartialPayment` is set and the delivered amount is 0. (`tecPATH_PARTIAL`)
 
 ### 3.2. Ledger Entry: `MPTokenIssuance`
 
@@ -68,7 +68,7 @@ No fields are added or removed.
 
 This adds an invariant to parent [§3.1.8](../README.md#318-invariants):
 
-7. `fixCleanup3_5_0`: if an `MPTokenIssuance` exists before and after the transaction, every flag set before the transaction, other than `lsfMPTLocked`, is also set after it.
+9. `fixCleanup3_5_0`: if an `MPTokenIssuance` exists before and after the transaction, every flag set before the transaction, other than `lsfMPTLocked`, is also set after it.
 
 ### 3.3. Ledger Entry: `MPToken`
 
@@ -80,7 +80,7 @@ No fields are added or removed.
 
 This adds an invariant to parent [§3.2.7](../README.md#327-invariants):
 
-5. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
+7. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
 
 Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96](../../XLS-0096-confidential-mpt/README.md)). Before `fixCleanup3_5_0`, that invariant also rejects the deletion of an `MPToken` that had a non-zero `MPTAmount` before the transaction, whenever the issuance has a non-zero `ConfidentialOutstandingAmount`. With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
 
