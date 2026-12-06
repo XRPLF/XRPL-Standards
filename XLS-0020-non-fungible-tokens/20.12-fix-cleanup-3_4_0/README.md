@@ -1,16 +1,17 @@
 <pre>
-  xls: 20.7
+  xls: 20.12
   title: NFToken Offer Currency and Issuer Freeze
   description: Rejects the currency code XRP for an IOU in NFT offers and broker fees, and exempts the IOU issuer from its own freeze check
+  implementation: https://github.com/XRPLF/rippled/pull/7749
   author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 20.7 NFToken Offer Currency and Issuer Freeze
+# 20.12 NFToken Offer Currency and Issuer Freeze
 
 ## 1. Abstract
 
@@ -46,7 +47,7 @@ This changes check 7 of parent [§3.6.4.2 Protocol-Level Failures](../README.md#
 
 7. The `Amount` asset is frozen for `Account`. `fixCleanup3_4_0`: This check does not apply if `Account` is the issuer of the `Amount`. (`tecFROZEN`)
 
-Both changes also apply to `NFTokenMint` when it creates an offer (see [XLS-20.10](../20.10-nftoken-mint-offer/README.md)).
+Both changes also apply to `NFTokenMint` when it creates an offer (see [XLS-20.5](../20.5-nftoken-mint-offer/README.md)).
 
 ### 3.2. Transaction: `NFTokenAcceptOffer`
 

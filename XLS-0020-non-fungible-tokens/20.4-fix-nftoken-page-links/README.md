@@ -1,16 +1,17 @@
 <pre>
-  xls: 20.3
+  xls: 20.4
   title: NFTokenPage Link Repair
   description: Keeps the last NFTokenPage of an owner, adds two page-link invariants, and adds the LedgerStateFix transaction to repair page links
+  implementation: https://github.com/XRPLF/rippled/pull/4945
   author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 20.3 NFTokenPage Link Repair
+# 20.4 NFTokenPage Link Repair
 
 ## 1. Abstract
 

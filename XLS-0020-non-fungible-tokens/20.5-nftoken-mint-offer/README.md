@@ -1,5 +1,5 @@
 <pre>
-  xls: 20.10
+  xls: 20.5
   title: NFTokenMintOffer
   description: Extension to NFTokenMint transaction to allow NFToken Sell Offer creation at the same time as minting
   implementation: https://github.com/XRPLF/rippled/pull/4845
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
   created: 2023-11-21
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
-# 20.10 NFTokenMintOffer
+# 20.5 NFTokenMintOffer
 
 ## 1. Abstract
 
@@ -51,4 +51,4 @@ The offer checks of `NFTokenMint` and `NFTokenCreateOffer` are the same, so that
 
 ## 5. Security Considerations
 
-See [XLS-52](../../XLS-0052-NFTokenMintOffer/README.md).
+See [XLS-52 §5](../../XLS-0052-NFTokenMintOffer/README.md#5-security-considerations).

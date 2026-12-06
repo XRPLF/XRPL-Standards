@@ -1,16 +1,17 @@
 <pre>
-  xls: 20.12
+  xls: 20.9
   title: NFToken Offer Directory Page Limit
   description: Removes the page limit of the owner directory and of the buy and sell offer directories of an NFToken
+  implementation: https://github.com/XRPLF/rippled/pull/5935
   author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 20.12 NFToken Offer Directory Page Limit
+# 20.9 NFToken Offer Directory Page Limit
 
 ## 1. Abstract
 

@@ -1,16 +1,17 @@
 <pre>
-  xls: 20.4
+  xls: 20.8
   title: NFToken Trust Line Authorization
   description: NFT offer transactions check trust-line authorization and deep freeze for each account that pays or receives an IOU
+  implementation: https://github.com/XRPLF/rippled/pull/5297
   author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
-# 20.4 NFToken Trust Line Authorization
+# 20.8 NFToken Trust Line Authorization
 
 ## 1. Abstract
 
@@ -31,7 +32,7 @@ The authorization check of an account `A` for an IOU runs these steps in order:
 3. The IOU issuer has `lsfRequireAuth`, and `A` has no trust line for the IOU. (`tecNO_LINE`)
 4. The IOU issuer has `lsfRequireAuth`, and the trust line of `A` is not authorized by the issuer. (`tecNO_AUTH`)
 
-With `fixCleanup3_5_0`, the check also covers LP tokens, see [XLS-20.8](../20.8-fix-cleanup-3_5_0/README.md).
+With `fixCleanup3_5_0`, the check also covers LP tokens, see [XLS-20.13](../20.13-fix-cleanup-3_5_0/README.md).
 
 The deep-freeze check of an account `A` for an IOU passes if the `DeepFreeze` amendment is not enabled. Otherwise, it runs these steps in order:
 
@@ -51,7 +52,7 @@ This adds check 15 to parent [§3.6.4.2 Protocol-Level Failures](../README.md#36
 
 15. `fixEnforceNFTokenTrustlineV2`: The `Amount` is not XRP, and the authorization check of `Account` for the `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE` or `tecNO_AUTH`)
 
-The same check applies to `NFTokenMint` when it creates an offer (see [XLS-20.10](../20.10-nftoken-mint-offer/README.md)).
+The same check applies to `NFTokenMint` when it creates an offer (see [XLS-20.5](../20.5-nftoken-mint-offer/README.md)).
 
 ### 3.3. Transaction: `NFTokenAcceptOffer`
 
@@ -77,11 +78,11 @@ For a sell offer, after the funds check of the buyer:
 4. `fixEnforceNFTokenTrustlineV2`: The authorization check of the sell offer owner for the sell offer `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE` or `tecNO_AUTH`)
 5. `fixEnforceNFTokenTrustlineV2`: In direct mode, the authorization check of `Account` (the buyer) for the sell offer `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE` or `tecNO_AUTH`)
 
-After the `fixEnforceNFTokenTrustline` check (see [XLS-20.2](../20.2-fix-enforce-nftoken-trustline/README.md)), when the **`NFToken`** has a non-zero transfer fee:
+After the `fixEnforceNFTokenTrustline` check (see [XLS-20.3](../20.3-fix-enforce-nftoken-trustline/README.md)), when the **`NFToken`** has a non-zero transfer fee:
 
 6. `fixEnforceNFTokenTrustlineV2`: The authorization check or the deep-freeze check of the **`NFToken`** issuer for the offer `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE`, `tecNO_AUTH` or `tecFROZEN`)
 
-The deep-freeze check of the sell offer owner is part of the `DeepFreeze` amendment, see [XLS-20.11](../20.11-deep-freeze/README.md).
+The deep-freeze check of the sell offer owner is part of the `DeepFreeze` amendment, see [XLS-20.7](../20.7-deep-freeze/README.md).
 
 ## 4. Rationale
 

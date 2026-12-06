@@ -1,16 +1,17 @@
 <pre>
-  xls: 20.2
+  xls: 20.3
   title: Enforce NFToken Issuer Trust Line
   description: NFTokenAcceptOffer requires the NFT issuer to have a trust line for the IOU of a sale with a transfer fee
+  implementation: https://github.com/XRPLF/rippled/pull/4946
   author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 20.2 Enforce NFToken Issuer Trust Line
+# 20.3 Enforce NFToken Issuer Trust Line
 
 ## 1. Abstract
 

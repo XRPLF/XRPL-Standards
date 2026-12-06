@@ -1,16 +1,17 @@
 <pre>
-  xls: 20.5
+  xls: 20.10
   title: Delete Expired NFToken Offers on Accept
   description: NFTokenAcceptOffer deletes an expired offer that it names and fails with tecEXPIRED
+  implementation: https://github.com/XRPLF/rippled/pull/5707
   author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 20.5 Delete Expired NFToken Offers on Accept
+# 20.10 Delete Expired NFToken Offers on Accept
 
 ## 1. Abstract
 

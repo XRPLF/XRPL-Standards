@@ -1,5 +1,5 @@
 <pre>
-  xls: 20.11
+  xls: 20.7
   title: Deep Freeze
   description: Enhancement to prevent token misuse by frozen account holders and improve regulatory compliance
   implementation: https://github.com/XRPLF/rippled/pull/5187
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220
   created: 2024-07-08
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
-# 20.11 Deep Freeze
+# 20.7 Deep Freeze
 
 ## 1. Abstract
 
@@ -38,12 +38,12 @@ This adds a check to parent [§3.8.3.2 Protocol-Level Failures](../README.md#383
 1. `DeepFreeze`: `NFTokenSellOffer` is present, its `Amount` is not XRP, and the IOU issuer does not exist. (`tecNO_ISSUER`)
 2. `DeepFreeze`: `NFTokenSellOffer` is present, its `Amount` is not XRP, the seller (the sell offer owner) is not the IOU issuer, and the trust line of the seller for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
 
-With `fixEnforceNFTokenTrustlineV2`, more deep-freeze checks apply, see [XLS-20.4](../20.4-fix-enforce-nftoken-trustline-v2/README.md).
+With `fixEnforceNFTokenTrustlineV2`, more deep-freeze checks apply, see [XLS-20.8](../20.8-fix-enforce-nftoken-trustline-v2/README.md).
 
 ## 4. Rationale
 
-The seller of a sell offer receives the IOU. The check applies the deep-freeze rule of XLS-77 to that payment.
+The seller of a sell offer receives the IOU. The check applies the deep-freeze rule of [XLS-77 §3.1.7](../../XLS-0077-deep-freeze/README.md#317-freezelock) to that payment.
 
 ## 5. Security Considerations
 
-See [XLS-77](../../XLS-0077-deep-freeze/README.md).
+See [XLS-77 §5](../../XLS-0077-deep-freeze/README.md#5-security-considerations).

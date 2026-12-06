@@ -1,16 +1,17 @@
 <pre>
-  xls: 20.13
+  xls: 20.2
   title: NFToken Offer Directory Threading
   description: Adds PreviousTxnID and PreviousTxnLgrSeq to the buy and sell offer directories of an NFToken
+  implementation: https://github.com/XRPLF/rippled/pull/4751
   author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 20.13 NFToken Offer Directory Threading
+# 20.2 NFToken Offer Directory Threading
 
 ## 1. Abstract
 

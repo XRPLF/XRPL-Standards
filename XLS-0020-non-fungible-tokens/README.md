@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2021-05-24
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # Non-Fungible Token Support
@@ -37,31 +37,30 @@ Non-fungible tokens serve to encode ownership of physical, non-physical or purel
 - Retired fixes that are part of the base behavior in this specification: `fixNonFungibleTokensV1_2` (offer and brokered-mode checks, and burning an NFT that has more than 500 offers), `fixNFTokenRemint` (`FirstNFTokenSequence` and the `AccountDelete` sequence check), `fixNFTokenReserve` (the reserve check when the owner count increases), and `fixDisallowIncomingV1` with the retired `DisallowIncoming` amendment (`lsfDisallowIncomingNFTokenOffer`).
 - `fixRemoveNFTokenAutoTrustLine`, as described in [XLS-20.1](./20.1-fix-remove-nftoken-auto-trust-line/README.md):
   - `NFTokenMint` rejects the `tfTrustLine` flag.
-- `fixEnforceNFTokenTrustline`, as described in [XLS-20.2](./20.2-fix-enforce-nftoken-trustline/README.md):
-  - `NFTokenAcceptOffer` fails with `tecNO_LINE` when the NFT has a transfer fee and its issuer has no trust line for the IOU of the offer.
-- `fixNFTokenPageLinks`, as described in [XLS-20.3](./20.3-fix-nftoken-page-links/README.md):
-  - keeps the last `NFTokenPage` of an owner when the page before it is removed, adds two `NFTokenPage` invariants, and adds the `LedgerStateFix` transaction to repair page links.
-- `fixEnforceNFTokenTrustlineV2`, as described in [XLS-20.4](./20.4-fix-enforce-nftoken-trustline-v2/README.md):
-  - the NFT offer transactions check trust-line authorization (`tecNO_LINE`, `tecNO_AUTH`, `tecNO_ISSUER`) and deep freeze (`tecFROZEN`) for each account that pays or receives an IOU.
-- `fixCleanup3_1_3`, as described in [XLS-20.5](./20.5-fix-cleanup-3_1_3/README.md):
-  - `NFTokenAcceptOffer` deletes an expired offer that it names, and fails with `tecEXPIRED`.
-- `fixCleanup3_2_0`, as described in [XLS-20.6](./20.6-fix-cleanup-3_2_0/README.md):
-  - `NFTokenCancelOffer` rejects a zero offer ID.
-- `fixCleanup3_4_0`, as described in [XLS-20.7](./20.7-fix-cleanup-3_4_0/README.md):
-  - rejects the non-native currency code `XRP` in an offer `Amount` and in `NFTokenBrokerFee`, and exempts the IOU issuer from its own freeze check in `NFTokenCreateOffer`.
-- `fixCleanup3_5_0`, as described in [XLS-20.8](./20.8-fix-cleanup-3_5_0/README.md):
-  - the trust-line authorization check of `fixEnforceNFTokenTrustlineV2` also checks authorization for the two pool assets of an AMM LP token, and the `LedgerStateFix` page-link repair also finds a page whose ID is one more than the ID of the current page.
-- `DynamicNFT`, as described in [XLS-20.9](./20.9-dynamic-nft/README.md) and [XLS-46](../XLS-0046-dynamic-non-fungible-tokens/README.md):
-  - adds the `tfMutable` flag of `NFTokenMint` and the `NFTokenModify` transaction.
-- `NFTokenMintOffer`, as described in [XLS-20.10](./20.10-nftoken-mint-offer/README.md) and [XLS-52](../XLS-0052-NFTokenMintOffer/README.md):
-  - adds the `Amount`, `Destination` and `Expiration` fields to `NFTokenMint`, which create a sell offer for the new NFT, and lets the NFT issuer receive a transfer fee in its own IOU without a trust line.
-
-- `DeepFreeze`, as described in [XLS-20.11](./20.11-deep-freeze/README.md) and [XLS-77](../XLS-0077-deep-freeze/README.md):
-  - `NFTokenAcceptOffer` fails with `tecFROZEN` when the trust line of the seller for the IOU of a sell offer is deep frozen.
-- `fixDirectoryLimit`, as described in [XLS-20.12](./20.12-fix-directory-limit/README.md):
-  - removes the limit of 262,144 pages on the owner directory and on the buy and sell offer directories of an `NFToken`.
-- `fixPreviousTxnID`, as described in [XLS-20.13](./20.13-fix-previous-txn-id/README.md):
+- `fixPreviousTxnID`, as described in [XLS-20.2](./20.2-fix-previous-txn-id/README.md):
   - adds `PreviousTxnID` and `PreviousTxnLgrSeq` to the buy and sell offer directories of an `NFToken`.
+- `fixEnforceNFTokenTrustline`, as described in [XLS-20.3](./20.3-fix-enforce-nftoken-trustline/README.md):
+  - `NFTokenAcceptOffer` fails with `tecNO_LINE` when the NFT has a transfer fee and its issuer has no trust line for the IOU of the offer.
+- `fixNFTokenPageLinks`, as described in [XLS-20.4](./20.4-fix-nftoken-page-links/README.md):
+  - keeps the last `NFTokenPage` of an owner when the page before it is removed, adds two `NFTokenPage` invariants, and adds the `LedgerStateFix` transaction to repair page links.
+- `NFTokenMintOffer`, as described in [XLS-20.5](./20.5-nftoken-mint-offer/README.md) and [XLS-52](../XLS-0052-NFTokenMintOffer/README.md):
+  - adds the `Amount`, `Destination` and `Expiration` fields to `NFTokenMint`, which create a sell offer for the new NFT, and lets the NFT issuer receive a transfer fee in its own IOU without a trust line.
+- `DynamicNFT`, as described in [XLS-20.6](./20.6-dynamic-nft/README.md) and [XLS-46](../XLS-0046-dynamic-non-fungible-tokens/README.md):
+  - adds the `tfMutable` flag of `NFTokenMint` and the `NFTokenModify` transaction.
+- `DeepFreeze`, as described in [XLS-20.7](./20.7-deep-freeze/README.md) and [XLS-77](../XLS-0077-deep-freeze/README.md):
+  - `NFTokenAcceptOffer` fails with `tecFROZEN` when the trust line of the seller for the IOU of a sell offer is deep frozen.
+- `fixEnforceNFTokenTrustlineV2`, as described in [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md):
+  - the NFT offer transactions check trust-line authorization (`tecNO_LINE`, `tecNO_AUTH`, `tecNO_ISSUER`) and deep freeze (`tecFROZEN`) for each account that pays or receives an IOU.
+- `fixDirectoryLimit`, as described in [XLS-20.9](./20.9-fix-directory-limit/README.md):
+  - removes the limit of 262,144 pages on the owner directory and on the buy and sell offer directories of an `NFToken`.
+- `fixCleanup3_1_3`, as described in [XLS-20.10](./20.10-fix-cleanup-3_1_3/README.md):
+  - `NFTokenAcceptOffer` deletes an expired offer that it names, and fails with `tecEXPIRED`.
+- `fixCleanup3_2_0`, as described in [XLS-20.11](./20.11-fix-cleanup-3_2_0/README.md):
+  - `NFTokenCancelOffer` rejects a zero offer ID.
+- `fixCleanup3_4_0`, as described in [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md):
+  - rejects the non-native currency code `XRP` in an offer `Amount` and in `NFTokenBrokerFee`, and exempts the IOU issuer from its own freeze check in `NFTokenCreateOffer`.
+- `fixCleanup3_5_0`, as described in [XLS-20.13](./20.13-fix-cleanup-3_5_0/README.md):
+  - the trust-line authorization check of `fixEnforceNFTokenTrustlineV2` also checks authorization for the two pool assets of an AMM LP token, and the `LedgerStateFix` page-link repair also finds a page whose ID is one more than the ID of the current page.
 
 `NFTokenMint` always builds each `NFToken` object from the `NFToken` inner object template, so `fixInnerObjTemplate2` does not change `NFToken` objects. No patch describes it here.
 
@@ -76,7 +75,7 @@ We propose two new objects and one new ledger structure:
 This proposal introduces several new transactions to allow for the minting, burning and trading of NFTs: **`NFTokenMint`** and **`NFTokenBurn`** for minting and burning NFTs respectively on XRPL, and **`NFTokenCreateOffer`**, **`NFTokenCancelOffer`** and **`NFTokenAcceptOffer`** for trading them. All transactions introduced by this proposal incorporate the [common transaction fields](https://xrpl.org/transaction-common-fields.html)
 that are shared by all transactions. Common fields are not documented in this proposal unless needed, because this proposal introduces new possible values for such fields.
 
-Each `NFToken*` transaction in this specification can be delegated as a whole with `PermissionDelegationV1_1` (see [XLS-75](../XLS-0075-permission-delegation/README.md)). No granular permission applies to them. A `Batch` (see [XLS-56](../XLS-0056-batch/README.md)) can hold each of them. Reserve sponsorship (`spfSponsorReserve`, see [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)) is not allowed for them (`temINVALID_FLAG`). With `Sponsor`, the reserve checks in this specification use the reserve rules of XLS-68.
+Each `NFToken*` transaction in this specification can be delegated as a whole with `PermissionDelegationV1_1` (see [XLS-75 §3.3.1.2](../XLS-0075-permission-delegation/README.md#3312-granular-permission-checks)). No granular permission applies to them. A `Batch` (see [XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification)) can hold each of them. Reserve sponsorship (`spfSponsorReserve`, see [XLS-68 §3.6.3.4](../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored)) is not allowed for them (`temINVALID_FLAG`). With `Sponsor`, the reserve checks in this specification use the reserve rules of [XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation).
 
 ### 3.1. Ledger Entry: `NFTokenPage`
 
@@ -141,7 +140,7 @@ A set of flags indicating properties or other options associated with this **`NF
 | `lsfTrustLine`    | `0x0004`   | (**DEPRECATED**) If set, indicates that the issuer wants a trustline to be automatically created.                                                                          |
 | `lsfTransferable` | `0x0008`   | If set, indicates that this NFT can be transferred. If not set, only the issuer or its `NFTokenMinter` can create an offer for the NFT (`tefNFTOKEN_IS_NOT_TRANSFERABLE`). |
 
-These flags are **immutable**: they can only be set during the **`NFTokenMint`** transaction and cannot be changed later. The `DynamicNFT` amendment adds the `lsfMutable` flag (`0x0010`), see [XLS-20.9](./20.9-dynamic-nft/README.md). `NFTokenMint` rejects all other flag values (`temINVALID_FLAG`), see [`NFTokenMint` Flags](#342-flags).
+These flags are **immutable**: they can only be set during the **`NFTokenMint`** transaction and cannot be changed later. The `DynamicNFT` amendment adds the `lsfMutable` flag (`0x0010`), see [XLS-20.6](./20.6-dynamic-nft/README.md). `NFTokenMint` rejects all other flag values (`temINVALID_FLAG`), see [`NFTokenMint` Flags](#342-flags).
 
 :memo: (**DEPRECATED**) The `lsfTrustLine` flag is useful when the token can be offered for sale for assets other than **XRP** and the issuer charges a `TransferFee`. If this flag is set, then a trust line will be automatically created, when needed, to allow the issuer to receive the appropriate transfer fee. If this flag is not set, then an attempt to create an offer for the token in an asset that the issuer does not have a trustline for will fail. With `fixRemoveNFTokenAutoTrustLine`, `NFTokenMint` cannot set this flag, see [XLS-20.1](./20.1-fix-remove-nftoken-auto-trust-line/README.md).
 
@@ -182,7 +181,7 @@ For example, the `NFTokenID` `000B013A95F14B0E44F78A264E41713C64B5F89242540EE2BC
 
 A URI that points to the data and/or metadata associated with the NFT. This field need not be an HTTP or HTTPS URL; it could be an IPFS URI, a magnet link, immediate data encoded as an RFC 2397 ["data" URL](https://datatracker.ietf.org/doc/html/rfc2397), or even an opaque issuer-specific encoding. The URI is **NOT** checked for validity, but the field must be 1 to 256 bytes long.
 
-:memo: In the interest of reducing the size of NFT objects and their impact on the ledger as a whole as well as maximizing flexibility, this implementation recommends (but does not require) that this field be avoided. Not only does this field increase the amount of data that must be stored on ledger, but it is also immutable (unless the NFT has `lsfMutable`, see [XLS-20.9](./20.9-dynamic-nft/README.md)), which means that, if specified, it commits the issuer to hosting the data and/or metadata associated with the NFT at the specified location. See [Appendix B: Retrieving NFToken Data and Metadata](#appendix-b-retrieving-nftoken-data-and-metadata) for details on alternatives.
+:memo: In the interest of reducing the size of NFT objects and their impact on the ledger as a whole as well as maximizing flexibility, this implementation recommends (but does not require) that this field be avoided. Not only does this field increase the amount of data that must be stored on ledger, but it is also immutable (unless the NFT has `lsfMutable`, see [XLS-20.6](./20.6-dynamic-nft/README.md)), which means that, if specified, it commits the issuer to hosting the data and/or metadata associated with the NFT at the specified location. See [Appendix B: Retrieving NFToken Data and Metadata](#appendix-b-retrieving-nftoken-data-and-metadata) for details on alternatives.
 
 ###### 3.1.2.1.7. Example `NFToken` JSON
 
@@ -239,7 +238,7 @@ Also, after each transaction, over all `AccountRoot` entries that the transactio
 
 The `ValidNFTokenPage` invariant checker enforces invariants 1 to 6 on every ledger, with no amendment gate. The `NFTokenCountTracking` invariant checker enforces invariants 7 to 9 on every ledger, with no amendment gate. `NFTokenMint` and `NFTokenBurn` are the only transactions with the `ChangeNftCounts` privilege.
 
-With `fixNFTokenPageLinks`, two more invariants apply, see [XLS-20.3](./20.3-fix-nftoken-page-links/README.md).
+With `fixNFTokenPageLinks`, two more invariants apply, see [XLS-20.4](./20.4-fix-nftoken-page-links/README.md).
 
 The general `AccountRootsDeletedClean` invariant checker also checks that a deleted `AccountRoot` leaves no **`NFTokenPage`** behind. It logs a failure on every ledger, and it fails the invariant check only when `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault` or `LendingProtocol` is enabled. The `AccountDelete` checks in [Transaction: `AccountDelete`](#310-transaction-accountdelete) prevent this case.
 
@@ -272,7 +271,7 @@ The general `AccountRootsDeletedClean` invariant checker also checks that a dele
 
 ### 3.2. Ledger Entry: `NFTokenOffer`
 
-The **`NFTokenOffer`** ledger entry represents an offer to buy, sell or transfer an **`NFToken`** object. An **`NFTokenOffer`** object is created as a result of an **`NFTokenCreateOffer`** transaction. The owner of the **`NFToken`** creates a sell offer, and any other account can create a buy offer. With `NFTokenMintOffer`, `NFTokenMint` can also create a sell offer (see [XLS-20.10](./20.10-nftoken-mint-offer/README.md)).
+The **`NFTokenOffer`** ledger entry represents an offer to buy, sell or transfer an **`NFToken`** object. An **`NFTokenOffer`** object is created as a result of an **`NFTokenCreateOffer`** transaction. The owner of the **`NFToken`** creates a sell offer, and any other account can create a buy offer. With `NFTokenMintOffer`, `NFTokenMint` can also create a sell offer (see [XLS-20.5](./20.5-nftoken-mint-offer/README.md)).
 
 Tokens which have the `lsfTransferable` flag set can be transferred among users. This is achieved by way of offers.
 
@@ -497,7 +496,7 @@ The **`NFTokenMint`** transaction creates an **`NFToken`** object and adds it to
 | TransferFee     | No       | number    | UINT16        | `0`           | The fee charged by the issuer for secondary sales of the Token. See [`TransferFee`](#3414-transferfee). |
 | URI             | No       | string    | BLOB          | N/A           | A URI that points to the data and/or metadata associated with the NFT. See [`URI`](#31216-uri).         |
 
-With `NFTokenMintOffer`, the transaction also has the optional `Amount`, `Destination` and `Expiration` fields, see [XLS-20.10](./20.10-nftoken-mint-offer/README.md).
+With `NFTokenMintOffer`, the transaction also has the optional `Amount`, `Destination` and `Expiration` fields, see [XLS-20.5](./20.5-nftoken-mint-offer/README.md).
 
 ##### 3.4.1.1. `Account`
 
@@ -529,7 +528,7 @@ In addition to the universal transaction flags that are applicable to all transa
 | `tfTrustLine`    | `0x00000004` | (**DEPRECATED**) If set, indicates that the `lsfTrustLine` flag should be set. |
 | `tfTransferable` | `0x00000008` | If set, indicates that the `lsfTransferable` flag should be set.               |
 
-The low 16 bits of the transaction `Flags` become the flags of the **`NFToken`**. All other transaction-specific flag values are invalid. With `fixRemoveNFTokenAutoTrustLine`, `tfTrustLine` is also invalid, see [XLS-20.1](./20.1-fix-remove-nftoken-auto-trust-line/README.md). With `DynamicNFT`, `tfMutable` (`0x00000010`) is valid, see [XLS-20.9](./20.9-dynamic-nft/README.md).
+The low 16 bits of the transaction `Flags` become the flags of the **`NFToken`**. All other transaction-specific flag values are invalid. With `fixRemoveNFTokenAutoTrustLine`, `tfTrustLine` is also invalid, see [XLS-20.1](./20.1-fix-remove-nftoken-auto-trust-line/README.md). With `DynamicNFT`, `tfMutable` (`0x00000010`) is valid, see [XLS-20.6](./20.6-dynamic-nft/README.md).
 
 #### 3.4.3. Transaction Fee
 
@@ -705,16 +704,16 @@ This transaction uses the standard transaction fee.
 4. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the issuer of the **`NFToken`** has no trust line for the `Amount` currency and issuer. With `NFTokenMintOffer`, this check does not apply when the issuer of the **`NFToken`** is the issuer of the `Amount`. (`tecNO_LINE`)
 5. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the `Amount` is frozen for the issuer of the **`NFToken`** (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of the **`NFToken`** issuer). (`tecFROZEN`)
 6. `Account` is not the issuer of the **`NFToken`** or its `NFTokenMinter`, and the **`NFToken`** does not have `lsfTransferable`. (`tefNFTOKEN_IS_NOT_TRANSFERABLE`)
-7. The `Amount` asset is frozen for `Account` (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of `Account`). With `fixCleanup3_4_0`, this check does not apply if `Account` is the issuer of the `Amount`, see [XLS-20.7](./20.7-fix-cleanup-3_4_0/README.md). (`tecFROZEN`)
+7. The `Amount` asset is frozen for `Account` (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of `Account`). With `fixCleanup3_4_0`, this check does not apply if `Account` is the issuer of the `Amount`, see [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md). (`tecFROZEN`)
 8. The offer is to buy a token and `Account` has no funds of the `Amount` asset. (`tecUNFUNDED_OFFER`)
 9. The `Destination` account does not exist. (`tecNO_DST`)
 10. The `Destination` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
 11. The offer is to buy a token and the `Owner` account does not exist. (`tecNO_TARGET`)
 12. The offer is to buy a token and the `Owner` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
 13. The XRP balance of `Account` before the fee is less than the reserve for one more owned entry. (`tecINSUFFICIENT_RESERVE`)
-14. The owner directory of `Account`, or the buy or sell offer directory of the **`NFToken`**, cannot take another page. Before `fixDirectoryLimit`, a directory has at most 262,144 pages, see [XLS-20.12](./20.12-fix-directory-limit/README.md). (`tecDIR_FULL`)
+14. The owner directory of `Account`, or the buy or sell offer directory of the **`NFToken`**, cannot take another page. Before `fixDirectoryLimit`, a directory has at most 262,144 pages, see [XLS-20.9](./20.9-fix-directory-limit/README.md). (`tecDIR_FULL`)
 
-With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, more checks apply, see [XLS-20.4](./20.4-fix-enforce-nftoken-trustline-v2/README.md), [XLS-20.7](./20.7-fix-cleanup-3_4_0/README.md) and [XLS-20.8](./20.8-fix-cleanup-3_5_0/README.md).
+With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, more checks apply, see [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md), [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md) and [XLS-20.13](./20.13-fix-cleanup-3_5_0/README.md).
 
 #### 3.6.5. State Changes
 
@@ -768,7 +767,7 @@ This transaction uses the standard transaction fee.
 1. `NFTokenOffers` is empty or has more than 500 entries. (`temMALFORMED`)
 2. `NFTokenOffers` has a duplicate entry. (`temMALFORMED`)
 
-With `fixCleanup3_2_0`, one more check applies, see [XLS-20.6](./20.6-fix-cleanup-3_2_0/README.md).
+With `fixCleanup3_2_0`, one more check applies, see [XLS-20.11](./20.11-fix-cleanup-3_2_0/README.md).
 
 ##### 3.7.3.2. Protocol-Level Failures
 
@@ -858,7 +857,7 @@ This transaction uses the standard transaction fee.
 These checks apply in both modes, to each offer that the transaction names (the buy offer first, then the sell offer), in this order:
 
 1. The offer ID is zero, or no **`NFTokenOffer`** has that ID. (`tecOBJECT_NOT_FOUND`)
-2. The offer has an `Expiration`, and the close time of the parent ledger is greater than or equal to it. (`tecEXPIRED`) With `fixCleanup3_1_3`, see [XLS-20.5](./20.5-fix-cleanup-3_1_3/README.md).
+2. The offer has an `Expiration`, and the close time of the parent ledger is greater than or equal to it. (`tecEXPIRED`) With `fixCleanup3_1_3`, see [XLS-20.10](./20.10-fix-cleanup-3_1_3/README.md).
 3. The offer `Amount` is negative. (`temBAD_OFFER`)
 
 ###### 3.8.3.2.1. Direct Mode
@@ -874,7 +873,7 @@ In `direct` mode, an **`NFTokenAcceptOffer`** transaction **MUST** fail if:
    the **`NFToken`** and was placed by an account which is not, at the time of execution, the current owner of the **`NFToken`**. (`tecNO_PERMISSION`)
 5. The **`NFTokenOffer`** has a `Destination`, and the account executing the **`NFTokenAcceptOffer`** is not that `Destination`. (`tecNO_PERMISSION`)
 6. The buyer does not have funds for the offer `Amount`. The buyer is the owner of a buy offer, or the account executing the transaction for a sell offer. (`tecINSUFFICIENT_FUNDS`)
-7. `fixEnforceNFTokenTrustline`: The **`NFToken`** has a non-zero transfer fee, the `Amount` is not XRP, the **`NFToken`** does not have `lsfTrustLine`, the issuer of the **`NFToken`** is not the issuer of the `Amount`, and the issuer of the **`NFToken`** has no trust line for the `Amount`, as described in [XLS-20.2](./20.2-fix-enforce-nftoken-trustline/README.md). (`tecNO_LINE`)
+7. `fixEnforceNFTokenTrustline`: The **`NFToken`** has a non-zero transfer fee, the `Amount` is not XRP, the **`NFToken`** does not have `lsfTrustLine`, the issuer of the **`NFToken`** is not the issuer of the `Amount`, and the issuer of the **`NFToken`** has no trust line for the `Amount`, as described in [XLS-20.3](./20.3-fix-enforce-nftoken-trustline/README.md). (`tecNO_LINE`)
 
 ###### 3.8.3.2.2. Brokered Mode
 
@@ -897,7 +896,7 @@ In `brokered` mode, **`NFTokenAcceptOffer`** transaction **MUST** fail if:
 15. The account which placed the offer to sell the **`NFToken`** is not, at the time of execution, the current owner of the corresponding **`NFToken`**. (`tecNO_PERMISSION`)
 16. With `fixEnforceNFTokenTrustline`, the transfer fee check of [Direct Mode](#38321-direct-mode) check 7 applies to the buy offer `Amount`. (`tecNO_LINE`)
 
-With `fixEnforceNFTokenTrustlineV2`, more checks apply in both modes, see [XLS-20.4](./20.4-fix-enforce-nftoken-trustline-v2/README.md). With `fixCleanup3_4_0`, `NFTokenBrokerFee` has one more check, see [XLS-20.7](./20.7-fix-cleanup-3_4_0/README.md).
+With `fixEnforceNFTokenTrustlineV2`, more checks apply in both modes, see [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md). With `fixCleanup3_4_0`, `NFTokenBrokerFee` has one more check, see [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md).
 
 ###### 3.8.3.2.3. Both Modes
 
@@ -1258,18 +1257,18 @@ This spec describes XLS-20 as implemented in rippled 3.5.0. The retired amendmen
 Subsequent amendments:
 
 - [XLS-20.1](./20.1-fix-remove-nftoken-auto-trust-line/README.md): `fixRemoveNFTokenAutoTrustLine`. `NFTokenMint` rejects `tfTrustLine`.
-- [XLS-20.2](./20.2-fix-enforce-nftoken-trustline/README.md): `fixEnforceNFTokenTrustline`. The issuer of an NFT with a transfer fee must have a trust line for the IOU of a sale.
-- [XLS-20.3](./20.3-fix-nftoken-page-links/README.md): `fixNFTokenPageLinks`. Keeps the last `NFTokenPage`, adds two page-link invariants, and adds `LedgerStateFix`.
-- [XLS-20.4](./20.4-fix-enforce-nftoken-trustline-v2/README.md): `fixEnforceNFTokenTrustlineV2`. Trust-line authorization and deep-freeze checks in the offer transactions.
-- [XLS-20.5](./20.5-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. `NFTokenAcceptOffer` deletes expired offers.
-- [XLS-20.6](./20.6-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `NFTokenCancelOffer` rejects a zero offer ID.
-- [XLS-20.7](./20.7-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Rejects the currency code `XRP` for an IOU, and exempts the IOU issuer from its own freeze check.
-- [XLS-20.8](./20.8-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. LP token authorization checks, and the `LedgerStateFix` page walk.
-- [XLS-20.9](./20.9-dynamic-nft/README.md): `DynamicNFT`, specified in [XLS-46](../XLS-0046-dynamic-non-fungible-tokens/README.md).
-- [XLS-20.10](./20.10-nftoken-mint-offer/README.md): `NFTokenMintOffer`, specified in [XLS-52](../XLS-0052-NFTokenMintOffer/README.md).
-- [XLS-20.11](./20.11-deep-freeze/README.md): `DeepFreeze`, specified in [XLS-77](../XLS-0077-deep-freeze/README.md).
-- [XLS-20.12](./20.12-fix-directory-limit/README.md): `fixDirectoryLimit`. No page limit on NFT offer directories.
-- [XLS-20.13](./20.13-fix-previous-txn-id/README.md): `fixPreviousTxnID`. Threading fields on NFT offer directories.
+- [XLS-20.2](./20.2-fix-previous-txn-id/README.md): `fixPreviousTxnID`. Threading fields on NFT offer directories.
+- [XLS-20.3](./20.3-fix-enforce-nftoken-trustline/README.md): `fixEnforceNFTokenTrustline`. The issuer of an NFT with a transfer fee must have a trust line for the IOU of a sale.
+- [XLS-20.4](./20.4-fix-nftoken-page-links/README.md): `fixNFTokenPageLinks`. Keeps the last `NFTokenPage`, adds two page-link invariants, and adds `LedgerStateFix`.
+- [XLS-20.5](./20.5-nftoken-mint-offer/README.md): `NFTokenMintOffer`, specified in [XLS-52](../XLS-0052-NFTokenMintOffer/README.md).
+- [XLS-20.6](./20.6-dynamic-nft/README.md): `DynamicNFT`, specified in [XLS-46](../XLS-0046-dynamic-non-fungible-tokens/README.md).
+- [XLS-20.7](./20.7-deep-freeze/README.md): `DeepFreeze`, specified in [XLS-77](../XLS-0077-deep-freeze/README.md).
+- [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md): `fixEnforceNFTokenTrustlineV2`. Trust-line authorization and deep-freeze checks in the offer transactions.
+- [XLS-20.9](./20.9-fix-directory-limit/README.md): `fixDirectoryLimit`. No page limit on NFT offer directories.
+- [XLS-20.10](./20.10-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. `NFTokenAcceptOffer` deletes expired offers.
+- [XLS-20.11](./20.11-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `NFTokenCancelOffer` rejects a zero offer ID.
+- [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Rejects the currency code `XRP` for an IOU, and exempts the IOU issuer from its own freeze check.
+- [XLS-20.13](./20.13-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. LP token authorization checks, and the `LedgerStateFix` page walk.
 
 ## Appendix B: Retrieving NFToken Data and Metadata
 
@@ -1336,4 +1335,4 @@ An **`NFToken`** object can be added by using the same approach to find the **`N
 An **`NFToken`** can be removed by using the same approach. Then:
 
 1. If the page is not empty, it is merged with the previous page if the two pages together hold 32 or fewer tokens, and then with the next page under the same condition. In each merge, the tokens move to the page with the higher ID, the page with the lower ID is deleted, and the owner count decreases by one.
-2. If the page is empty, it is deleted, the previous and next pages are linked to each other, and the owner count decreases by one. Then, if the previous and next pages together hold 32 or fewer tokens, they are merged, and the owner count decreases by one more. With `fixNFTokenPageLinks`, the last page of the owner is not deleted, see [XLS-20.3](./20.3-fix-nftoken-page-links/README.md).
+2. If the page is empty, it is deleted, the previous and next pages are linked to each other, and the owner count decreases by one. Then, if the previous and next pages together hold 32 or fewer tokens, they are merged, and the owner count decreases by one more. With `fixNFTokenPageLinks`, the last page of the owner is not deleted, see [XLS-20.4](./20.4-fix-nftoken-page-links/README.md).

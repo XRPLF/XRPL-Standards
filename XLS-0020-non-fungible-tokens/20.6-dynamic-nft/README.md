@@ -1,5 +1,5 @@
 <pre>
-  xls: 20.9
+  xls: 20.6
   title: Dynamic Non Fungible Tokens (dNFTs)
   description: Support for XLS-20 NFTs to modify and upgrade token properties as mutable NFTs
   implementation: https://github.com/XRPLF/rippled/pull/5048
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/130
   created: 2023-08-18
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 20.9 Dynamic Non Fungible Tokens (dNFTs)
+# 20.6 Dynamic Non Fungible Tokens (dNFTs)
 
 ## 1. Abstract
 
@@ -40,7 +40,7 @@ The amendment changes this parent section:
 
 ### 3.3. Transaction: `NFTokenModify`
 
-The amendment adds the `NFTokenModify` transaction. See [XLS-46](../../XLS-0046-dynamic-non-fungible-tokens/README.md).
+The amendment adds the `NFTokenModify` transaction. See [XLS-46 §3.2](../../XLS-0046-dynamic-non-fungible-tokens/README.md#32-transaction-nftokenmodify).
 
 ## 4. Rationale
 
@@ -48,4 +48,4 @@ A mutable `URI` lets the data of an NFT change without a new `NFTokenID`. The fl
 
 ## 5. Security Considerations
 
-See [XLS-46](../../XLS-0046-dynamic-non-fungible-tokens/README.md).
+See [XLS-46 §5](../../XLS-0046-dynamic-non-fungible-tokens/README.md#5-security-considerations).
