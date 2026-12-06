@@ -5,11 +5,11 @@
   implementation: https://github.com/XRPLF/rippled/pull/5270
   author: Vytautas Vito Tumas <vtumas@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>
   category: Amendment
-  status: Draft
+  status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   requires: XLS-65, XLS-64
   created: 2024-10-18
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # Lending Protocol
@@ -140,13 +140,20 @@ The parent protocol is `LendingProtocol` (`featureLendingProtocol`). Amendment c
   - prevents impairing a loan before it is late, stops impairment and unimpairment from rewriting `Loan.NextPaymentDueDate`, and makes the due-date and grace-period boundaries exclusive.
   - removes redundant pseudo-account authorization checks from `LoanPay`, relaxes the holding check in `LoanSet`, adds a holding check to `LoanBrokerCoverWithdraw`, allows `CredentialIDs` on `LoanBrokerCoverWithdraw`, and exempts `LoanManage` default from the freeze invariants.
 - `fixCleanup3_5_0`, as described in [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md):
-  - rejects value fields outside the asset's range, and makes `LoanBrokerDelete` check and create the owner's holding for the cover payout.
+  - rejects value fields outside the asset's range, rejects a `LoanSet` whose overpayment rates take the whole overpayment, adds signing-key checks to `CounterpartySignature`, makes `LoanBrokerDelete` check and create the owner's holding for the cover payout, and waives `lsfMPTCanTransfer` in the MPT transfer invariant for a default and a broker deletion.
 - `LendingProtocolV1_2`, as described in [XLS-66.7](./66.7-lending-protocol-v1_2/README.md):
   - [66.7.1 Fixed-Precision Loans](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md): for Vaults with `LEVersion` 2, `LoanBroker` and `Loan` amounts stay on the Vault's fixed precision grid, and new Loans and cover deposits are bounded by the Vault's capacity zones.
   - [66.7.2 Private Loan Broker](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md): adds a private `LoanBroker` that only lends to members of a Permissioned Domain.
   - [66.7.3 Lending Transactions in Batch](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md): allows the nine Lending Protocol transactions as `Batch` inner transactions.
 
 ## 3. Specification
+
+These rules apply to all nine Lending Protocol transactions:
+
+- A transaction fails with `temDISABLED` if `LendingProtocol`, `SingleAssetVault` or `MPTokensV1` is not enabled, or if it has a `DomainID` field and `PermissionedDomains` is not enabled.
+- The transactions are not delegable. A transaction with a `Delegate` field fails with `temINVALID` (or with `temDISABLED` if `PermissionDelegationV1_1` is not enabled).
+- Before `LendingProtocolV1_2`, a `Batch` that contains one of these transactions as an inner transaction fails with `temINVALID_INNER_BATCH`. See [XLS-66.7.3](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
+- A flag that the transaction does not define, other than the universal flags, fails with `temINVALID_FLAG`.
 
 ### 3.1. Ledger Entry: `LoanBroker`
 
@@ -167,7 +174,7 @@ The `LoanBroker` object has the following fields:
 | Field Name             | Constant | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                                           |
 | ---------------------- | :------: | :------: | :-------: | :-----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LedgerEntryType`      |   Yes    |   Yes    | `string`  |   `UINT16`    |   `0x0088`    | Ledger object type.                                                                                                                                                                                                                   |
-| `LedgerIndex`          |   Yes    |   Yes    | `string`  |   `UINT16`    |     `N/A`     | Ledger object identifier.                                                                                                                                                                                                             |
+| `LedgerIndex`          |   Yes    |   Yes    | `string`  |   `HASH256`   |     `N/A`     | Ledger object identifier.                                                                                                                                                                                                             |
 | `Flags`                |    No    |   Yes    | `number`  |   `UINT32`    |       0       | Ledger object flags.                                                                                                                                                                                                                  |
 | `PreviousTxnID`        |    No    |   Yes    | `string`  |   `HASH256`   |     `N/A`     | The ID of the transaction that last modified this object.                                                                                                                                                                             |
 | `PreviousTxnLgrSeq`    |    No    |   Yes    | `number`  |   `UINT32`    |     `N/A`     | The sequence of the ledger containing the transaction that last modified this object.                                                                                                                                                 |
@@ -180,12 +187,14 @@ The `LoanBroker` object has the following fields:
 | `Owner`                |   Yes    |   Yes    | `string`  |  `ACCOUNTID`  |     `N/A`     | The address of the Loan Broker account.                                                                                                                                                                                               |
 | `Data`                 |    No    |    No    | `string`  |    `BLOB`     |     None      | Arbitrary metadata about the `LoanBroker`. Limited to 256 bytes.                                                                                                                                                                      |
 | `ManagementFeeRate`    |   Yes    |    No    | `number`  |   `UINT16`    |       0       | The 1/10th basis point fee charged by the Lending Protocol. Valid values are between 0 and 10000 inclusive. A value of 1 is equivalent to 1/10 bps or 0.001%                                                                          |
-| `OwnerCount`           |    No    |   Yes    | `number`  |   `UINT32`    |       0       | The number of active Loans issued by the `LoanBroker`.                                                                                                                                                                                |
-| `DebtTotal`            |    No    |   Yes    | `string`  |   `NUMBER`    |       0       | The total asset amount the protocol owes the Vault. For a Legacy Vault it includes interest. For a Vault with `LEVersion` 1 or later it is principal only; see [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md). |
-| `DebtMaximum`          |    No    |   Yes    | `string`  |   `NUMBER`    |       0       | The maximum amount the protocol can owe the Vault. The default value of 0 means there is no limit to the debt.                                                                                                                        |
-| `CoverAvailable`       |    No    |   Yes    | `string`  |   `NUMBER`    |       0       | The total amount of first-loss capital deposited into the Lending Protocol.                                                                                                                                                           |
-| `CoverRateMinimum`     |    No    |   Yes    | `number`  |   `UINT32`    |       0       | The 1/10th basis point of the `DebtTotal` that the first-loss capital must cover. Valid values are between 0 and 100000 inclusive. A value of 1 is equivalent to 1/10 bps or 0.001%.                                                  |
-| `CoverRateLiquidation` |    No    |   Yes    | `number`  |   `UINT32`    |       0       | The 1/10th basis point of minimum required first-loss capital that is liquidated to cover a Loan default. Valid values are between 0 and 100000 inclusive. A value of 1 is equivalent to 1/10 bps or 0.001%.                          |
+| `OwnerCount`           |    No    |    No    | `number`  |   `UINT32`    |       0       | The number of active Loans issued by the `LoanBroker`.                                                                                                                                                                                |
+| `DebtTotal`            |    No    |    No    | `string`  |   `NUMBER`    |       0       | The total asset amount the protocol owes the Vault. For a Legacy Vault it includes interest. For a Vault with `LEVersion` 1 or later it is principal only; see [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md). |
+| `DebtMaximum`          |    No    |    No    | `string`  |   `NUMBER`    |       0       | The maximum amount the protocol can owe the Vault. The default value of 0 means there is no limit to the debt.                                                                                                                        |
+| `CoverAvailable`       |    No    |    No    | `string`  |   `NUMBER`    |       0       | The total amount of first-loss capital deposited into the Lending Protocol.                                                                                                                                                           |
+| `CoverRateMinimum`     |   Yes    |    No    | `number`  |   `UINT32`    |       0       | The 1/10th basis point of the `DebtTotal` that the first-loss capital must cover. Valid values are between 0 and 100000 inclusive. A value of 1 is equivalent to 1/10 bps or 0.001%.                                                  |
+| `CoverRateLiquidation` |   Yes    |    No    | `number`  |   `UINT32`    |       0       | The 1/10th basis point of minimum required first-loss capital that is liquidated to cover a Loan default. Valid values are between 0 and 100000 inclusive. A value of 1 is equivalent to 1/10 bps or 0.001%.                          |
+
+A field with a default value is not stored when it has that value.
 
 `LendingProtocolV1_2` adds the `lsfLoanBrokerPrivate` flag and the optional `DomainID` field; see [XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md).
 
@@ -196,11 +205,11 @@ The lending protocol object is stored in the ledger and tracked in an [Owner Dir
 The `RootIndex` of the `DirectoryNode` object is the result of [`SHA512-Half`](https://xrpl.org/docs/references/protocol/data-types/basic-data-types/#hashes) of the following values concatenated in order:
 
 - The `OwnerDirectory` space key `0x004F`
-- The `LoanBrokerID`
+- The `AccountID` of the directory owner: the submitting account for `OwnerNode`, or the Vault _pseudo-account_ for `VaultNode`.
 
 #### 3.1.4. Reserves
 
-The `LoanBroker` object costs two owner reserve for the account creating it.
+The `LoanBroker` object costs two owner reserves for the account creating it: one for the `LoanBroker` and one for its _pseudo-account_.
 
 #### 3.1.5. Deletion
 
@@ -258,6 +267,7 @@ After every transaction, each `LoanBroker` that the transaction modified, or who
 6. `LoanBroker.CoverAvailable` is not less than the _pseudo-account_ balance of the `Vault.Asset`.
 7. Before `fixCleanup3_1_3`: there is no upper bound on `LoanBroker.CoverAvailable`.
 8. `fixCleanup3_1_3`: `LoanBroker.CoverAvailable` is not greater than the _pseudo-account_ balance of the `Vault.Asset`, except in `LoanBrokerDelete`. See [XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md).
+9. A transaction that modifies an existing `LoanBroker` does not change its `LedgerEntryType`, `LedgerIndex`, `Sequence`, `OwnerNode`, `VaultNode`, `VaultID`, `Account`, `Owner`, `ManagementFeeRate`, `CoverRateMinimum` or `CoverRateLiquidation`. The check also applies to a field that is added or removed.
 
 `LendingProtocolV1_1` adds deletion invariants ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)). `LendingProtocolV1_2` adds flag and `DomainID` invariants ([XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md)).
 
@@ -417,7 +427,10 @@ Lending Protocol:
 
 #### 3.1.11. RPC Name
 
-TODO: content pass.
+**RPC Type Name:** `loan_broker`
+
+- `account_objects` accepts `loan_broker` as the `type` filter.
+- `ledger_entry` accepts a `loan_broker` parameter. It is either the object ID as a hex string, or an object with `owner` (an address) and `seq` (the `Sequence` or `TicketSequence` of the `LoanBrokerSet` that created it). A missing `owner` or `seq` fails with `malformedRequest`. An invalid `owner` fails with `malformedOwner`, and an invalid `seq` fails with `malformedSeq`.
 
 #### 3.1.12. Example JSON
 
@@ -459,8 +472,8 @@ The `LoanID` is calculated as follows:
 | Field Name                 | Constant | Required | JSON Type | Internal Type |                                   Default Value                                   | Description                                                                                                                                                                                                                                                                                                                         |
 | -------------------------- | :------: | :------: | :-------: | :-----------: | :-------------------------------------------------------------------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LedgerEntryType`          |   Yes    |   Yes    | `string`  |   `UINT16`    |                                     `0x0089`                                      | Ledger object type.                                                                                                                                                                                                                                                                                                                 |
-| `LedgerIndex`              |   Yes    |   Yes    | `string`  |   `UINT16`    |                                       `N/A`                                       | Ledger object identifier.                                                                                                                                                                                                                                                                                                           |
-| `Flags`                    |    No    |    No    | `number`  |   `UINT32`    |                                         0                                         | Ledger object flags.                                                                                                                                                                                                                                                                                                                |
+| `LedgerIndex`              |   Yes    |   Yes    | `string`  |   `HASH256`   |                                       `N/A`                                       | Ledger object identifier.                                                                                                                                                                                                                                                                                                           |
+| `Flags`                    |    No    |   Yes    | `number`  |   `UINT32`    |                                         0                                         | Ledger object flags.                                                                                                                                                                                                                                                                                                                |
 | `PreviousTxnID`            |    No    |   Yes    | `string`  |   `HASH256`   |                                       `N/A`                                       | The ID of the transaction that last modified this object.                                                                                                                                                                                                                                                                           |
 | `PreviousTxnLgrSeq`        |    No    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | The ledger sequence containing the transaction that last modified this object.                                                                                                                                                                                                                                                      |
 | `LoanSequence`             |   Yes    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | The sequence number of the Loan.                                                                                                                                                                                                                                                                                                    |
@@ -468,26 +481,28 @@ The `LoanID` is calculated as follows:
 | `LoanBrokerNode`           |   Yes    |   Yes    | `number`  |   `UINT64`    |                                       `N/A`                                       | Identifies the page where this item is referenced in the `LoanBroker`s owner directory.                                                                                                                                                                                                                                             |
 | `LoanBrokerID`             |   Yes    |   Yes    | `string`  |   `HASH256`   |                                       `N/A`                                       | The ID of the `LoanBroker` associated with this Loan Instance.                                                                                                                                                                                                                                                                      |
 | `Borrower`                 |   Yes    |   Yes    | `string`  |  `ACCOUNTID`  |                                       `N/A`                                       | The address of the account that is the borrower.                                                                                                                                                                                                                                                                                    |
-| `LoanOriginationFee`       |   Yes    |   Yes    | `string`  |   `NUMBER`    |                                       `N/A`                                       | A nominal funds amount paid to the `LoanBroker.Owner` when the Loan is created.                                                                                                                                                                                                                                                     |
-| `LoanServiceFee`           |   Yes    |   Yes    | `string`  |   `NUMBER`    |                                       `N/A`                                       | A nominal funds amount paid to the `LoanBroker.Owner` with every Loan payment.                                                                                                                                                                                                                                                      |
-| `LatePaymentFee`           |   Yes    |   Yes    | `string`  |   `NUMBER`    |                                       `N/A`                                       | A nominal funds amount paid to the `LoanBroker.Owner` when a payment is late.                                                                                                                                                                                                                                                       |
-| `ClosePaymentFee`          |   Yes    |   Yes    | `string`  |   `NUMBER`    |                                       `N/A`                                       | A nominal funds amount paid to the `LoanBroker.Owner` when a full payment is made.                                                                                                                                                                                                                                                  |
-| `OverpaymentFee`           |   Yes    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | A prepayment penalty paid to the `LoanBroker`, as a rate of the overpayment amount, in 1/10th basis points. Valid values are between 0 and 100000 inclusive (0 - 100%). An overpayment is applied only if `OverpaymentInterestRate + OverpaymentFee` is below 100000; see [Overpayment Processing](#5-overpayment-processing).      |
-| `InterestRate`             |   Yes    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | Annualized interest rate of the Loan in 1/10th basis points.                                                                                                                                                                                                                                                                        |
-| `LateInterestRate`         |   Yes    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | A premium is added to the interest rate for late payments in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                       |
-| `CloseInterestRate`        |   Yes    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | An interest rate charged for repaying the Loan early in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                            |
-| `OverpaymentInterestRate`  |   Yes    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | A prepayment penalty paid to the Vault as interest, as a rate of the overpayment amount, in 1/10th basis points. Valid values are between 0 and 100000 inclusive (0 - 100%). An overpayment is applied only if `OverpaymentInterestRate + OverpaymentFee` is below 100000; see [Overpayment Processing](#5-overpayment-processing). |
+| `LoanOriginationFee`       |   Yes    |    No    | `string`  |   `NUMBER`    |                                         0                                         | A nominal funds amount paid to the `LoanBroker.Owner` when the Loan is created.                                                                                                                                                                                                                                                     |
+| `LoanServiceFee`           |   Yes    |    No    | `string`  |   `NUMBER`    |                                         0                                         | A nominal funds amount paid to the `LoanBroker.Owner` with every Loan payment.                                                                                                                                                                                                                                                      |
+| `LatePaymentFee`           |   Yes    |    No    | `string`  |   `NUMBER`    |                                         0                                         | A nominal funds amount paid to the `LoanBroker.Owner` when a payment is late.                                                                                                                                                                                                                                                       |
+| `ClosePaymentFee`          |   Yes    |    No    | `string`  |   `NUMBER`    |                                         0                                         | A nominal funds amount paid to the `LoanBroker.Owner` when a full payment is made.                                                                                                                                                                                                                                                  |
+| `OverpaymentFee`           |   Yes    |    No    | `number`  |   `UINT32`    |                                         0                                         | A prepayment penalty paid to the `LoanBroker`, as a rate of the overpayment amount, in 1/10th basis points. Valid values are between 0 and 100000 inclusive (0 - 100%). An overpayment is applied only if `OverpaymentInterestRate + OverpaymentFee` is below 100000; see [Overpayment Processing](#5-overpayment-processing).      |
+| `InterestRate`             |   Yes    |    No    | `number`  |   `UINT32`    |                                         0                                         | Annualized interest rate of the Loan in 1/10th basis points.                                                                                                                                                                                                                                                                        |
+| `LateInterestRate`         |   Yes    |    No    | `number`  |   `UINT32`    |                                         0                                         | A premium is added to the interest rate for late payments in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                       |
+| `CloseInterestRate`        |   Yes    |    No    | `number`  |   `UINT32`    |                                         0                                         | An interest rate charged for repaying the Loan early in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                            |
+| `OverpaymentInterestRate`  |   Yes    |    No    | `number`  |   `UINT32`    |                                         0                                         | A prepayment penalty paid to the Vault as interest, as a rate of the overpayment amount, in 1/10th basis points. Valid values are between 0 and 100000 inclusive (0 - 100%). An overpayment is applied only if `OverpaymentInterestRate + OverpaymentFee` is below 100000; see [Overpayment Processing](#5-overpayment-processing). |
 | `StartDate`                |   Yes    |   Yes    | `number`  |   `UINT32`    |                             `CurrentLedgerTimestamp`                              | The timestamp of when the Loan started [Ripple Epoch](https://xrpl.org/docs/references/protocol/data-types/basic-data-types/#specifying-time).                                                                                                                                                                                      |
 | `PaymentInterval`          |   Yes    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | Number of seconds between Loan payments.                                                                                                                                                                                                                                                                                            |
-| `GracePeriod`              |   Yes    |   Yes    | `number`  |   `UINT32`    |                                       `N/A`                                       | The number of seconds after the Loan's Payment Due Date that the Loan can be Defaulted.                                                                                                                                                                                                                                             |
-| `PreviousPaymentDueDate`   |    No    |   Yes    | `number`  |   `UINT32`    |                                        `0`                                        | The timestamp of when the previous payment was made in [Ripple Epoch](https://xrpl.org/docs/references/protocol/data-types/basic-data-types/#specifying-time).                                                                                                                                                                      |
-| `NextPaymentDueDate`       |    No    |   Yes    | `number`  |   `UINT32`    |                   `LoanSet.StartDate + LoanSet.PaymentInterval`                   | The timestamp of when the next payment is due in [Ripple Epoch](https://xrpl.org/docs/references/protocol/data-types/basic-data-types/#specifying-time).                                                                                                                                                                            |
-| `PaymentRemaining`         |    No    |   Yes    | `number`  |   `UINT32`    |                              `LoanSet.PaymentTotal`                               | The number of payments remaining on the Loan.                                                                                                                                                                                                                                                                                       |
-| `TotalValueOutstanding`    |    No    |   Yes    | `string`  |   `NUMBER`    |                             `TotalValueOutstanding()`                             | The total outstanding value of the Loan, including all fees and interest.                                                                                                                                                                                                                                                           |
-| `PrincipalOutstanding`     |    No    |   Yes    | `string`  |   `NUMBER`    |                           `LoanSet.PrincipalRequested`                            | The principal amount that the Borrower still owes.                                                                                                                                                                                                                                                                                  |
-| `ManagementFeeOutstanding` |    No    |   Yes    | `string`  |   `NUMBER`    | `(TotalValueOutstanding() - PrincipalOutstanding) x LoanBroker.ManagementFeeRate` | The remaining Management Fee owed to the LoanBroker.                                                                                                                                                                                                                                                                                |
+| `GracePeriod`              |   Yes    |    No    | `number`  |   `UINT32`    |                                         0                                         | The number of seconds after the Loan's Payment Due Date that the Loan can be Defaulted.                                                                                                                                                                                                                                             |
+| `PreviousPaymentDueDate`   |    No    |    No    | `number`  |   `UINT32`    |                                        `0`                                        | The timestamp of when the previous payment was made in [Ripple Epoch](https://xrpl.org/docs/references/protocol/data-types/basic-data-types/#specifying-time).                                                                                                                                                                      |
+| `NextPaymentDueDate`       |    No    |    No    | `number`  |   `UINT32`    |                   `LoanSet.StartDate + LoanSet.PaymentInterval`                   | The timestamp of when the next payment is due in [Ripple Epoch](https://xrpl.org/docs/references/protocol/data-types/basic-data-types/#specifying-time).                                                                                                                                                                            |
+| `PaymentRemaining`         |    No    |    No    | `number`  |   `UINT32`    |                              `LoanSet.PaymentTotal`                               | The number of payments remaining on the Loan.                                                                                                                                                                                                                                                                                       |
+| `TotalValueOutstanding`    |    No    |    No    | `string`  |   `NUMBER`    |                             `TotalValueOutstanding()`                             | The total outstanding value of the Loan, including all fees and interest.                                                                                                                                                                                                                                                           |
+| `PrincipalOutstanding`     |    No    |    No    | `string`  |   `NUMBER`    |                           `LoanSet.PrincipalRequested`                            | The principal amount that the Borrower still owes.                                                                                                                                                                                                                                                                                  |
+| `ManagementFeeOutstanding` |    No    |    No    | `string`  |   `NUMBER`    | `(TotalValueOutstanding() - PrincipalOutstanding) x LoanBroker.ManagementFeeRate` | The remaining Management Fee owed to the LoanBroker.                                                                                                                                                                                                                                                                                |
 | `PeriodicPayment`          |    No    |   Yes    | `string`  |   `NUMBER`    |                              `LoanPeriodicPayment()`                              | The calculated periodic payment amount for each payment interval.                                                                                                                                                                                                                                                                   |
 | `LoanScale`                |   Yes    |    No    | `number`  |    `INT32`    |                                `LoanTotalValue()`                                 | The scale factor that ensures all computed amounts are rounded to the same number of decimal places. It is determined based on the total loan value at creation time.                                                                                                                                                               |
+
+A field with a default value is not stored when it has that value. `LoanSet` sets the fee, rate and `GracePeriod` fields from the transaction; see [§3.8.6](#386-state-changes).
 
 ##### 3.2.2.1. `TotalValueOutstanding`
 
@@ -546,8 +561,9 @@ After every transaction, each `Loan` that the transaction created or modified sa
 3. The `lsfLoanOverpayment` flag does not change.
 4. `Loan.LoanServiceFee`, `Loan.LatePaymentFee`, `Loan.ClosePaymentFee`, `Loan.PrincipalOutstanding`, `Loan.TotalValueOutstanding` and `Loan.ManagementFeeOutstanding` are not negative.
 5. `Loan.PeriodicPayment > 0`.
+6. A transaction that modifies an existing `Loan` does not change its `LedgerEntryType`, `LedgerIndex`, `OwnerNode`, `LoanBrokerNode`, `LoanBrokerID`, `Borrower`, `LoanOriginationFee`, `LoanServiceFee`, `LatePaymentFee`, `ClosePaymentFee`, `OverpaymentFee`, `InterestRate`, `LateInterestRate`, `CloseInterestRate`, `OverpaymentInterestRate`, `StartDate`, `PaymentInterval`, `GracePeriod` or `LoanScale`. The check also applies to a field that is added or removed. This check does not apply to a `Loan` that the transaction deleted.
 
-Under `LendingProtocol (parent)` these checks also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
+Under `LendingProtocol (parent)` checks 1 to 5 also apply to a `Loan` that the transaction deleted. `LendingProtocolV1_1` changes and extends this list ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)), and adds the closed-ended maturity bound ([XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md)).
 
 #### 3.2.8. Loan Total Value
 
@@ -563,11 +579,11 @@ The loan's financial state is tracked through three key components:
 - **MPTs (Multi-Purpose Tokens)**: Only support whole number values
 - **IOUs**: Support up to 16 significant decimal digits
 
-For loans denominated in discrete asset types (XRP drops and MPTs), all monetary values must be rounded to whole numbers. This rounding requirement means that:
+For every asset, including IOUs, `TotalValueOutstanding`, `PrincipalOutstanding` and `ManagementFeeOutstanding` are rounded to `Loan.LoanScale`. For XRP and MPTs, `Loan.LoanScale` is `0`, so these values are whole numbers. This rounding requirement means that:
 
-1. **`TotalValueOutstanding`** is always rounded **up** to the nearest precision unit of an asset. This ensures the borrower pays at least the full theoretical value, preventing the loan from becoming underfunded due to rounding losses.
+1. **`TotalValueOutstanding`** is rounded **up** to `Loan.LoanScale`, so the borrower pays at least the full theoretical value. For a zero-interest Loan, `LoanSet` rounds it to nearest.
 
-2. **`PrincipalOutstanding`** and **`ManagementFeeOutstanding`** are rounded to the nearest even number after each payment to avoid over-deducting from the borrower.
+2. `LoanSet` rounds **`PrincipalOutstanding`** to nearest and **`ManagementFeeOutstanding`** down. A periodic payment rounds the target principal and fee to nearest (half-even). An overpayment rounds the new principal up and the new fee to nearest. [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md) changes the rounding of periodic payments.
 
 3. Due to the cumulative effect of rounding across multiple payment cycles, these on-ledger values may deviate by up to one asset unit from their theoretical mathematical values at any given time.
 
@@ -584,7 +600,10 @@ Impairment allows the Loan Broker to register a "paper loss" with the Vault by i
 
 #### 3.2.10. RPC Name
 
-TODO: content pass.
+**RPC Type Name:** `loan`
+
+- `account_objects` accepts `loan` as the `type` filter.
+- `ledger_entry` accepts a `loan` parameter. It is either the object ID as a hex string, or an object with `loan_broker_id` (the `LoanBrokerID`, a hex string) and `loan_seq` (the `Loan.LoanSequence`). A missing field fails with `malformedRequest`. An invalid `loan_broker_id` fails with `malformedBroker`, and an invalid `loan_seq` fails with `malformedSeq`.
 
 #### 3.2.11. Example JSON
 
@@ -626,8 +645,8 @@ The transaction creates a new `LoanBroker` object or updates an existing one.
 | `LoanBrokerID`         |    No    | `string`  |   `HASH256`   |     `N/A`     | The Loan Broker ID that the transaction is modifying.                                                                                              |
 | `Flags`                |    No    | `number`  |   `UINT32`    |       0       | Specifies the flags for the LoanBroker.                                                                                                            |
 | `Data`                 |    No    | `string`  |    `BLOB`     |     None      | Arbitrary metadata in hex format. The field is limited to 256 bytes.                                                                               |
-| `ManagementFeeRate`    |    No    | `number`  |   `UINT16`    |       0       | The 1/10th basis point fee charged by the Lending Protocol Owner. Valid values are between 0 and 10000 inclusive (1% - 10%).                       |
-| `DebtMaximum`          |    No    | `string`  |   `NUMBER`    |       0       | The maximum amount the protocol can owe the Vault. The default value of 0 means there is no limit to the debt. Must not be negative.               |
+| `ManagementFeeRate`    |    No    | `number`  |   `UINT16`    |       0       | The 1/10th basis point fee charged by the Lending Protocol Owner. Valid values are between 0 and 10000 inclusive (0% - 10%).                       |
+| `DebtMaximum`          |    No    | `string`  |   `NUMBER`    |       0       | The maximum amount the protocol can owe the Vault. 0 means no limit. Must be between 0 and 9223372036854775807 inclusive.                          |
 | `CoverRateMinimum`     |    No    | `number`  |   `UINT32`    |       0       | The 1/10th basis point `DebtTotal` that the first-loss capital must cover. Valid values are between 0 and 100000 inclusive.                        |
 | `CoverRateLiquidation` |    No    | `number`  |   `UINT32`    |       0       | The 1/10th basis point of minimum required first-loss capital liquidated to cover a Loan default. Valid values are between 0 and 100000 inclusive. |
 
@@ -641,40 +660,44 @@ This transaction uses the standard transaction fee.
 
 ##### 3.3.3.1. Data Verification
 
-1. `VaultID` is zero. (`temINVALID`)
-2. `Data` field is present, non-empty, and exceeds 256 bytes. (`temINVALID`)
-3. `ManagementFeeRate` is outside valid range (0 to 10000). (`temINVALID`)
-4. `CoverRateMinimum` is outside valid range (0 to 100000). (`temINVALID`)
-5. `CoverRateLiquidation` is outside valid range (0 to 100000). (`temINVALID`)
-6. `DebtMaximum` is negative or exceeds maximum allowed value. (`temINVALID`)
-7. One of `CoverRateMinimum` and `CoverRateLiquidation` is zero, and the other one is not. (Either both are zero, or both are non-zero) (`temINVALID`)
-8. `LoanBrokerID` is specified and is zero. (`temINVALID`)
-9. `LoanBrokerID` is specified and the submitter is attempting to modify fixed fields (`ManagementFeeRate`, `CoverRateMinimum`, `CoverRateLiquidation`). (`temINVALID`)
+1. `Data` field is present, non-empty, and exceeds 256 bytes. (`temINVALID`)
+2. `ManagementFeeRate` is outside valid range (0 to 10000). (`temINVALID`)
+3. `CoverRateMinimum` is outside valid range (0 to 100000). (`temINVALID`)
+4. `CoverRateLiquidation` is outside valid range (0 to 100000). (`temINVALID`)
+5. `DebtMaximum` is negative or greater than 9223372036854775807. (`temINVALID`)
+6. `LoanBrokerID` is specified and the transaction specifies a fixed field (`ManagementFeeRate`, `CoverRateMinimum` or `CoverRateLiquidation`). (`temINVALID`)
+7. `LoanBrokerID` is specified and is zero. (`temINVALID`)
+8. `VaultID` is zero. (`temINVALID`)
+9. One of `CoverRateMinimum` and `CoverRateLiquidation` is zero, and the other one is not. (Either both are zero, or both are non-zero) (`temINVALID`)
 
 ##### 3.3.3.2. Protocol-Level Failures
 
+The checks run in this order: 1 and 2 (for both creating and modifying); when modifying, 7, 9, 8 and 10; when creating, 6, 3 and 4; then 11. Check 5 runs when the state changes are applied.
+
 **If `LoanBrokerID` is not specified (creating new):**
 
-1. `Vault` object with the specified `VaultID` does not exist on the ledger. (`tecNO_ENTRY`)
-2. The submitter `AccountRoot.Account != Vault(VaultID).Owner`. (`tecNO_PERMISSION`)
-3. Cannot add asset holding for the `Vault.Asset` (e.g., MPToken or TrustLine issues). (`tecNO_PERMISSION`)
+1. `Vault` object with the specified `VaultID` does not exist on the ledger. (`tecNO_ENTRY`) This check also applies when modifying.
+2. The submitter `AccountRoot.Account != Vault(VaultID).Owner`. (`tecNO_PERMISSION`) This check also applies when modifying.
+3. A holding of the `Vault.Asset` cannot be added:
+   1. For IOUs, the `Issuer` account does not exist (`terNO_ACCOUNT`), or it does not have `lsfDefaultRipple` set (`terNO_RIPPLE`).
+   2. For MPTs, the `MPTokenIssuance` does not exist (`tecOBJECT_NOT_FOUND`), or it does not have `lsfMPTCanTransfer` set (`tecNO_AUTH`).
 4. The Vault _pseudo-account_ is frozen for the `Vault.Asset`.
    1. For IOUs. (`tecFROZEN`)
    2. For MPTs. (`tecLOCKED`)
-5. The submitter does not have sufficient reserve for the `LoanBroker` object and _pseudo-account_ (requires 2 owner reserves). (`tecINSUFFICIENT_RESERVE`)
+5. After the submitter's `OwnerCount` is increased by 2 (for the `LoanBroker` object and its _pseudo-account_), the submitter's balance before the transaction fee is less than its reserve. (`tecINSUFFICIENT_RESERVE`)
 6. - `LendingProtocol (parent)`: The check does not apply.
-   - `LendingProtocolV1_1`: `Vault.VaultKind` is not `ClosedEnded`. (`tecNO_PERMISSION`)
+   - `LendingProtocolV1_1`: `Vault.VaultKind` is not `ClosedEnded`. (`tecNO_PERMISSION`) See [XLS-66.4.2](./66.4-lending-protocol-v1_1/66.4.2-closed-ended-loan-gates.md).
 
 **If `LoanBrokerID` is specified (modifying existing):**
 
 7. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 8. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
 9. The transaction `VaultID` does not match `LoanBroker(LoanBrokerID).VaultID`. (`tecNO_PERMISSION`)
-10. `DebtMaximum` is being reduced to a non-zero value below the current `DebtTotal`. (`tecLIMIT_EXCEEDED`)
+10. `DebtMaximum` is specified, is not zero, and is less than the current `LoanBroker.DebtTotal`. (`tecLIMIT_EXCEEDED`)
 
 **Precision Validation:**
 
-11. Any value field (e.g., `DebtMaximum`) cannot be represented in the `Vault.Asset` type without precision loss (relevant for XRP and MPT). (`tecPRECISION_LOSS`)
+11. Any value field (`DebtMaximum`) cannot be represented in the `Vault.Asset` type without precision loss (relevant for XRP and MPT). (`tecPRECISION_LOSS`)
     - Before `fixCleanup3_5_0`: A value outside the range of the `Vault.Asset` type is not checked here.
     - `fixCleanup3_5_0`: A value outside the range of the `Vault.Asset` type also fails this check. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
     - `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, a value that is not a multiple of the Vault's base unit also fails this check. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
@@ -683,7 +706,7 @@ This transaction uses the standard transaction fee.
 
 **If `LoanBrokerID` is not specified (creating new):**
 
-1. Create `LoanBroker` ledger object.
+1. Create `LoanBroker` ledger object. Set `Sequence` to the transaction `Sequence` (or `TicketSequence`), `VaultID`, `Owner` to the submitter, `Account` to the _pseudo-account_, and `LoanSequence` to `1`. Copy `Data`, `ManagementFeeRate`, `DebtMaximum`, `CoverRateMinimum` and `CoverRateLiquidation` from the transaction.
 
 2. Create pseudo-account `AccountRoot` for the `LoanBroker`:
    - Set `AccountRoot.LoanBrokerID` to the new `LoanBrokerID`.
@@ -708,7 +731,9 @@ This transaction uses the standard transaction fee.
 
 #### 3.3.5. Invariants
 
-Under `LendingProtocolV1_1`, no new `LoanBroker` is created against a Vault whose `VaultKind` is not `ClosedEnded`. Updating an existing broker is unaffected.
+Under `LendingProtocolV1_1`, no new `LoanBroker` is created against a Vault whose `VaultKind` is not `ClosedEnded`. Updating an existing broker is unaffected. No invariant checker tests this rule; check 6 of [§3.3.3.2](#3332-protocol-level-failures) enforces it.
+
+The `LoanBroker` invariants of [§3.1.8](#318-invariants) apply. When `LoanBrokerSet` creates a _pseudo-account_, the new-account invariant requires that the transaction type may create a _pseudo-account_, that its `Sequence` is `0`, and that its flags are `lsfDisableMaster`, `lsfDefaultRipple` and `lsfDepositAuth`.
 
 #### 3.3.6. Example JSON
 
@@ -752,7 +777,7 @@ This transaction uses the standard transaction fee.
 1. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
 3. `LoanBroker.OwnerCount != 0` (has outstanding loans). (`tecHAS_OBLIGATIONS`)
-4. `LoanBroker.DebtTotal` rounds to non-zero after scaling (defensive check—should have been cleared by last `LoanDelete`). (`tecHAS_OBLIGATIONS`)
+4. `LoanBroker.DebtTotal`, rounded toward zero at the scale of `Vault.AssetsTotal`, is not zero. This is a defensive check; the last `LoanDelete` sets `DebtTotal` to zero. (`tecHAS_OBLIGATIONS`)
 5. `LoanBroker.CoverAvailable > 0` and the broker owner is deep frozen for the `Vault.Asset`.
    1. For IOUs. (`tecFROZEN`)
    2. For MPTs. (`tecLOCKED`)
@@ -762,6 +787,8 @@ This transaction uses the standard transaction fee.
      2. For MPTs. (`tecLOCKED`)
 7. - Before `fixCleanup3_5_0`: The check does not apply.
    - `fixCleanup3_5_0`: `LoanBroker.CoverAvailable > 0` and the cover cannot be paid to the broker owner: the transfer check fails, the owner is not authorized for the asset, or the owner has no holding and one cannot be added. These checks run before check 5. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
+
+When the state changes are applied, the transaction fails with `tecHAS_OBLIGATIONS` if, after the cover payout and the removal of its holding, the broker _pseudo-account_ still has an XRP balance, a non-zero `OwnerCount` or an owner directory. These checks are defensive.
 
 #### 3.4.4. State Changes
 
@@ -787,6 +814,12 @@ This transaction uses the standard transaction fee.
 #### 3.4.5. Invariants
 
 1. If `LoanBroker.OwnerCount = 0` the `DirectoryNode` will have at most one node (the root), which will hold at most one entry, a `RippleState` or an `MPToken`.
+2. A `LoanBrokerDelete` that succeeds deletes exactly one `AccountRoot` (the broker _pseudo-account_), and the deleted account has a zero balance, a zero `OwnerCount`, no owner directory and no sponsorship fields.
+3. `fixCleanup3_3_0`: The broker _pseudo-account_ does not exist after the `LoanBroker` is deleted. See [XLS-64.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#313-invariants).
+4. Before `fixCleanup3_5_0`: The MPT invariants allow at most one `MPToken` to be created or deleted in total.
+5. `fixCleanup3_5_0`: The MPT invariants allow one `MPToken` to be created (the owner's holding) and one to be deleted (the _pseudo-account_ holding), and the MPT transfer invariant does not require `lsfMPTCanTransfer` for this transaction. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
+
+`LendingProtocolV1_1` adds deletion invariants ([XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md)).
 
 #### 3.4.6. Example JSON
 
@@ -810,7 +843,7 @@ The transaction deposits First-Loss Capital into the `LoanBroker` object.
 | ----------------- | :------: | :------------------: | :-----------: | :-----------: | :--------------------------------------------------------- |
 | `TransactionType` |   Yes    |       `string`       |   `UINT16`    |     `76`      | The transaction type.                                      |
 | `LoanBrokerID`    |   Yes    |       `string`       |   `HASH256`   |     `N/A`     | The Loan Broker ID to which to deposit First-Loss Capital. |
-| `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The Fist-Loss Capital amount to deposit.                   |
+| `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The First-Loss Capital amount to deposit.                  |
 
 #### 3.5.2. Transaction Fee
 
@@ -829,9 +862,9 @@ This transaction uses the standard transaction fee.
 1. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 2. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
 3. `Amount` asset does not match the `Vault(LoanBroker(LoanBrokerID).VaultID).Asset`. (`tecWRONG_ASSET`)
-4. The asset is not transferable (e.g., MPT without `lsfMPTCanTransfer`).
-   1. For MPTs. (`tecNO_AUTH`)
-   2. For IOUs. (`terNO_RIPPLE`)
+4. The asset cannot be transferred from the submitter to the broker _pseudo-account_. The check passes if the submitter is the `Issuer`.
+   1. For MPTs, the `MPTokenIssuance` does not exist (`tecOBJECT_NOT_FOUND`), or it does not have `lsfMPTCanTransfer` set (`tecNO_AUTH`).
+   2. For IOUs, rippling is disabled on both trust lines: the trust line has `NoRipple` set on the `Issuer` side, or, with no trust line, the `Issuer` does not have `lsfDefaultRipple` set. (`terNO_RIPPLE`)
 5. - Before `fixCleanup3_3_0`: The submitting account is frozen for the asset.
      1. For IOUs. (`tecFROZEN`)
      2. For MPTs. (`tecLOCKED`)
@@ -840,10 +873,12 @@ This transaction uses the standard transaction fee.
      1. For IOUs. (`tecFROZEN`)
      2. For MPTs. (`tecLOCKED`)
    - `fixCleanup3_3_0`: Replaced; see [XLS-66.3](./66.3-fix-cleanup-3_3_0/README.md).
-7. The submitting account is not authorized for the asset. (`tecNO_AUTH`)
+7. The submitting account is not authorized for the asset.
+   1. For IOUs, the submitter has no trust line to the `Issuer` (`tecNO_LINE`), or the `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
+   2. For MPTs, the submitter has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
 8. - Before `fixCleanup3_2_0`: The check does not apply.
    - `fixCleanup3_2_0`: `Amount`, rounded down to the precision of `LoanBroker.CoverAvailable`, is zero. (`tecPRECISION_LOSS`) See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
-9. The submitting account has insufficient funds to deposit the `Amount`. (`tecINSUFFICIENT_FUNDS`)
+9. The submitting account has insufficient funds to deposit the `Amount`. A frozen or unauthorized balance counts as zero. (`tecINSUFFICIENT_FUNDS`)
 
 #### 3.5.4. State Changes
 
@@ -892,7 +927,7 @@ The `LoanBrokerCoverWithdraw` transaction withdraws the First-Loss Capital from 
 | ----------------- | :------: | :------------------: | :-----------: | :-----------: | :--------------------------------------------------------------------------- |
 | `TransactionType` |   Yes    |       `string`       |   `UINT16`    |     `77`      | Transaction type.                                                            |
 | `LoanBrokerID`    |   Yes    |       `string`       |   `HASH256`   |     `N/A`     | The Loan Broker ID from which to withdraw First-Loss Capital.                |
-| `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The Fist-Loss Capital amount to withdraw.                                    |
+| `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The First-Loss Capital amount to withdraw.                                   |
 | `Destination`     |    No    |       `string`       |  `ACCOUNTID`  |     Empty     | An account to receive the assets. It must be able to receive the asset.      |
 | `DestinationTag`  |    No    |       `number`       |   `UINT32`    |     Empty     | Arbitrary tag identifying the reason for the transaction to the destination. |
 
@@ -908,21 +943,25 @@ This transaction uses the standard transaction fee.
 2. `Amount <= 0` or is not a legal net amount. (`temBAD_AMOUNT`)
 3. `Destination` is specified and is zero. (`temMALFORMED`)
 
+`fixCleanup3_4_0` adds a `CredentialIDs` check; see [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
+
 ##### 3.6.3.2. Protocol-Level Failures
 
 1. `Destination` (or submitter if not specified) is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
 2. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 3. The submitter `AccountRoot.Account != LoanBroker(LoanBrokerID).Owner`. (`tecNO_PERMISSION`)
 4. `Amount.asset` does not match `Vault.Asset`. (`tecWRONG_ASSET`)
-5. The asset cannot be transferred from the broker _pseudo-account_ to the destination.
-   1. For MPTs. (`tecNO_AUTH`)
-   2. For IOUs. (`terNO_RIPPLE`)
+5. The asset cannot be transferred from the broker _pseudo-account_ to the destination. The check passes if the destination is the `Issuer`.
+   1. For MPTs, the `MPTokenIssuance` does not exist (`tecOBJECT_NOT_FOUND`), or it does not have `lsfMPTCanTransfer` set (`tecNO_AUTH`).
+   2. For IOUs, rippling is disabled on both trust lines. (`terNO_RIPPLE`)
    - Before `fixCleanup3_2_0`: An MPT without `lsfMPTCanTransfer` fails this check unless the destination is the `Issuer`.
    - `fixCleanup3_2_0`: `lsfMPTCanTransfer` is not checked. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 6. If `Destination` is a third party, the destination account does not exist on the ledger. (`tecNO_DST`)
 7. If `Destination` is a third party, the destination account requires a destination tag (`lsfRequireDestTag`) and no `DestinationTag` is provided. (`tecDST_TAG_NEEDED`)
 8. If `Destination` is a third party, the destination account has deposit authorization (`lsfDepositAuth`) enabled and no preauthorization exists for the submitter. (`tecNO_PERMISSION`)
-9. The destination account is not authorized for the asset (e.g., missing trust line or MPToken). (`tecNO_AUTH`)
+9. The destination account is not authorized for the asset. For a third-party destination, the check requires a holding (strong authorization). For a withdrawal to the submitter, a missing trust line passes unless the `Issuer` requires authorization (weak authorization).
+   1. For IOUs, a third-party destination has no trust line, or the `Issuer` requires authorization and the destination has no trust line (`tecNO_LINE`). The `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
+   2. For MPTs, a third-party destination has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is missing or not authorized. (`tecNO_AUTH`)
 10. - Before `fixCleanup3_3_0`: The broker _pseudo-account_ is frozen for the asset (unless sending to the `Issuer`).
       1. For IOUs. (`tecFROZEN`)
       2. For MPTs. (`tecLOCKED`)
@@ -934,16 +973,17 @@ This transaction uses the standard transaction fee.
 12. `LoanBroker.CoverAvailable` < `Amount`. (`tecINSUFFICIENT_FUNDS`)
 13. `LoanBroker.CoverAvailable - Amount` < `LoanBroker.DebtTotal * LoanBroker.CoverRateMinimum`, where the product is rounded up to the precision of `LoanBroker.DebtTotal`. (`tecINSUFFICIENT_FUNDS`)
     - `fixCleanup3_2_0`: The product is rounded up to the precision of the Vault instead. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
-14. The broker _pseudo-account_ holds less than `Amount` of the asset. (`tecINSUFFICIENT_FUNDS`)
+14. The broker _pseudo-account_ holds less than `Amount` of the asset. A frozen balance counts as zero, except under `fixCleanup3_3_0` when the destination is the `Issuer`. (`tecINSUFFICIENT_FUNDS`)
 15. - Before `fixCleanup3_2_0`: The check does not apply.
     - `fixCleanup3_2_0`: `Amount` is zero, or rounds to zero at the precision of `LoanBroker.CoverAvailable`. (`tecPRECISION_LOSS`) This check runs after check 4. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
+16. `Destination` is a third party other than the `Issuer`, `Vault.Asset` is an `IOU`, and `Amount` exceeds the room left under the destination's trust line limit to the `Issuer`. A destination with no trust line has no room. (`tecNO_LINE`) For `XRP` and `MPT` this check always passes. This check runs after check 8 and before check 9.
 
 `fixCleanup3_4_0` adds checks for `CredentialIDs` and for a withdrawal to the submitter without a holding; see [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 
 #### 3.6.4. State Changes
 
 1. Decrease `LoanBroker.CoverAvailable` by `Amount`.
-2. Transfer `Amount` from the broker _pseudo-account_ to the submitting account (transfer fee waived):
+2. Transfer `Amount` from the broker _pseudo-account_ to the `Destination`, or to the submitting account if `Destination` is not specified (transfer fee waived):
    - If the `Vault(LoanBroker(LoanBrokerID).VaultID).Asset` is `XRP`:
      - Decrease the `Balance` field of `LoanBroker` _pseudo-account_ `AccountRoot` by `Amount`.
      - If `Destination` field is not specified:
@@ -1013,8 +1053,8 @@ This transaction uses the standard transaction fee.
 
 1. Neither `LoanBrokerID` nor `Amount` are specified. (`temINVALID`)
 2. `LoanBrokerID` is specified and is zero. (`temINVALID`)
-3. `Amount` is specified and `Amount < 0`. (`temBAD_AMOUNT`)
-4. `Amount` specifies an XRP amount. (`temBAD_AMOUNT`)
+3. `Amount` specifies an XRP amount. (`temBAD_AMOUNT`)
+4. `Amount` is specified and `Amount < 0`. (`temBAD_AMOUNT`)
 5. `Amount` is specified and is not a legal net amount. (`temBAD_AMOUNT`)
 6. `LoanBrokerID` is not specified and `Amount` specifies an MPT. (`temINVALID`)
 7. `LoanBrokerID` is not specified, `Amount` specifies an IOU, and `Amount.issuer` is the submitter `Account` or zero. (`temINVALID`)
@@ -1027,7 +1067,7 @@ This transaction uses the standard transaction fee.
 2. `LoanBroker` object with the specified (or derived) `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 3. `Vault.Asset` is `XRP` (cannot clawback native asset). (`tecNO_PERMISSION`)
 4. The submitter is not the `Issuer` of the `Vault.Asset`. (`tecNO_PERMISSION`)
-5. If `Amount` is specified, `Amount.asset` does not match `Vault.Asset` (allowing `Amount.issuer` to be either the submitter or `LoanBroker.Account` for IOUs). (`tecWRONG_ASSET`)
+5. If `Amount` is specified, `Amount.asset` does not match `Vault.Asset` (allowing `Amount.issuer` to be either the submitter or `LoanBroker.Account` for IOUs). For an IOU, an `Amount.issuer` that is neither of them also fails. (`tecWRONG_ASSET`)
 6. If `Vault.Asset` is an `IOU`:
    - The `AccountRoot` of the `Issuer` does not have the `lsfAllowTrustLineClawback` flag set (the asset does not support clawback). (`tecNO_PERMISSION`)
    - The `AccountRoot` of the `Issuer` has the `lsfNoFreeze` flag set (the asset cannot be frozen). (`tecNO_PERMISSION`)
@@ -1040,7 +1080,7 @@ This transaction uses the standard transaction fee.
 9. - Before `fixCleanup3_2_0`: The check does not apply.
    - `fixCleanup3_2_0`: `ClawAmount` is zero, or rounds to zero at the precision of `LoanBroker.CoverAvailable`. (`tecPRECISION_LOSS`) See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 
-Checks 8 and 9 run after check 5 and before checks 6 and 7.
+Checks 8 and 9 run after check 5 and before checks 6 and 7. After check 9, if the broker _pseudo-account_ holds less than `ClawAmount`, the transaction fails with `tecINTERNAL`; `LoanBroker.CoverAvailable` always matches that balance.
 
 #### 3.7.4. State Changes
 
@@ -1084,27 +1124,27 @@ The transaction creates a new `Loan` object.
 
 #### 3.8.1. Fields
 
-| Field Name                | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                                                                                                                                         |
-| ------------------------- | :------: | :-------: | :-----------: | :-----------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TransactionType`         |   Yes    | `string`  |   `UINT16`    |     `80`      | The transaction type.                                                                                                                                                                                                                                                                                                               |
-| `LoanBrokerID`            |   Yes    | `string`  |   `HASH256`   |     `N/A`     | The Loan Broker ID associated with the loan.                                                                                                                                                                                                                                                                                        |
-| `Flags`                   |    No    | `number`  |   `UINT32`    |       0       | Specifies the flags for the Loan.                                                                                                                                                                                                                                                                                                   |
-| `Data`                    |    No    | `string`  |    `BLOB`     |     None      | Arbitrary metadata in hex format. The field is limited to 256 bytes.                                                                                                                                                                                                                                                                |
-| `Counterparty`            |    No    | `string`  |  `ACCOUNTID`  |     `N/A`     | The address of the counterparty of the Loan.                                                                                                                                                                                                                                                                                        |
-| `CounterpartySignature`   |   Yes    | `string`  |  `STOBJECT`   |     `N/A`     | The signature of the counterparty over the transaction.                                                                                                                                                                                                                                                                             |
-| `LoanOriginationFee`      |    No    | `string`  |   `NUMBER`    |       0       | A nominal funds amount paid to the `LoanBroker.Owner` when the Loan is created.                                                                                                                                                                                                                                                     |
-| `LoanServiceFee`          |    No    | `string`  |   `NUMBER`    |       0       | A nominal amount paid to the `LoanBroker.Owner` with every Loan payment.                                                                                                                                                                                                                                                            |
-| `LatePaymentFee`          |    No    | `string`  |   `NUMBER`    |       0       | A nominal funds amount paid to the `LoanBroker.Owner` when a payment is late.                                                                                                                                                                                                                                                       |
-| `ClosePaymentFee`         |    No    | `string`  |   `NUMBER`    |       0       | A nominal funds amount paid to the `LoanBroker.Owner` when an early full repayment is made.                                                                                                                                                                                                                                         |
-| `OverpaymentFee`          |    No    | `number`  |   `UINT32`    |       0       | A prepayment penalty paid to the `LoanBroker`, as a rate of the overpayment amount, in 1/10th basis points. Valid values are between 0 and 100000 inclusive (0 - 100%). An overpayment is applied only if `OverpaymentInterestRate + OverpaymentFee` is below 100000; see [Overpayment Processing](#5-overpayment-processing).      |
-| `InterestRate`            |    No    | `number`  |   `UINT32`    |       0       | Annualized interest rate of the Loan in in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                                         |
-| `LateInterestRate`        |    No    | `number`  |   `UINT32`    |       0       | A premium added to the interest rate for late payments in in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                       |
-| `CloseInterestRate`       |    No    | `number`  |   `UINT32`    |       0       | A Fee Rate charged for repaying the Loan early in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                                  |
-| `OverpaymentInterestRate` |    No    | `number`  |   `UINT32`    |       0       | A prepayment penalty paid to the Vault as interest, as a rate of the overpayment amount, in 1/10th basis points. Valid values are between 0 and 100000 inclusive (0 - 100%). An overpayment is applied only if `OverpaymentInterestRate + OverpaymentFee` is below 100000; see [Overpayment Processing](#5-overpayment-processing). |
-| `PrincipalRequested`      |   Yes    | `string`  |   `NUMBER`    |     `N/A`     | The principal amount requested by the Borrower.                                                                                                                                                                                                                                                                                     |
-| `PaymentTotal`            |    No    | `number`  |   `UINT32`    |       1       | The total number of payments to be made against the Loan.                                                                                                                                                                                                                                                                           |
-| `PaymentInterval`         |    No    | `number`  |   `UINT32`    |      60       | Number of seconds between Loan payments.                                                                                                                                                                                                                                                                                            |
-| `GracePeriod`             |    No    | `number`  |   `UINT32`    |      60       | The number of seconds after the Loan's Payment Due Date can be Defaulted.                                                                                                                                                                                                                                                           |
+| Field Name                |  Required   | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                                                                                                                                         |
+| ------------------------- | :---------: | :-------: | :-----------: | :-----------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TransactionType`         |     Yes     | `string`  |   `UINT16`    |     `80`      | The transaction type.                                                                                                                                                                                                                                                                                                               |
+| `LoanBrokerID`            |     Yes     | `string`  |   `HASH256`   |     `N/A`     | The Loan Broker ID associated with the loan.                                                                                                                                                                                                                                                                                        |
+| `Flags`                   |     No      | `number`  |   `UINT32`    |       0       | Specifies the flags for the Loan.                                                                                                                                                                                                                                                                                                   |
+| `Data`                    |     No      | `string`  |    `BLOB`     |     None      | Arbitrary metadata in hex format. The field is limited to 256 bytes.                                                                                                                                                                                                                                                                |
+| `Counterparty`            |     No      | `string`  |  `ACCOUNTID`  |     `N/A`     | The address of the counterparty of the Loan.                                                                                                                                                                                                                                                                                        |
+| `CounterpartySignature`   | Conditional | `object`  |  `STOBJECT`   |     `N/A`     | The signature of the counterparty over the transaction. Required, except in a `Batch` inner transaction under `LendingProtocolV1_2`.                                                                                                                                                                                                |
+| `LoanOriginationFee`      |     No      | `string`  |   `NUMBER`    |       0       | A nominal funds amount paid to the `LoanBroker.Owner` when the Loan is created.                                                                                                                                                                                                                                                     |
+| `LoanServiceFee`          |     No      | `string`  |   `NUMBER`    |       0       | A nominal amount paid to the `LoanBroker.Owner` with every Loan payment.                                                                                                                                                                                                                                                            |
+| `LatePaymentFee`          |     No      | `string`  |   `NUMBER`    |       0       | A nominal funds amount paid to the `LoanBroker.Owner` when a payment is late.                                                                                                                                                                                                                                                       |
+| `ClosePaymentFee`         |     No      | `string`  |   `NUMBER`    |       0       | A nominal funds amount paid to the `LoanBroker.Owner` when an early full repayment is made.                                                                                                                                                                                                                                         |
+| `OverpaymentFee`          |     No      | `number`  |   `UINT32`    |       0       | A prepayment penalty paid to the `LoanBroker`, as a rate of the overpayment amount, in 1/10th basis points. Valid values are between 0 and 100000 inclusive (0 - 100%). An overpayment is applied only if `OverpaymentInterestRate + OverpaymentFee` is below 100000; see [Overpayment Processing](#5-overpayment-processing).      |
+| `InterestRate`            |     No      | `number`  |   `UINT32`    |       0       | Annualized interest rate of the Loan in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                                            |
+| `LateInterestRate`        |     No      | `number`  |   `UINT32`    |       0       | A premium added to the interest rate for late payments in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                          |
+| `CloseInterestRate`       |     No      | `number`  |   `UINT32`    |       0       | A Fee Rate charged for repaying the Loan early in 1/10th basis points. Valid values are between 0 and 100000 inclusive. (0 - 100%)                                                                                                                                                                                                  |
+| `OverpaymentInterestRate` |     No      | `number`  |   `UINT32`    |       0       | A prepayment penalty paid to the Vault as interest, as a rate of the overpayment amount, in 1/10th basis points. Valid values are between 0 and 100000 inclusive (0 - 100%). An overpayment is applied only if `OverpaymentInterestRate + OverpaymentFee` is below 100000; see [Overpayment Processing](#5-overpayment-processing). |
+| `PrincipalRequested`      |     Yes     | `string`  |   `NUMBER`    |     `N/A`     | The principal amount requested by the Borrower.                                                                                                                                                                                                                                                                                     |
+| `PaymentTotal`            |     No      | `number`  |   `UINT32`    |       1       | The total number of payments to be made against the Loan. Must be greater than 0.                                                                                                                                                                                                                                                   |
+| `PaymentInterval`         |     No      | `number`  |   `UINT32`    |      60       | Number of seconds between Loan payments. Must be at least 60.                                                                                                                                                                                                                                                                       |
+| `GracePeriod`             |     No      | `number`  |   `UINT32`    |      60       | The number of seconds after the Loan's Payment Due Date that the Loan can be Defaulted. Must be between 60 and `PaymentInterval` inclusive.                                                                                                                                                                                         |
 
 ##### 3.8.1.1. `CounterpartySignature`
 
@@ -1121,7 +1161,9 @@ The final transaction must include exactly one of
 1. The `SigningPubKey` and `TxnSignature` fields, or
 2. The `Signers` field and, optionally, an empty `SigningPubKey`.
 
-The total fee for the transaction will be increased due to the extra signatures that need to be processed, similar to the additional fees for multisigning. The minimum additional fee will be $(|signatures|) \times base\\_fee$ where $|signatures| == max(1, |tx.CounterPartySignature.Signers|)$
+Under `fixCleanup3_5_0`, option 2 does not allow an empty `SigningPubKey`; see [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
+
+The total fee for the transaction will be increased due to the extra signatures that need to be processed, similar to the additional fees for multisigning. The additional fee is $|signatures| \times base\\_fee$, where $|signatures|$ is the number of entries in `CounterpartySignature.Signers` if that field is present, `1` if `CounterpartySignature.TxnSignature` is present, and `0` otherwise.
 
 If the `LoanSet` transaction is **not** part of a [`Batch` transaction](../XLS-0056-batch/README.md), the total fee calculation for signatures will now be $(1 + |tx.Signers| + |signatures|) \times base\\_fee$. In other words, even without a `tx.Signers` list, the minimum fee will be $2 \times base\\_fee$. Otherwise, the fee is based on the total number of signatures in the outer transaction. See [Batch Fees](../XLS-0056-batch/README.md#223-transaction-fee) for further details.
 
@@ -1136,9 +1178,11 @@ This field is not a signing field (it will not be included in transaction signat
 | ------------------- | :----------: | :--------------------------------------------- |
 | `tfLoanOverpayment` | `0x00010000` | Indicates that the loan supports overpayments. |
 
+Any other flag, other than the universal flags, fails with `temINVALID_FLAG`.
+
 #### 3.8.3. Multi-Signing
 
-The `LoanSet` transaction is a mutual agreement between the `Borrower` and the `LoanBroke.Owner` to create a Loan. Therefore, the `LoanSet` transaction must be signed by both parties.
+The `LoanSet` transaction is a mutual agreement between the `Borrower` and the `LoanBroker.Owner` to create a Loan. Therefore, the `LoanSet` transaction must be signed by both parties.
 
 Either of the parties (Borrower or Loan Issuer) may initiate the transaction. The user flow is as follows:
 
@@ -1164,17 +1208,19 @@ Either of the parties (Borrower or Loan Issuer) may initiate the transaction. Th
 
 #### 3.8.4. Transaction Fee
 
-The account specified in the `Account` field pays the transaction fee.
+The account specified in the `Account` field pays the transaction fee. The minimum fee is the standard transaction fee plus one base fee for each `CounterpartySignature` signature; see [§3.8.1.1](#3811-counterpartysignature).
 
 #### 3.8.5. Failure Conditions
 
 ##### 3.8.5.1. Data Verification
 
-1. `LoanBrokerID` is specified and is zero. (`temINVALID`)
+The checks run in this order: 18, 3, 2, 4 to 17, then 1.
+
+1. `LoanBrokerID` is zero. (`temINVALID`)
 2. `CounterpartySignature` is not present and the transaction is not part of a `Batch` inner transaction. (`temBAD_SIGNER`) The `Batch` inner exception applies only under `LendingProtocolV1_2`, because before it a `LoanSet` cannot be a `Batch` inner transaction.
 3. - `LendingProtocol (parent)`: The check does not apply; a `LoanSet` cannot be a `Batch` inner transaction.
    - `LendingProtocolV1_2`: The transaction is a `Batch` inner transaction and the `Counterparty` field is not specified. (`temBAD_SIGNER`; the outer `Batch` fails with `temINVALID_INNER_BATCH`) See [XLS-66.7.3](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
-4. `CounterpartySignature` contains an invalid signing key. (`temBAD_SIGNER`)
+4. `CounterpartySignature.SigningPubKey`, or the `SigningPubKey` of an entry in `CounterpartySignature.Signers`, is not empty and is not a valid public key. (`temBAD_SIGNATURE`)
 5. `Data` field is present, non-empty, and exceeds 256 bytes. (`temINVALID`)
 6. `LoanServiceFee`, `LatePaymentFee`, or `ClosePaymentFee` is negative. (`temINVALID`)
 7. `PrincipalRequested <= 0`. (`temINVALID`)
@@ -1186,20 +1232,33 @@ The account specified in the `Account` field pays the transaction fee.
 13. `OverpaymentInterestRate` exceeds maximum allowed value. (`temINVALID`)
 14. `PaymentTotal <= 0`. (`temINVALID`)
 15. `PaymentInterval` is less than `60` seconds. (`temINVALID`)
-16. `GracePeriod` is less than `60` seconds or greater than the `PaymentInterval`. (`temINVALID`)
+16. `GracePeriod` is less than `60` seconds or greater than the `PaymentInterval` (`60` if `PaymentInterval` is not specified). (`temINVALID`)
+17. The transaction is simulated, and `CounterpartySignature.TxnSignature`, or a `TxnSignature` in `CounterpartySignature.Signers`, is not empty. (`temINVALID`)
+18. The transaction has a `Sponsor` field and its `SponsorFlags` include `spfSponsorReserve`. A `LoanSet` cannot have a reserve sponsor. (`temINVALID_FLAG`) See [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md).
+
+`fixCleanup3_5_0` adds a check on the overpayment rates and adds signing-key checks to `CounterpartySignature`; see [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
 ##### 3.8.5.2. Protocol-Level Failures
 
-1. The `Counterparty` field is not specified and the `CounterpartySignature` is not from the `LoanBroker.Owner`. (`temBAD_SIGNER`)
+The checks run in this order: 1 to 5, 25 to 27, then 6 to 12. The checks applied with the state changes follow.
+
+1. The signature checks for the counterparty fail. The counterparty is `Counterparty`, or `LoanBroker.Owner` if `Counterparty` is not specified.
+   - `Counterparty` is not specified and the `LoanBroker` does not exist. (`temBAD_SIGNER`)
+   - The counterparty account does not exist. (`terNO_ACCOUNT`)
+   - The counterparty is a _pseudo-account_. (`tefBAD_AUTH`)
+   - `CounterpartySignature` is a single signature and its key is not the master key or the regular key of the counterparty (`tefBAD_AUTH`), or it is the master key and the master key is disabled (`tefMASTER_DISABLED`).
+   - `CounterpartySignature` has `Signers`, and the counterparty has no signer list (`tefNOT_MULTI_SIGNING`), a signer is not on the list or uses a key that does not match (`tefBAD_SIGNATURE`), or the signer weights are below the quorum (`tefBAD_QUORUM`).
 2. The loan schedule (`PaymentInterval × PaymentTotal + GracePeriod`) would overflow protocol time limits. (`tecKILLED`)
 3. `LoanBroker` object with the specified `LoanBrokerID` does not exist on the ledger. (`tecNO_ENTRY`)
 4. Neither the `Account` nor the `Counterparty` field are the `LoanBroker.Owner`. (`tecNO_PERMISSION`)
 5. The `Borrower` `AccountRoot` object does not exist. (`terNO_ACCOUNT`)
 6. `Vault.AssetsMaximum != 0` and `Vault.AssetsTotal >= Vault.AssetsMaximum` (vault at capacity). (`tecLIMIT_EXCEEDED`)
    - `LendingProtocolV1_1`: The check does not apply to a Vault with `LEVersion` 1 or later. See [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md).
-7. Any value field (e.g., `PrincipalRequested`, `LoanOriginationFee`) cannot be represented in the `Vault.Asset` type without precision loss. (`tecPRECISION_LOSS`)
+7. Any value field (`PrincipalRequested`, `LoanOriginationFee`, `LoanServiceFee`, `LatePaymentFee`, `ClosePaymentFee`) cannot be represented in the `Vault.Asset` type without precision loss. (`tecPRECISION_LOSS`)
    - `fixCleanup3_5_0`: A value outside the range of the `Vault.Asset` type also fails this check. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
-8. Cannot add asset holding for the `Vault.Asset` (e.g., MPToken or TrustLine issues). (`tecNO_PERMISSION`)
+8. A holding of the `Vault.Asset` cannot be added:
+   1. For IOUs, the `Issuer` account does not exist (`terNO_ACCOUNT`), or it does not have `lsfDefaultRipple` set (`terNO_RIPPLE`).
+   2. For MPTs, the `MPTokenIssuance` does not exist (`tecOBJECT_NOT_FOUND`), or it does not have `lsfMPTCanTransfer` set (`tecNO_AUTH`).
    - Before `fixCleanup3_4_0`: The check always runs.
    - `fixCleanup3_4_0`: The check runs only if the Borrower has no holding, or if `LoanOriginationFee` is non-zero and the `LoanBroker.Owner` has no holding. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 9. The Vault _pseudo-account_ is frozen for the asset.
@@ -1214,6 +1273,9 @@ The account specified in the `Account` field pays the transaction fee.
 12. The `LoanBroker.Owner` is deep frozen for the asset.
     1. For IOUs. (`tecFROZEN`)
     2. For MPTs. (`tecLOCKED`)
+
+**Checked when the state changes are applied.** These checks run after checks 1 to 12, in this order: 28, 13, 14, 29, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24.
+
 13. `Vault.AssetsAvailable < PrincipalRequested` (insufficient assets in the Vault). (`tecINSUFFICIENT_FUNDS`)
 14. `Vault.AssetsMaximum != 0` and `Vault.AssetsTotal + InterestDue > Vault.AssetsMaximum` (expected interest would exceed vault assets cap). (`tecLIMIT_EXCEEDED`)
     - `LendingProtocolV1_1`: The check does not apply to a Vault with `LEVersion` 1 or later. See [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md).
@@ -1227,9 +1289,13 @@ The account specified in the `Account` field pays the transaction fee.
     - The new debt total is the one used by check 19.
     - Before `fixCleanup3_2_0`: The product is rounded up and not rounded to the asset precision.
     - `fixCleanup3_2_0`: The product is rounded up to the precision of the Vault. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
-21. The Borrower does not have sufficient reserve for the `Loan` object. (`tecINSUFFICIENT_RESERVE`)
-22. The Borrower is not authorized for the asset. (`tecNO_AUTH`)
-23. The `LoanBroker.Owner` is not authorized for the asset. (`tecNO_AUTH`)
+21. After the Borrower's `OwnerCount` is increased by 1, the Borrower's balance is less than its reserve. If the Borrower is the submitter, the balance before the transaction fee is used. (`tecINSUFFICIENT_RESERVE`)
+22. The Borrower's holding of the asset cannot be created (for example `tecNO_LINE_INSUF_RESERVE` or `tecINSUFFICIENT_RESERVE`), or the Borrower is not authorized for the asset after the holding is created.
+    1. For IOUs, the `Issuer` requires authorization and the trust line is not authorized. (`tecNO_AUTH`)
+    2. For MPTs, the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
+23. `LoanOriginationFee` is not zero and the holding of the `LoanBroker.Owner` cannot be created, or the `LoanBroker.Owner` is not authorized for the asset. The authorization check runs also if `LoanOriginationFee` is zero.
+    1. For IOUs, the `LoanBroker.Owner` has no trust line (`tecNO_LINE`), or the `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
+    2. For MPTs, the `LoanBroker.Owner` has no `MPToken`, or the `MPToken` is not authorized. (`tecNO_AUTH`)
 24. The `LoanBroker.LoanSequence` has reached its maximum value. (`tecMAX_SEQUENCE_REACHED`)
 25. - `LendingProtocol (parent)`: The check does not apply.
     - `LendingProtocolV1_1`: The Vault is closed-ended and the parent ledger close time is less than or equal to `Vault.SubscriptionDate`. (`tecTOO_SOON`)
@@ -1239,12 +1305,17 @@ The account specified in the `Account` field pays the transaction fee.
     - `LendingProtocolV1_1`: The Vault is closed-ended and `StartDate + (PaymentInterval × PaymentTotal) + 60 > Vault.RedemptionDate`; the expression is computed without overflow. (`tecNO_PERMISSION`)
 28. - `LendingProtocol (parent)`: The check does not apply.
     - `LendingProtocolV1_2`: The `LoanBroker` is private and the Borrower is not a member of its domain. (`tecNO_AUTH`) See [XLS-66.7.2](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md).
+29. A value field of check 7 is not rounded to `Loan.LoanScale`, the scale that the total value of the new Loan sets. (`tecPRECISION_LOSS`)
 
 `LendingProtocolV1_2` adds capacity and precision checks for Vaults with `LEVersion` 2; see [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 
 #### 3.8.6. State Changes
 
-1. Create the `Loan` object with computed fields (`TotalValueOutstanding`, `PeriodicPayment`, `ManagementFeeOutstanding`, `LoanScale`, etc.).
+1. Create the `Loan` object. Its key uses the current `LoanBroker.LoanSequence`.
+   - Set `LoanSequence`, `LoanBrokerID`, `Borrower`, `StartDate` (the parent ledger close time), `PaymentInterval`, and `NextPaymentDueDate = StartDate + PaymentInterval`.
+   - Copy `LoanOriginationFee`, `LoanServiceFee`, `LatePaymentFee`, `ClosePaymentFee`, `OverpaymentFee`, `InterestRate`, `LateInterestRate`, `CloseInterestRate`, `OverpaymentInterestRate` and `GracePeriod` (default `60`) from the transaction.
+   - Set `lsfLoanOverpayment` if `tfLoanOverpayment` is set.
+   - Set `PrincipalOutstanding = PrincipalRequested`, `PaymentRemaining = PaymentTotal`, and the computed `PeriodicPayment`, `TotalValueOutstanding`, `ManagementFeeOutstanding` and `LoanScale`.
 2. Increment `AccountRoot(Borrower).OwnerCount` by `1`.
 3. Create asset holding for the Borrower if one does not exist:
    - If `Vault.Asset` is an `IOU`: Create a `RippleState` object between the `Issuer` and the `Borrower`.
@@ -1280,9 +1351,15 @@ The account specified in the `Account` field pays the transaction fee.
 
 #### 3.8.7. Invariants
 
-Under `LendingProtocolV1_1`, no closed-ended `LoanSet` succeeds outside the Investment phase or with `StartDate + (PaymentInterval × PaymentTotal) + LOAN_REDEMPTION_BUFFER > Vault.RedemptionDate`. This maturity bound is checked at origination only.
+The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invariants of [§3.1.8](#318-invariants) apply. In addition:
+
+1. Under `LendingProtocolV1_1`, no closed-ended `LoanSet` succeeds outside the Investment phase or with `StartDate + (PaymentInterval × PaymentTotal) + LOAN_REDEMPTION_BUFFER > Vault.RedemptionDate`. This maturity bound is checked at origination only. The Vault invariant checks the phase; the `Loan` invariant checks the maturity bound. Only closed-ended Vaults exist under `LendingProtocolV1_1`, so these checks have no separate gate.
+2. `fixCleanup3_4_0`: The MPT invariants allow a `LoanSet` to create at most two `MPToken` entries and to delete none. Before `fixCleanup3_4_0`, it may create or delete at most one `MPToken` in total.
+3. `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 
 #### 3.8.8. Example JSON
+
+This is an example. The `CounterpartySignature` values are shortened and are not valid signatures.
 
 ```json
 {
@@ -1347,12 +1424,14 @@ This transaction uses the standard transaction fee.
 3. Delete the `Loan` object.
 4. Decrement `LoanBroker.OwnerCount` by `1`.
 5. If `LoanBroker.OwnerCount == 0` and `LoanBroker.DebtTotal != 0`:
-   - Set `LoanBroker.DebtTotal = 0` (forgive any remaining rounding dust).
+   - Set `LoanBroker.DebtTotal = 0` (forgive any remaining rounding dust). The remaining value rounds toward zero to `0` at the scale of `Vault.AssetsTotal`.
 6. Decrement `AccountRoot(Borrower).OwnerCount` by `1`.
 
 #### 3.9.5. Invariants
 
-1. If `Loan.PaymentRemaining = 0` then `Loan.PrincipalOutstanding = 0 && Loan.TotalValueOutstanding = 0`
+1. `LendingProtocol (parent)`: The `Loan` invariants 1 to 5 of [§3.2.7](#327-invariants) apply to the deleted `Loan`. Invariant 1 requires that a `Loan` with `PaymentRemaining = 0` has zero `PrincipalOutstanding`, `TotalValueOutstanding` and `ManagementFeeOutstanding`.
+2. `LendingProtocolV1_1`: The per-entry `Loan` invariants do not apply to a deleted `Loan`, and only `LoanDelete` may delete a `Loan`. See [XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md).
+3. The `LoanBroker` invariants of [§3.1.8](#318-invariants) apply.
 
 #### 3.9.6. Example JSON
 
@@ -1378,7 +1457,7 @@ This transaction uses the standard transaction fee.
 
 #### 3.10.2. Flags
 
-`LoanManage` transaction `Flags` are mutually exclusive.
+`LoanManage` transaction `Flags` are mutually exclusive. Any other flag, other than the universal flags, fails with `temINVALID_FLAG`. A `LoanManage` with none of these flags passes the checks and changes nothing.
 
 | Flag Name        |  Flag Value  | Description                                    |
 | ---------------- | :----------: | :--------------------------------------------- |
@@ -1422,16 +1501,17 @@ This transaction uses the standard transaction fee.
    - Compute `DefaultAmount`:
      - `LendingProtocol (parent)`: `DefaultAmount = Loan.TotalValueOutstanding - Loan.ManagementFeeOutstanding` (principal + interest owed to Vault).
      - `LendingProtocolV1_1`: For a Vault with `LEVersion` 1 or later, `DefaultAmount = Loan.PrincipalOutstanding`. See [XLS-66.4.1](./66.4-lending-protocol-v1_1/66.4.1-cash-basis-loans.md).
-   - Compute `MinimumCover = LoanBroker.DebtTotal × LoanBroker.CoverRateMinimum`.
-   - Compute `DefaultCovered = min(MinimumCover × LoanBroker.CoverRateLiquidation, DefaultAmount, LoanBroker.CoverAvailable)`.
+   - Compute `MinimumCover = LoanBroker.DebtTotal × LoanBroker.CoverRateMinimum`, rounded up.
+   - Compute `DefaultCovered = min(round_up(min(MinimumCover × LoanBroker.CoverRateLiquidation, DefaultAmount), Loan.LoanScale), LoanBroker.CoverAvailable)`.
    - Compute `VaultLoss = DefaultAmount - DefaultCovered`.
    - Update `Vault` object:
-     - Decrease `Vault.AssetsTotal` by `VaultLoss`.
+     - Decrease `Vault.AssetsTotal` by `VaultLoss`, rounded down to the scale of `Vault.AssetsTotal`.
      - Increase `Vault.AssetsAvailable` by `DefaultCovered`.
+     - For an IOU, if `Vault.AssetsAvailable` is then greater than `Vault.AssetsTotal` by less than the rounding precision (more than 13 orders of magnitude smaller than `Vault.AssetsAvailable`), set `Vault.AssetsTotal = Vault.AssetsAvailable`.
      - If `Loan.Flags` has `lsfLoanImpaired` set:
        - Decrease `Vault.LossUnrealized` by `DefaultAmount`.
    - Update `LoanBroker` object:
-     - Decrease `LoanBroker.DebtTotal` by `DefaultAmount`.
+     - Decrease `LoanBroker.DebtTotal` by `DefaultAmount`, rounded to the scale of `Vault.AssetsTotal`.
      - Decrease `LoanBroker.CoverAvailable` by `DefaultCovered`.
    - Update `Loan` object:
      - Set `lsfLoanDefault` flag.
@@ -1440,6 +1520,7 @@ This transaction uses the standard transaction fee.
      - Set `Loan.PrincipalOutstanding = 0`.
      - Set `Loan.ManagementFeeOutstanding = 0`.
      - Set `Loan.NextPaymentDueDate = 0`.
+     - `Loan.PreviousPaymentDueDate` is unchanged.
    - Transfer `DefaultCovered` from the `LoanBroker` _pseudo-account_ to the `Vault` _pseudo-account_ (transfer fee waived):
      - If `Vault.Asset` is `XRP`:
        - Decrease the `Balance` field of `LoanBroker` _pseudo-account_ `AccountRoot` by `DefaultCovered`.
@@ -1477,10 +1558,11 @@ This transaction uses the standard transaction fee.
 
 The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invariants of [§3.1.8](#318-invariants) apply. In addition:
 
-1. `Vault.LossUnrealized` changes only in `LoanManage` and `LoanPay`.
+1. `Vault.LossUnrealized` changes only in `LoanManage` and `LoanPay`. This Vault invariant is enforced under `SingleAssetVault`.
 2. `LendingProtocolV1_1`: `lsfLoanDefault` changes only in `LoanManage` and is never cleared, and `lsfLoanImpaired` changes only in `LoanManage` or `LoanPay`. See [XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md).
 3. `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 4. `fixCleanup3_4_0`: The freeze and lock invariants exempt the First-Loss Capital transfer of a default. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
+5. `fixCleanup3_5_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
 #### 3.10.7. Example JSON
 
@@ -1503,7 +1585,7 @@ The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For 
 
 | Field Name        | Required |      JSON Type       | Internal Type | Default Value | Description                                                                                                                                               |
 | ----------------- | :------: | :------------------: | :-----------: | :-----------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TransactionType` |   Yes    |       `string`       |   `UINT16`    |     `83`      | The transaction type.                                                                                                                                     |
+| `TransactionType` |   Yes    |       `string`       |   `UINT16`    |     `84`      | The transaction type.                                                                                                                                     |
 | `LoanID`          |   Yes    |       `string`       |   `HASH256`   |     `N/A`     | The ID of the Loan object to be paid to.                                                                                                                  |
 | `Amount`          |   Yes    | `string` or `object` |   `AMOUNT`    |     `N/A`     | The maximum amount the borrower can be charged. The amount actually charged can be lower; see [Appendix C](#appendix-c-loanpay-implementation-reference). |
 | `Flags`           |    No    |       `number`       |   `UINT32`    |       0       | Specifies the flags for the Loan Payment.                                                                                                                 |
@@ -1516,6 +1598,8 @@ The Borrower submits a `LoanPay` transaction to make a Payment on the Loan. For 
 | `tfLoanFullPayment` | `0x00020000` | Indicates that the borrower is making a full early repayment.                |
 | `tfLoanLatePayment` | `0x00040000` | Indicates that the borrower is making a late loan payment.                   |
 
+Any other flag, other than the universal flags, fails with `temINVALID_FLAG`.
+
 For detailed processing logic for each flag, see: [Late Payment](#c22-late-payment), [Full Payment](#c24-early-full-repayment), and [Overpayment](#c23-loan-overpayment).
 
 #### 3.11.3. Transaction Fee
@@ -1524,7 +1608,7 @@ The transaction fee depends on the number of periodic payments the `Amount` can 
 
 1. The fee is `baseFee` if any of the following holds:
    - `tfLoanFullPayment` or `tfLoanLatePayment` is set.
-   - The `Loan`, its `LoanBroker` or its `Vault` does not exist, or `Amount` is not in the `Vault.Asset`.
+   - `LoanID` is zero; the `Loan`, its `LoanBroker` or its `Vault` does not exist; or `Amount` is not in the `Vault.Asset`.
    - `Loan.PaymentRemaining <= 5`.
    - The payment is late: the current ledger close time is at or past `Loan.NextPaymentDueDate` (the boundary is exclusive under `fixCleanup3_4_0`; see [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md)).
 2. Otherwise, let `regularPayment = Loan.PeriodicPayment` rounded up to `Loan.LoanScale`, plus `Loan.LoanServiceFee`. Let `N = Amount / regularPayment`, rounded up to an integer if `tfLoanOverpayment` is set and down otherwise. The fee is `max(1, ceil(N / 5)) × baseFee`.
@@ -1554,8 +1638,10 @@ The transaction fee depends on the number of periodic payments the `Amount` can 
 7. The Vault _pseudo-account_ is deep frozen for the asset.
    1. For IOUs. (`tecFROZEN`)
    2. For MPTs. (`tecLOCKED`)
-8. The Borrower is not authorized for the asset. (`tecNO_AUTH`)
-9. The Borrower has insufficient funds to pay `Amount`. (`tecINSUFFICIENT_FUNDS`)
+8. The Borrower is not authorized for the asset.
+   1. For IOUs, the `Issuer` requires authorization and the Borrower has no trust line (`tecNO_LINE`) or its trust line is not authorized (`tecNO_AUTH`).
+   2. For MPTs, the Borrower has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
+9. The Borrower has insufficient funds to pay `Amount`. A frozen or unauthorized balance counts as zero. (`tecINSUFFICIENT_FUNDS`)
 10. The fee is directed to the `LoanBroker` _pseudo-account_ (see [State Changes](#3115-state-changes) step 1: the cover is below the minimum, or the `LoanBroker.Owner` is deep frozen or not authorized for the asset) and the _pseudo-account_ is deep frozen for the asset (no valid fee destination).
     1. For IOUs. (`tecFROZEN`)
     2. For MPTs. (`tecLOCKED`)
@@ -1571,6 +1657,9 @@ The transaction fee depends on the number of periodic payments the `Amount` can 
     - `fixCleanup3_4_0`: The payment is not late if `currentTime <= Loan.NextPaymentDueDate`. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 17. The amount credited to the Vault, after rounding, does not change `Vault.AssetsAvailable`. (`tecPRECISION_LOSS`)
     - `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, a payment that closes the Loan is exempt. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
+18. `Loan.NextPaymentDueDate` is `0` on a Loan with payments remaining. This is a defensive check. (`tecINTERNAL`)
+
+Checks 1 to 9 run first, in number order. Then check 10, then the unimpairment of the Loan, then check 18, then check 11. Then, for `tfLoanFullPayment`: checks 14 and 15. For `tfLoanLatePayment`: checks 16 and 12. Otherwise: check 13. Check 17 runs last.
 
 Before `fixCleanup3_4_0`, the payment also fails if the Vault _pseudo-account_ (when it receives a non-zero amount) or the account receiving a non-zero fee fails the asset authorization check. `fixCleanup3_4_0` removes these checks; see [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 
@@ -1584,13 +1673,13 @@ First, the system determines the final destination of all funds.
 
 1. **Determine Fee Destination**: All collected fees are directed to one of two places:
    - **If ALL of the following conditions are met**, fees are paid to the `LoanBroker.Owner`:
-     - First-Loss Capital is sufficient: `LoanBroker.CoverAvailable >= LoanBroker.DebtTotal * LoanBroker.CoverRateMinimum`
+     - First-Loss Capital is sufficient: `LoanBroker.CoverAvailable >= LoanBroker.DebtTotal * LoanBroker.CoverRateMinimum`, where the product is rounded up to `Loan.LoanScale`. [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md) changes this rounding.
      - The `LoanBroker.Owner` is NOT deep frozen for the asset.
-     - The `LoanBroker.Owner` is authorized for the asset.
+     - The `LoanBroker.Owner` is authorized for the asset. An IOU requires a trust line, and an MPT requires an `MPToken` (strong authorization).
    - **Otherwise**: The fees are added to the `LoanBroker` pseudo-account's first-loss pool (`CoverAvailable`).
 2. **Define Final Fund Flows**:
    - `totalPaidByBorrower = principalPaid + interestPaid + feePaid`
-   - `totalToVault = principalPaid + interestPaid` (rounded to the vault's asset scale)
+   - `totalToVault = principalPaid + interestPaid`, rounded down to the scale of `Vault.AssetsTotal`
    - `totalToBroker = feePaid`, directed to either the `LoanBroker.Owner` or the `LoanBroker` pseudo-account's cover pool.
 
 **2. `Loan` Object State Changes**
@@ -1634,7 +1723,7 @@ Finally, the actual asset transfers are executed on the ledger. All transfers ar
 
 8. The borrower's balance is **decreased** by `totalToVault + totalToBroker`.
 9. The `Vault` pseudo-account's balance is **increased** by `totalToVault`.
-10. The `LoanBroker.Owner`'s balance OR the `LoanBroker` pseudo-account's balance is **increased** by `totalToBroker`, depending on the fee destination.
+10. The `LoanBroker.Owner`'s balance OR the `LoanBroker` pseudo-account's balance is **increased** by `totalToBroker`, depending on the fee destination. If the fee goes to the `LoanBroker.Owner` and the `LoanBroker.Owner` is the Borrower, a missing holding is created first.
 
 These transfers are performed according to the asset type:
 
@@ -1710,7 +1799,7 @@ The LoanBroker uses a pseudo-account to hold First-Loss Capital to separate Sing
 
 ### 4.8. Precision Handling and Rounding
 
-The protocol mandates specific rounding strategies: `TotalValueOutstanding` is rounded up (ensuring borrowers never underpay), while `PrincipalOutstanding` and `ManagementFeeOutstanding` are rounded to the nearest even number (minimizing cumulative bias). Stored ledger values are authoritative over theoretical formulas because rounding errors accumulate differently in practice than in theory. Recalculating from formulas mid-loan could cause discrepancies that prevent the loan from settling cleanly on the final payment.
+The protocol mandates specific rounding strategies: `TotalValueOutstanding` is rounded up (ensuring borrowers never underpay), while `PrincipalOutstanding` and `ManagementFeeOutstanding` are rounded as [§3.2.8](#328-loan-total-value) specifies. Stored ledger values are authoritative over theoretical formulas because rounding errors accumulate differently in practice than in theory. Recalculating from formulas mid-loan could cause discrepancies that prevent the loan from settling cleanly on the final payment.
 
 ### 4.9. Management Fee as Interest Percentage
 
@@ -1739,7 +1828,7 @@ The `LoanBrokerCoverClawback` transaction allows the Issuer to clawback the `Loa
 ########################################################## NOTE ##########################################################
 
 The formulas in the Glossary are referenced in the C++ implementation of the XRP Ledger. (https://github.com/XRPLF/rippled)
-At the time of writting this was: https://github.com/XRPLF/rippled/blob/develop/src/xrpld/app/misc/detail/LendingHelpers.cpp
+At the time of writing this was: https://github.com/XRPLF/rippled/blob/develop/src/libxrpl/ledger/helpers/LendingHelpers.cpp
 
 Make sure to change the code documentation if the formula numbering is changed.
 
@@ -1818,7 +1907,7 @@ $$
 
 **Special Cases:**
 
-- **Final Payment:** When `paymentsRemaining = 1`, override formula with `periodicPayment = TotalValueOutstanding`
+- **Final Payment:** When `paymentsRemaining = 1`, or `TotalValueOutstanding` is not greater than the periodic payment rounded up to `Loan.LoanScale`, the payment is the whole remaining principal, interest and management fee.
 - **Zero Interest:** When `periodicRate = 0`, simplify to `periodicPayment = PrincipalOutstanding / paymentsRemaining`
 
 #### 2.2 Payment Breakdown
@@ -1833,12 +1922,11 @@ $$
 principal = periodicPayment - interest \quad \text{(9)}
 $$
 
-To
 **Note:** For zero-interest loans, `principal = PrincipalOutstanding / paymentsRemaining` and `interest = 0`.
 
 #### 2.3 Reverse Calculation: Principal from Payment
 
-Used to detect rounding errors during overpayment processing:
+Used in every periodic, full and overpayment computation to find the theoretical principal:
 
 $$
 PrincipalOutstanding = \frac{periodicPayment}{factor} \quad \text{(10)}
@@ -1882,7 +1970,7 @@ $$
 
 **Where:**
 
-- $latePaymentInterest_{gross}$ = Gross late payment interest (from formula 15)
+- $latePaymentInterest_{gross}$ = Gross late payment interest (from formula 16)
 - `managementFeeRate` = `LoanBroker.ManagementFeeRate`
 
 #### 3.3 Overpayment Management Fee
@@ -1907,7 +1995,7 @@ A late payment adds penalty charges to the standard periodic payment.
 #### 4.1 Late Payment Components
 
 $$
-totalDue = periodicPayment + loanServiceFee + latePaymentFee + latePaymentInterest_{net} \quad \text{(15)}
+totalDue = periodicDue + loanServiceFee + latePaymentFee + latePaymentInterest_{gross} \quad \text{(15)}
 $$
 
 **Where:**
@@ -1920,8 +2008,10 @@ $$
 latePaymentInterest_{net} = latePaymentInterest_{gross} - managementFee_{late} \quad \text{(17)}
 $$
 
+- `periodicDue` is the principal, interest and management fee of the periodic payment, as `compute_payment_due` in [Appendix C.3](#c3-pseudo-code) returns them
 - `latePeriodicRate` is defined by formula (2)
 - $managementFee_{late}$ is defined by formula (13)
+- $latePaymentInterest_{gross}$ is rounded to nearest at `Loan.LoanScale`, and $managementFee_{late}$ is rounded down at `Loan.LoanScale`
 
 #### 4.2 Value Impact
 
@@ -1933,11 +2023,11 @@ $$
 
 - `valueChange > 0` (always positive for late payments)
 - Not reflected in `Loan.TotalValueOutstanding` (unanticipated value increase)
-- Applied directly to `Vault.AssetsTotal` and `LoanBroker.DebtTotal`
+- Added to `Vault.AssetsTotal`. `LoanBroker.DebtTotal` decreases by `principalPaid + interestPaid - valueChange`, so the late interest does not change `LoanBroker.DebtTotal`
 
 ### 5. Overpayment Processing
 
-An overpayment is an early repayment of principal. `OverpaymentInterestRate` and `OverpaymentFee` are prepayment penalties that compensate the lender for foregone interest. They are deducted from the overpayment amount, and the remainder reduces principal and triggers re-amortization (formulas 19-23). If the principal portion is zero after rounding to the loan's precision, the overpayment is skipped: it is not applied and the borrower is not charged for it. This always happens when `OverpaymentInterestRate + OverpaymentFee` is 100% (`100000`) or more, and can also happen for small overpayments.
+An overpayment is an early repayment of principal. `OverpaymentInterestRate` and `OverpaymentFee` are prepayment penalties that compensate the lender for foregone interest. They are deducted from the overpayment amount, and the remainder reduces principal and triggers re-amortization (formulas 19-23). If the principal portion is zero after rounding to the loan's precision, the overpayment is skipped: it is not applied and the borrower is not charged for it. This usually happens when `OverpaymentInterestRate + OverpaymentFee` is 100% (`100000`) or more, and can also happen for small overpayments. Each part is rounded on its own, so a small overpayment can still have a positive principal portion.
 
 After re-amortization, the new Loan state must pass the same validity guards as a new Loan (`LoanSet` [failure conditions](#3852-protocol-level-failures) 15-18), evaluated on the new rounded state with `Loan.PaymentRemaining` as the number of payments:
 
@@ -1951,13 +2041,14 @@ The new periodic payment and total value must also be positive, and the new mana
 #### 5.1 Overpayment Fees and Interest
 
 $$
-overpaymentAmount = amount - (periodicPaymentsCovered \times (periodicPayment + serviceFee)) \quad \text{(19)}
+overpaymentAmount = \min(amount - totalPaid, TotalValueOutstanding) \quad \text{(19)}
 $$
 
 **Where:**
 
 - `amount` = `LoanPay.Amount`, the maximum the borrower can be charged
-- `periodicPaymentsCovered` = Number of complete periodic payment cycles covered by `amount`
+- `totalPaid` = The sum charged for the periodic payments (principal, interest, management fee and service fee of each). It can be less than the rounded periodic payment times the number of payments.
+- `TotalValueOutstanding` = `Loan.TotalValueOutstanding` after the periodic payments
 - Formula applies only after all full periodic cycles are paid
 - If `periodicPaymentsCovered = 0`, the payment is rejected as insufficient
 
@@ -1976,6 +2067,7 @@ $$
 **Where:**
 
 - $managementFee_{overpayment}$ is defined by formula (14)
+- $overpaymentInterest_{gross}$ and `overpaymentFee` are rounded to nearest at `Loan.LoanScale`, and $managementFee_{overpayment}$ is rounded down at `Loan.LoanScale`
 
 #### 5.2 Principal Reduction
 
@@ -1994,7 +2086,7 @@ $$
 
 The pseudo-code in [Appendix C.3](#c3-pseudo-code) handles re-amortization by preserving historical rounding errors while applying the overpayment to reduce the principal. The process follows these logical steps:
 
-**1. Calculate the "true" pre-overpayment state** (using formulas 10, 31-34):
+**1. Calculate the "true" pre-overpayment state** (using formulas 10, 30-33):
 
 The system first determines what the loan state should be based on pure mathematical formulas, without rounding:
 
@@ -2006,52 +2098,53 @@ trueManagementFee = trueInterest × managementFeeRate
 trueInterest = trueInterest - trueManagementFee
 ```
 
-**2. Capture the rounding discrepancy:**
+**2. Capture the rounding discrepancy** for each component:
 
 $$
-diffTotal = TotalValueOutstanding_{ledger} - (truePrincipalOutstanding + trueInterest + trueManagementFee) \quad \text{(24a)}
+errors = (PrincipalOutstanding, InterestOutstanding_{net}, ManagementFeeOutstanding)_{ledger} - (truePrincipalOutstanding, trueInterest, trueManagementFee) \quad \text{(24a)}
 $$
 
-This `diffTotal` represents the cumulative effect of rounding across all previous payments. It must be preserved to maintain numerical stability.
+These `errors` are the cumulative effect of rounding across all previous payments. They must be preserved to maintain numerical stability.
 
 **3. Apply the overpayment:**
 
 $$
-newTruePrincipalOutstanding = truePrincipalOutstanding - principalPortion \quad \text{(24b)}
+newTruePrincipalOutstanding = \max(truePrincipalOutstanding - principalPortion, 0) \quad \text{(24b)}
 $$
 
-**4. Re-calculate with reduced principal** (using formulas 5-7, 31):
+**4. Re-calculate with reduced principal** (using formulas 5-7, 30):
 
-The system computes a new amortization schedule based on the reduced principal:
+The system computes a new amortization schedule based on the reduced principal, and the new theoretical principal, interest and management fee from the new periodic payment:
 
 ```
 newPeriodicPayment = compute_periodic_payment(newTruePrincipalOutstanding)
-newTrueTotalValue = newPeriodicPayment × paymentsRemaining
+newTrueState = calculate_true_loan_state(paymentsRemaining) with newPeriodicPayment
 ```
 
 **5. Preserve the rounding discrepancy:**
 
 $$
-newTotalValueOutstanding_{ledger} = newTrueTotalValue + diffTotal \quad \text{(24c)}
+newState = newTrueState + errors \quad \text{(24c)}
 $$
 
-By adding back the `diffTotal`, the system ensures that historical rounding errors don't compound or disappear.
+Then round each part to `Loan.LoanScale` and limit it to the range from `0` to its old value: the principal is rounded up, `TotalValueOutstanding` (the new principal plus the new gross interest) is rounded up, and the management fee is rounded to nearest.
 
 **6. Calculate the value change:**
 
 $$
-valueChange_{re-amortization} = newTotalValueOutstanding_{ledger} - (oldTotalValue - overpaymentAmount) \quad \text{(24)}
+valueChange_{re-amortization} = (newTotalValueOutstanding - newPrincipalOutstanding - newManagementFeeOutstanding) - (oldTotalValue - oldPrincipalOutstanding - oldManagementFeeOutstanding) \quad \text{(24)}
 $$
 
 **Where:**
 
-- `oldTotalValue` = `Loan.TotalValueOutstanding` before the overpayment
-- $newTotalValueOutstanding_{ledger}$ = The new total value after re-amortization, adjusted for rounding
-- `overpaymentAmount` = The excess funds applied to principal
+- `oldTotalValue`, `oldPrincipalOutstanding` and `oldManagementFeeOutstanding` = The `Loan` values before the overpayment
+- `newTotalValueOutstanding`, `newPrincipalOutstanding` and `newManagementFeeOutstanding` = The rounded values from step 5
+
+[XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md) changes how step 5 computes the new principal.
 
 **Note on Formula Numbering**: Formulas 24a-24c represent intermediate calculation steps in the re-amortization process. The final result is formula (24). This sub-numbering preserves the sequential formula count while showing the logical flow.
 
-**Why This Matters**: The `diffTotal` variable ensures that historical rounding errors are preserved across re-amortization, maintaining numerical stability. Without this adjustment, repeated overpayments could cause the loan's on-ledger values to drift from their theoretical equivalents, potentially leaving small "dust" amounts at the end of the loan term.
+**Why This Matters**: The `errors` ensure that historical rounding errors are preserved across re-amortization, maintaining numerical stability. Without this adjustment, repeated overpayments could cause the loan's on-ledger values to drift from their theoretical equivalents, potentially leaving small "dust" amounts at the end of the loan term.
 
 **Note:** The `valueChange` from re-amortization is typically negative, as reducing principal early decreases future interest.
 
@@ -2081,32 +2174,34 @@ $$
 **Where:**
 
 $$
-accruedInterest = PrincipalOutstanding \times periodicRate \times \frac{secondsSinceLastPayment}{paymentInterval} \quad \text{(27)}
+accruedInterest = truePrincipalOutstanding \times periodicRate \times \frac{secondsSinceLastPayment}{paymentInterval} \quad \text{(27)}
 $$
 
 $$
-prepaymentPenalty = PrincipalOutstanding \times closeInterestRate \quad \text{(28)}
+prepaymentPenalty = truePrincipalOutstanding \times closeInterestRate \quad \text{(28)}
 $$
 
+- `truePrincipalOutstanding` is defined by formula (10)
 - `periodicRate` is defined by formula (1)
-- `secondsSinceLastPayment` is defined by formula (4)
+- `secondsSinceLastPayment` is defined by formula (4). If `secondsSinceLastPayment` is not positive, or `periodicRate` is `0`, `accruedInterest = 0`.
+- `accruedInterest + prepaymentPenalty` is rounded down to `Loan.LoanScale`, and the management fee on it is rounded down. `ClosePaymentFee` is rounded to nearest.
 
 #### 6.2 Value Impact
 
 $$
-valueChange = (accruedInterest + prepaymentPenalty) - totalInterestOutstanding_{net} \quad \text{(29)}
+valueChange = fullInterest_{net} - InterestOutstanding_{net} \quad \text{(29)}
 $$
 
 **Where:**
 
-- $InterestOutstanding_{net}$ = Remaining net interest from ledger values:
-- $totalInterestOutstanding_{net}$ = The total interest outstanding for the Loan
+- $fullInterest_{net}$ = `accruedInterest + prepaymentPenalty`, rounded down to `Loan.LoanScale`, minus its management fee
+- $InterestOutstanding_{net}$ = `Loan.TotalValueOutstanding - Loan.PrincipalOutstanding - Loan.ManagementFeeOutstanding`
 
 **Note:**
 
 - Can be positive or negative depending on penalty size
-- Negative if $(accruedInterest + prepaymentPenalty) < InterestOutstanding_{net}$ (vault loses future interest)
-- Positive if $(accruedInterest + prepaymentPenalty) > InterestOutstanding_{net}$ (penalty exceeds forgiven interest)
+- Negative if $fullInterest_{net} < InterestOutstanding_{net}$ (vault loses future interest)
+- Positive if $fullInterest_{net} > InterestOutstanding_{net}$ (penalty exceeds forgiven interest)
 
 ### 7. Theoretical Loan Value
 
@@ -2141,7 +2236,7 @@ DefaultAmount = PrincipalOutstanding + InterestOutstanding_{net} \quad \text{(34
 $$
 
 $$
-DefaultCovered = \min((DebtTotal \times CoverRateMinimum) \times CoverRateLiquidation, DefaultAmount) \quad \text{(35)}
+DefaultCovered = \min(round_{up}(\min((DebtTotal \times CoverRateMinimum) \times CoverRateLiquidation, DefaultAmount), LoanScale), CoverAvailable) \quad \text{(35)}
 $$
 
 $$
@@ -2162,7 +2257,7 @@ $$
 
 **Process:**
 
-1. Calculate coverage: `DefaultCovered = min((DebtTotal × CoverRateMinimum) × CoverRateLiquidation, DefaultAmount)` using formula (35)
+1. Calculate coverage with formula (35). The products are rounded up, and the result is limited to `LoanBroker.CoverAvailable`.
 2. Determine loss: `Loss = DefaultAmount - DefaultCovered` using formula (36)
 3. Return covered amount to vault: `FundsReturned = DefaultCovered` using formula (37)
 4. Decrease first-loss capital: `CoverAvailable -= DefaultCovered`
@@ -2222,7 +2317,7 @@ For example:
 - If a loan is denominated in an asset that only supports whole numbers (like an MPT) and the calculated `Loan.PeriodicPayment` is `10.12345`, the borrower is expected to pay `11`.
 - If a loan is denominated in a USD IOU with two decimal places of precision and the `Loan.PeriodicPayment` is `25.54321`, the borrower is expected to pay `25.55`.
 
-This rounded-up value, plus any applicable service fees, constitutes the minimum payment for a single period.
+The amount due for one period is the principal, interest and management fee that `compute_payment_due` returns, plus the service fee. This is at most the rounded-up periodic payment plus the service fee.
 
 Each payment consists of four components:
 
@@ -2244,22 +2339,22 @@ The system follows these steps to process a payment:
       - **Constraint**: Overpayments are not permitted on late payments. Any amount beyond the exact total due is not charged.
 
     - **B) On-Time Payment Processing**: If the payment is on-time, the system checks for special repayment scenarios before handling standard periodic payments.
-      - **i. Full Early Repayment**: If the `tfLoanFullPayment` flag is set, the loan is closed by the [full payment formula](#c24-early-full-repayment). The transaction fails with `tecKILLED` if only one payment remains, and with `tecINSUFFICIENT_PAYMENT` if the amount does not cover the full payment. It does not fall back to periodic payments.
+      - **i. Full Early Repayment**: If the `tfLoanFullPayment` flag is set, the loan is closed by the [full payment formula](#c24-early-full-repayment). The transaction fails with `tecKILLED` if only one payment remains, and with `tecINSUFFICIENT_PAYMENT` if the amount does not cover the full payment. It does not fall back to periodic payments. A full payment on a late Loan fails with `tecEXPIRED`, because `tfLoanFullPayment` and `tfLoanLatePayment` cannot both be set.
       - **ii. Sequential Periodic Payments**: If it is not a full repayment, the system applies the funds to as many complete periodic payment cycles as possible. A single cycle consists of the `periodicPayment` plus the `serviceFee`.
       - **iii. Overpayment Application**: After all possible full periodic cycles are paid, any remaining amount is treated as an overpayment and applied to the principal.
-        - **Constraint**: This step only occurs for on-time payments and requires two flags to be set: `lsfLoanOverpayment` on the `Loan` object and `tfLoanOverpayment` on the `LoanPay` transaction. If these conditions are not met, the excess amount is ignored.
+        - **Constraint**: This step only occurs for on-time payments and requires two flags to be set: `lsfLoanOverpayment` on the `Loan` object and `tfLoanOverpayment` on the `LoanPay` transaction. If `tfLoanOverpayment` is not set, the excess is not charged. If `tfLoanOverpayment` is set and the Loan does not have `lsfLoanOverpayment`, the transaction fails (§3.11.4.2 check 3).
 
-**Note on `Amount` and Excess Funds**: `LoanPay.Amount` is the maximum the protocol can charge the borrower, for every `LoanPay`, not only overpayments. The borrower is charged only the amount applied to the loan. Funds that are not applied are not taken, and the transaction still returns `tesSUCCESS`. This covers excess sent without `tfLoanOverpayment`, an overpayment on a late payment, a loan without `lsfLoanOverpayment`, an overpayment whose principal portion is zero, and an overpayment whose re-amortized Loan would fail the [validity check](#5-overpayment-processing). In the last case the overpayment is ignored, the transaction returns `tesSUCCESS`, and only the periodic payments are charged. A typical example is an overpayment that would retire all remaining principal while a payment is still scheduled: the re-amortized periodic payment is zero, so the guards fail. A larger `Amount` can therefore result in less being applied to the Loan than a smaller one. Use the transaction metadata, not `Amount`, to determine the amount actually paid.
+**Note on `Amount` and Excess Funds**: `LoanPay.Amount` is the maximum the protocol can charge the borrower, for every `LoanPay`, not only overpayments. The borrower is charged only the amount applied to the loan. Funds that are not applied are not taken, and the transaction still returns `tesSUCCESS`. This covers excess sent without `tfLoanOverpayment`, an overpayment on a late payment, an overpayment whose principal portion is zero, and an overpayment whose re-amortized Loan would fail the [validity check](#5-overpayment-processing). In the last case the overpayment is ignored, the transaction returns `tesSUCCESS`, and only the periodic payments are charged. A typical example is an overpayment that would retire all remaining principal while a payment is still scheduled: the re-amortized periodic payment is zero, so the guards fail. A larger `Amount` can therefore result in less being applied to the Loan than a smaller one. Use the transaction metadata, not `Amount`, to determine the amount actually paid.
 
 **The `valueChange` Concept**
 
 The `valueChange` is a critical accounting mechanism that represents the change in the _total future interest_ the vault expects to earn from the loan. It is triggered by events that alter the original amortization schedule.
 
 - **Late Payment**: Adds new penalty interest, so `valueChange` is positive.
-- **Overpayment**: Overpayment reduces principal, and thus the future interest, thus `valueChange` is negative.
+- **Overpayment**: Overpayment reduces principal and the future interest, so `valueChange` is usually negative. It can be positive if the overpayment interest is larger than the interest that re-amortization removes.
 - **Early Full Payment**: The `valueChange` for an early repayment can be either positive or negative, depending on the size of the early full payment configuration.
 
-This `valueChange` is always split between the Vault (as a change in its net interest) and the Loan Broker (as a change in the `managementFee`).
+The `valueChange` is net of the management fee and goes to the Vault. The Loan Broker's management fee is paid separately, in `feePaid`.
 
 #### C.2.1. Regular Payment
 
@@ -2293,33 +2388,22 @@ $$
 
 **Special Handling for the Final Payment**
 
-When only a single payment remains (`PaymentRemaining = 1`), the standard amortization formula is overridden. Instead, the final `periodicPayment` is set to the exact `TotalValueOutstanding` (which is the sum of the remaining `principalOutstanding`, `interestOutstanding`, and `managementFeeOutstanding`).
+When only a single payment remains (`PaymentRemaining = 1`), or when `TotalValueOutstanding` is not greater than the periodic payment rounded up to `Loan.LoanScale`, the standard amortization formula is overridden. Instead, the final `periodicPayment` is set to the exact `TotalValueOutstanding` (which is the sum of the remaining `principalOutstanding`, `interestOutstanding`, and `managementFeeOutstanding`).
 
 This crucial adjustment prevents "residual dust", small leftover amounts caused by the cumulative effect of rounding individual payments over the loan's term (e.g., truncating fractions for XRP drops or MPTs). Without this override, the final formula-calculated payment might not perfectly match the remaining balance, making it impossible to fully clear the debt.
 
 Formally:
 
 ```
-If PaymentRemaining > 1:
+If PaymentRemaining > 1 and TotalValueOutstanding > roundUp(PeriodicPayment):
   periodicPayment = result from amortization formula (rounded per asset rules)
-If PaymentRemaining = 1:
+Otherwise:
   periodicPayment = TotalValueOutstanding (the sum of all remaining balances)
 ```
 
-Example (integer-only MPT):
+Example (integer-only MPT, illustrative): a Loan has `TotalValueOutstanding` = 11 MPT and 6 payments remaining. The periodic payment is 1.8 MPT, so each payment charges 2 MPT (rounded up). After 5 payments, 10 MPT is paid and 1 MPT remains. The 6th payment is the final payment and charges the remaining 1 MPT, which clears the Loan. Without the override, the 6th payment would charge 2 MPT for a balance of 1 MPT.
 
-- Initial TotalValueOutstanding = 11 MPT
-- PaymentTotal = 10
-- Amortization produces periodicPayment = 1.1 MPT
-  Asset supports only whole units ⇒ the transaction must specify 2 MPT, but only the truncated amount of 1 MPT will be taken.
-  Progress:
-  After 9 payments: Paid = 9 MPT, Remaining TotalValueOutstanding = 2 MPT
-  If we applied the formula again for the 10th payment:
-  periodicPayment (unrounded) = 1.1 MPT → truncated to 1 MPT
-  Remaining after payment = 1 MPT (cannot be repaid; no payments left)
-  Adjustment:
-  Because PaymentRemaining = 1, set periodicPayment = TotalValueOutstanding = 2 MPT
-  Final payment = 2 MPT clears the loan exactly (PrincipalOutstanding = 0, TotalValueOutstanding = 0).
+`LoanSet` rejects a Loan whose rounded periodic payment cannot complete the Loan in exactly `PaymentTotal` payments (check 18 of [§3.8.5.2](#3852-protocol-level-failures)). For example, a total value of 11 MPT over 10 payments needs 2 MPT per payment, which completes the Loan in 6 payments, so `LoanSet` fails with `tecPRECISION_LOSS`.
 
 Therefore, implementations must detect the single remaining payment case and substitute the outstanding value to guarantee full extinguishment of the debt.
 
@@ -2403,7 +2487,7 @@ Applying the `principalPortion` to the loan reduces the `PrincipalOutstanding`, 
 
 The system performs the following logical steps (as detailed in the `try_overpayment` [pseudo-code](#c3-pseudo-code)):
 
-1.  The `principalPortion` is subtracted from the current `PrincipalOutstanding` to get a `newPrincipalOutstanding`.
+1.  The `principalPortion` is subtracted from the theoretical principal (formula 10) to get a `newPrincipalOutstanding`. [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md) changes this step.
 2.  A `newPeriodicPayment` is calculated using the standard amortization formula based on the `newPrincipalOutstanding` and the `paymentsRemaining`.
 3.  A `newTotalValueOutstanding` is calculated based on the `newPeriodicPayment` and `paymentsRemaining`.
 4.  The `valueChange` is the difference between the old and new total future interest, adjusted for any existing rounding discrepancies to ensure numerical stability.
@@ -2442,29 +2526,31 @@ secondsSinceLastPayment = lastLedgerCloseTime - max(Loan.PreviousPaymentDueDate,
 $$
 
 $$
-accruedInterest = principalOutstanding \times periodicRate \times \frac{secondsSinceLastPayment}{paymentInterval}
+accruedInterest = truePrincipalOutstanding \times periodicRate \times \frac{secondsSinceLastPayment}{paymentInterval}
 $$
+
+where `truePrincipalOutstanding` is formula (10). If `secondsSinceLastPayment` is not positive, `accruedInterest = 0`.
 
 The Lender may also charge a prepayment penalty, calculated as a percentage of the outstanding principal:
 
 $$
-prepaymentPenalty = principalOutstanding \times closeInterestRate
+prepaymentPenalty = truePrincipalOutstanding \times closeInterestRate
 $$
 
 Because the borrower is not paying all of the originally scheduled future interest, the total value of the loan asset changes. This `valueChange` is the difference between the interest and penalties the vault _will receive_ versus the interest it _expected_ to receive.
 
-The total interest and penalties collected are `accruedInterest + prepaymentPenalty`. The total interest that was expected is `interestOutstanding`.
+The total interest and penalties collected are `accruedInterest + prepaymentPenalty`, rounded down to `Loan.LoanScale`, minus the management fee on it (rounded down): `fullInterest_net`. The total interest that was expected is `interestOutstanding = Loan.TotalValueOutstanding - Loan.PrincipalOutstanding - Loan.ManagementFeeOutstanding`.
 
 Therefore, the change in the loan's value is calculated as:
 
 $$
-valueChange = (accruedInterest + prepaymentPenalty) - interestOutstanding
+valueChange = fullInterest_{net} - interestOutstanding
 $$
 
 The `valueChange` for an early repayment can be either positive or negative, depending on the size of the `prepaymentPenalty` relative to the `interestOutstanding`.
 
-- If `(accruedInterest + prepaymentPenalty) < interestOutstanding`, the `valueChange` will be negative, reflecting a decrease in the total value of the loan asset because the vault receives less interest than originally scheduled.
-- If `(accruedInterest + prepaymentPenalty) > interestOutstanding`, the `valueChange` will be positive. This can occur if the lender imposes a significant prepayment penalty that exceeds the forgiven future interest.
+- If `fullInterest_net < interestOutstanding`, the `valueChange` will be negative, reflecting a decrease in the total value of the loan asset because the vault receives less interest than originally scheduled.
+- If `fullInterest_net > interestOutstanding`, the `valueChange` will be positive. This can occur if the lender imposes a significant prepayment penalty that exceeds the forgiven future interest.
 
 This change in value must be reflected in `Vault.AssetsTotal` and `LoanBroker.DebtTotal`, accounting for the corresponding change in the `managementFee`.
 
@@ -2481,7 +2567,13 @@ function get_periodic_rate() -> (periodicRate):
   return periodicRate
 
 function compute_periodic_payment(principalOutstanding) -> (periodicPayment):
+    if principalOutstanding == 0 or loan.paymentsRemaining == 0:
+        return 0
+
     let periodicRate = get_periodic_rate()
+    if periodicRate == 0:
+        return principalOutstanding / loan.paymentsRemaining
+
     let raisedRate = (1 + periodicRate)^loan.paymentsRemaining
 
     return principalOutstanding * (periodicRate * raisedRate) / (raisedRate - 1)
@@ -2489,18 +2581,20 @@ function compute_periodic_payment(principalOutstanding) -> (periodicPayment):
 function compute_late_payment_interest(currentTime) -> (lateInterest, managementFee):
     let secondsOverdue = lastLedgerCloseTime() - loan.nextPaymentDueDate
     let latePeriodicRate = (loan.lateInterestRate * secondsOverdue) / (365 * 24 * 60 * 60)
-    let latePaymentInterest = loan.principalOutstanding * latePeriodicRate
+    let latePaymentInterest = (loan.principalOutstanding * latePeriodicRate).round(loan.loanScale, HALF_EVEN)
 
     let fee = (latePaymentInterest * loan.loanbroker.managementFeeRate).round(loan.loanScale, DOWN)
 
     return (latePaymentInterest - fee, fee)
 
 function compute_full_payment(currentTime) -> (principal, interest, fee):
-    let truePrincipalOutstanding = principal_outstanding_from_periodic()
+    let truePrincipalOutstanding = principal_outstanding_from_periodic(loan.paymentsRemaining)
     let periodicRate = get_periodic_rate()
     let secondsSinceLastPayment = lastLedgerCloseTime() - max(loan.PreviousPaymentDueDate, loan.startDate)
 
-    let accruedInterest = truePrincipalOutstanding * periodicRate * (secondsSinceLastPayment / loan.paymentInterval)
+    let accruedInterest = 0
+    if secondsSinceLastPayment > 0:
+        accruedInterest = truePrincipalOutstanding * periodicRate * (secondsSinceLastPayment / loan.paymentInterval)
     let prepaymentPenalty = truePrincipalOutstanding * loan.closeInterestRate
     let interest = (accruedInterest + prepaymentPenalty).round(loan.loanScale, DOWN)
 
@@ -2509,23 +2603,23 @@ function compute_full_payment(currentTime) -> (principal, interest, fee):
 
     return (loan.principalOutstanding, interest, managementFee)
 
-function principal_outstanding_from_periodic() -> (principalOutstanding):
+function principal_outstanding_from_periodic(paymentsRemaining) -> (principalOutstanding):
     # Given the outstanding principal we can calculate the periodic payment
     # Equally, given the periodic payment we can calculate the principal outstanding at the current time
     let periodicRate = get_periodic_rate()
 
     # If the loan is zero-interest, the outstanding principal is simply periodicPayment * paymentsRemaining
     if periodicRate == 0:
-        return loan.periodicPayment * loan.paymentsRemaining
+        return loan.periodicPayment * paymentsRemaining
 
-    let raisedRate = (1 + periodicRate)^loan.paymentsRemaining
+    let raisedRate = (1 + periodicRate)^paymentsRemaining
     let factor = (periodicRate * raisedRate) / (raisedRate - 1)
 
     return loan.periodicPayment / factor
 
 # This function calculates what the loan state should be given the periodic payment and remaining payments
 function calculate_true_loan_state(paymentsRemaining) -> (principalOutstanding, interestOutstanding, managementFeeOutstanding):
-    let truePrincipalOutstanding = principal_outstanding_from_periodic()
+    let truePrincipalOutstanding = principal_outstanding_from_periodic(paymentsRemaining)
     let trueInterestOutstanding = (loan.periodicPayment * paymentsRemaining) - truePrincipalOutstanding
     let trueManagementFeeOutstanding = (trueInterestOutstanding * loan.loanbroker.managementFeeRate)
 
@@ -2534,6 +2628,7 @@ function calculate_true_loan_state(paymentsRemaining) -> (principalOutstanding, 
 
     return (truePrincipalOutstanding, trueInterestOutstanding, trueManagementFeeOutstanding)
 
+# Conceptual only (formulas 8 and 9). The payment functions below do not call it.
 function calculate_payment_breakdown(principalOutstanding) -> (principal, interest):
     let periodicRate = get_periodic_rate()
 
@@ -2783,17 +2878,20 @@ function is_payment_late(currentTime):
 
 function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valueChange, feePaid):
     if loan.paymentsRemaining == 0 || loan.principalOutstanding == 0:
-        return "loan complete" error
+        return "loan complete" error   # tecKILLED
+
+    if loan.nextPaymentDueDate == 0:
+        return "next payment due date not set" error   # tecINTERNAL
 
     if is_payment_late(currentTime) and not is_set(tfLoanLatePayment):
-        return "loan payment is late" error
+        return "loan payment is late" error   # tecEXPIRED
 
     if not is_payment_late(currentTime) and is_set(tfLoanLatePayment):
         return "loan payment is not late" error   # tecTOO_SOON
 
     # ======== STEP 1: Process Late Payment ======== #
     if is_payment_late(currentTime) and is_set(tfLoanLatePayment):
-        let (principal, interest, managementFee) = compute_payment_due(amount)
+        let (principal, interest, managementFee) = compute_payment_due(loan.periodicPayment.round(loan.loanScale, UP))
         let (lateInterest, lateManagementFee) = compute_late_payment_interest(currentTime)
 
         # totalDue for late payment is the sum of expected periodic payment, and the accrued late interest and charges
@@ -2801,8 +2899,11 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
 
         # Insufficient funds
         if amount < totalDue:
-            return "insufficient amount paid" error
+            return "insufficient amount paid" error   # tecINSUFFICIENT_PAYMENT
 
+        # If this is the final payment, the Loan is closed as in STEP 2:
+        # paymentsRemaining = 0, PreviousPaymentDueDate = nextPaymentDueDate, nextPaymentDueDate = 0,
+        # and the three balances = 0.
         loan.paymentsRemaining = loan.paymentsRemaining - 1
         loan.PreviousPaymentDueDate = loan.nextPaymentDueDate
         loan.nextPaymentDueDate = loan.nextPaymentDueDate + loan.paymentInterval
@@ -2816,7 +2917,7 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
             principal,                                                    # A late payment does not affect the principal portion due
             interest + lateInterest,                                      # A late payment incorporates both periodic interest and the late interest
             lateInterest,                                                 # The value of the loan increases by the lateInterest amount
-            totalManagementFee + loan.serviceFee + loan.latePaymentFee    # The total fee paid for a loan payment
+            managementFee + lateManagementFee + loan.serviceFee + loan.latePaymentFee    # The total fee paid for a loan payment
         )
     # ======== STEP 2: Process Full Payment ======== #
     if is_set(tfLoanFullPayment):
@@ -2835,6 +2936,8 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
         let loanValueChange = fullInterest - totalInterestOutstanding
 
         loan.paymentsRemaining = 0
+        loan.PreviousPaymentDueDate = loan.nextPaymentDueDate
+        loan.nextPaymentDueDate = 0
         loan.principalOutstanding = 0
         loan.managementFeeOutstanding = 0
         loan.totalValueOutstanding = 0
@@ -2870,12 +2973,17 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
 
         loan.nextPaymentDueDate = loan.nextPaymentDueDate + loan.paymentInterval
         loan.PreviousPaymentDueDate = loan.nextPaymentDueDate - loan.paymentInterval
+        # After the final payment (paymentsRemaining == 0): nextPaymentDueDate = 0,
+        # and PreviousPaymentDueDate is the due date of that final payment.
 
         totalPaid = totalPaid + paymentAmount
         numPayments = numPayments + 1
         totalPrincipalPaid = totalPrincipalPaid + principal
         totalInterestPaid = totalInterestPaid + interest
         totalFeePaid = totalFeePaid + managementFee + loan.serviceFee
+
+    if numPayments == 0:
+        return "insufficient amount paid" error   # tecINSUFFICIENT_PAYMENT
 
     # ======== STEP 4: Process Overpayment ======== #
     let loanValueChange = 0
@@ -2887,14 +2995,14 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
         # ======== STEP 4.1: Determine Interest and Fee on Overpayment ======== #
 
         # overpayment amount is charged an interest that goes to the vault
-        let overpaymentInterest = overpaymentAmount * loan.overpaymentInterestRate
+        let overpaymentInterest = (overpaymentAmount * loan.overpaymentInterestRate).round(loan.loanScale, HALF_EVEN)
         # and a management fee that goes to the broker charged on the interest
 
-        let overpaymentManagementFee = overpaymentInterest * loan.loanbroker.managementFeeRate
+        let overpaymentManagementFee = (overpaymentInterest * loan.loanbroker.managementFeeRate).round(loan.loanScale, DOWN)
         overpaymentInterest = overpaymentInterest - overpaymentManagementFee
 
         # there is a second overpayment fee that goes to the broker
-        let overpaymentFee = overpaymentAmount * loan.overpaymentFee
+        let overpaymentFee = (overpaymentAmount * loan.overpaymentFee).round(loan.loanScale, HALF_EVEN)
 
         let overpaymentPrincipal = overpaymentAmount - overpaymentInterest - overpaymentManagementFee - overpaymentFee
 
@@ -2911,23 +3019,22 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
 
             # Try to apply the overpayment; returns error if it would cause invalid loan state
             let result = try_overpayment(overpaymentComponents)
-            if result is error:
-                # Overpayment would cause invalid loan state, ignore it
-                continue
+            # If result is an error, the overpayment would cause an invalid loan state.
+            # It is ignored, and only the periodic payments are applied.
+            if result is not error:
+                let (paymentParts, newLoanProperties) = result
 
-            let (paymentParts, newLoanProperties) = result
+                # Update loan properties with re-amortized values
+                loan.periodicPayment = newLoanProperties.periodicPayment
+                loan.roundedState = newLoanProperties.loanState
 
-            # Update loan properties with re-amortized values
-            loan.periodicPayment = newLoanProperties.periodicPayment
-            loan.roundedState = newLoanProperties.loanState
+                # Adjust the total loanValueChange
+                loanValueChange = loanValueChange + paymentParts.valueChange
 
-            # Adjust the total loanValueChange
-            loanValueChange = loanValueChange + paymentParts.valueChange
-
-            totalPaid = totalPaid + overpaymentAmount
-            totalPrincipalPaid = totalPrincipalPaid + paymentParts.principalPaid
-            totalInterestPaid = totalInterestPaid + paymentParts.interestPaid
-            totalFeePaid = totalFeePaid + paymentParts.feePaid
+                totalPaid = totalPaid + overpaymentAmount
+                totalPrincipalPaid = totalPrincipalPaid + paymentParts.principalPaid
+                totalInterestPaid = totalInterestPaid + paymentParts.interestPaid
+                totalFeePaid = totalFeePaid + paymentParts.feePaid
 
     return (
         totalPrincipalPaid,     # This will include the periodicPayment principal and any overpayment

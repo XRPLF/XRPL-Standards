@@ -2,12 +2,13 @@
   xls: 66.2
   title: Lending Protocol Cleanup 3.2.0
   description: Lending Protocol changes of the fixCleanup3_2_0 amendment to first-loss capital precision, minimum cover rounding, cover transfers and amortization rounding
+  implementation: https://github.com/XRPLF/rippled/pull/7116; https://github.com/XRPLF/rippled/pull/7033; https://github.com/XRPLF/rippled/pull/7050; https://github.com/XRPLF/rippled/pull/7093; https://github.com/XRPLF/rippled/pull/7274; https://github.com/XRPLF/rippled/pull/7125; https://github.com/XRPLF/rippled/pull/7360; https://github.com/XRPLF/rippled/pull/7039; https://github.com/XRPLF/rippled/pull/7040
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-12-02
+  updated: 2026-12-05
 </pre>
 
 # 66.2 Lending Protocol Cleanup 3.2.0

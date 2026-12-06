@@ -2,12 +2,13 @@
   xls: 66.7
   title: LendingProtocolV1_2 Loan Changes
   description: Index of Lending Protocol changes introduced by the LendingProtocolV1_2 amendment
+  implementation: https://github.com/XRPLF/rippled/pull/6517; https://github.com/XRPLF/rippled/pull/8244; https://github.com/XRPLF/rippled/pull/8258; https://github.com/XRPLF/rippled/pull/8260; https://github.com/XRPLF/rippled/pull/8271
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-05
 </pre>
 
 # 66.7 LendingProtocolV1_2 Loan Changes
