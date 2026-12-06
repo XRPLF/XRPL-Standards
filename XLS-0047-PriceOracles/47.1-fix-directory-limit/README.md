@@ -1,5 +1,5 @@
 <pre>
-  xls: 47.3
+  xls: 47.1
   title: Price Oracle Owner Directory Limit
   description: Removes the owner-directory page limit for PriceOracle objects
   implementation: https://github.com/XRPLF/rippled/pull/5935
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/129
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 47.3 Price Oracle Owner Directory Limit
+# 47.1 Price Oracle Owner Directory Limit
 
 ## 1. Abstract
 

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/129
   created: 2023-08-18
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # Price Oracles on XRP Ledger
@@ -24,12 +24,12 @@ A blockchain oracle is a system or service that acts as a bridge between a block
 ### 2.1. Amendments
 
 - `PriceOracle` (`featurePriceOracle`): the original amendment. It adds the `CURRENCY` type, the `PriceOracle` ledger entry (`Oracle` in rippled), the `OracleSet` and `OracleDelete` transactions, and the `get_aggregate_price` RPC. The rules in this document apply under `PriceOracle` unless they name a later amendment.
-- `fixPriceOracleOrder`, as described in [XLS-47.1](./47.1-fix-price-oracle-order/README.md):
-  - `OracleSet` stores the `PriceDataSeries` of a new `PriceOracle` sorted by token pair, the same order that an update uses
-- `fixIncludeKeyletFields`, as described in [XLS-47.2](./47.2-fix-include-keylet-fields/README.md):
-  - `OracleSet` stores `OracleDocumentID` on the `PriceOracle` object when it creates or updates the object
-- `fixDirectoryLimit`, as described in [XLS-47.3](./47.3-fix-directory-limit/README.md):
+- `fixDirectoryLimit`, as described in [XLS-47.1](./47.1-fix-directory-limit/README.md):
   - removes the 262,144-page owner-directory limit that can make `OracleSet` fail with `tecDIR_FULL`
+- `fixPriceOracleOrder`, as described in [XLS-47.2](./47.2-fix-price-oracle-order/README.md):
+  - `OracleSet` stores the `PriceDataSeries` of a new `PriceOracle` sorted by token pair, the same order that an update uses
+- `fixIncludeKeyletFields`, as described in [XLS-47.3](./47.3-fix-include-keylet-fields/README.md):
+  - `OracleSet` stores `OracleDocumentID` on the `PriceOracle` object when it creates or updates the object
 
 ## 3. Specification
 
@@ -103,7 +103,7 @@ The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object an
 | ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LedgerEntryType   | Yes      | Yes      | UINT16        | `0x0080`      | Identifies the type of ledger object. The value is `0x0080` (`Oracle`).                                                                                                                                                                     |
 | Owner             | Yes      | Yes      | ACCOUNT       | N/A           | The account that owns this object and has the update and delete privileges. It is recommended that this account has an associated [`signer list`](https://xrpl.org/set-up-multi-signing.html).                                              |
-| OracleDocumentID  | Yes      | No       | UINT32        | N/A           | The Oracle Document ID of this object. With `fixIncludeKeyletFields`, `OracleSet` sets this field; see [XLS-47.2](./47.2-fix-include-keylet-fields/README.md). An object that no `OracleSet` changed after that amendment does not have it. |
+| OracleDocumentID  | Yes      | No       | UINT32        | N/A           | The Oracle Document ID of this object. With `fixIncludeKeyletFields`, `OracleSet` sets this field; see [XLS-47.3](./47.3-fix-include-keylet-fields/README.md). An object that no `OracleSet` changed after that amendment does not have it. |
 | Provider          | Yes      | Yes      | BLOB          | N/A           | Identifies an Oracle Provider. It can be URI or any data, for instance `chainlink`. It is 1 to 256 bytes.                                                                                                                                   |
 | PriceDataSeries   | No       | Yes      | ARRAY         | N/A           | An array of 1 to 10 `PriceData` objects, sorted by token pair. See [`PriceDataSeries`](#3221-pricedataseries).                                                                                                                              |
 | LastUpdateTime    | No       | Yes      | UINT32        | N/A           | The specific point in time when the data was last updated. The `LastUpdateTime` is represented as Unix Time - the number of seconds since January 1, 1970 (00:00 UTC).                                                                      |
@@ -248,7 +248,7 @@ These checks are in this order. Some of them return a `tem` code, but they are d
 12. After the update, the object has no token pairs. (`tecARRAY_EMPTY`)
 13. After the update, the object has more than 10 token pairs. (`tecARRAY_TOO_LARGE`)
 14. The account balance is less than the reserve for its `OwnerCount` plus the reserve change of this transaction (see [Reserves](#324-reserves)). (`tecINSUFFICIENT_RESERVE`)
-15. The object does not exist, and it cannot be added to the owner directory of `Account`. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-47.3](./47.3-fix-directory-limit/README.md).
+15. The object does not exist, and it cannot be added to the owner directory of `Account`. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-47.1](./47.1-fix-directory-limit/README.md).
 
 Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. The transaction is signed by the `Account` account or its signers in the same manner as other transactions.
 
@@ -259,7 +259,7 @@ An `OracleSet` transaction uniquely identifies a `PriceOracle object` with its `
 1. If such an object does not yet exist in the ledger, it is created and added to the owner directory of `Account`. Otherwise, the existing object is updated.
 2. On create, `Owner` is set to `Account`, and `Provider`, `AssetClass`, and `URI` (if present) are copied from the transaction. On update, `URI` is copied from the transaction if present. `Provider` and `AssetClass` do not change.
 3. `LastUpdateTime` is copied from the transaction.
-4. On create, the `PriceDataSeries` of the transaction is copied to the object in the transaction order. `fixPriceOracleOrder` sorts it by token pair; see [XLS-47.1](./47.1-fix-price-oracle-order/README.md).
+4. On create, the `PriceDataSeries` of the transaction is copied to the object in the transaction order. `fixPriceOracleOrder` sorts it by token pair; see [XLS-47.2](./47.2-fix-price-oracle-order/README.md).
 5. On update, the `PriceDataSeries` of the object is changed like so:
    1. `PriceData` objects for (`BaseAsset`, `QuoteAsset`) token pairs that appear in the transaction but not the object are copied to the object.
    2. `PriceData` objects for token pairs that appear in both the transaction and the object have `AssetPrice` overwritten in the object. `Scale` is overwritten if the transaction has `Scale`, and is omitted otherwise.
@@ -269,7 +269,7 @@ An `OracleSet` transaction uniquely identifies a `PriceOracle object` with its `
 
    The order of token pairs in the transaction is not important because the token pair uniquely identifies the location of the `PriceData` object in the `PriceDataSeries` array of the `PriceOracle` object.
 
-6. `fixIncludeKeyletFields`: `OracleDocumentID` is set on the object if it is not present. See [XLS-47.2](./47.2-fix-include-keylet-fields/README.md).
+6. `fixIncludeKeyletFields`: `OracleDocumentID` is set on the object if it is not present. See [XLS-47.3](./47.3-fix-include-keylet-fields/README.md).
 7. `PreviousTxnID`, and `PreviousTxnLgrSeq` are set in the same manner as for an `AccountSet` transaction.
 8. The `OwnerCount` of the account changes by the difference in the reserve count before and after the transaction: 0 for no object, 1 for 1 - 5 objects, 2 for 6 - 10 objects.
 
@@ -575,6 +575,6 @@ Before the transaction can be submitted to create a new `PriceOracle` instance, 
 
 ## Appendix B: Changelog
 
-- [XLS-47.1](./47.1-fix-price-oracle-order/README.md): `fixPriceOracleOrder`. A new `PriceOracle` stores its `PriceDataSeries` sorted by token pair.
-- [XLS-47.2](./47.2-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields`. `PriceOracle` stores `OracleDocumentID`.
-- [XLS-47.3](./47.3-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
+- [XLS-47.1](./47.1-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
+- [XLS-47.2](./47.2-fix-price-oracle-order/README.md): `fixPriceOracleOrder`. A new `PriceOracle` stores its `PriceDataSeries` sorted by token pair.
+- [XLS-47.3](./47.3-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields`. `PriceOracle` stores `OracleDocumentID`.
