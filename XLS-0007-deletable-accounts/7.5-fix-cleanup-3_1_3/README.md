@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_1_3` amendment, an `AccountDelete` with `CredentialIDs` stops and returns the error if the deletion of an expired credential fails. Without this amendment, the transaction ignores the error and fails with `tecEXPIRED`. The same change applies to every transaction that has `CredentialIDs` ([XLS-70.3 §3.1.1.1](../../XLS-0070-credentials/70.3-fix-cleanup-3_1_3/README.md#3111-protocol-level-failures)).
+Under the `fixCleanup3_1_3` amendment, an `AccountDelete` with `CredentialIDs` stops and returns the error if the deletion of an expired credential fails. Without this amendment, the transaction ignores the error and fails with `tecEXPIRED`. The same change applies to every transaction that has `CredentialIDs` ([XLS-70.4 §3.1.1.1](../../XLS-0070-credentials/70.4-fix-cleanup-3_1_3/README.md#3111-protocol-level-failures)).
 
 ## 2. Motivation
 

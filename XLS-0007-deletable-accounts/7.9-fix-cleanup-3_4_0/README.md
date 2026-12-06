@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_4_0` amendment, an `AccountDelete` fails with `temMALFORMED` if an entry of its `CredentialIDs` field is zero. The same change applies to every transaction that has `CredentialIDs` ([XLS-70.5 §3.1.1.1](../../XLS-0070-credentials/70.5-fix-cleanup-3_4_0/README.md#3111-data-verification)).
+Under the `fixCleanup3_4_0` amendment, an `AccountDelete` fails with `temMALFORMED` if an entry of its `CredentialIDs` field is zero. The same change applies to every transaction that has `CredentialIDs` ([XLS-70.7 §3.1.1.1](../../XLS-0070-credentials/70.7-fix-cleanup-3_4_0/README.md#3111-data-verification)).
 
 ## 2. Motivation
 
