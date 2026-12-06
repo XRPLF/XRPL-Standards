@@ -22,7 +22,7 @@ The `fixCleanup3_3_0` amendment makes these changes to the parent [XLS-73](../RE
 - Only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry ([rippled#7295](https://github.com/XRPLF/rippled/pull/7295)).
 - A deleted `AMM` entry must have an `Account` field, and its AMM account must be deleted in the same transaction.
 
-[XLS-30.9 §3.1](../../XLS-0030-automated-market-maker/30.9-fix-cleanup-3_3_0/README.md#31-transaction-ammdeposit) and [§3.2](../../XLS-0030-automated-market-maker/30.9-fix-cleanup-3_3_0/README.md#32-transaction-ammwithdraw) describe the `AMMDeposit` and `AMMWithdraw` changes of this amendment. All other parent behavior is unchanged.
+[XLS-30.11 §3.1](../../XLS-0030-automated-market-maker/30.11-fix-cleanup-3_3_0/README.md#31-transaction-ammdeposit) and [§3.2](../../XLS-0030-automated-market-maker/30.11-fix-cleanup-3_3_0/README.md#32-transaction-ammwithdraw) describe the `AMMDeposit` and `AMMWithdraw` changes of this amendment. All other parent behavior is unchanged.
 
 ## 2. Motivation
 

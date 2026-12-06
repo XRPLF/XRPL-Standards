@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-The `fixAMMv1_2` amendment makes this change to the parent [XLS-73](../README.md): the `AMMClawback` withdrawal checks that the holder has the reserve for a trust line that the withdrawal must create. This is the same check that [XLS-30.2 §3.1.1](../../XLS-0030-automated-market-maker/30.2-fix-amm-v1_2/README.md#311-failure-conditions) adds to `AMMWithdraw`. With `fixCleanup3_4_0`, the check does not apply to `AMMClawback` ([XLS-73.5](../73.5-fix-cleanup-3_4_0/README.md)).
+The `fixAMMv1_2` amendment makes this change to the parent [XLS-73](../README.md): the `AMMClawback` withdrawal checks that the holder has the reserve for a trust line that the withdrawal must create. This is the same check that [XLS-30.3 §3.1.1](../../XLS-0030-automated-market-maker/30.3-fix-amm-v1_2/README.md#311-failure-conditions) adds to `AMMWithdraw`. With `fixCleanup3_4_0`, the check does not apply to `AMMClawback` ([XLS-73.5](../73.5-fix-cleanup-3_4_0/README.md)).
 
 All other parent behavior is unchanged.
 

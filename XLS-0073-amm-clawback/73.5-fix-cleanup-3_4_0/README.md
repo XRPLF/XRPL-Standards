@@ -22,7 +22,7 @@ The `fixCleanup3_4_0` amendment makes these changes to the parent [XLS-73](../RE
 - The holder's reserve does not stop the clawback when the withdrawal must create a trust line for the holder ([rippled#7796](https://github.com/XRPLF/rippled/pull/7796)).
 - The frozen transfer invariant lets `AMMClawback` move funds on a frozen or deep-frozen AMM trust line ([rippled#6959](https://github.com/XRPLF/rippled/pull/6959)). [XLS-77.3 §3.1.1](../../XLS-0077-deep-freeze/77.3-fix-cleanup-3_4_0/README.md#311-invariants) describes this change.
 
-[XLS-30.10 §3](../../XLS-0030-automated-market-maker/30.10-fix-cleanup-3_4_0/README.md#3-specification) describes the other changes of this amendment. All other parent behavior is unchanged.
+[XLS-30.12 §3](../../XLS-0030-automated-market-maker/30.12-fix-cleanup-3_4_0/README.md#3-specification) describes the other changes of this amendment. All other parent behavior is unchanged.
 
 ## 2. Motivation
 

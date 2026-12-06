@@ -56,7 +56,7 @@ Adds to parent [§3.3.4.2](../README.md#3342-protocol-level-failures), during `d
 
 ## 4. Rationale
 
-`AMMClawback` is a withdrawal, so it uses the same last-provider rule as `AMMWithdraw`. The rounding of the LP tokens up and of the amounts down is the `AMMWithdraw` rounding of [XLS-30.3 §3.2.1](../../XLS-0030-automated-market-maker/30.3-fix-amm-v1_3/README.md#321-state-changes).
+`AMMClawback` is a withdrawal, so it uses the same last-provider rule as `AMMWithdraw`. The rounding of the LP tokens up and of the amounts down is the `AMMWithdraw` rounding of [XLS-30.7 §3.2.1](../../XLS-0030-automated-market-maker/30.7-fix-amm-v1_3/README.md#321-state-changes).
 
 ## 5. Security Considerations
 
