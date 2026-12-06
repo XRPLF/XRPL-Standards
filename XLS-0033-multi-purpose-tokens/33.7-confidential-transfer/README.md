@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.8
+  xls: 33.7
   title: Confidential Transfers for Multi-Purpose Tokens
   description: This amendment introduces Confidential Transfers for Multi-Purpose Tokens (MPTs) on the XRP Ledger.
   implementation: https://github.com/XRPLF/rippled/pull/5860
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
   created: 2026-01-15
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 33.8 Confidential Transfers for Multi-Purpose Tokens
+# 33.7 Confidential Transfers for Multi-Purpose Tokens
 
 ## 1. Abstract
 
@@ -57,4 +57,4 @@ The confidential transactions and the cryptography are new primitives with their
 
 ## 5. Security Considerations
 
-See [XLS-96](../../XLS-0096-confidential-mpt/README.md). The `MPToken` deletion check makes sure that a holder cannot delete an entry that may still hold an encrypted balance.
+See [XLS-96 §5](../../XLS-0096-confidential-mpt/README.md#5-security-considerations). The `MPToken` deletion check makes sure that a holder cannot delete an entry that may still hold an encrypted balance.

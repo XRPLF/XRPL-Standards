@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.4
+  xls: 33.9
   title: MPT Transfer Fee Arithmetic and Invariants
   description: Computes MPT transfer fees in exact integer arithmetic and adds invariants for issuance flags and MPToken deletion
   implementation: https://github.com/XRPLF/rippled/pull/8302, https://github.com/XRPLF/rippled/pull/8152, https://github.com/XRPLF/rippled/pull/8209
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2026-12-04
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
-# 33.4 MPT Transfer Fee Arithmetic and Invariants
+# 33.9 MPT Transfer Fee Arithmetic and Invariants
 
 ## 1. Abstract
 
@@ -50,7 +50,7 @@ This changes parent [§3.1.2.6](../README.md#3126-transferfee) and [§3.6.4](../
   1. The cost is `Amount × rate / 1,000,000,000`, rounded up. If the cost cannot be represented, it is greater than any `maxSend`.
   2. If `tfPartialPayment` is set and the cost is greater than `maxSend`, the delivered amount is `maxSend × 1,000,000,000 / rate`, rounded down.
 
-The sender pays the delivered amount plus the transfer fee on it, rounded up. The same rounding applies to every other MPT transfer that charges the transfer fee, for example a third-party `VaultWithdraw` ([XLS-65.6](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md)).
+The sender pays the delivered amount plus the transfer fee on it, rounded up. The same rounding applies to every other MPT transfer that charges the transfer fee, for example a third-party `VaultWithdraw` ([XLS-65.6 §3.3.1](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md#331-transfer-fee)).
 
 #### 3.1.3. Failure Conditions
 
@@ -82,7 +82,7 @@ This adds an invariant to parent [§3.2.7](../README.md#327-invariants):
 
 7. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
 
-Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96](../../XLS-0096-confidential-mpt/README.md)). Before `fixCleanup3_5_0`, that invariant also rejects the deletion of an `MPToken` that had a non-zero `MPTAmount` before the transaction, whenever the issuance has a non-zero `ConfidentialOutstandingAmount`. With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
+Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96 §3.5.6](../../XLS-0096-confidential-mpt/README.md#356-invariants)). Before `fixCleanup3_5_0`, that invariant also rejects the deletion of an `MPToken` that had a non-zero `MPTAmount` before the transaction, whenever the issuance has a non-zero `ConfidentialOutstandingAmount`. With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
 
 ## 4. Rationale
 

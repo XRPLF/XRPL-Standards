@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.6
+  xls: 33.5
   title: Permissioned Domains for MPTs
   description: Allow MPT issuers to authorize holders through credentials accepted by a permissioned domain.
   implementation: https://github.com/XRPLF/rippled/pull/5509
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/267
   created: 2025-02-18
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
-# 33.6 Permissioned Domains for MPTs
+# 33.5 Permissioned Domains for MPTs
 
 ## 1. Abstract
 
@@ -49,8 +49,8 @@ Changes parent [§3.6.3.2](../README.md#3632-protocol-level-failures) items 4 an
 
 ## 4. Rationale
 
-The feature needs both amendments because the domain check uses the permissioned domain entry (`PermissionedDomains`) and the authorization model of vault shares (`SingleAssetVault`). Its rules are in XLS-90. This patch records only where XLS-33 changes.
+The feature needs both amendments because the domain check uses the permissioned domain entry (`PermissionedDomains`) and the authorization model of vault shares (`SingleAssetVault`). Its rules are in [XLS-90 §3](../../XLS-0090-multi-purpose-token-domain/README.md#3-specification). This patch records only where XLS-33 changes.
 
 ## 5. Security Considerations
 
-An issuer that sets a `DomainID` gives authorization decisions to the owner of the domain and to the credential issuers it accepts. See [XLS-90](../../XLS-0090-multi-purpose-token-domain/README.md) §8.
+An issuer that sets a `DomainID` gives authorization decisions to the owner of the domain and to the credential issuers it accepts. See [XLS-90 §8](../../XLS-0090-multi-purpose-token-domain/README.md#8-security-considerations).

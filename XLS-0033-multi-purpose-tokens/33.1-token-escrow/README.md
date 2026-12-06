@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.5
+  xls: 33.1
   title: Token-Enabled Escrows
   description: Enhancement to existing Escrow functionality to support both Trustline-based tokens (IOUs) and Multi-Purpose Tokens (MPTs)
   implementation: https://github.com/XRPLF/rippled/pull/5185
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   created: 2024-11-07
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 33.5 Token-Enabled Escrows
+# 33.1 Token-Enabled Escrows
 
 ## 1. Abstract
 
@@ -27,7 +27,7 @@ An MPT in an escrow is no longer in the holder's `MPTAmount`, but it is still ou
 
 #### 3.1.1. Fields
 
-Adds the optional `LockedAmount` field: the total MPT amount in all escrows for this issuance ([XLS-85](../../XLS-0085-token-escrow/README.md)). Changes parent [§3.1.2](../README.md#312-fields).
+Adds the optional `LockedAmount` field: the total MPT amount in all escrows for this issuance ([XLS-85 §2.3.2](../../XLS-0085-token-escrow/README.md#232-fields)). Changes parent [§3.1.2](../README.md#312-fields).
 
 #### 3.1.2. Deletion
 
@@ -53,8 +53,8 @@ Changes parent [§3.1.8](../README.md#318-invariants) invariant 2: the sum of ho
 
 ## 4. Rationale
 
-XLS-85 adds a new use of MPT balances, not a change to MPTs themselves. Its own specification holds the escrow rules. This patch records only the MPT fields and checks that it adds, so that the XLS-33 parent stays complete.
+XLS-85 adds a new use of MPT balances, not a change to MPTs themselves. Its own specification holds the escrow rules ([XLS-85 §2](../../XLS-0085-token-escrow/README.md#2-specification)). This patch records only the MPT fields and checks that it adds, so that the XLS-33 parent stays complete.
 
 ## 5. Security Considerations
 
-The `LockedAmount` deletion checks make sure that an escrowed MPT always has an issuance and a holder entry to return to. See [XLS-85](../../XLS-0085-token-escrow/README.md) for the security considerations of token escrows.
+The `LockedAmount` deletion checks make sure that an escrowed MPT always has an issuance and a holder entry to return to. See [XLS-85 §4](../../XLS-0085-token-escrow/README.md#4-security-considerations) for the security considerations of token escrows.

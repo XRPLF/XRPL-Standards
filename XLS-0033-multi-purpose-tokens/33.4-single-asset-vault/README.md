@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.9
+  xls: 33.4
   title: Single Asset Tokenized Vault
   description: On-chain primitive for aggregating assets from depositors using Multi-Purpose-Tokens for ownership shares
   implementation: https://github.com/XRPLF/rippled/pull/5224
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2024-04-12
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
-# 33.9 Single Asset Tokenized Vault
+# 33.4 Single Asset Tokenized Vault
 
 ## 1. Abstract
 
@@ -34,7 +34,7 @@ Vault shares and pseudo-account holders exposed some gaps in the MPT transaction
 
 #### 3.2.1. Failure Conditions
 
-Changes parent [§3.7.4.2](../README.md#3742-protocol-level-failures) item 4: a holder cannot delete a locked `MPToken` (`tecNO_PERMISSION`). `fixCleanup3_4_0` replaces this rule ([XLS-33.3](../33.3-fix-cleanup-3_4_0/README.md)).
+Changes parent [§3.7.4.2](../README.md#3742-protocol-level-failures) item 4: a holder cannot delete a locked `MPToken` (`tecNO_PERMISSION`). `fixCleanup3_4_0` replaces this rule ([XLS-33.8](../33.8-fix-cleanup-3_4_0/README.md)).
 
 ### 3.3. Transaction: `Clawback`
 
@@ -50,8 +50,8 @@ Changes parent [§3.2.7](../README.md#327-invariants) invariant 1: a transaction
 
 ## 4. Rationale
 
-These checks became necessary when vaults started to issue MPTs and to hold them through pseudo-accounts. They are useful for every MPT, so the amendment applies them without a restriction to vault shares. The vault rules stay in XLS-65.
+These checks became necessary when vaults started to issue MPTs and to hold them through pseudo-accounts. They are useful for every MPT, so the amendment applies them without a restriction to vault shares. The vault rules stay in [XLS-65 §3.1.10](../../XLS-0065-single-asset-vault/README.md#3110-vault-shares).
 
 ## 5. Security Considerations
 
-A pseudo-account cannot sign a transaction, so a clawback from it would move value out of a vault without the vault accounting. The `tecPSEUDO_ACCOUNT` check prevents that. See [XLS-65](../../XLS-0065-single-asset-vault/README.md) for the vault security considerations.
+A pseudo-account cannot sign a transaction, so a clawback from it would move value out of a vault without the vault accounting. The `tecPSEUDO_ACCOUNT` check prevents that. See [XLS-65 §5](../../XLS-0065-single-asset-vault/README.md#5-security-considerations) for the vault security considerations.

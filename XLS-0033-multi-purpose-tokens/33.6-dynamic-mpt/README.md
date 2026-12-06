@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.7
+  xls: 33.6
   title: Dynamic Multi-Purpose Tokens
   description: This amendment enables selected fields and flags of MPTokenIssuance to be updated after creation.
   implementation: https://github.com/XRPLF/rippled/commit/033dca2f0e709360cc305b0e7a18615d642d114a; https://github.com/XRPLF/rippled/pull/7439; https://github.com/XRPLF/rippled/pull/5705
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/289
   created: 2025-06-09
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 33.7 Dynamic Multi-Purpose Tokens
+# 33.6 Dynamic Multi-Purpose Tokens
 
 ## 1. Abstract
 
@@ -47,8 +47,8 @@ Changes parent [§3.5.4.2](../README.md#3542-protocol-level-failures) item 2: an
 
 ## 4. Rationale
 
-The capability flags can only be set, not cleared, so a holder never loses a capability, such as transferability, that the MPT had when the holder acquired it. The rules are in XLS-94. This patch records only where XLS-33 changes.
+The capability flags can only be set, not cleared, so a holder never loses a capability, such as transferability, that the MPT had when the holder acquired it. The rules are in [XLS-94 §2.3.2](../../XLS-0094-dynamic-MPT/README.md#232-flags). This patch records only where XLS-33 changes.
 
 ## 5. Security Considerations
 
-An issuer can add capabilities such as `lsfMPTCanClawback` or `lsfMPTCanLock` after a holder acquires the MPT, unless `ImmutableFlags` prevents it. Holders should read `ImmutableFlags` before they acquire an MPT. See [XLS-94](../../XLS-0094-dynamic-MPT/README.md).
+An issuer can add capabilities such as `lsfMPTCanClawback` or `lsfMPTCanLock` after a holder acquires the MPT, unless `ImmutableFlags` prevents it. Holders should read `ImmutableFlags` before they acquire an MPT. See [XLS-94 §4](../../XLS-0094-dynamic-MPT/README.md#4-security-considerations).
