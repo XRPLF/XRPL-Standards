@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/100
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # 40.2 DID Owner Directory Limit
@@ -31,7 +31,7 @@ No fields are added or removed. The amendment changes the shared directory code,
 
 ##### 3.1.1.1. Protocol-Level Failures
 
-Replaces the `tecDIR_FULL` condition in [XLS-40](../README.md) §3.3.3.2:
+Replaces the `tecDIR_FULL` condition in [XLS-40 §3.3.3.2](../README.md#3332-protocol-level-failures):
 
 - Without `fixDirectoryLimit`: the owner directory of `Account` has 262,144 pages and no space for the object. (`tecDIR_FULL`)
 - With `fixDirectoryLimit`: there is no page limit. The transaction fails with `tecDIR_FULL` only if the next page index overflows.

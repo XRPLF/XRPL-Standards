@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/100
   created: 2023-03-30
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # Decentralized Identity on XRP Ledger
@@ -48,7 +48,7 @@ This proposal chooses to recommend W3C DID identity standard to satisfy the foll
 - `fixDirectoryLimit`, as described in [XLS-40.2](./40.2-fix-directory-limit/README.md):
   - removes the 262,144-page owner-directory limit that can make `DIDSet` fail with `tecDIR_FULL`
 - Later feature amendments that have their own XLS and change DID behavior:
-  - `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)), as described in [XLS-40.3](./40.3-sponsor/README.md): a `DID` object cannot be reserve-sponsored, and `DIDSet` and `DIDDelete` reject `spfSponsorReserve`
+  - `Sponsor` ([XLS-68 §3.2.3.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types)), as described in [XLS-40.3](./40.3-sponsor/README.md): a `DID` object cannot be reserve-sponsored, and `DIDSet` and `DIDDelete` reject `spfSponsorReserve`
 
 ## 3. Specification
 
@@ -61,6 +61,8 @@ We propose one new ledger object and two new transaction types.
   - `Create` the new ledger object `DID` with `URI`, and/or `Data`, and/or `DIDDocument` fields, thus adding the required reserve towards the account that initiated the transaction.
   - `Update` the mutable `URI`, `Data` and `DIDDocument` fields of the `DID` object.
 - **DIDDelete** is a new transaction type used to delete the `DID` object, thus reducing the reserve requirement towards the account that created the object.
+
+`DIDSet` and `DIDDelete` can be delegated with the `PermissionDelegationV1_1` amendment ([XLS-75 §3.3](../XLS-0075-permission-delegation/README.md#33-transaction-common-fields)), and they can be inner transactions of a `Batch` ([XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification)). Neither rule is specific to DID.
 
 The `did:xrpl` method supports the four CRUD operations: `Create` and `Update` with [`DIDSet`](#33-transaction-didset), `Read` as described in [DID Resolution (Read)](#314-did-resolution-read), and `Delete` with [`DIDDelete`](#34-transaction-diddelete).
 
@@ -88,7 +90,7 @@ The components specific to the XRPL network are the following:
   A DID that uses this method MUST begin with the following prefix: `did:xrpl`. Per the DID specification, this string MUST be in lowercase. The remainder of the DID, after the prefix, is specified below.
 
 - `method-specific-idstring` is formed by `network-id` and `xrpl-specific-idstring`
-  - `network-id`: `network-id` is a chain ID which is an identifier of XRP ledger networks. It specifies the underlying network instance where the `DID` is stored. Per [XLS-37 specification](../XLS-0037-concise-transaction-identifier-ctid/README.md), in XRPL Protocol Chains the Network ID should match the chosen peer port.
+  - `network-id`: `network-id` is a chain ID which is an identifier of XRP ledger networks. It specifies the underlying network instance where the `DID` is stored. Per [XLS-37 §4.1.1](../XLS-0037-concise-transaction-identifier-ctid/README.md#411-bit-allocations), in XRPL Protocol Chains the Network ID should match the chosen peer port.
 
 - `xrpl-specific-idstring` is generated as described in the next section.
 
@@ -145,34 +147,33 @@ Given the DID **did:xrpl:1:rpfqJrXg5uidNo2ZsRhRY6TiF1cvYmV9Fg**, do the followin
 
 ```
 {
-    "command": "ledger_entry",
-    "did": "rpfqJrXg5uidNo2ZsRhRY6TiF1cvYmV9Fg",
-    "ledger_index": 'validated',
-  }
+  "command": "ledger_entry",
+  "did": "rpfqJrXg5uidNo2ZsRhRY6TiF1cvYmV9Fg",
+  "ledger_index": "validated"
+}
 ```
 
-A sample response to the above query might look like this:
+A sample response to the above query might look like this. It is a historical example from a test network, so its hashes cannot be regenerated. The `index` value is the `DID` object ID of the account (see [Object Identifier](#321-object-identifier)).
 
 ```
 {
-  "index": '46813BE38B798B3752CA590D44E7FEADB17485649074403AD1761A2835CE91FF',
-  "ledger_hash": '4264238D7FBAF1BE54075BF69E63AAFE0CD33193EC15D08E6F4397B5389F181B',
+  "index": "46813BE38B798B3752CA590D44E7FEADB17485649074403AD1761A2835CE91FF",
+  "ledger_hash": "4264238D7FBAF1BE54075BF69E63AAFE0CD33193EC15D08E6F4397B5389F181B",
   "ledger_index": 4,
   "node": {
-    "Account": 'rpfqJrXg5uidNo2ZsRhRY6TiF1cvYmV9Fg',
-    "DIDDocument": '646F63',
-    "Data": '617474657374',
+    "Account": "rpfqJrXg5uidNo2ZsRhRY6TiF1cvYmV9Fg",
+    "DIDDocument": "646F63",
+    "Data": "617474657374",
     "Flags": 0,
-    "LedgerEntryType": 'DID',
-    "OwnerNode": '0',
-    "PreviousTxnID": 'A4C15DA185E6092DF5954FF62A1446220C61A5F60F0D93B4B09F708778E41120',
+    "LedgerEntryType": "DID",
+    "OwnerNode": "0",
+    "PreviousTxnID": "A4C15DA185E6092DF5954FF62A1446220C61A5F60F0D93B4B09F708778E41120",
     "PreviousTxnLgrSeq": 4,
-    "URI": '6469645F6578616D706C65',
-    "index": '46813BE38B798B3752CA590D44E7FEADB17485649074403AD1761A2835CE91FF'
+    "URI": "6469645F6578616D706C65",
+    "index": "46813BE38B798B3752CA590D44E7FEADB17485649074403AD1761A2835CE91FF"
   },
   "validated": true
 }
-
 ```
 
 Upon receiving this response:
@@ -182,6 +183,8 @@ Upon receiving this response:
 - Attestation data can be retrieved from the `Data` field.
 
 :notebook: It is recommended that the applications implementing this method extend it to enable DID document/data fetching from the retrieved URI.
+
+If the account has no `DID` object, `ledger_entry` fails with `entryNotFound`.
 
 Alternatively, one can use the [`account_objects`](https://xrpl.org/account_objects.html#) command. Use the `account` field to specify the Account ID to retrieve all objects owned by that account, including `DID` object in the raw ledger format. Or optionally use the `type` field to filter the results by `ledger_entry` type, i.e. `DID` to retrieve the contents of just the `DID` object.
 
@@ -207,16 +210,17 @@ We propose a new ledger object called **`DID`** that holds references to or data
 
 `DID` object may have the following required and optional fields.
 
-| Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                  |
-| ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
-| LedgerEntryType   | Yes      | Yes      | UINT16        | `0x0049`      | Identifies the type of ledger object. The proposal recommends the value `0x0049` as the reserved entry type. |
-| Account           | Yes      | Yes      | ACCOUNT       | N/A           | The account that owns the `DID` object.                                                                      |
-| URI               | No       | No       | BLOB          | N/A           | A URI that SHOULD point to the corresponding DID document or to the data associated with the DID.            |
-| Data              | No       | No       | BLOB          | N/A           | The public attestations of identity credentials associated with the DID.                                     |
-| DIDDocument       | No       | No       | BLOB          | N/A           | The DID document per W3C standards associated with the DID.                                                  |
-| OwnerNode         | No       | Yes      | UINT64        | N/A           | Hint for which page this object appears on in the owner directory.                                           |
-| PreviousTxnID     | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                             |
-| PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.               |
+| Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                       |
+| ----------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------- |
+| LedgerEntryType   | Yes      | Yes      | UINT16        | `0x0049`      | Identifies this as a `DID` object. The value is `0x0049` (JSON `"DID"`).                          |
+| Flags             | No       | Yes      | UINT32        | `0`           | The `DID` object defines no flags, so the value is always `0`.                                    |
+| Account           | Yes      | Yes      | ACCOUNT       | N/A           | The account that owns the `DID` object.                                                           |
+| URI               | No       | No       | BLOB          | N/A           | A URI that SHOULD point to the corresponding DID document or to the data associated with the DID. |
+| Data              | No       | No       | BLOB          | N/A           | The public attestations of identity credentials associated with the DID.                          |
+| DIDDocument       | No       | No       | BLOB          | N/A           | The DID document per W3C standards associated with the DID.                                       |
+| OwnerNode         | No       | Yes      | UINT64        | N/A           | Hint for which page this object appears on in the owner directory.                                |
+| PreviousTxnID     | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                  |
+| PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.    |
 
 With the `Sponsor` amendment, the common `Sponsor` field is defined for all ledger entries, but a `DID` object never has it (see [XLS-40.3](./40.3-sponsor/README.md)).
 
@@ -261,30 +265,39 @@ The `DID` object increments the `OwnerCount` of `Account` by one, so it requires
 
 `DIDSet` and `DIDDelete` add no transaction-specific invariants. The general invariants apply. One of them is specific to account deletion:
 
-1. If a transaction deletes an `AccountRoot`, the `DID` object of that account does not exist after the transaction. A violation is always logged. It fails the transaction only if one or more of `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, and `LendingProtocol` is enabled.
+1. `AccountRootsDeletedClean`: if a transaction deletes an `AccountRoot`, the `DID` object of that account does not exist after the transaction. A violation is always logged. It fails the transaction only if one or more of `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, and `LendingProtocol` is enabled.
+
+These general invariant checkers also apply to the `DID` object, as to every ledger entry:
+
+- `LedgerEntryTypesMatch`: a transaction does not change the `LedgerEntryType` of an entry, and does not add an entry of an unknown type. No amendment gate.
+- `NoModifiedUnmodifiableFields`: a transaction does not change `LedgerEntryType` or `LedgerIndex` of an existing entry. A violation is always logged. It fails the transaction only if `LendingProtocol` is enabled.
+
+No invariant checker tests that `Account` is constant, or that a `DID` object has at least one of `URI`, `DIDDocument`, and `Data`. The `DIDSet` checks in [Failure Conditions](#333-failure-conditions) enforce the second rule.
 
 #### 3.2.7. RPC Name
 
 **RPC Type Name:** `did`
 
-The `ledger_entry` method accepts a `did` field that holds an account address. It returns the `DID` object of that account. If the value is not a valid account address, the method fails with `malformedAddress`.
+The `ledger_entry` method accepts a `did` field that holds an account address. It returns the `DID` object of that account. If the value is not a string that holds a valid, non-zero account address, the method fails with `malformedAddress`. If the object does not exist, it fails with `entryNotFound`.
+
+The `account_objects` method accepts `did` (or `DID`) as the `type` filter. With `deletion_blockers_only`, it does not return `DID` objects, because they do not block account deletion.
 
 #### 3.2.8. Example JSON
 
-The `node` object in the `ledger_entry` response in [DID Resolution (Read)](#3141-example):
+The `node` object in the `ledger_entry` response in [DID Resolution (Read)](#3141-example). It is a historical example; the `index` is the `DID` object ID of `Account`.
 
 ```
 {
-  "Account": 'rpfqJrXg5uidNo2ZsRhRY6TiF1cvYmV9Fg',
-  "DIDDocument": '646F63',
-  "Data": '617474657374',
+  "Account": "rpfqJrXg5uidNo2ZsRhRY6TiF1cvYmV9Fg",
+  "DIDDocument": "646F63",
+  "Data": "617474657374",
   "Flags": 0,
-  "LedgerEntryType": 'DID',
-  "OwnerNode": '0',
-  "PreviousTxnID": 'A4C15DA185E6092DF5954FF62A1446220C61A5F60F0D93B4B09F708778E41120',
+  "LedgerEntryType": "DID",
+  "OwnerNode": "0",
+  "PreviousTxnID": "A4C15DA185E6092DF5954FF62A1446220C61A5F60F0D93B4B09F708778E41120",
   "PreviousTxnLgrSeq": 4,
-  "URI": '6469645F6578616D706C65',
-  "index": '46813BE38B798B3752CA590D44E7FEADB17485649074403AD1761A2835CE91FF'
+  "URI": "6469645F6578616D706C65",
+  "index": "46813BE38B798B3752CA590D44E7FEADB17485649074403AD1761A2835CE91FF"
 }
 ```
 
@@ -314,10 +327,11 @@ The proposal introduces a new transaction type: **`DIDSet`** that can be used to
 
 ##### 3.3.3.1. Data Verification
 
-1. `Flags` has a bit set other than the universal transaction flags. (`temINVALID_FLAG`)
-2. None of `URI`, `DIDDocument`, and `Data` is present. (`temEMPTY_DID`)
-3. `URI`, `DIDDocument`, and `Data` are all present, and all three are empty. (`temEMPTY_DID`)
-4. `URI`, `DIDDocument`, or `Data` is longer than 256 bytes, the maximum length of the field (see [Fields](#322-fields)). (`temMALFORMED`)
+1. The `DID` amendment is not enabled. (`temDISABLED`)
+2. `Flags` has a bit set other than the universal transaction flags. (`temINVALID_FLAG`)
+3. None of `URI`, `DIDDocument`, and `Data` is present. (`temEMPTY_DID`)
+4. `URI`, `DIDDocument`, and `Data` are all present, and all three are empty. (`temEMPTY_DID`)
+5. `URI`, `DIDDocument`, or `Data` is longer than 256 bytes, the maximum length of the field (see [Fields](#322-fields)). (`temMALFORMED`)
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -329,10 +343,12 @@ The proposal introduces a new transaction type: **`DIDSet`** that can be used to
 #### 3.3.4. State Changes
 
 1. If the `DID` object associated with the `Account` does not exist, a successful `DIDSet` transaction creates a new `DID` object with the object ID in [Object Identifier](#321-object-identifier), computed from the Account ID of the `Account`. The new object gets each of `URI`, `DIDDocument`, and `Data` that the transaction has with a non-empty value. The transaction adds the object to the owner directory of `Account` and increments the `OwnerCount` of `Account` by one.
-2. If the `DID` object associated with the `Account` exists, a successful `DIDSet` transaction updates this object.
+2. If the `DID` object associated with the `Account` exists, a successful `DIDSet` transaction updates this object. An update does not change the `OwnerCount` of `Account` and has no reserve check.
 3. If the `URI`, `Data`, or `DIDDocument` fields are missing, they will remain unchanged. However, if they contain an empty string, they will be deleted, otherwise, they will be updated.
 
 #### 3.3.5. Example JSON
+
+An unsigned example. The `SigningPubKey` is the key of `Account`. The empty `Data` value has no effect on a new object, and removes `Data` from an existing object.
 
 ```
 {
@@ -342,10 +358,8 @@ The proposal introduces a new transaction type: **`DIDSet`** that can be used to
   "Sequence": 391,
   "URI": "697066733A2F2F62616679626569676479727A74357366703775646D37687537367568377932366E6634646675796C71616266336F636C67747179353566627A6469",
   "Data": "",
-  "SigningPubKey":"0330E7FC9D56BB25D6893BA3F317AE5BCF33B3291BD63DB32654A313222F7FD020",
-  ...
-
-  }
+  "SigningPubKey": "0330E7FC9D56BB25D6893BA3F317AE5BCF33B3291BD63DB32654A313222F7FD020"
+}
 ```
 
 ### 3.4. Transaction: `DIDDelete`
@@ -368,7 +382,8 @@ XRP ledger `DID` object owner or controller MAY want to delete the object. For t
 
 ##### 3.4.3.1. Data Verification
 
-1. `Flags` has a bit set other than the universal transaction flags. (`temINVALID_FLAG`)
+1. The `DID` amendment is not enabled. (`temDISABLED`)
+2. `Flags` has a bit set other than the universal transaction flags. (`temINVALID_FLAG`)
 
 ##### 3.4.3.2. Protocol-Level Failures
 
@@ -382,15 +397,15 @@ XRP ledger `DID` object owner or controller MAY want to delete the object. For t
 
 #### 3.4.5. Example JSON
 
+An unsigned example. The `SigningPubKey` is the key of `Account`.
+
 ```
 {
-    "TransactionType": "DIDDelete",
-    "Account": "rp4pqYgrTAtdPHuZd1ZQWxrzx45jxYcZex",
-    "Fee": "12",
-    "Sequence": 391,
-    "SigningPubKey":"0293A815C095DBA82FAC597A6BB9D338674DB93168156D84D18417AD509FFF5904",
-    "TxnSignature":"3044022011E9A7EE3C7AE9D202848390522E6840F7F3ED098CD13E...",
-    ...
+  "TransactionType": "DIDDelete",
+  "Account": "rp4pqYgrTAtdPHuZd1ZQWxrzx45jxYcZex",
+  "Fee": "12",
+  "Sequence": 391,
+  "SigningPubKey": "0293A815C095DBA82FAC597A6BB9D338674DB93168156D84D18417AD509FFF5904"
 }
 ```
 
@@ -468,4 +483,4 @@ A Universal Resolver is an identifier resolver that works with any decentralized
 
 - [XLS-40.1](./40.1-fix-empty-did/README.md): `fixEmptyDID`. `DIDSet` cannot create a `DID` object that has no `URI`, `DIDDocument`, or `Data`.
 - [XLS-40.2](./40.2-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
-- [XLS-40.3](./40.3-sponsor/README.md): `Sponsor` (XLS-68). A `DID` object cannot be reserve-sponsored.
+- [XLS-40.3](./40.3-sponsor/README.md): `Sponsor` ([XLS-68 §3.2.3.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types)). A `DID` object cannot be reserve-sponsored.
