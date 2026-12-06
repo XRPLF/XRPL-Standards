@@ -16,7 +16,7 @@
 
 ## 1. Abstract
 
-An issuer can require explicit authorization for accounts to hold a Multi-Purpose Token (MPT). This proposal additionally lets the issuer associate the issuance with an [XLS-80 Permissioned Domain](../XLS-0080-permissioned-domains/README.md). An account is then authorized if it has credentials accepted by the domain or has explicit authorization from the MPT issuer.
+An issuer can require explicit authorization for accounts to hold a Multi-Purpose Token (MPT). This proposal additionally lets the issuer associate the issuance with an [XLS-80 Permissioned Domain](../XLS-0080-permissioned-domains/README.md#31-ledger-entry-permissioneddomain). An account is then authorized if it has credentials accepted by the domain or has explicit authorization from the MPT issuer.
 
 ## 2. Motivation
 
@@ -34,7 +34,7 @@ An `MPTokenIssuance` with a `DomainID` must also have `lsfMPTRequireAuth` set. W
 
 Permissioned-domain and explicit issuer authorization therefore form a union. Authorization is evaluated against the current `MPTokenIssuance.DomainID`; no domain-related flag is added to individual `MPToken` objects.
 
-A valid credential is a `Credential` entry whose `Subject` is the account, whose `Issuer` and `CredentialType` match an entry of the domain's `AcceptedCredentials`, that has `lsfAccepted` set, and that is not expired (the parent ledger close time is not greater than its `Expiration`). This is domain membership as [XLS-80](../XLS-0080-permissioned-domains/README.md) defines it. The domain owner has no exemption: it is authorized only through a credential or an authorized `MPToken`.
+A valid credential is a `Credential` entry whose `Subject` is the account, whose `Issuer` and `CredentialType` match an entry of the domain's `AcceptedCredentials`, that has `lsfAccepted` set, and that is not expired (the parent ledger close time is not greater than its `Expiration`). This is domain membership as [XLS-80 §3.1.2.2](../XLS-0080-permissioned-domains/README.md#3122-domain-membership) defines it. The domain owner has no exemption: it is authorized only through a credential or an authorized `MPToken`.
 
 The authorization check does not change the ledger. It does not delete expired credentials and does not create an `MPToken`. Its result depends on whether the account has an `MPToken`:
 
@@ -43,11 +43,11 @@ The authorization check does not change the ledger. It does not delete expired c
 
 These checks do not require an `MPToken`:
 
-- `EscrowCreate` (source and destination), `EscrowFinish` (destination) and `EscrowCancel` (source), under `TokenEscrow` ([XLS-85](../XLS-0085-token-escrow/README.md)).
-- `VaultWithdraw` and `LoanBrokerCoverWithdraw` when the destination is the submitter ([XLS-65](../XLS-0065-single-asset-vault/README.md), [XLS-66](../XLS-0066-lending-protocol/README.md)).
-- The cover payout of `LoanBrokerDelete` to the broker owner, under `fixCleanup3_5_0` ([XLS-66](../XLS-0066-lending-protocol/README.md)).
+- `EscrowCreate` (source and destination), `EscrowFinish` (destination) and `EscrowCancel` (source), under `TokenEscrow` ([XLS-85 §2.5.3.2](../XLS-0085-token-escrow/README.md#2532-protocol-level-failures), [§2.6.3.2](../XLS-0085-token-escrow/README.md#2632-protocol-level-failures), [§2.7.3.2](../XLS-0085-token-escrow/README.md#2732-protocol-level-failures)).
+- `VaultWithdraw` and `LoanBrokerCoverWithdraw` when the destination is the submitter ([XLS-65 §3.6.3.2](../XLS-0065-single-asset-vault/README.md#3632-protocol-level-failures), [XLS-66 §3.6.3.2](../XLS-0066-lending-protocol/README.md#3632-protocol-level-failures)).
+- The cover payout of `LoanBrokerDelete` to the broker owner, under `fixCleanup3_5_0` ([XLS-66 §3.4.3.2](../XLS-0066-lending-protocol/README.md#3432-protocol-level-failures)).
 
-All other checks of MPT authorization require an `MPToken`. Other specifications define the cases where a _pseudo-account_ or a vault share changes the check. See [XLS-65](../XLS-0065-single-asset-vault/README.md) for vault shares, including the `VaultDeposit` check that deletes expired credentials and creates the depositor's `MPToken`, and [XLS-64](../XLS-0064-pseudo-account/README.md) for pseudo-accounts.
+All other checks of MPT authorization require an `MPToken`. Other specifications define the cases where a _pseudo-account_ or a vault share changes the check. See [XLS-65 §3.1.10](../XLS-0065-single-asset-vault/README.md#3110-vault-shares) for vault shares, [XLS-65 §3.5.3.2](../XLS-0065-single-asset-vault/README.md#3532-protocol-level-failures) for the `VaultDeposit` check that deletes expired credentials and creates the depositor's `MPToken`, and [XLS-64 §3.2.3](../XLS-0064-pseudo-account/README.md#323-authorization) for pseudo-accounts.
 
 ### 3.1. Ledger Entry: `MPTokenIssuance`
 
@@ -57,7 +57,7 @@ The object identifier of this ledger entry does not change.
 
 #### 3.1.2. Fields
 
-This proposal adds the optional `DomainID` field to the existing `MPTokenIssuance` ledger entry. The table also shows the required fields of the entry, so that the example is self-contained. The other optional fields are in [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) §3.1.2.
+This proposal adds the optional `DomainID` field to the existing `MPTokenIssuance` ledger entry. The table also shows the required fields of the entry, so that the example is self-contained. The other optional fields are in [XLS-33 §3.1.2](../XLS-0033-multi-purpose-tokens/README.md#312-fields).
 
 | Field Name          | Constant | Required | Internal Type | Default Value | Description                                                               |
 | ------------------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ This proposal adds the optional `DomainID` field to the existing `MPTokenIssuanc
 
 ##### 3.1.2.1. `DomainID`
 
-If present, `DomainID` identifies the permissioned domain used to authorize MPT holders. The field is mutable and can be added, replaced, or removed with `MPTokenIssuanceSet`. On the share issuance of a private Vault, `VaultCreate` sets it, and `VaultSet` adds, replaces, or removes it ([XLS-65](../XLS-0065-single-asset-vault/README.md)).
+If present, `DomainID` identifies the permissioned domain used to authorize MPT holders. The field is mutable and can be added, replaced, or removed with `MPTokenIssuanceSet`. On the share issuance of a private Vault, `VaultCreate` sets it, and `VaultSet` adds, replaces, or removes it ([XLS-65 §3.2.5](../XLS-0065-single-asset-vault/README.md#325-state-changes), [§3.3.4](../XLS-0065-single-asset-vault/README.md#334-state-changes)).
 
 The referenced `PermissionedDomain` can be deleted while an issuance names it. The issuance keeps the `DomainID`, and the domain check then fails as described in §3.
 
@@ -97,9 +97,9 @@ The deletion rules of this ledger entry do not change.
 
 1. If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
 
-No invariant checker tests this rule. The transactor checks enforce it: `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` (§3.2.3, §3.3.3), `VaultCreate`, and `VaultSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. Under `fixCleanup3_5_0`, the `MPTokenIssuance` invariant fails a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked` ([XLS-33.4](../XLS-0033-multi-purpose-tokens/33.4-fix-cleanup-3_5_0/README.md)). This also keeps `lsfMPTRequireAuth` set.
+No invariant checker tests this rule. The transactor checks enforce it: `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` (§3.2.3, §3.3.3), `VaultCreate`, and `VaultSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. Under `fixCleanup3_5_0`, the `MPTokenIssuance` invariant fails a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked` ([XLS-33.4 §3.2.2](../XLS-0033-multi-purpose-tokens/33.4-fix-cleanup-3_5_0/README.md#322-invariants)). This also keeps `lsfMPTRequireAuth` set.
 
-The MPT transfer invariant of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) §3.2.7 (invariant 4) uses the authorization check of §3 for each holder whose balance changes. A holder that is authorized only through the domain therefore passes it. That invariant fails the transaction only under `fixCleanup3_4_0` ([XLS-33.3](../XLS-0033-multi-purpose-tokens/33.3-fix-cleanup-3_4_0/README.md)). Before it, a violation is only logged.
+The MPT transfer invariant of [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants) (invariant 4) uses the authorization check of §3 for each holder whose balance changes. A holder that is authorized only through the domain therefore passes it. That invariant fails the transaction only under `fixCleanup3_4_0` ([XLS-33.3 §3.1.3](../XLS-0033-multi-purpose-tokens/33.3-fix-cleanup-3_4_0/README.md#313-invariants)). Before it, a violation is only logged.
 
 #### 3.1.8. RPC Name
 
@@ -147,7 +147,7 @@ The fee for this transaction does not change.
 2. `DomainID` is zero. (`temMALFORMED`)
 3. `DomainID` is present but `tfMPTRequireAuth` is not set. (`temMALFORMED`)
 
-Failure 1 runs after the `MPTokensV1` check and before the flags check of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) §3.3.4.1. Failures 2 and 3 run after the `TransferFee` checks and before the `MPTokenMetadata` and `MaximumAmount` checks.
+Failure 1 runs after the `MPTokensV1` check and before the flags check of [XLS-33 §3.3.4.1](../XLS-0033-multi-purpose-tokens/README.md#3341-data-verification). Failures 2 and 3 run after the `TransferFee` checks and before the `MPTokenMetadata` and `MaximumAmount` checks.
 
 `MPTokenIssuanceCreate` does not require the referenced permissioned domain to exist when the issuance is created.
 
@@ -198,7 +198,7 @@ The fee for this transaction does not change.
 1. `DomainID` is present but either `SingleAssetVault` or `PermissionedDomains` is disabled. (`temDISABLED`) This runs after the `MPTokensV1` check and before the flags check.
 2. Both `DomainID` and `Holder` are present. (`temMALFORMED`) This runs before the `tfMPTLock` and `tfMPTUnlock` check.
 
-A `DomainID` is a change, so a transaction with `Flags` 0 and only `DomainID` does not fail the "nothing to change" check of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) §3.5.4.1.
+A `DomainID` is a change, so a transaction with `Flags` 0 and only `DomainID` does not fail the "nothing to change" check of [XLS-33 §3.5.4.1](../XLS-0033-multi-purpose-tokens/README.md#3541-data-verification).
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -207,7 +207,7 @@ A `DomainID` is a change, so a transaction with `Flags` 0 and only `DomainID` do
 3. `DomainID` is present and the issuance does not have `lsfMPTRequireAuth` set. (`tecNO_PERMISSION`) This applies also to a zero `DomainID`. The check reads the issuance before the transaction, so `tfMPTSetRequireAuth` in the same transaction does not satisfy it.
 4. `DomainID` is non-zero and the referenced `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
 
-Failures 1 and 2 are not specific to `DomainID`. They apply to every `MPTokenIssuanceSet`. The other checks of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) §3.5.4.2 also apply. The `lsfMPTCanLock` check runs between failures 1 and 2, and the `Holder` checks run between failures 2 and 3. Failures 3 and 4 run before the checks that `DynamicMPT` and `ConfidentialTransfer` add.
+Failures 1 and 2 are not specific to `DomainID`. They apply to every `MPTokenIssuanceSet`. The other checks of [XLS-33 §3.5.4.2](../XLS-0033-multi-purpose-tokens/README.md#3542-protocol-level-failures) also apply. The `lsfMPTCanLock` check runs between failures 1 and 2, and the `Holder` checks run between failures 2 and 3. Failures 3 and 4 run before the checks that `DynamicMPT` and `ConfidentialTransfer` add.
 
 #### 3.3.4. State Changes
 
@@ -216,7 +216,7 @@ Failures 1 and 2 are not specific to `DomainID`. They apply to every `MPTokenIss
 1. If `DomainID` is non-zero, add or replace `MPTokenIssuance.DomainID`.
 2. If `DomainID` is zero, remove `MPTokenIssuance.DomainID` if it is present.
 
-The granular permissions `MPTokenIssuanceLock` and `MPTokenIssuanceUnlock` do not allow the `DomainID` field. A delegate that has only these permissions cannot send an `MPTokenIssuanceSet` with `DomainID`. (`terNO_DELEGATE_PERMISSION`) A delegate with the full `MPTokenIssuanceSet` permission can ([XLS-74](../XLS-0074-account-permissions/README.md)).
+The granular permissions `MPTokenIssuanceLock` and `MPTokenIssuanceUnlock` do not allow the `DomainID` field. A delegate that has only these permissions cannot send an `MPTokenIssuanceSet` with `DomainID`. (`terNO_DELEGATE_PERMISSION`) A delegate with the full `MPTokenIssuanceSet` permission can ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
 
 #### 3.3.5. Example JSON
 
@@ -234,7 +234,7 @@ The granular permissions `MPTokenIssuanceLock` and `MPTokenIssuanceUnlock` do no
 
 #### 3.4.1. Fields
 
-This proposal adds no fields to `Payment`. The relevant existing fields are shown for the example. The optional `DomainID` field of `Payment` ([XLS-81](../XLS-0081-permissioned-dex/README.md)) is not related to `MPTokenIssuance.DomainID`.
+This proposal adds no fields to `Payment`. The relevant existing fields are shown for the example. The optional `DomainID` field of `Payment` ([XLS-81 §3.4.1.1](../XLS-0081-permissioned-dex/README.md#3411-domainid)) is not related to `MPTokenIssuance.DomainID`.
 
 | Field Name        | Required? | JSON Type | Internal Type | Default Value | Description                   |
 | ----------------- | --------- | --------- | ------------- | ------------- | ----------------------------- |
