@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/199
   created: 2024-03-22
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
 # Simulating Transaction Execution
@@ -44,13 +44,17 @@ A valid request must have exactly one of `tx_blob` or `tx_json`. The transaction
 
 The transaction **must** be unsigned. Each `TxnSignature` field in the transaction must be absent or empty. This applies to the top-level `TxnSignature`, to the `TxnSignature` in each `Signers` entry, and to the same fields in `SponsorSignature`.
 
-The server does not verify signatures. It does check the signing keys and the signing accounts that the transaction names:
+The server does not verify signatures. It does check the signing keys and the signing accounts that the transaction names. The signing account is the [`Delegate`](../XLS-0075-permission-delegation/README.md#3311-delegate) account if the transaction has a `Delegate` field. Otherwise, it is `Account`.
 
 - If `SigningPubKey` is empty and `Signers` is absent, the server does not do the signature check. It also does not check `SponsorSignature`.
-- If `SigningPubKey` is not empty and `Signers` is absent, the server checks that the key can sign for `Account`. For example, the result is `tefMASTER_DISABLED` if the key is the master key and the master key is disabled.
-- If `Signers` is present, the server checks the signers against the signer list of `Account`. A signer with an empty `SigningPubKey` is checked only by its `Account`.
+- If `SigningPubKey` is not empty and `Signers` is absent, the server checks that the key can sign for the signing account. For example, the result is `tefMASTER_DISABLED` if the key is the master key and the master key is disabled.
+- If `Signers` is present, the server checks the signers against the signer list of the signing account. A signer with an empty `SigningPubKey` is checked only by its `Account`. A signer with a key that cannot sign for its `Account` gives a `tef` result, for example `tefBAD_SIGNATURE`.
 - If `SigningPubKey` is not empty and `Signers` is present, the result is `temINVALID`.
-- In the other cases, if `SponsorSignature` is present, the server checks it against the `Sponsor` account with the same key and signer rules.
+- In the other cases, if [`SponsorSignature`](../XLS-0068-sponsored-fees-and-reserves/README.md#3612-sponsorsignature) is present, the server checks it against the `Sponsor` account before it checks the signing account. It uses the first three rules above. The `temINVALID` rule does not apply to `SponsorSignature`: if `SponsorSignature` has both `SigningPubKey` and `Signers`, the server checks only `Signers`.
+- The server does not change a [`CounterpartySignature`](../XLS-0066-lending-protocol/README.md#3811-counterpartysignature) (`LoanSet`), and does not fill in its fields. It uses the same rules for it as for the top-level fields, including the `temINVALID` rule, and checks it against the counterparty account. A non-empty `TxnSignature` in `CounterpartySignature` gives `temINVALID`, not an RPC error. An empty `CounterpartySignature` object is accepted.
+- If the signing account is a pseudo-account, the result is `tefBAD_AUTH`, also if `SigningPubKey` is empty, when one of the amendments in [XLS-64 §3.2.1](../XLS-0064-pseudo-account/README.md#321-signing) is enabled.
+
+The server also does the usual key format checks. For example, a `SigningPubKey` that is not a valid public key gives `temBAD_SIGNATURE`.
 
 The server returns these results in `engine_result`. They are not RPC errors.
 
@@ -58,18 +62,23 @@ The server returns these results in `engine_result`. They are not RPC errors.
 
 If one of these fields is absent from the transaction, the server fills it in. The response contains the filled-in values. The server fills in the fields in the order of this table.
 
-| Field                            | Value                                                                                                                                                                                                                                                                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SigningPubKey`                  | An empty string.                                                                                                                                                                                                                                                                                                       |
-| `Signers[].Signer.SigningPubKey` | An empty string.                                                                                                                                                                                                                                                                                                       |
-| `Signers[].Signer.TxnSignature`  | An empty string.                                                                                                                                                                                                                                                                                                       |
-| `TxnSignature`                   | An empty string.                                                                                                                                                                                                                                                                                                       |
-| `SponsorSignature` fields        | The same as the four rows above, for the `SponsorSignature` object, with one difference: if `SponsorSignature` has `Signers`, the server does not fill in `SponsorSignature.SigningPubKey`.                                                                                                                            |
-| `Sequence`                       | `0` if the transaction has a `TicketSequence`. Otherwise, the next sequence number of `Account` that the server can queue. This value includes the transactions of that account in the server's transaction queue.                                                                                                     |
-| `NetworkID`                      | The network ID of the server, if it is greater than 1024. Otherwise, the server does not add the field.                                                                                                                                                                                                                |
-| `Fee`                            | The larger of two values: the base fee of the transaction, scaled by the server's load factor, and the fee that the open ledger currently requires. The server does not apply the load factor for admin and identified clients. The base fee counts each `Signers` entry, including the entries in `SponsorSignature`. |
+| Field                            | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SigningPubKey`                  | An empty string.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `Signers[].Signer.SigningPubKey` | An empty string.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `Signers[].Signer.TxnSignature`  | An empty string.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `TxnSignature`                   | An empty string.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `SponsorSignature` fields        | The same as the four rows above, for the `SponsorSignature` object, with one difference: if `SponsorSignature` has `Signers`, the server does not fill in `SponsorSignature.SigningPubKey`.                                                                                                                                                                                                                                                                                                                                                                   |
+| `Sequence`                       | `0` if the transaction has a `TicketSequence`. Otherwise, the next sequence number of `Account` that the server can queue. This value includes the transactions of that account in the server's transaction queue.                                                                                                                                                                                                                                                                                                                                            |
+| `NetworkID`                      | The network ID of the server, if it is greater than 1024. Otherwise, the server does not add the field.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `Fee`                            | The larger of two values: the base fee of the transaction, scaled by the server's load factor, and the open-ledger fee of a reference transaction (a transaction with a base fee of one reference fee). The base fee includes one reference fee for each `Signers` entry, including the entries in `SponsorSignature`, and the extra cost of the transaction type, if any. For admin and identified clients, the server uses the network load factor and not its local load factor, unless the local load factor is at least 4 times the network load factor. |
 
 If the auto-filled `Fee` is more than 10 times the base fee of the transaction, the request fails with `highFee`.
+
+The auto-filled `Fee` can be too low to apply:
+
+- The open-ledger part of the fee does not scale with the base fee of the transaction. If the open-ledger fee is high, the auto-filled `Fee` can be too low for a transaction with a base fee of more than one reference fee, for example a multi-signed transaction. The result is then `telCAN_NOT_QUEUE`.
+- The server applies the transaction without the fee reduction for admin and identified clients. If that reduction lowered the auto-filled `Fee`, the result is `telINSUF_FEE_P`.
 
 The server fills in `Sequence` and `Fee` from the current open ledger and the transaction queue. Thus a later `submit` of the same transaction can have a different result.
 
@@ -77,16 +86,20 @@ The server fills in `Sequence` and `Fee` from the current open ledger and the tr
 
 The server applies the transaction to a copy of the current open ledger, in dry-run mode. The server does not change the open ledger, does not add the transaction to the transaction queue, and does not relay the transaction to other servers.
 
-If the transaction cannot go directly into the open ledger, the result is `telCAN_NOT_QUEUE`. For example, this occurs if `Sequence` is not the current `Sequence` of `Account`, or if `Fee` is less than the fee that the open ledger requires.
+The server runs the same checks as `submit` (preflight, preclaim, and the transactor). It also runs the invariant checks, so the result can be `tecINVARIANT_FAILED` or `tefINVARIANT_FAILED`.
+
+If preflight fails, the result is the preflight result. Otherwise, if the transaction cannot go directly into the open ledger, the result is `telCAN_NOT_QUEUE`. For example, this occurs if `Account` does not exist in the open ledger, if `Sequence` is not the current `Sequence` of `Account`, or if `Fee` is less than the fee that the open ledger requires.
 
 The server does not simulate these transactions:
 
 - A `Batch` transaction. The request fails with `notImpl`.
-- A transaction with the `tfInnerBatchTxn` flag. The request fails with `invalidParams`.
+- A transaction with the [`tfInnerBatchTxn`](../XLS-0056-batch/README.md#212-flags) flag. The request fails with `invalidParams`.
 
 The server has no special rules for a transaction with a `Delegate` field, or for a sponsored transaction (with `Sponsor` and `SponsorSignature`), other than the signature rules above. It simulates them with the same rules as other transactions.
 
 A transaction with a `Bytecode` or `Gas` field can run WebAssembly code, and the server cannot charge for that work. Only admin clients can simulate such a transaction. The server checks only that the field is present, not its value.
+
+The request must use the transaction field names. For example, a `Payment` must use `Amount`. `DeliverMax` is not a transaction field, so a request with `DeliverMax` fails with `invalidParams`.
 
 #### 2.1.2. Response Fields
 
@@ -122,22 +135,30 @@ The RPC returns an error, and not the response shape above, in these conditions.
 6. The request has neither `tx_blob` nor `tx_json`. (`invalidParams`)
 7. The transaction does not have a `TransactionType` field. (`invalidParams`)
 8. The transaction does not have an `Account` field. (`invalidParams`)
-9. `Signers` is not an array, or one of its entries is not an object with a `Signer` object. (`invalidParams`)
-10. A top-level `TxnSignature`, or a `TxnSignature` in a `Signers` entry, is not empty. (`transactionSigned`)
-11. `SponsorSignature` is present and is not an object. (`invalidParams`)
-12. `SponsorSignature.Signers` is not an array, or one of its entries is not an object with a `Signer` object. (`invalidParams`)
-13. A `TxnSignature` in `SponsorSignature`, or in one of its `Signers` entries, is not empty. (`transactionSigned`)
-14. `Sequence` is absent and `Account` is not a valid address. (`srcActMalformed`)
-15. `Sequence` and `TicketSequence` are absent, and `Account` does not exist in the current open ledger. (`srcActNotFound`)
-16. `Fee` is absent, and the auto-filled fee is more than 10 times the base fee of the transaction. (`highFee`)
-17. A field of the transaction is unknown or has a value that is not correct for its type. (`invalidParams`)
-18. The server cannot make a transaction from the fields. (`invalidTransaction`)
-19. The transaction is a `Batch` transaction. (`notImpl`)
-20. The transaction has the `tfInnerBatchTxn` flag. (`invalidParams`)
-21. The transaction has a `Bytecode` or `Gas` field, and the client is not an admin. (`noPermission`)
-22. The server has an internal error while it simulates the transaction. (`internalSimulate`)
+9. `Signers` is present and is not an array. (`invalidParams`)
+10. For each `Signers` entry, in order: the entry is not an object with a `Signer` object (`invalidParams`), or its `TxnSignature` is not empty (`transactionSigned`).
+11. The top-level `TxnSignature` is not empty. (`transactionSigned`)
+12. `SponsorSignature` is present and is not an object. (`invalidParams`)
+13. `SponsorSignature.Signers` is present and is not an array. (`invalidParams`)
+14. For each `SponsorSignature.Signers` entry, in order: the same two checks as in condition 10.
+15. `SponsorSignature.TxnSignature` is not empty. (`transactionSigned`)
+16. `Sequence` is absent and `Account` is not a valid address. (`srcActMalformed`)
+17. `Sequence` and `TicketSequence` are absent, and `Account` does not exist in the current open ledger. (`srcActNotFound`)
+18. `Fee` is absent, and the auto-filled fee is more than 10 times the base fee of the transaction. (`highFee`)
+19. A field of the transaction is unknown (for example, `DeliverMax`), has a value that is not correct for its type, or is not allowed in its inner object. (`invalidParams`)
+20. The server cannot make a transaction from the fields, for example because a required field is missing. (`invalidTransaction`)
+21. The transaction is a `Batch` transaction. (`notImpl`)
+22. The transaction has the `tfInnerBatchTxn` flag. (`invalidParams`)
+23. The transaction has a `Bytecode` or `Gas` field, and the client is not an admin. (`noPermission`)
+24. The server has an internal error while it simulates the transaction. (`internalSimulate`)
 
-The server can also return the errors that it returns for all methods that need the current ledger. For example, a server that is not synced returns `notSynced`. In API version 1, it returns `noNetwork`, `noCurrent`, or `noClosed`.
+Before these checks, the server can return these errors, in this order:
+
+1. The client is not an admin or identified client, and the server has more than 500 client jobs in its job queue. (`tooBusy`)
+2. `simulate` is in `[disabled_public_rpcs]` and the client is not an admin. (`notSupported`)
+3. The server is amendment blocked. (`amendmentBlocked`)
+4. The validator list of the server has expired. (`unlBlocked`)
+5. The server is not synced, or it has no current or closed ledger that it can use. (`notSynced`; in API version 1, `noNetwork`, `noCurrent`, or `noClosed`)
 
 #### 2.1.4. Permissions
 
@@ -166,6 +187,8 @@ A server operator can put `simulate` in the `[disabled_public_rpcs]` configurati
 
 #### 2.1.6. Example Response
 
+This is an example. The ledger entries come from an earlier ledger, so the response cannot be generated again. The `hash` and the ledger entry IDs agree with the fields in the example.
+
 ```
 {
   "id": 2,
@@ -174,14 +197,14 @@ A server operator can put `simulate` in the `[disabled_public_rpcs]` configurati
     "engine_result": "tesSUCCESS",
     "engine_result_code": 0,
     "engine_result_message": "The simulated transaction would have been applied.",
-    "ledger_index": 3,
+    "ledger_index": 18555461,
     "meta": {
       "AffectedNodes": [
         {
           "ModifiedNode": {
             "FinalFields": {
               "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
-              "AccountTxnID": "4D5D90890F8D49519E4151938601EF3D0B30B16CD6A519D9C99102C9FA77F7E0",
+              "AccountTxnID": "698B9A21851464AE1DEE272511C131C495DF1F09C5FC29069BBCDA37EF1F9247",
               "Balance": "75159663",
               "Flags": 9043968,
               "OwnerCount": 5,
