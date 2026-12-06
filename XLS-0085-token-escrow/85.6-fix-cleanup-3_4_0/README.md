@@ -15,12 +15,13 @@
 
 ## 1. Abstract
 
-The `fixCleanup3_4_0` amendment makes two corrections to token escrows:
+The `fixCleanup3_4_0` amendment makes three corrections to token escrows:
 
 - `EscrowFinish` and `EscrowCancel` release the owner reserve of the `Escrow` before they create a trust line or `MPToken` for the account that receives the value.
 - When an MPT escrow finishes with a transfer fee, the delivered amount is computed in integer arithmetic and rounded down.
+- The MPT balance invariant fails the transaction when it finds a violation, and it also checks failed transactions.
 
-This patch changes the parent [XLS-85](../README.md) §2.6.3, §2.6.4, §2.7.3 and §2.7.4 only. All other parent behavior is unchanged.
+This patch changes the parent [XLS-85](../README.md) §2.2.6, §2.6.3, §2.6.4, §2.7.3 and §2.7.4 only. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
@@ -67,13 +68,28 @@ This changes parent [§2.6.4](../README.md#264-state-changes) item 4.2 for an MP
 - `TokenEscrow`: the fee is `Amount − Amount / (rate / 1,000,000,000)`, computed in decimal arithmetic with the division rounded up. The delivered amount is `Amount − fee`.
 - `fixCleanup3_4_0`: the delivered amount is `floor(Amount × 1,000,000,000 / rate)`, computed in integer arithmetic with a 128-bit intermediate value. The fee is `Amount − delivered amount`.
 
-The IOU rule does not change.
+The IOU rule does not change. For the overflow of the `TokenEscrow` rule, see [XLS-85.7](../85.7-fix-cleanup-3_5_0/README.md).
+
+### 3.3. Ledger Entry: `MPToken`
+
+#### 3.3.1. Fields
+
+No fields are added or removed.
+
+#### 3.3.2. Invariants
+
+This changes parent [§2.2.6](../README.md#226-invariants) invariant 2, the `OutstandingAmount` balance of `MPTAmount` and `LockedAmount`:
+
+- `TokenEscrow`: the `ValidMPTBalanceChanges` invariant checks only a successful transaction, and a violation is only logged.
+- `fixCleanup3_4_0`: a violation fails the transaction with `tecINVARIANT_FAILED`. The invariant also checks a transaction that fails with a `tec` code: such a transaction must not change the `MPTAmount` or `LockedAmount` of any `MPToken`. [XLS-33.3](../../XLS-0033-multi-purpose-tokens/33.3-fix-cleanup-3_4_0/README.md) specifies this change for all MPT transactions.
 
 ## 4. Rationale
 
 The source or the sponsor needs the reserve for one entry before and after the transaction. The reserve check must not ask for two.
 
-MPT amounts are integers. Integer arithmetic gives an exact result and cannot overflow. Rounding the delivered amount down gives any fraction of a unit to the fee, so the destination never receives more than the escrowed value net of the fee.
+MPT amounts are integers. Integer arithmetic gives an exact result and cannot overflow.
+
+An escrow moves MPT value between `MPTAmount`, `LockedAmount` and `OutstandingAmount`. An invariant that only logs a violation cannot stop a defect in that accounting. Rounding the delivered amount down gives any fraction of a unit to the fee, so the destination never receives more than the escrowed value net of the fee.
 
 ## 5. Security Considerations
 

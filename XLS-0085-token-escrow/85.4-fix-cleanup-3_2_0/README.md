@@ -59,10 +59,12 @@ No fields are added or removed.
 
 #### 3.2.2. Failure Conditions
 
-This changes parent [§2.7.3.2](../README.md#2732-protocol-level-failures) check 3:
+This changes parent [§2.7.3.2](../README.md#2732-protocol-level-failures) checks 3 and 4:
 
 - `TokenEscrow`: if the source submits the transaction and has no trust line, the transaction fails with `tefINTERNAL`.
 - `fixCleanup3_2_0`: if the source submits the transaction, has no trust line, and cannot pay the reserve for a new one, the transaction fails with `tecNO_LINE_INSUF_RESERVE`. The reserve check uses the source's `AccountRoot`.
+
+The same change applies to parent §2.7.3.2 check 4 for an MPT escrow: before the amendment, the reserve check for a new `MPToken` reads the `Escrow` entry and fails with `tefINTERNAL`. Under the amendment, it reads the source's `AccountRoot`. The parent rules that follow the reserve check do not change.
 
 #### 3.2.3. State Changes
 
