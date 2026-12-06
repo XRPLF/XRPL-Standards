@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2022-06-30
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # Automated Market Maker on XRP Ledger
@@ -135,6 +135,8 @@ Note that in this version, only equal-weighted two asset pools are supported. Ho
 
 A pool asset is XRP or a trust line token. A transaction in this specification that has an MPT as an asset or an amount fails with `temDISABLED`.
 
+Each AMM transaction can be sent by a delegate, as described in [XLS-75](../XLS-0075-permission-delegation/README.md).
+
 ### 3.1. Definitions
 
 1. **Conservation Function**: We propose a weighted geometric mean market maker (GM3) for AMM price discovery:
@@ -190,7 +192,7 @@ There is no reserve for the `AccountRoot` ledger entry created by an `AMMCreate`
 
 #### 3.2.5. Deletion
 
-**Deletion Transactions:** `AMMWithdraw`, [`AMMDelete`](#35-transaction-ammdelete)
+**Deletion Transactions:** `AMMWithdraw`, [`AMMDelete`](#35-transaction-ammdelete). Under `AMMClawback`, also `AMMClawback` ([XLS-73](../XLS-0073-amm-clawback/README.md)).
 
 **Deletion Conditions:**
 
@@ -211,14 +213,19 @@ The `AMM` entry, the AMM `AccountRoot`, and its owner directory are deleted toge
   - Compute `AccountID` = `RIPEMD160`(`SHA256`(`hash`)).
   - If no `AccountRoot` with that `AccountID` exists, use it.
 
-  If all 256 addresses exist, `AMMCreate` fails with `tecDUPLICATE`.
+  If all 256 addresses exist, `AMMCreate` fails with `tecDUPLICATE`. With `SingleAssetVault`, it fails earlier, in `preclaim`, with `terADDRESS_COLLISION`.
 
 - **Capabilities:** The new `AccountRoot` has a `Balance` of 0 and the flags `lsfDisableMaster`, `lsfDefaultRipple`, and `lsfDepositAuth`. It has no regular key and no signer list, so no transaction can be signed for it. Its `Sequence` is the sequence of the ledger that creates it. With `SingleAssetVault` or `LendingProtocol`, its `Sequence` is 0.
-- **Incoming funds:** An XRP `Payment` to the AMM account fails with `tecNO_PERMISSION`. A `TrustSet` that makes a new trust line to the AMM account is allowed only for its LP token (else `tecNO_PERMISSION`), and only if the AMM is not empty (else `tecAMM_EMPTY`). A `Clawback` against an AMM account fails with `tecAMM_ACCOUNT` (with `SingleAssetVault`, `tecPSEUDO_ACCOUNT`).
+- **Incoming funds:** An XRP `Payment` to the AMM account fails with `tecNO_PERMISSION`. A `TrustSet` that makes a new trust line to the AMM account is allowed only if the AMM is not empty (else `tecAMM_EMPTY`), and only for its LP token (else `tecNO_PERMISSION`). A `Clawback` against an AMM account fails with `tecAMM_ACCOUNT` (with `SingleAssetVault`, `tecPSEUDO_ACCOUNT`).
 
 #### 3.2.7. Invariants
 
-The AMM account follows the _pseudo-account_ invariants in [XLS-64](../XLS-0064-pseudo-account/README.md). With `fixCleanup3_5_0`, it may own only the entries listed in [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md).
+The AMM account follows the _pseudo-account_ invariants in [XLS-64](../XLS-0064-pseudo-account/README.md). These invariant checkers test the AMM account:
+
+- `ValidNewAccountRoot`: only `AMMCreate` (and the other transactions that make a _pseudo-account_) can create it. With `SingleAssetVault` or `LendingProtocol`, its `Sequence` is 0 and its flags are exactly `lsfDisableMaster`, `lsfDefaultRipple`, and `lsfDepositAuth`.
+- `ValidPseudoAccounts`: it has exactly one _pseudo-account_ field (`AMMID`), its `Sequence` does not change, it has the three flags above, it has no `RegularKey`, and it has no sponsorship fields. A violation fails the transaction only with `SingleAssetVault`. With `fixCleanup3_5_0`, it may own only the entries listed in [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md).
+- `AccountRootsNotDeleted`: a successful `AMMDelete` deletes exactly one `AccountRoot`. A successful `AMMWithdraw` or `AMMClawback` can delete one. No other AMM transaction can delete one.
+- `AccountRootsDeletedClean`: when the AMM account is deleted, the `AMM` entry that `AMMID` names is also deleted. A violation fails the transaction only with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`.
 
 #### 3.2.8. RPC Name
 
@@ -328,9 +335,9 @@ There is no reserve for the AMM `AccountRoot` or the `AMM` entry. Instead, `AMMC
 
 **Deletion Conditions:**
 
-1. When a transaction makes the `LPTokenBalance` 0, it deletes up to 512 of the AMM account's trust lines, which have a zero balance.
-   - If 512 or fewer trust lines are left, it deletes all of them, the AMM account's holdings, the `AMM` entry, the owner directory, and the AMM `AccountRoot`.
-   - If more than 512 trust lines are left, the AMM stays in the _empty state_: the `AMM` entry and the AMM account remain, with an `LPTokenBalance` of 0. The transaction still succeeds.
+1. When a transaction makes the `LPTokenBalance` 0, it deletes the AMM account's trust lines, which have a zero balance. It reads at most 512 entries of the AMM account's owner directory, and the `AMM` entry counts as one of them.
+   - If all trust lines are deleted within that limit, it then deletes the `AMM` entry, the owner directory, and the AMM `AccountRoot`.
+   - Else the AMM stays in the _empty state_: the `AMM` entry and the AMM account remain, with an `LPTokenBalance` of 0. The transaction still succeeds.
 2. An AMM in the empty state can be deleted with `AMMDelete`, or can get new liquidity with `AMMDeposit` and the `tfTwoAssetIfEmpty` flag.
 
 **Account Deletion Blocker:** No. The `AMM` entry is only in the AMM account's owner directory.
@@ -347,11 +354,17 @@ After each successful `AMMCreate`, `AMMDeposit`, `AMMWithdraw`, `AMMClawback`, `
 6. `AMMDelete`: on `tesSUCCESS`, the `AMM` entry is deleted. On `tecINCOMPLETE`, the `AMM` entry does not change.
 7. `Payment`, `OfferCreate`, and `CheckCash`: the `AMM` entry does not change. The pool balances can change.
 
-When `fixAMMv1_3` is not enabled, the server logs a violation of these rules but does not fail the transaction. With `fixAMMv1_3`, a violation fails the transaction with `tecINVARIANT_FAILED`. See [XLS-30.3](./30.3-fix-amm-v1_3/README.md). `fixCleanup3_3_0` and `fixCleanup3_5_0` add rules; see [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md) and [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md).
+The `ValidAMM` invariant checker tests these rules. It runs only when the result is `tesSUCCESS` or `tecINCOMPLETE`. When `fixAMMv1_3` is not enabled, the server logs a violation of these rules but does not fail the transaction. With `fixAMMv1_3`, a violation fails the transaction with `tecINVARIANT_FAILED`. See [XLS-30.3](./30.3-fix-amm-v1_3/README.md). `fixCleanup3_3_0` and `fixCleanup3_5_0` add rules; see [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md) and [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md).
+
+With `fixCleanup3_3_0`, the `ObjectHasPseudoAccount` invariant checker also requires that a deleted `AMM` entry has an `Account` field and that its AMM account is deleted in the same transaction.
+
+The payment engine also checks each AMM offer that it consumes, as described in [`Payment` Failure Conditions](#384-failure-conditions). That check is part of the transaction, not an invariant checker.
 
 #### 3.3.7. RPC Name
 
 **RPC Type Name:** `amm`
+
+The `ledger_entry` method finds an `AMM` entry with the `amm` field. Its value is the entry ID as a string, or an object with `asset` and `asset2`.
 
 #### 3.3.8. Example JSON
 
@@ -402,12 +415,12 @@ We define a new transaction **`AMMCreate`** specifically for creating a new AMM 
 
 #### 3.4.1. Fields
 
-| Field Name      | Required | JSON Type        | Internal Type | Default Value | Description                                                                                                       |
-| --------------- | -------- | ---------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| TransactionType | Yes      | string           | UINT16        | `AMMCreate`   | Specifies the new transaction type **`AMMCreate`**. The integer value is 35.                                      |
-| Amount          | Yes      | string or object | AMOUNT        | N/A           | Specifies one of the pool assets (XRP or token) of the AMM instance.                                              |
-| Amount2         | Yes      | string or object | AMOUNT        | N/A           | Specifies the other pool asset of the AMM instance.                                                               |
-| TradingFee      | Yes      | number           | UINT16        | N/A           | Specifies the fee, in basis point, to be charged to the traders for the trades executed against the AMM instance. |
+| Field Name      | Required | JSON Type        | Internal Type | Default Value | Description                                                                                                              |
+| --------------- | -------- | ---------------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| TransactionType | Yes      | string           | UINT16        | `AMMCreate`   | Specifies the new transaction type **`AMMCreate`**. The integer value is 35.                                             |
+| Amount          | Yes      | string or object | AMOUNT        | N/A           | Specifies one of the pool assets (XRP or token) of the AMM instance.                                                     |
+| Amount2         | Yes      | string or object | AMOUNT        | N/A           | Specifies the other pool asset of the AMM instance.                                                                      |
+| TradingFee      | Yes      | number           | UINT16        | N/A           | Specifies the fee, in units of 1/100,000, to be charged to the traders for the trades executed against the AMM instance. |
 
 ##### 3.4.1.1. `Amount` and `Amount2`
 
@@ -441,7 +454,7 @@ The checks run in this order:
 3. `Amount` or `Amount2` is frozen for the account, globally or on its trust line. (`tecFROZEN`)
 4. The issuer of a token asset does not have the `lsfDefaultRipple` flag. (`terNO_RIPPLE`)
 5. The account does not have enough XRP for the reserve of one more owned object (the LP token trust line). (`tecINSUF_RESERVE_LINE`)
-6. The account does not hold `Amount` or `Amount2`. Frozen and unauthorized balances count as zero. (`tecUNFUNDED_AMM`)
+6. The account does not hold `Amount` or `Amount2`. For XRP, the balance is what is left after the reserve for one more object. Frozen and unauthorized token balances count as zero. (`tecUNFUNDED_AMM`)
 7. `Amount` or `Amount2` is an LP token. (`tecAMM_INVALID_TOKENS`)
 8. `SingleAssetVault`: no free AMM account address exists. (`terADDRESS_COLLISION`) See [XLS-30.12](./30.12-single-asset-vault/README.md).
 9. Without `AMMClawback`: the issuer of a token asset has `lsfAllowTrustLineClawback`. (`tecNO_PERMISSION`) With `AMMClawback`, this check does not apply. See [XLS-30.11](./30.11-amm-clawback/README.md).
@@ -532,15 +545,15 @@ There are no transaction-specific data checks.
 
 #### 3.5.4. State Changes
 
-`AMMDelete` deletes the trust lines of an AMM in the empty state, up to 512 in one transaction. Anyone can submit it.
+`AMMDelete` deletes the trust lines of an AMM in the empty state. It reads at most 512 entries of the AMM account's owner directory in one transaction, and the `AMM` entry counts as one of them. Anyone can submit it.
 
 **On Success (`tesSUCCESS`):**
 
-1. All remaining trust lines of the AMM account are deleted, then its holdings, the `AMM` entry, the owner directory, and the AMM `AccountRoot`.
+1. All remaining trust lines of the AMM account are deleted, then the `AMM` entry, the owner directory, and the AMM `AccountRoot`.
 
 **On `tecINCOMPLETE`:**
 
-1. More than 512 trust lines were left. The transaction deletes 512 of them and keeps the `AMM` entry. Submit another `AMMDelete` to continue.
+1. The limit was reached before all trust lines were deleted. The trust lines that were deleted stay deleted, and the `AMM` entry is kept. Submit another `AMMDelete` to continue.
 
 #### 3.5.5. Example JSON
 
@@ -597,14 +610,14 @@ This field is only valid with the `tfTwoAssetIfEmpty` flag, when the AMM is in t
 
 Exactly one of the following flags must be set. Each flag selects one way to deposit, and allows only some fields.
 
-| Flag Name           | Flag Value | Fields                                        | Description                                                                                                      |
-| ------------------- | ---------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `tfLPToken`         | 0x00010000 | `LPTokenOut`, optional `Amount` and `Amount2` | Deposit both assets in proportion to get `LPTokenOut`. `Amount` and `Amount2`, if present, are minimum deposits. |
-| `tfSingleAsset`     | 0x00080000 | `Amount`, optional `LPTokenOut`               | Deposit only `Amount`. `LPTokenOut`, if present, is the minimum LP tokens to receive.                            |
-| `tfTwoAsset`        | 0x00100000 | `Amount`, `Amount2`, optional `LPTokenOut`    | Deposit both assets in proportion, up to `Amount` and `Amount2`. `LPTokenOut`, if present, is the minimum.       |
-| `tfOneAssetLPToken` | 0x00200000 | `Amount`, `LPTokenOut`                        | Deposit one asset, up to `Amount`, to get exactly `LPTokenOut`.                                                  |
-| `tfLimitLPToken`    | 0x00400000 | `Amount`, `EPrice`                            | Deposit one asset, up to `Amount`, at an effective price of no more than `EPrice`.                               |
-| `tfTwoAssetIfEmpty` | 0x00800000 | `Amount`, `Amount2`, optional `TradingFee`    | Deposit exactly `Amount` and `Amount2` into an AMM in the empty state.                                           |
+| Flag Name           | Flag Value | Fields                                        | Description                                                                                                                                                |
+| ------------------- | ---------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tfLPToken`         | 0x00010000 | `LPTokenOut`, optional `Amount` and `Amount2` | Deposit both assets in proportion to get `LPTokenOut`. `Amount` and `Amount2`, if present, are minimum deposits. They must be both present or both absent. |
+| `tfSingleAsset`     | 0x00080000 | `Amount`, optional `LPTokenOut`               | Deposit only `Amount`. `LPTokenOut`, if present, is the minimum LP tokens to receive.                                                                      |
+| `tfTwoAsset`        | 0x00100000 | `Amount`, `Amount2`, optional `LPTokenOut`    | Deposit both assets in proportion, up to `Amount` and `Amount2`. `LPTokenOut`, if present, is the minimum.                                                 |
+| `tfOneAssetLPToken` | 0x00200000 | `Amount`, `LPTokenOut`                        | Deposit one asset, up to `Amount`, to get exactly `LPTokenOut`.                                                                                            |
+| `tfLimitLPToken`    | 0x00400000 | `Amount`, `EPrice`                            | Deposit one asset, up to `Amount`, at an effective price of no more than `EPrice`.                                                                         |
+| `tfTwoAssetIfEmpty` | 0x00800000 | `Amount`, `Amount2`, optional `TradingFee`    | Deposit exactly `Amount` and `Amount2` into an AMM in the empty state.                                                                                     |
 
 A field that the flag does not list must be absent. `TradingFee` is allowed only with `tfTwoAssetIfEmpty`.
 
@@ -640,7 +653,7 @@ The checks in `preclaim` run in this order:
 4. For each asset that the account deposits (with `tfLPToken`, each pool asset):
    - The account is not authorized to hold it. (`tecNO_AUTH` or `tecNO_LINE`)
    - Without `fixCleanup3_3_0`: the asset is frozen for the AMM account, or globally (`tecFROZEN`); or the account's own trust line is frozen (`tecFROZEN`).
-   - Except with `tfLPToken`, the account does not hold the amount (`tecUNFUNDED_AMM`). For XRP, the balance must also leave the reserve, including one more object if the account has no LP token trust line. If the account has no LP token trust line, the failure is `tecINSUF_RESERVE_LINE`.
+   - Except with `tfLPToken`, the account does not hold the amount (`tecUNFUNDED_AMM`). For XRP, the balance must also leave the reserve, including one more object if the account has no LP token trust line. For XRP and an account with no LP token trust line, the failure is `tecINSUF_RESERVE_LINE`.
 5. `LPTokenOut` is not the AMM's LP token. (`temBAD_AMM_TOKENS`)
 6. The account holds no LP tokens and does not have enough XRP for the reserve of one more object. (`tecINSUF_RESERVE_LINE`)
 
@@ -649,7 +662,7 @@ During `doApply`:
 7. The calculated LP token amount is zero or negative. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, some paths return `tecAMM_FAILED`.)
 8. A minimum in the transaction is not met: the deposit amounts with `tfLPToken`, `LPTokenOut` with `tfSingleAsset` or `tfTwoAsset`, `Amount` with `tfOneAssetLPToken`, or a proportional deposit that fits neither `Amount` nor `Amount2` with `tfTwoAsset`. (`tecAMM_FAILED`)
 9. With `tfLimitLPToken`, the deposit that `EPrice` gives is zero or negative. (`tecAMM_FAILED`)
-10. The account does not hold the calculated deposit amount. (`tecUNFUNDED_AMM`)
+10. A calculated deposit amount is zero or negative (`temBAD_AMOUNT`), or the account does not hold it (`tecUNFUNDED_AMM`). For XRP, the balance must leave the reserve, including one more object if the account has no LP token trust line.
 11. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`) See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
 12. `fixCleanup3_3_0` and `fixAMMv1_3`: the new LP token balance is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`) See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
 
@@ -663,7 +676,7 @@ The checks for each field combination are in [Appendix A](#appendix-a-specifying
 2. The AMM account sends the LP tokens to the account. The LP token trust line is created if it does not exist.
 3. `LPTokenBalance` increases by the LP tokens sent.
 4. The [transfer fee](https://xrpl.org/transfer-fees.html) is not charged.
-5. With `tfTwoAssetIfEmpty`, the AMM gets a new `TradingFee`, vote slot, and auction slot, as for `AMMCreate`: the account gets the vote slot and the auction slot, and `TradingFee` is the transaction's `TradingFee`, or 0. `fixCleanup3_2_0`: the `AuthAccounts` of the earlier auction slot are removed. See [XLS-30.8](./30.8-fix-cleanup-3_2_0/README.md).
+5. With `tfTwoAssetIfEmpty`, the account gets $\sqrt{Amount * Amount2}$ LP tokens, as for `AMMCreate`, and the AMM gets a new `TradingFee`, vote slot, and auction slot, as for `AMMCreate`: the account gets the vote slot and the auction slot, and `TradingFee` is the transaction's `TradingFee`, or 0. `fixCleanup3_2_0`: the `AuthAccounts` of the earlier auction slot are removed. See [XLS-30.8](./30.8-fix-cleanup-3_2_0/README.md).
 6. The trading fee is the AMM's `TradingFee`, or the `DiscountedFee` if the account holds the auction slot or is in its `AuthAccounts` and the slot is not expired.
 
 The conservation function is not kept after a deposit; it increases. For more details refer to [Appendix A](#appendix-a-specifying-different-parameters-for-ammdeposit-transaction).
@@ -814,7 +827,7 @@ The fee for this transaction does not change.
 4. `Amount` and `Amount2` are the same asset. (`temBAD_AMM_TOKENS`)
 5. `LPTokenIn` is zero or negative. (`temBAD_AMM_TOKENS`)
 6. `Amount` or `Amount2` is not one of `Asset` and `Asset2` (`temBAD_AMM_TOKENS`), or has an invalid asset as in check 3, or is negative or zero (`temBAD_AMOUNT`). A zero `Amount` is allowed with `tfOneAssetWithdrawAll`, `tfOneAssetLPToken`, and `tfLimitLPToken`.
-7. `EPrice` has an invalid asset as in check 3, or is zero or negative. (`temBAD_AMOUNT`)
+7. `EPrice` has an invalid asset as in check 3 (`temBAD_CURRENCY` or `temBAD_ISSUER`), or is zero or negative (`temBAD_AMOUNT`).
 
 ##### 3.7.4.2. Protocol-Level Failures
 
@@ -824,7 +837,7 @@ The checks in `preclaim` run in this order:
 2. The AMM is in the empty state. (`tecAMM_EMPTY`)
 3. For `Amount` and `Amount2`, if present:
    - The amount is more than the pool balance of that asset. (`tecAMM_BALANCE`)
-   - The account is not authorized to hold the asset. An account with no trust line passes this check, because the withdrawal makes the trust line. (`tecNO_AUTH`)
+   - The account is not authorized to hold the asset. If the issuer has `lsfRequireAuth`, the account must have a trust line that the issuer authorized (else `tecNO_AUTH`, or `tecNO_LINE` if it has no trust line). If the issuer does not require authorization, an account with no trust line passes, because the withdrawal makes the trust line.
    - Freeze checks:
      - `fixCleanup3_3_0`: the withdrawal freeze rules of [XLS-64.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md) reject the withdrawal. (`tecFROZEN`) See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
      - Without `fixCleanup3_3_0`: the asset is frozen for the AMM account, or globally; or the account's own trust line is frozen. (`tecFROZEN`)
@@ -851,7 +864,7 @@ The checks for each field combination are in [Appendix B](#appendix-b-specifying
 
 **On Success (`tesSUCCESS`):**
 
-1. If the account is the only liquidity provider and its LP token balance is within a relative distance of $10^{-3}$ of `LPTokenBalance`, `LPTokenBalance` is first set to the account's balance. This removes rounding differences before the last withdrawal.
+1. If the account is the only liquidity provider and its LP token balance is within a relative distance of $10^{-3}$ of `LPTokenBalance`, `LPTokenBalance` is first set to the account's balance. This removes rounding differences before the last withdrawal. If the only liquidity provider's balance is not within that distance, the transaction fails with `tecAMM_INVALID_TOKENS`.
 2. The AMM account sends the withdrawn assets to the account. The account's trust line is created if it does not exist. The [transfer fee](https://xrpl.org/transfer-fees.html) is not charged.
 3. The account's LP tokens are redeemed, and `LPTokenBalance` decreases by the same amount.
 4. The trading fee is the AMM's `TradingFee`, or the `DiscountedFee` if the account holds the auction slot or is in its `AuthAccounts` and the slot is not expired.
@@ -991,7 +1004,7 @@ The failure conditions of `Payment` do not change. An AMM is a source of liquidi
 
 The payment engine compares the AMM with the order book at each step:
 
-- **Single path:** if there are order book offers, the AMM makes one offer whose quality equals the best order book offer, so that the AMM spot price after the trade equals that quality. The offer size is reduced to 99.99% if needed so that the quality is not better than the target. If there are no order book offers, the AMM offer is limited to 99% of the output pool. `fixAMMv1_2`: if the AMM cannot make an offer at the order book quality, it makes the 99% offer when that offer's quality is better than the order book. See [XLS-30.2](./30.2-fix-amm-v1_2/README.md).
+- **Single path:** if there are order book offers, the AMM makes one offer at the quality of the best order book offer. The offer is the smaller of two sizes: the size after which the AMM spot price quality equals that quality, and the size whose own quality equals it. If the rounded offer has a quality worse than the target, its size is reduced to 99.99% to improve the quality. If the quality is still worse, the AMM makes no offer. If there are no order book offers, the AMM offer is limited to 99% of the output pool. `fixAMMv1_2`: if the AMM cannot make an offer at the order book quality, it makes the 99% offer when that offer's quality is better than the order book. See [XLS-30.2](./30.2-fix-amm-v1_2/README.md).
 - **Multiple paths:** the AMM makes offers of a size that grows with the Fibonacci sequence. The first offer pays in 0.025% of the initial input pool. The AMM makes at most 30 offers in one payment. `fixReducedOffersV2`: when such an offer is reduced by its input, strict rounding is used. See [XLS-30.5](./30.5-fix-reduced-offers-v2/README.md).
 - The AMM does not make an offer if its spot price quality is not better than the order book quality, or is within a relative distance of $10^{-7}$ of it.
 - The AMM offer of one `BookStep` is used at most once in each iteration of the payment engine.
@@ -1062,12 +1075,12 @@ This proposal allows for the `TradingFee` of the AMM instance be a votable param
 
 #### 3.9.1. Fields
 
-| Field Name      | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                |
-| --------------- | -------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| TransactionType | Yes      | string    | UINT16        | `AMMVote`     | Specifies the new transaction type **`AMMVote`**. The integer value is 38.                                                                                                                 |
-| Asset           | Yes      | object    | ISSUE         | N/A           | Specifies one of the assets of the AMM instance against which the transaction is to be executed.                                                                                           |
-| Asset2          | Yes      | object    | ISSUE         | N/A           | Specifies the other asset of the AMM instance against which the transaction is to be executed.                                                                                             |
-| TradingFee      | Yes      | number    | UINT16        | N/A           | Specifies the fee, in basis point. Valid values for this field are between 0 and 1000 inclusive. A value of 1 is equivalent to 1/10 bps or 0.001%, allowing trading fee between 0% and 1%. |
+| Field Name      | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                       |
+| --------------- | -------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType | Yes      | string    | UINT16        | `AMMVote`     | Specifies the new transaction type **`AMMVote`**. The integer value is 38.                                                                                                                        |
+| Asset           | Yes      | object    | ISSUE         | N/A           | Specifies one of the assets of the AMM instance against which the transaction is to be executed.                                                                                                  |
+| Asset2          | Yes      | object    | ISSUE         | N/A           | Specifies the other asset of the AMM instance against which the transaction is to be executed.                                                                                                    |
+| TradingFee      | Yes      | number    | UINT16        | N/A           | Specifies the fee, in units of 1/100,000. Valid values for this field are between 0 and 1000 inclusive. A value of 1 is equivalent to 1/10 bps or 0.001%, allowing trading fee between 0% and 1%. |
 
 #### 3.9.2. Transaction Fee
 
@@ -1145,7 +1158,7 @@ The fee for this transaction does not change.
 ##### 3.10.3.1. Data Verification
 
 1. `Asset` and `Asset2` are the same asset (`temBAD_AMM_TOKENS`), or one of them has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
-2. `BidMin` or `BidMax` has an invalid asset as in check 1, or is zero or negative. (`temBAD_AMOUNT`)
+2. `BidMin` or `BidMax` has an invalid asset as in check 1 (`temBAD_CURRENCY` or `temBAD_ISSUER`), or is zero or negative (`temBAD_AMOUNT`).
 3. `AuthAccounts` has more than four members. (`temMALFORMED`)
 4. `fixAMMv1_3`: `AuthAccounts` includes the submitting account, or an account more than one time. (`temMALFORMED`) See [XLS-30.3](./30.3-fix-amm-v1_3/README.md).
 
@@ -1285,10 +1298,11 @@ The response has an `amm` object, the ledger index, and `validated`. The `amm` o
 
 #### 3.11.3. Failure Conditions
 
-1. The request does not have exactly one of the pair `asset` and `asset2`, or `amm_account`. (`invalidParams`)
+1. The request does not have exactly one of the pair `asset` and `asset2`, or `amm_account`. (`invalidParams`) With API version 3 or later, this check runs after checks 2 to 4.
 2. `asset` or `asset2` is malformed. (`issueMalformed`)
-3. `amm_account` or `account` is malformed, or `amm_account` is not an AMM account. (`actMalformed`)
-4. The AMM or the AMM account does not exist. (`actNotFound`)
+3. `amm_account` is not a string, is not a valid address, or names an account that does not exist; or `account` is not a string, is not a valid address, or names an account that does not exist. (`actMalformed`)
+4. `amm_account` is an account that is not an AMM account. (`actNotFound`)
+5. No AMM exists for `asset` and `asset2`. (`actNotFound`)
 
 #### 3.11.4. Example Request
 
@@ -1305,6 +1319,8 @@ The response has an `amm` object, the ledger index, and `validated`. The `amm` o
 
 #### 3.11.5. Example Response
 
+This is an example. The values are not from a real ledger.
+
 ```json
 {
   "amm": {
@@ -1316,12 +1332,30 @@ The response has an `amm` object, the ledger index, and `validated`. The `amm` o
       "value": "250"
     },
     "asset2_frozen": false,
+    "auction_slot": {
+      "account": "rJVUeRqDFNs2xqA7ncVE6ZoAhPUoaJJSQm",
+      "discounted_fee": 50,
+      "expiration": "2023-11-14T14:53:00+0000",
+      "price": {
+        "currency": "039C99CD9AB0B70B32ECDA51EAAE471625608EA2",
+        "issuer": "rp9E3FN3gNmvePGhYnf414T2TkUuoxu8vM",
+        "value": "0"
+      },
+      "time_interval": 0
+    },
     "lp_token": {
       "currency": "039C99CD9AB0B70B32ECDA51EAAE471625608EA2",
       "issuer": "rp9E3FN3gNmvePGhYnf414T2TkUuoxu8vM",
       "value": "2500000"
     },
-    "trading_fee": 500
+    "trading_fee": 500,
+    "vote_slots": [
+      {
+        "account": "rJVUeRqDFNs2xqA7ncVE6ZoAhPUoaJJSQm",
+        "trading_fee": 500,
+        "vote_weight": 100000
+      }
+    ]
   },
   "ledger_current_index": 99999999,
   "validated": false

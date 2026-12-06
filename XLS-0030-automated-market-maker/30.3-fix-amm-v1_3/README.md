@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-05
 </pre>
 
 # 30.3 AMM Rounding and Invariant Enforcement
@@ -59,7 +59,7 @@ When the amendment is not enabled, the calculations use the default rounding. Th
 
 #### 3.2.2. Failure Conditions
 
-Changes parent [§3.6.4.2](../README.md#3642-protocol-level-failures) check 7 and [§3.7.4.2](../README.md#3742-protocol-level-failures) check 9: if the rounded LP token amount is zero, the transaction fails with `tecAMM_INVALID_TOKENS`. When the amendment is not enabled, the single-asset, `tfTwoAsset` deposit, and `tfLimitLPToken` withdrawal paths fail with `tecAMM_FAILED` instead.
+Changes parent [§3.6.4.2](../README.md#3642-protocol-level-failures) check 7 and [§3.7.4.2](../README.md#3742-protocol-level-failures) check 9: if the rounded LP token amount is zero, the transaction fails with `tecAMM_INVALID_TOKENS`. When the amendment is not enabled, these paths fail with `tecAMM_FAILED` instead: `AMMDeposit` with `tfSingleAsset`, `tfTwoAsset`, or `tfLimitLPToken` (when `Amount` is not zero), and `AMMWithdraw` with `tfSingleAsset` or `tfLimitLPToken`. The other paths fail with `tecAMM_INVALID_TOKENS` with or without the amendment.
 
 With `tfTwoAsset` on `AMMWithdraw`, if the amount computed from `Amount2` is more than `Amount`, the transaction fails with `tecAMM_FAILED`.
 
