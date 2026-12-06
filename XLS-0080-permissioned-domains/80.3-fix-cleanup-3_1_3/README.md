@@ -51,7 +51,7 @@ Changes check 2 in [XLS-80](../README.md) §3.1.2.2:
 - With `fixCleanup3_1_3`: if the deletion of an expired credential fails, the check returns the result of the deletion (for example `tefBAD_LEDGER` or `tecINTERNAL`), and does not delete the other matching credentials.
 - Without `fixCleanup3_1_3`: the error is ignored, and the check continues.
 
-This is the same rule as [XLS-70.3 §3.1.1.1](../../XLS-0070-credentials/70.3-fix-cleanup-3_1_3/README.md#3111-protocol-level-failures) for `CredentialIDs`.
+This is the same rule as [XLS-70.4 §3.1.1.1](../../XLS-0070-credentials/70.4-fix-cleanup-3_1_3/README.md#3111-protocol-level-failures) for `CredentialIDs`.
 
 #### 3.1.3. Invariants
 
