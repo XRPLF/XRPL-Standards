@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   requires: XLS-33
   created: 2024-04-12
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # Single Asset Vault
@@ -216,7 +216,7 @@ The share `MPTokenIssuance` and the _pseudo-account_'s holding of `Vault.Asset` 
 
 #### 3.1.7. Pseudo-Account
 
-An AccountRoot entry holds the XRP, IOU or MPT deposited into the vault. It also acts as the issuer of the vault's shares. The _pseudo-account_ follows the XLS-64 specification for pseudo accounts. The `AccountRoot` object is created when creating the `Vault` object.
+An AccountRoot entry holds the XRP, IOU or MPT deposited into the vault. It also acts as the issuer of the vault's shares. The _pseudo-account_ follows [XLS-64 §3.1](../XLS-0064-pseudo-account/README.md#31-ledger-entry-accountroot). The `AccountRoot` object is created when creating the `Vault` object.
 
 - `SingleAssetVault`: What the _pseudo-account_ owns is not checked.
 - `fixCleanup3_5_0`: The _pseudo-account_ may own only its share `MPTokenIssuance`, its holding of `Vault.Asset`, and the `LoanBroker` entries of this Vault ([XLS-65.6](./65.6-fix-cleanup-3_5_0/README.md)).
@@ -242,7 +242,7 @@ The issuer of the Vaults asset may enact a freeze either through a [Global Freez
 10. Only `VaultDelete` may delete a `Vault`. It must also delete the share `MPTokenIssuance`, and the deleted vault must have `AssetsTotal == 0`, `AssetsAvailable == 0` and no outstanding shares.
     - `SingleAssetVault`: `VaultDelete` must delete exactly one `AccountRoot`. The deleted _pseudo-account_ must leave no objects, no XRP balance and no `OwnerCount`.
     - `fixCleanup3_3_0`: The deleted `Vault` must have an `Account` field, and that _pseudo-account_ must not exist after the transaction ([XLS-65.3](./65.3-fix-cleanup-3_3_0/README.md)).
-11. There is no invariant requiring `Vault.AssetsTotal <= Vault.AssetsMaximum` to hold on every modification of the entry, because `Vault.AssetsTotal` grows with accrued interest and interest is not a deposit. The cap is instead enforced per transaction, by the checks in items 12 and 13 and by `LoanSet` (see the [Lending Protocol](../XLS-0066-lending-protocol/README.md) §3.8.5.2):
+11. There is no invariant requiring `Vault.AssetsTotal <= Vault.AssetsMaximum` to hold on every modification of the entry, because `Vault.AssetsTotal` grows with accrued interest and interest is not a deposit. The cap is instead enforced per transaction, by the checks in items 12 and 13 and by `LoanSet` (see [XLS-66 §3.8.5.2](../XLS-0066-lending-protocol/README.md#3852-protocol-level-failures)):
     - `SingleAssetVault`: `LoanSet` fails when `Vault.AssetsMaximum` is non-zero and either `Vault.AssetsTotal >= Vault.AssetsMaximum` or `Vault.AssetsTotal + InterestDue > Vault.AssetsMaximum`.
     - `LendingProtocolV1_1`: those `LoanSet` checks apply only to a Vault without `LEVersion` (`Legacy`). On a Vault with `LEVersion` 1 or later, origination does not change `AssetsTotal` and the checks do not apply ([XLS-65.4.3](./65.4-lending-protocol-v1_1/65.4.3-cash-basis-vault.md)).
 12. `VaultDeposit` fails when `Vault.AssetsMaximum` is non-zero and the post-deposit `Vault.AssetsTotal` exceeds it.
@@ -328,7 +328,7 @@ The `MPToken` object represents the amount of shares held by a depositor. It is 
 
 ###### 3.1.10.3.1. `MPToken` Values
 
-The `MPToken` values should be set as per the `MPT` [specification](../XLS-0033-multi-purpose-tokens/README.md#312-fields).
+The `MPToken` values should be set as per [XLS-33 §3.2.2](../XLS-0033-multi-purpose-tokens/README.md#322-fields).
 
 | **Condition**     | **Transferable**   | **Non-Transferable** |
 | ----------------- | ------------------ | -------------------- |
@@ -341,7 +341,7 @@ Exchange Algorithm refers to the logic that is used to exchange assets into shar
 
 ##### 3.1.11.1. Unrealized Loss
 
-A well-informed depositor may learn of an incoming loss and redeem their shares early, causing the remaining depositors to bear the full loss. To discourage such behavior, we introduce a concept of "paper loss," captured by the `Vault` object's `LossUnrealized` attribute. The "paper loss" captures a potential loss the vault may experience and thus temporarily decreases the vault value. Only a protocol connected to the `Vault` may increase or decrease the `LossUnrealized` attribute; for the [Lending Protocol](../XLS-0066-lending-protocol/README.md) that means `LoanManage` and `LoanPay` alone.
+A well-informed depositor may learn of an incoming loss and redeem their shares early, causing the remaining depositors to bear the full loss. To discourage such behavior, we introduce a concept of "paper loss," captured by the `Vault` object's `LossUnrealized` attribute. The "paper loss" captures a potential loss the vault may experience and thus temporarily decreases the vault value. Only a protocol connected to the `Vault` may increase or decrease the `LossUnrealized` attribute; for the Lending Protocol that means `LoanManage` and `LoanPay` alone ([XLS-66 §3.10.6](../XLS-0066-lending-protocol/README.md#3106-invariants) and [§3.11.6](../XLS-0066-lending-protocol/README.md#3116-invariants)).
 
 The "paper loss" temporarily decreases the vault value. A malicious depositor may take advantage of this to deposit assets at a lowered price and withdraw them once the price increases.
 
@@ -613,7 +613,7 @@ The sums in check 17 must be computed without 32-bit overflow.
    2. Create an `MPToken` object for the Vault Owner to hold Vault Shares. If `tfVaultPrivate` is set, the _pseudo-account_ authorizes it (`lsfMPTAuthorized`).
    3. - `SingleAssetVault`: `ReferenceHolding` is absent.
       - `fixCleanup3_2_0`: `ReferenceHolding` is the ID of the _pseudo-account_'s holding created in step 4 or 5 ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)).
-3. Create a new `AccountRoot` [_pseudo-account_](../XLS-0064-pseudo-account/README.md) object with `VaultID` set to the new Vault's ID.
+3. Create a new `AccountRoot` [_pseudo-account_](../XLS-0064-pseudo-account/README.md#31-ledger-entry-accountroot) object with `VaultID` set to the new Vault's ID.
 
 4. If `Vault.Asset` is an `IOU`:
    1. Create a `RippleState` object between the _pseudo-account_ `AccountRoot` and `Issuer` `AccountRoot`.
@@ -1678,7 +1678,7 @@ The matching strategy depends on the asset type:
 
 ### 4.1. A _pseudo-account_ holds the assets
 
-Assets on the XRP Ledger must be held by an account, and a ledger object cannot hold them directly. The Vault therefore holds its assets in a _pseudo-account_ that follows [XLS-64](../XLS-0064-pseudo-account/README.md). No one can sign for that account, so assets leave it only through the Vault transactions.
+Assets on the XRP Ledger must be held by an account, and a ledger object cannot hold them directly. The Vault therefore holds its assets in a _pseudo-account_ that follows [XLS-64 §3.1](../XLS-0064-pseudo-account/README.md#31-ledger-entry-accountroot). No one can sign for that account, so assets leave it only through the Vault transactions.
 
 ### 4.2. Shares are Multi-Purpose Tokens
 

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 65.6 Vault Withdrawal Transfer Fee and Input Range Checks
@@ -96,7 +96,7 @@ Add to parent [§3.7.3.2](../README.md#3732-protocol-level-failures), immediatel
 
 #### 3.5.1. Owned Entries
 
-[XLS-64.2](../../XLS-0064-pseudo-account/64.2-fix-cleanup-3_5_0/README.md) requires every entry a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. The Vault _pseudo-account_ (the `AccountRoot` with `VaultID`) may own only:
+[XLS-64.2 §3.1.1](../../XLS-0064-pseudo-account/64.2-fix-cleanup-3_5_0/README.md#311-invariants) requires every entry a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. The Vault _pseudo-account_ (the `AccountRoot` with `VaultID`) may own only:
 
 - the share `MPTokenIssuance` identified by `Vault.ShareMPTID`;
 - its holding of `Vault.Asset`: the `RippleState` for an `IOU` or the `MPToken` for an `MPT`. `XRP` has no holding entry;

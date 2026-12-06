@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-09-04
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 65.5 Vault Accounting and Cap Invariants
@@ -131,9 +131,9 @@ Add to parent [§3.5.3.2](../README.md#3532-protocol-level-failures), after the 
 
 Add to parent [§3.6.1](../README.md#361-fields):
 
-| Field Name      | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                            |
-| --------------- | :------: | :-------: | :-----------: | :-----------: | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CredentialIDs` |    No    |  `array`  |  `VECTOR256`  |     `N/A`     | Credentials of the submitter, as defined by [XLS-70](../../XLS-0070-credentials/README.md), used where the destination requires deposit authorization. |
+| Field Name      | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                        |
+| --------------- | :------: | :-------: | :-----------: | :-----------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CredentialIDs` |    No    |  `array`  |  `VECTOR256`  |     `N/A`     | Credentials of the submitter, as defined by [XLS-70 §3.7.1.1](../../XLS-0070-credentials/README.md#3711-credentialids), used where the destination requires deposit authorization. |
 
 #### 3.3.2. Failure Conditions
 
@@ -142,13 +142,13 @@ Add to parent [§3.6.1](../README.md#361-fields):
 Add to parent [§3.6.3.1](../README.md#3631-data-verification):
 
 1. `CredentialIDs` is present and either the `Credentials` amendment or `fixCleanup3_4_0` is not enabled. (`temDISABLED`)
-2. `CredentialIDs` is empty, has more entries than the [XLS-70](../../XLS-0070-credentials/README.md) maximum, contains a zero ID, or contains a duplicate. (`temMALFORMED`)
+2. `CredentialIDs` is empty, has more entries than the [XLS-70 §3.7.3.1](../../XLS-0070-credentials/README.md#3731-data-verification) maximum, contains a zero ID, or contains a duplicate. (`temMALFORMED`)
 
 ##### 3.3.2.2. Protocol-Level Failures
 
 Add to parent [§3.6.3.2](../README.md#3632-protocol-level-failures), in this order after the transferability check:
 
-1. `CredentialIDs` is present and a listed credential does not exist, does not have the submitter as its subject, or has not been accepted ([XLS-70](../../XLS-0070-credentials/README.md)). (`tecBAD_CREDENTIALS`)
+1. `CredentialIDs` is present and a listed credential does not exist, does not have the submitter as its subject, or has not been accepted ([XLS-70 §3.7.3.2](../../XLS-0070-credentials/README.md#3732-protocol-level-failures)). (`tecBAD_CREDENTIALS`)
 2. The destination is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
 3. The destination is the submitter, the submitter has no holding of `Vault.Asset`, and a holding cannot be added:
    1. For an `IOU`, the issuer account does not exist. (`terNO_ACCOUNT`)
