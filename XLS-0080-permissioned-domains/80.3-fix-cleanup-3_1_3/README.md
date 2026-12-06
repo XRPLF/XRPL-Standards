@@ -1,5 +1,5 @@
 <pre>
-  xls: 80.2
+  xls: 80.3
   title: Permissioned Domain Ticket Sequence and Invariants
   description: Uses the ticket sequence for new domains, applies the domain invariant to every transaction, and stops a membership check if it cannot delete an expired credential
   implementation: https://github.com/XRPLF/rippled/pull/7129; https://github.com/XRPLF/rippled/pull/6134; https://github.com/XRPLF/rippled/pull/6962
@@ -11,7 +11,7 @@
   updated: 2026-12-06
 </pre>
 
-# 80.2 Permissioned Domain Ticket Sequence and Invariants
+# 80.3 Permissioned Domain Ticket Sequence and Invariants
 
 ## 1. Abstract
 
@@ -51,7 +51,7 @@ Changes check 2 in [XLS-80](../README.md) §3.1.2.2:
 - With `fixCleanup3_1_3`: if the deletion of an expired credential fails, the check returns the result of the deletion (for example `tefBAD_LEDGER` or `tecINTERNAL`), and does not delete the other matching credentials.
 - Without `fixCleanup3_1_3`: the error is ignored, and the check continues.
 
-This is the same rule as [XLS-70.3](../../XLS-0070-credentials/70.3-fix-cleanup-3_1_3/README.md) for `CredentialIDs`.
+This is the same rule as [XLS-70.3 §3.1.1.1](../../XLS-0070-credentials/70.3-fix-cleanup-3_1_3/README.md#3111-protocol-level-failures) for `CredentialIDs`.
 
 #### 3.1.3. Invariants
 

@@ -15,11 +15,11 @@
 
 ## 1. Abstract
 
-The `Sponsor` amendment lets a sponsor pay the fee of a transaction or carry the owner reserve of some ledger entries. [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md) holds the full specification. `PermissionedDomain` is not one of the ledger entry types that a sponsor can carry, and `PermissionedDomainSet` and `PermissionedDomainDelete` are not on the reserve-sponsorship allow-list. A sponsor can pay the fee of both transactions. This patch lists the parts of [XLS-80](../README.md) that the amendment changes.
+The `Sponsor` amendment lets a sponsor pay the fee of a transaction or carry the owner reserve of some ledger entries. [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md) holds the full specification. `PermissionedDomain` is not one of the ledger entry types that a sponsor can carry ([XLS-68 §3.2.3.1](../../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types)), and `PermissionedDomainSet` and `PermissionedDomainDelete` are not on the reserve-sponsorship allow-list ([XLS-68 §3.6.3.4](../../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored)). A sponsor can pay the fee of both transactions. This patch lists the parts of [XLS-80](../README.md) that the amendment changes.
 
 ## 2. Motivation
 
-XLS-68 adds a common `Sponsor` field to all ledger entries and changes the reserve calculation. A reader of XLS-80 must know how these rules apply to the `PermissionedDomain` object.
+XLS-68 adds a common `Sponsor` field to all ledger entries ([XLS-68 §3.2](../../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)) and changes the reserve calculation ([XLS-68 §3.4.5](../../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation)). A reader of XLS-80 must know how these rules apply to the `PermissionedDomain` object.
 
 ## 3. Specification
 
@@ -27,7 +27,7 @@ XLS-68 adds a common `Sponsor` field to all ledger entries and changes the reser
 
 #### 3.1.1. Fields
 
-The common `Sponsor` field is defined for the `PermissionedDomain` object (XLS-80 §3.1.2), but no transaction sets it. A `SponsorshipTransfer` that names a `PermissionedDomain` object in `ObjectID` fails with `tecNO_PERMISSION`.
+The common `Sponsor` field is defined for the `PermissionedDomain` object (XLS-80 §3.1.2), but no transaction sets it. A `SponsorshipTransfer` that names a `PermissionedDomain` object in `ObjectID` fails with `tecNO_PERMISSION` ([XLS-68 §3.8.5.2](../../XLS-0068-sponsored-fees-and-reserves/README.md#3852-protocol-level-failures), check 3).
 
 #### 3.1.2. Reserves
 
@@ -41,9 +41,9 @@ Adds to XLS-80 §3.2.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
 
-The other common sponsorship checks of XLS-68 also apply.
+The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
 
-Changes the `tecINSUFFICIENT_RESERVE` check (check 4) of XLS-80 §3.2.3.2: the check uses the account reserve calculation of XLS-68, which counts the objects that `Account` sponsors and the objects that are sponsored for it. If a sponsor pays the fee, the fee does not reduce the balance of `Account`.
+Changes the `tecINSUFFICIENT_RESERVE` check (check 4) of XLS-80 §3.2.3.2: the check uses the account reserve calculation of [XLS-68 §3.4.5](../../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation), which counts the objects that `Account` sponsors and the objects that are sponsored for it. If a sponsor pays the fee, the fee does not reduce the balance of `Account`.
 
 ### 3.3. Transaction: `PermissionedDomainDelete`
 
@@ -53,7 +53,7 @@ Adds to XLS-80 §3.3.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
 
-The other common sponsorship checks of XLS-68 also apply.
+The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
 
 ## 4. Rationale
 
@@ -61,4 +61,4 @@ The rules are in XLS-68 so that sponsorship has one definition for all transacti
 
 ## 5. Security Considerations
 
-See XLS-68.
+See [XLS-68 §8](../../XLS-0068-sponsored-fees-and-reserves/README.md#8-security-considerations).

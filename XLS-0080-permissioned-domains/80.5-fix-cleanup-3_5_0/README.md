@@ -2,6 +2,7 @@
   xls: 80.5
   title: Accepted Credentials Element Check
   description: Rejects an AcceptedCredentials entry that is not a Credential object
+  implementation: https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e
   author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
@@ -43,7 +44,7 @@ The `PermissionedDomain` object always stores `Credential` entries, with or with
 
 ## 4. Rationale
 
-The check uses the element field that each array field declares in the protocol definitions. `AcceptedCredentials` declares `Credential`. [XLS-70.8](../../XLS-0070-credentials/70.8-fix-cleanup-3_5_0/README.md) states the same check for the credential arrays of `DepositPreauth`.
+The check uses the element field that each array field declares in the protocol definitions. `AcceptedCredentials` declares `Credential`. [XLS-70.8 §3.1.1.1](../../XLS-0070-credentials/70.8-fix-cleanup-3_5_0/README.md#3111-data-verification) states the same check for the credential arrays of `DepositPreauth`.
 
 ## 5. Security Considerations
 

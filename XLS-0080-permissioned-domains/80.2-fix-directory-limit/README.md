@@ -1,5 +1,5 @@
 <pre>
-  xls: 80.1
+  xls: 80.2
   title: Permissioned Domain Owner Directory Limit
   description: Removes the owner-directory page limit for PermissionedDomain objects
   implementation: https://github.com/XRPLF/rippled/pull/5935
@@ -11,7 +11,7 @@
   updated: 2026-12-06
 </pre>
 
-# 80.1 Permissioned Domain Owner Directory Limit
+# 80.2 Permissioned Domain Owner Directory Limit
 
 ## 1. Abstract
 
