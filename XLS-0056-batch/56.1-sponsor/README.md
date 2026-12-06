@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # 56.1 Sponsored Fees and Reserves
@@ -44,8 +44,8 @@ The failure conditions for a sponsored inner transaction are in [XLS-68 §3.11.5
 
 ## 4. Rationale
 
-See [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md). The sponsor of an inner transaction signs through `BatchSigners` for the same reason as the other inner signers: an inner transaction must not carry a signature that lets it apply outside its `Batch`.
+See [XLS-68 §4](../../XLS-0068-sponsored-fees-and-reserves/README.md#4-rationale). The sponsor of an inner transaction signs through `BatchSigners` for the same reason as the other inner signers: an inner transaction must not carry a signature that lets it apply outside its `Batch`.
 
 ## 5. Security Considerations
 
-See [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md). A sponsor signs the whole `Batch`, so it approves every inner transaction, not only the one it sponsors.
+See [XLS-68 §8](../../XLS-0068-sponsored-fees-and-reserves/README.md#8-security-considerations). A sponsor signs the whole `Batch`, so it approves every inner transaction, not only the one it sponsors.

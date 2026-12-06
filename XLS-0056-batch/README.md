@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2023-12-13
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
 # Atomic/Batch Transactions
@@ -34,7 +34,7 @@ Some use-cases that may be enabled by batch transactions include (but are certai
 
 - `BatchV1_1` (`featureBatchV1_1`, [rippled #6446](https://github.com/XRPLF/rippled/pull/6446)): the amendment that enables this specification.
 - `Sponsor`, as described in [XLS-56.1](./56.1-sponsor/README.md):
-  - lets an inner transaction name a `Sponsor`, whose authorization comes from `BatchSigners`, and disallows reserve sponsorship on the outer transaction and fee sponsorship on inner transactions. The full specification is [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md).
+  - lets an inner transaction name a `Sponsor`, whose authorization comes from `BatchSigners`, and disallows reserve sponsorship on the outer transaction and fee sponsorship on inner transactions. The full specification is [XLS-68 §3.11](../XLS-0068-sponsored-fees-and-reserves/README.md#311-transaction-batch).
 - `fixBatchV1_2`, as described in [XLS-56.2](./56.2-fix-batch-v1_2/README.md):
   - rejects a `Batch` whose `RawTransactions` array contains an object other than `RawTransaction`.
 - `fixCleanup3_5_0`, as described in [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md):
@@ -42,10 +42,10 @@ Some use-cases that may be enabled by batch transactions include (but are certai
 
 Other amendments change checks that this specification describes. They are not part of this specification:
 
-- `PermissionDelegationV1_1` ([XLS-75](../XLS-0075-permission-delegation/README.md)): the `Delegate` checks in §2.2.4.1 item 2.
+- `PermissionDelegationV1_1` ([XLS-75 §3.3.3.1](../XLS-0075-permission-delegation/README.md#3331-data-verification)): the `Delegate` checks in §2.2.4.1 item 2.
 - `fixCleanup3_2_0`: the amount check in §2.2.4.1 item 6. It applies to every transaction type.
 - `LendingProtocol` and `fixCleanup3_3_0`: each of them, as well as `BatchV1_1`, enables the pseudo-account check in §2.2.4.2 item 1.
-- `LendingProtocolV1_2` (`Supported::No`, not enabled on any network): removes the disallowed inner transaction types in §2.2.4.1 item 10.3. See [XLS-66.7.3](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
+- `LendingProtocolV1_2` (`Supported::No`, not enabled on any network): removes the disallowed inner transaction types in §2.2.4.1 item 10.3. See [XLS-66.7.3 §3.1.1](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md#311-failure-conditions).
 
 ## 2. Specification
 
@@ -800,7 +800,7 @@ No, because the inner transactions skip the transaction queue. They are already 
 
 ### A.9: How does this work in conjunction with [XLS-75](../XLS-0075-permission-delegation/README.md)? If I give an account powers over the `Batch` transaction, can it effectively run all transaction types?
 
-No, `Batch` cannot be delegated, so the outer `Batch` transaction cannot have a `Delegate` field. Instead, the inner transactions must include the `Delegate` field. The delegate of an inner transaction is then a required signer in `BatchSigners`.
+No, `Batch` cannot be delegated ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)), so the outer `Batch` transaction cannot have a `Delegate` field. Instead, the inner transactions must include the `Delegate` field. The delegate of an inner transaction is then a required signer in `BatchSigners`.
 
 ### A.10: What if I want some error code types to be allowed to proceed, just as `tesSUCCESS` would, in e.g. an `ALLORNOTHING` case?
 
@@ -824,7 +824,7 @@ Yes, as long as you use the master key of that account. Setting a regular key/si
 
 ### A.14: How will [transaction simulation](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0069-simulate) work with Batch?
 
-The `simulate` RPC does not support `Batch`. It returns a `notImpl` error for a `Batch` transaction, and an `invalidParams` error for a transaction with `tfInnerBatchTxn`.
+The `simulate` RPC does not support `Batch` ([XLS-69 §2.1.3](../XLS-0069-simulate/README.md#213-failure-conditions)). It returns a `notImpl` error for a `Batch` transaction, and an `invalidParams` error for a transaction with `tfInnerBatchTxn`.
 
 ## Appendix B: rippled Implementation Notes
 
@@ -837,6 +837,6 @@ The `simulate` RPC does not support `Batch`. It returns a `notImpl` error for a 
 
 ## Appendix C: Changelog
 
-- [XLS-56.1](./56.1-sponsor/README.md): `Sponsor`. Sponsorship of inner transactions. The full specification is [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md).
+- [XLS-56.1](./56.1-sponsor/README.md): `Sponsor`. Sponsorship of inner transactions. The full specification is [XLS-68 §3.11](../XLS-0068-sponsored-fees-and-reserves/README.md#311-transaction-batch).
 - [XLS-56.2](./56.2-fix-batch-v1_2/README.md): `fixBatchV1_2`. Rejects `RawTransactions` entries that are not `RawTransaction` objects.
 - [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. `BatchSigners` key checks, array element checks, and the open-ledger check for consumed inner `Sequence` and `Ticket` values in `ALLORNOTHING` mode.
