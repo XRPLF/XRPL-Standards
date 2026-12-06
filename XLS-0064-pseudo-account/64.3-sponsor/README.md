@@ -1,5 +1,5 @@
 <pre>
-  xls: 64.4
+  xls: 64.3
   title: Sponsored Fees and Reserves
   description: Allow an account to fund fees and reserves on behalf of another account
   implementation: https://github.com/XRPLF/rippled/pull/7350
@@ -8,14 +8,14 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-04
+  updated: 2026-12-06
 </pre>
 
-# 64.4 Sponsored Fees and Reserves
+# 64.3 Sponsored Fees and Reserves
 
 ## 1. Abstract
 
-The `Sponsor` amendment adds sponsored fees and reserves. [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md) is the full specification, including its rules for _pseudo-accounts_ (XLS-68 §3.15.3). This patch lists only the parent [XLS-64](../README.md) sections that `Sponsor` changes.
+The `Sponsor` amendment adds sponsored fees and reserves. [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md) is the full specification, including its rules for _pseudo-accounts_ ([XLS-68 §3.15.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts)). This patch lists only the parent [XLS-64](../README.md) sections that `Sponsor` changes.
 
 ## 2. Motivation
 
@@ -35,7 +35,7 @@ When `Sponsor` is enabled, parent §3.1.8 invariant 5 applies: a pseudo-account 
 
 Parent §3.2.2 item 13: `SponsorshipSet` fails with `tecPSEUDO_ACCOUNT` when the sponsor or the sponsee is a pseudo-account.
 
-XLS-68 specifies all other sponsorship rules for pseudo-accounts, including the entries that a reserve sponsor cannot cover.
+[XLS-68 §3.15.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts) specifies all other sponsorship rules for pseudo-accounts, including the entries that a reserve sponsor cannot cover.
 
 ## 4. Rationale
 
@@ -43,4 +43,4 @@ XLS-68 holds the full specification, so this patch does not copy its text. The p
 
 ## 5. Security Considerations
 
-This patch adds no behavior. See XLS-68 for the security considerations of sponsorship.
+This patch adds no behavior. See [XLS-68 §8](../../XLS-0068-sponsored-fees-and-reserves/README.md#8-security-considerations) for the security considerations of sponsorship.

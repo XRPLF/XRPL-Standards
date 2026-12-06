@@ -8,7 +8,7 @@ category: Amendment
 status: Final
 proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
 created: 2025-03-04
-updated: 2026-12-05
+updated: 2026-12-06
 </pre>
 
 # Pseudo-Account
@@ -21,7 +21,7 @@ This document proposes a standard for a _pseudo-account_, an `AccountRoot` ledge
 
 The XRP Ledger is an account-based system where assets (XRP, IOUs, etc.) can only be held by an `AccountRoot` entry. However, several advanced protocols, such as Automated Market Makers (AMMs), lending pools, and vaults, require a ledger _object_ itself to hold and manage assets.
 
-The [XLS-30 (AMM)](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0030-automated-market-maker#readme) specification pioneered this concept by introducing a pseudo-account linked to each `AMM` instance. This allows the AMM to track its token balances and issue Liquidity Provider Tokens (`LPTokens`).
+The [XLS-30 (AMM) §3.2.6](../XLS-0030-automated-market-maker/README.md#326-pseudo-account) specification pioneered this concept by introducing a pseudo-account linked to each `AMM` instance. This allows the AMM to track its token balances and issue Liquidity Provider Tokens (`LPTokens`).
 
 This specification formalizes and standardizes the requirements for an `AccountRoot` when it functions as a pseudo-account, ensuring a consistent and secure implementation across different protocols. It defines mandatory flags, a naming convention for linking fields, and the core invariants that any protocol using a pseudo-account must enforce.
 
@@ -29,11 +29,11 @@ This specification formalizes and standardizes the requirements for an `AccountR
 
 Pseudo-accounts have no amendment of their own. Each kind of pseudo-account comes with the amendment that adds its object:
 
-| Pseudo-account field | Object       | Amendment          | Specification                                          |
-| :------------------- | :----------- | :----------------- | :----------------------------------------------------- |
-| `AMMID`              | `AMM`        | `AMM`              | [XLS-30](../XLS-0030-automated-market-maker/README.md) |
-| `VaultID`            | `Vault`      | `SingleAssetVault` | [XLS-65](../XLS-0065-single-asset-vault/README.md)     |
-| `LoanBrokerID`       | `LoanBroker` | `LendingProtocol`  | [XLS-66](../XLS-0066-lending-protocol/README.md)       |
+| Pseudo-account field | Object       | Amendment          | Specification                                                                    |
+| :------------------- | :----------- | :----------------- | :------------------------------------------------------------------------------- |
+| `AMMID`              | `AMM`        | `AMM`              | [XLS-30 §3.2.6](../XLS-0030-automated-market-maker/README.md#326-pseudo-account) |
+| `VaultID`            | `Vault`      | `SingleAssetVault` | [XLS-65 §3.1.7](../XLS-0065-single-asset-vault/README.md#317-pseudo-account)     |
+| `LoanBrokerID`       | `LoanBroker` | `LendingProtocol`  | [XLS-66 §3.1.6](../XLS-0066-lending-protocol/README.md#316-pseudo-account)       |
 
 Some common rules in this specification take effect only when `SingleAssetVault` or `LendingProtocol` is enabled. Each of these rules names its amendment.
 
@@ -42,17 +42,17 @@ These later amendments change pseudo-accounts:
 - `fixCleanup3_3_0`, as described in [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md):
   - standardizes the freeze and lock checks for assets transferred into or out of pseudo-accounts.
   - refuses a pseudo-account as the subject of a `CredentialCreate` or the `Authorize` account of a `DepositPreauth`, and requires that a deleted AMM, Vault or LoanBroker takes its pseudo-account with it.
-- `fixCleanup3_4_0`, as described in [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md):
-  - treats a pseudo-account as authorized on an existing trust line for an issuer that requires authorization.
 - `fixCleanup3_5_0`, as described in [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md):
   - limits the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker.
-- `Sponsor`, as described in [XLS-64.4](./64.4-sponsor/README.md) and [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md):
+- `Sponsor`, as described in [XLS-64.3](./64.3-sponsor/README.md) and [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts):
   - a pseudo-account must not carry sponsorship fields, and must not take part in a sponsorship.
+- `fixCleanup3_4_0`, as described in [XLS-64.4](./64.4-fix-cleanup-3_4_0/README.md):
+  - treats a pseudo-account as authorized on an existing trust line for an issuer that requires authorization.
 
 Two more amendments are each one of several gates on a common rule. They have no patch of their own:
 
 - `fixCleanup3_2_0`: one of the four amendments that make invariant 8 of §3.1.8 fail the transaction.
-- `BatchV1_1` ([XLS-56](../XLS-0056-batch/README.md)): one of the three amendments that make the signature check of §3.2.1 fail early with `tefBAD_AUTH`.
+- `BatchV1_1` ([XLS-56 §2.2.4.2](../XLS-0056-batch/README.md#2242-protocol-level-failures)): one of the three amendments that make the signature check of §3.2.1 fail early with `tefBAD_AUTH`.
 
 ## 3. Specification
 
@@ -196,7 +196,7 @@ The following invariants are checked for every `AccountRoot` that a transaction 
 2. The `Sequence` number must not change.
 3. The `lsfDisableMaster`, `lsfDefaultRipple` and `lsfDepositAuth` flags must be set.
 4. A `RegularKey` must not be set.
-5. `Sponsor`: the `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount` and `SponsoringAccountCount` fields must not be set. See [XLS-64.4](./64.4-sponsor/README.md).
+5. `Sponsor`: the `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount` and `SponsoringAccountCount` fields must not be set. See [XLS-64.3](./64.3-sponsor/README.md).
 6. `fixCleanup3_5_0`: Every entry a transaction adds to the pseudo-account's owner directory belongs to the AMM, Vault or LoanBroker the pseudo-account was created for. See [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md).
 
 `SingleAssetVault`: a transaction that breaks invariants 1 to 5 fails. Before `SingleAssetVault` is enabled, the failure is logged and the transaction result does not change.
@@ -243,10 +243,10 @@ A pseudo-account field is written only when the amendment of its object is enabl
 
 A pseudo-account cannot sign a transaction, because it has no enabled key.
 
-- `LendingProtocol`, `BatchV1_1` or `fixCleanup3_3_0`: when any one of these amendments is enabled, the signature check for a pseudo-account fails with `tefBAD_AUTH` before the keys are examined. This includes a pseudo-account in `BatchSigners` ([XLS-56](../XLS-0056-batch/README.md)).
+- `LendingProtocol`, `BatchV1_1` or `fixCleanup3_3_0`: when any one of these amendments is enabled, the signature check for a pseudo-account fails with `tefBAD_AUTH` before the keys are examined. This includes a pseudo-account in `BatchSigners` ([XLS-56 §2.2.4.2](../XLS-0056-batch/README.md#2242-protocol-level-failures)).
 - When none of the three is enabled, the normal key checks reject the signature, because the master key is disabled, no regular key is set, and a pseudo-account has no signer list. A signature with the master key fails with `tefMASTER_DISABLED`. A signature with any other key fails with `tefBAD_AUTH`. A multi-signature fails with `tefNOT_MULTI_SIGNING`.
 
-The early check applies to every account whose signature is checked: the `Account` of the transaction, each account in `BatchSigners`, and a `Sponsor` that co-signs ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)).
+The early check applies to every account whose signature is checked: the `Account` of the transaction, each account in `BatchSigners`, and a `Sponsor` that co-signs ([XLS-68 §3.6.3.1.2](../XLS-0068-sponsored-fees-and-reserves/README.md#36312-protocol-level-failures)).
 
 #### 3.2.2. Failure Conditions
 
@@ -259,25 +259,25 @@ Each of these transactions fails when the named account is a pseudo-account:
 5. `TrustSet`: the issuer of `LimitAmount` is an AMM pseudo-account, the trust line does not exist, and the AMM has no LP tokens outstanding. (`tecAMM_EMPTY`)
 6. `TrustSet`: the issuer of `LimitAmount` is an AMM pseudo-account, the trust line does not exist, and the currency is not the LP token of the AMM. (`tecNO_PERMISSION`)
 7. `TrustSet`: the issuer of `LimitAmount` is a Vault or LoanBroker pseudo-account, and the trust line does not exist. (`tecNO_PERMISSION`)
-8. `Clawback`: the holder, when `SingleAssetVault` is enabled. (`tecPSEUDO_ACCOUNT`) When `SingleAssetVault` is not enabled, an AMM pseudo-account holder fails with `tecAMM_ACCOUNT` ([XLS-73](../XLS-0073-amm-clawback/README.md)).
+8. `Clawback`: the holder, when `SingleAssetVault` is enabled. (`tecPSEUDO_ACCOUNT`) When `SingleAssetVault` is not enabled, an AMM pseudo-account holder fails with `tecAMM_ACCOUNT` ([XLS-73 §3.4.3.1](../XLS-0073-amm-clawback/README.md#3431-protocol-level-failures)).
 9. `MPTokenAuthorize`, submitted by the issuer: `Holder`. (`tecNO_PERMISSION`)
 10. `DelegateSet`: `Authorize`. (`tecPSEUDO_ACCOUNT`)
 11. `fixCleanup3_3_0`: `CredentialCreate`: `Subject`. (`tecPSEUDO_ACCOUNT`) See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
 12. `fixCleanup3_3_0`: `DepositPreauth`: `Authorize`. (`tecPSEUDO_ACCOUNT`) See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
-13. `Sponsor`: `SponsorshipSet`: the sponsor or the sponsee. (`tecPSEUDO_ACCOUNT`) See [XLS-64.4](./64.4-sponsor/README.md).
+13. `Sponsor`: `SponsorshipSet`: the sponsor or the sponsee. (`tecPSEUDO_ACCOUNT`) See [XLS-64.3](./64.3-sponsor/README.md).
 14. `AccountDelete`: `Destination`. (`tecNO_PERMISSION`) This follows from `lsfDepositAuth`, because the pseudo-account has no `DepositPreauth` entries.
 
 The transactions of the protocol that owns a pseudo-account move assets into and out of it. XLS-30, XLS-65 and XLS-66 specify those transactions, including these checks that name a pseudo-account:
 
-| Transaction               | Check                                                                                | Code                    | Specification                                          |
-| :------------------------ | :----------------------------------------------------------------------------------- | :---------------------- | :----------------------------------------------------- |
-| `AMMCreate`               | An asset is issued by an AMM pseudo-account (an LP token).                           | `tecAMM_INVALID_TOKENS` | [XLS-30](../XLS-0030-automated-market-maker/README.md) |
-| `AMMCreate`               | `SingleAssetVault`: an asset is an MPT that a pseudo-account issues.                 | `tecWRONG_ASSET`        | [XLS-30](../XLS-0030-automated-market-maker/README.md) |
-| `VaultCreate`             | `Asset` is issued by a pseudo-account.                                               | `tecWRONG_ASSET`        | [XLS-65](../XLS-0065-single-asset-vault/README.md)     |
-| `VaultWithdraw`           | `fixCleanup3_4_0`: the destination is a pseudo-account.                              | `tecPSEUDO_ACCOUNT`     | [XLS-65](../XLS-0065-single-asset-vault/README.md)     |
-| `VaultClawback`           | `fixCleanup3_4_0`: `Holder` is a pseudo-account.                                     | `tecPSEUDO_ACCOUNT`     | [XLS-65](../XLS-0065-single-asset-vault/README.md)     |
-| `LoanBrokerCoverWithdraw` | The destination is a pseudo-account.                                                 | `tecPSEUDO_ACCOUNT`     | [XLS-66](../XLS-0066-lending-protocol/README.md)       |
-| `LoanBrokerCoverClawback` | The issuer of an IOU `Amount` is an account that is not a LoanBroker pseudo-account. | `tecOBJECT_NOT_FOUND`   | [XLS-66](../XLS-0066-lending-protocol/README.md)       |
+| Transaction               | Check                                                                                | Code                    | Specification                                                                                |
+| :------------------------ | :----------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------------------------------- |
+| `AMMCreate`               | An asset is issued by an AMM pseudo-account (an LP token).                           | `tecAMM_INVALID_TOKENS` | [XLS-30 §3.4.3.2](../XLS-0030-automated-market-maker/README.md#3432-protocol-level-failures) |
+| `AMMCreate`               | `SingleAssetVault`: an asset is an MPT that a pseudo-account issues.                 | `tecWRONG_ASSET`        | [XLS-30 §3.4.3.2](../XLS-0030-automated-market-maker/README.md#3432-protocol-level-failures) |
+| `VaultCreate`             | `Asset` is issued by a pseudo-account.                                               | `tecWRONG_ASSET`        | [XLS-65 §3.2.4.2](../XLS-0065-single-asset-vault/README.md#3242-protocol-level-failures)     |
+| `VaultWithdraw`           | `fixCleanup3_4_0`: the destination is a pseudo-account.                              | `tecPSEUDO_ACCOUNT`     | [XLS-65 §3.6.3.2](../XLS-0065-single-asset-vault/README.md#3632-protocol-level-failures)     |
+| `VaultClawback`           | `fixCleanup3_4_0`: `Holder` is a pseudo-account.                                     | `tecPSEUDO_ACCOUNT`     | [XLS-65 §3.7.3.2](../XLS-0065-single-asset-vault/README.md#3732-protocol-level-failures)     |
+| `LoanBrokerCoverWithdraw` | The destination is a pseudo-account.                                                 | `tecPSEUDO_ACCOUNT`     | [XLS-66 §3.6.3.2](../XLS-0066-lending-protocol/README.md#3632-protocol-level-failures)       |
+| `LoanBrokerCoverClawback` | The issuer of an IOU `Amount` is an account that is not a LoanBroker pseudo-account. | `tecOBJECT_NOT_FOUND`   | [XLS-66 §3.7.3.2](../XLS-0066-lending-protocol/README.md#3732-protocol-level-failures)       |
 
 #### 3.2.3. Authorization
 
@@ -285,7 +285,7 @@ The transactions of the protocol that owns a pseudo-account move assets into and
 
 The MPT transfer invariant also treats a pseudo-account as authorized for every MPT. That invariant fails the transaction only when `fixCleanup3_4_0` is enabled. Otherwise it logs the failure.
 
-For an IOU whose issuer requires authorization, see [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md) (`fixCleanup3_4_0`).
+For an IOU whose issuer requires authorization, see [XLS-64.4](./64.4-fix-cleanup-3_4_0/README.md) (`fixCleanup3_4_0`).
 
 ## 4. Rationale
 
@@ -306,5 +306,5 @@ The design of pseudo-accounts includes several critical security features:
 
 - [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md): Introduces common freeze and lock checks for assets transferred into or out of pseudo-accounts.
 - [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md): Restricts the entries a pseudo-account may own.
-- [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md): Treats a pseudo-account as authorized on an existing trust line.
-- [XLS-64.4](./64.4-sponsor/README.md): Pseudo-account rules of the `Sponsor` amendment, specified in XLS-68.
+- [XLS-64.3](./64.3-sponsor/README.md): Pseudo-account rules of the `Sponsor` amendment, specified in [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts).
+- [XLS-64.4](./64.4-fix-cleanup-3_4_0/README.md): Treats a pseudo-account as authorized on an existing trust line.

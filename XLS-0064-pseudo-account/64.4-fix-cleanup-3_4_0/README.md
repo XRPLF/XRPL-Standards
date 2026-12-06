@@ -1,5 +1,5 @@
 <pre>
-  xls: 64.3
+  xls: 64.4
   title: Pseudo-Account Trust Line Authorization
   description: Treats a pseudo-account as authorized on an existing trust line for an issuer that requires authorization
   implementation: https://github.com/XRPLF/rippled/pull/8013
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-12-04
-  updated: 2026-12-05
+  updated: 2026-12-06
 </pre>
 
-# 64.3 Pseudo-Account Trust Line Authorization
+# 64.4 Pseudo-Account Trust Line Authorization
 
 ## 1. Abstract
 
@@ -47,4 +47,4 @@ The same rule for MPTs is in parent §3.2.3. This patch extends it to IOUs.
 
 ## 5. Security Considerations
 
-An issuer that requires authorization cannot stop a pseudo-account from receiving its IOU by refusing to authorize the trust line. The issuer can still freeze the trust line. The freeze checks of [XLS-64.1](../64.1-fix-cleanup-3_3_0/README.md) then block deposits into and withdrawals from the pseudo-account.
+An issuer that requires authorization cannot stop a pseudo-account from receiving its IOU by refusing to authorize the trust line. The issuer can still freeze the trust line. The freeze checks of [XLS-64.1 §3.1.1](../64.1-fix-cleanup-3_3_0/README.md#311-freezelock) then block deposits into and withdrawals from the pseudo-account.
