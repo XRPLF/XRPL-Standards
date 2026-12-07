@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   requires: XLS-65, XLS-64
   created: 2024-10-18
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Lending Protocol
@@ -145,6 +145,8 @@ The parent protocol is `LendingProtocol` (`featureLendingProtocol`). Amendment c
   - [66.7.1 Fixed-Precision Loans](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md): for Vaults with `LEVersion` 2, `LoanBroker` and `Loan` amounts stay on the Vault's fixed precision grid, and new Loans and cover deposits are bounded by the Vault's capacity zones.
   - [66.7.2 Private Loan Broker](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md): adds a private `LoanBroker` that only lends to members of a Permissioned Domain.
   - [66.7.3 Lending Transactions in Batch](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md): allows the nine Lending Protocol transactions as `Batch` inner transactions.
+- `Cosign`, as described in [XLS-66.8](./66.8-cosign/README.md) (Draft; `Cosign` is not supported at 3.5.0):
+  - lets a `LoanSet` be the proposed transaction of an [XLS-103](../XLS-0103-onchain-cosigner/README.md) `TransactionProposal`, whose `CounterpartySignature` is collected on the ledger.
 
 ## 3. Specification
 
@@ -1354,7 +1356,7 @@ The checks run in this order: 1 to 5, 25 to 27, then 6 to 12. The checks applied
 The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invariants of [§3.1.8](#318-invariants) apply. In addition:
 
 1. Under `LendingProtocolV1_1`, no closed-ended `LoanSet` succeeds outside the Investment phase or with `StartDate + (PaymentInterval × PaymentTotal) + LOAN_REDEMPTION_BUFFER > Vault.RedemptionDate`. This maturity bound is checked at origination only. The Vault invariant checks the phase; the `Loan` invariant checks the maturity bound. Only closed-ended Vaults exist under `LendingProtocolV1_1`, so these checks have no separate gate.
-2. `fixCleanup3_4_0`: The MPT invariants allow a `LoanSet` to create at most two `MPToken` entries and to delete none. Before `fixCleanup3_4_0`, it may create or delete at most one `MPToken` in total.
+2. `fixCleanup3_4_0`: The MPT invariants allow a `LoanSet` to create at most two `MPToken` entries and to delete none. Before `fixCleanup3_4_0`, it may create or delete at most one `MPToken` in total. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 3. `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 
 #### 3.8.8. Example JSON
@@ -3053,3 +3055,4 @@ function make_payment(amount, currentTime) -> (principalPaid, interestPaid, valu
 - [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`: stops early impairment and due-date rewrites on `LoanManage`, makes the payment due-date and default grace-period boundaries exclusive, and relaxes authorization, holding and freeze-invariant checks.
 - [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`: range checks on value fields and the `LoanBrokerDelete` cover payout.
 - [XLS-66.7](./66.7-lending-protocol-v1_2/README.md): `LendingProtocolV1_2` Lending changes: [66.7.1 Fixed-Precision Loans](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md), [66.7.2 Private Loan Broker](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md), [66.7.3 Lending Transactions in Batch](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
+- [XLS-66.8](./66.8-cosign/README.md): `Cosign`: a `LoanSet` can be the proposed transaction of an XLS-103 `TransactionProposal`.

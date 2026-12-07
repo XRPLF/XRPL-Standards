@@ -3,12 +3,12 @@
   title: Lending Protocol Cleanup 3.1.3
   description: Lending Protocol changes of the fixCleanup3_1_3 amendment to LoanPay fees, overpayments and LoanBroker cover invariants
   implementation: https://github.com/XRPLF/rippled/pull/7128; https://github.com/XRPLF/rippled/pull/6678; https://github.com/XRPLF/rippled/pull/6970; https://github.com/XRPLF/rippled/pull/6967
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Ed Hennis <ed@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 66.1 Lending Protocol Cleanup 3.1.3

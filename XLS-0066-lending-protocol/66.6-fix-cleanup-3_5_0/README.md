@@ -2,13 +2,13 @@
   xls: 66.6
   title: Lending Protocol Cleanup 3.5.0
   description: Lending Protocol changes of the fixCleanup3_5_0 amendment to value checks, signing keys and the LoanBrokerDelete cover payout
-  implementation: https://github.com/XRPLF/rippled/pull/8527; https://github.com/XRPLF/rippled/pull/8204; https://github.com/XRPLF/rippled/pull/8231; https://github.com/XRPLF/rippled/pull/8181
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/8527; https://github.com/XRPLF/rippled/pull/8204; https://github.com/XRPLF/rippled/pull/8231; https://github.com/XRPLF/rippled/pull/8181; https://github.com/XRPLF/rippled/commit/cea79d0174f8d106a3cd757ab820ae646e33d998; https://github.com/XRPLF/rippled/commit/ae2c8c62c4dcd0a781e46c31b44c975ec658d28a; https://github.com/XRPLF/rippled/commit/c2b95e777c6ac8450d5d47bdbd34d2e0e523ec2c
+  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>, Vito Tumas <vtumas@ripple.com>, Timur Yalymov (@tyalymov), mrtcnk (@mrtcnk), Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 66.6 Lending Protocol Cleanup 3.5.0
@@ -31,7 +31,7 @@ The MPT transfer invariant checked `lsfMPTCanTransfer` on the First-Loss Capital
 
 #### 3.1.1. Pseudo-Account
 
-[XLS-64.2 §3.1.1](../../XLS-0064-pseudo-account/64.2-fix-cleanup-3_5_0/README.md#311-invariants) requires every entry a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. The `LoanBroker` _pseudo-account_ (the `AccountRoot` with `LoanBrokerID`) may own only:
+[XLS-64.4 §3.1.1](../../XLS-0064-pseudo-account/64.4-fix-cleanup-3_5_0/README.md#311-invariants) requires every entry a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. The `LoanBroker` _pseudo-account_ (the `AccountRoot` with `LoanBrokerID`) may own only:
 
 - a `Loan` whose `LoanBrokerID` is this `LoanBroker`;
 - its holding of the `Vault.Asset` of the Vault the `LoanBroker` belongs to: the `RippleState` for an `IOU` or the `MPToken` for an `MPT`. `XRP` has no holding entry.
