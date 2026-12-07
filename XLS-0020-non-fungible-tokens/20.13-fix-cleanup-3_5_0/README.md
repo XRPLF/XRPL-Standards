@@ -3,7 +3,7 @@
   title: NFToken LP Token Authorization and Page Walk
   description: Adds AMM pool asset authorization to the NFT trust-line check, and corrects the LedgerStateFix page walk
   implementation: https://github.com/XRPLF/rippled/commit/9660c6069ac303f9cc7797c9cbdfc55d2e83fc59; https://github.com/XRPLF/rippled/commit/b0d74afe2460e89b3c10e8dcd0637b5e8c368dc9
-  author: Chenna Keshava B S <ckeshavabs@ripple.com>, Zhiyuan Wang (@Kassaking7)
+  author: Zhiyuan Wang (@Kassaking7), Chenna Keshava B S <ckeshavabs@ripple.com>
   category: Amendment
   status: Final
   created: 2026-12-04
@@ -16,8 +16,8 @@
 
 The `fixCleanup3_5_0` amendment makes two changes:
 
-1. The authorization check of [XLS-20.8](../20.8-fix-enforce-nftoken-trustline-v2/README.md) also checks that the account is authorized for both pool assets when the IOU is the LP token of an AMM.
-2. The `LedgerStateFix` page-link repair of [XLS-20.4](../20.4-fix-nftoken-page-links/README.md) finds the next page from the current page ID, not from the ID after it.
+- **LP token authorization.** The authorization check of [XLS-20.8](../20.8-fix-enforce-nftoken-trustline-v2/README.md) also checks that the account is authorized for both pool assets when the IOU is the LP token of an AMM.
+- **Page walk.** The `LedgerStateFix` page-link repair of [XLS-20.4](../20.4-fix-nftoken-page-links/README.md) finds the next page from the current page ID, not from the ID after it.
 
 ## 2. Motivation
 
