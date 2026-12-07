@@ -3,12 +3,12 @@
   title: Credential Owner Directory Limit
   description: Removes the owner-directory page limit for Credential and DepositPreauth objects
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 70.3 Credential Owner Directory Limit

@@ -3,12 +3,12 @@
   title: Credential Transaction Flag Checks
   description: Makes CredentialCreate, CredentialAccept, and CredentialDelete reject flags other than the universal transaction flags
   implementation: https://github.com/XRPLF/rippled/pull/5250
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Oleksandr Pidskopnyi (@oleks-rip)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 70.1 Credential Transaction Flag Checks

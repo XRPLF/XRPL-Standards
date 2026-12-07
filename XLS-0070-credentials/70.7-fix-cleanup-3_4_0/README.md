@@ -3,12 +3,12 @@
   title: Zero Credential IDs
   description: Rejects a zero entry in the CredentialIDs field
   implementation: https://github.com/XRPLF/rippled/pull/7971
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 70.7 Zero Credential IDs

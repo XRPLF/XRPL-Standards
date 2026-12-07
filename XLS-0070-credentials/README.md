@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2024-06-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # On-Chain Credentials
@@ -65,6 +65,9 @@ Importantly, the KYC documents that Alice sends to Isabel can include personally
 - Later feature amendments that have their own XLS and change Credentials behavior:
   - `Sponsor` ([XLS-68 §3.2](../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)), as described in [XLS-70.6](./70.6-sponsor/README.md): a sponsor can carry the reserve of a `Credential` or a credential `DepositPreauth`
   - `PermissionedDomains` ([XLS-80 §3.1.2.2](../XLS-0080-permissioned-domains/README.md#3122-domain-membership)), as described in [XLS-70.2](./70.2-permissioned-domains/README.md): domain membership is a set of accepted credentials, and domain checks delete expired credentials
+- Draft amendments (`Supported::No` in rippled 3.5.0) that change Credentials behavior:
+  - `SmartEscrow` ([XLS-100 §3.5.3.2](../XLS-0100-smart-escrows/README.md#3532-protocol-level-failures)), as described in [XLS-70.9](./70.9-smart-escrow/README.md): `EscrowFinish` runs the credential deletion and preauthorization checks before its crypto-condition check
+  - `LendingProtocolV1_2` ([XLS-66.7.2 §3.3.1](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md#331-failure-conditions)), as described in [XLS-70.10](./70.10-lending-protocol-v1_2/README.md): a `LoanSet` with a private `LoanBroker` deletes expired credentials of the Borrower
 
 ## 3. Specification
 
@@ -157,7 +160,7 @@ This object costs one owner reserve for either the issuer or the subject of the 
 
 #### 3.1.6. Deletion
 
-**Deletion Transactions:** `CredentialDelete` (see [Transaction: `CredentialDelete`](#35-transaction-credentialdelete) for who can send it). An expired credential is also deleted by `CredentialAccept` and by the transactions in [Transaction: Common Fields](#37-transaction-common-fields). These transactions delete the expired credential and fail with `tecEXPIRED`. The deletion stays in the ledger although the transaction fails. Under `PermissionedDomains`, transactions that check domain membership also delete expired credentials (see [XLS-70.2](./70.2-permissioned-domains/README.md)).
+**Deletion Transactions:** `CredentialDelete` (see [Transaction: `CredentialDelete`](#35-transaction-credentialdelete) for who can send it). An expired credential is also deleted by `CredentialAccept` and by the transactions in [Transaction: Common Fields](#37-transaction-common-fields). These transactions delete the expired credential and fail with `tecEXPIRED`. The deletion stays in the ledger although the transaction fails. Under `PermissionedDomains`, transactions that check domain membership also delete expired credentials (see [XLS-70.2](./70.2-permissioned-domains/README.md)). Under `LendingProtocolV1_2`, a `LoanSet` with a private `LoanBroker` also deletes expired credentials (see [XLS-70.10](./70.10-lending-protocol-v1_2/README.md)).
 
 **Account Deletion Blocker:** No
 
@@ -647,7 +650,7 @@ _Note: the transaction will succeed if (non-expired) credentials are included, b
 1. If a credential is expired, the credential is deleted, and the transaction fails with `tecEXPIRED`.
 2. If the transaction is pre-authorized (either via account or via credential), the transaction will succeed.
 
-`PaymentChannelClaim` runs checks 4 and 5 only when it has a `Balance` field. `EscrowFinish` runs them after its time checks. A `Payment` runs them only for an XRP payment outside the reserve exception, or for a payment that uses the payment engine or sends an MPT.
+`PaymentChannelClaim` runs checks 4 and 5 only when it has a `Balance` field. `EscrowFinish` runs them after its time checks and its crypto-condition check (`SmartEscrow` changes this order; see [XLS-70.9](./70.9-smart-escrow/README.md)). A `Payment` runs them only for an XRP payment outside the reserve exception, or for a payment that uses the payment engine or sends an MPT.
 
 For `AccountDelete`, with `CredentialIDs` present, the Deposit Authorization check runs when the transaction is applied, not before. Without `CredentialIDs`, the check runs before the transaction is applied, as before this amendment.
 
@@ -906,3 +909,5 @@ No, you have to delete the `DepositPreauth` object and recreate it with the new 
 - [XLS-70.6](./70.6-sponsor/README.md): `Sponsor` (XLS-68). Reserve sponsorship of `Credential` and `DepositPreauth` objects.
 - [XLS-70.7](./70.7-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in `CredentialIDs` is malformed.
 - [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. An entry of `AuthorizeCredentials` or `UnauthorizeCredentials` must be a `Credential` object.
+- [XLS-70.9](./70.9-smart-escrow/README.md): `SmartEscrow` (XLS-100, Draft). `EscrowFinish` check order.
+- [XLS-70.10](./70.10-lending-protocol-v1_2/README.md): `LendingProtocolV1_2` (XLS-66.7.2, Draft). Deletion of expired credentials by `LoanSet` with a private `LoanBroker`.

@@ -3,12 +3,12 @@
   title: Expired Credential Deletion Errors
   description: Makes a transaction stop if it cannot delete an expired credential
   implementation: https://github.com/XRPLF/rippled/pull/6962
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Oleksandr Pidskopnyi (@oleks-rip)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 70.4 Expired Credential Deletion Errors
