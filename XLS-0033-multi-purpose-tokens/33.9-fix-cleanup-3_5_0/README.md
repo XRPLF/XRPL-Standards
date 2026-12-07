@@ -3,12 +3,12 @@
   title: MPT Transfer Fee Arithmetic and Invariants
   description: Computes MPT transfer fees in exact integer arithmetic and adds invariants for issuance flags and MPToken deletion
   implementation: https://github.com/XRPLF/rippled/pull/8302, https://github.com/XRPLF/rippled/pull/8152, https://github.com/XRPLF/rippled/pull/8209
-  author: Shawn Xie <shawnxie@ripple.com>, Timur Yalymov (@tyalymov), Chenna Keshava B S (@ckeshava)
+  author: Shawn Xie <shawnxie@ripple.com>, Timur Yalymov (@tyalymov), Chenna Keshava B S <ckeshavabs@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 33.9 MPT Transfer Fee Arithmetic and Invariants

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2022-08-05
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Multi-Purpose Tokens (MPTs)
@@ -67,6 +67,10 @@ XLS-33 will only cover the addition of the new data structures for MPTs, integra
   - refuses a holder's `MPTokenAuthorize` deletion of a locked `MPToken`, and makes the MPT balance and transfer invariants enforcing
 - `fixCleanup3_5_0`, as described in [XLS-33.9](./33.9-fix-cleanup-3_5_0/README.md):
   - computes the direct MPT `Payment` transfer fee in exact integer arithmetic, and adds invariants that issuance flags other than `lsfMPTLocked` are never cleared and that an `MPToken` is never deleted with a non-zero balance
+- `MPTokensV2` (Draft, not supported at rippled 3.5.0), as described in [XLS-33.10](./33.10-mptokens-v2/README.md):
+  - lets MPTs trade on the DEX and the AMM, sends every MPT `Payment` through the payment engine, and makes the MPT balance and transfer invariants enforcing ([XLS-82](../XLS-0082-mpt-dex/README.md))
+- `ConfidentialMPTKeyRotation` (Draft, not supported at rippled 3.5.0), as described in [XLS-33.11](./33.11-confidential-mpt-key-rotation/README.md):
+  - lets the issuer replace `IssuerEncryptionKey` and `AuditorEncryptionKey`, and adds the key epoch and recovery fields ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md))
 
 Some later amendments change MPT behavior only for the MPTs and accounts that their own ledger entries use. Their own XLS specifies that behavior: `SingleAssetVault` for vault shares and _pseudo-account_ holders ([XLS-65 §3.1.10](../XLS-0065-single-asset-vault/README.md#3110-vault-shares), [XLS-64 §3.2.3](../XLS-0064-pseudo-account/README.md#323-authorization)), `LendingProtocol` for the MPTs that Lending transactions move ([XLS-66](../XLS-0066-lending-protocol/README.md)), and `Sponsor` for sponsored reserves ([XLS-68 §3.2](../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)).
 
@@ -139,14 +143,15 @@ and `issuer` address.**
 
 Later amendments add these fields. Each one is specified in the linked XLS:
 
-| Field Name                                                                                                                                        | Amendment                                    | Specified in                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `LockedAmount`                                                                                                                                    | `TokenEscrow`                                | [XLS-33.1](./33.1-token-escrow/README.md), [XLS-85 §2.3.2](../XLS-0085-token-escrow/README.md#232-fields)                            |
-| `DomainID`                                                                                                                                        | `PermissionedDomains` and `SingleAssetVault` | [XLS-33.5](./33.5-permissioned-domains/README.md), [XLS-90 §3.1.2.1](../XLS-0090-multi-purpose-token-domain/README.md#3121-domainid) |
-| `ImmutableFlags`                                                                                                                                  | `DynamicMPT`                                 | [XLS-33.6](./33.6-dynamic-mpt/README.md), [XLS-94 §2.1.2.1](../XLS-0094-dynamic-MPT/README.md#2121-immutableflags)                   |
-| `IssuerEncryptionKey`, `AuditorEncryptionKey`, `IssuerKeyEpoch`, `AuditorKeyEpoch`, `InitialIssuerEncryptionKey`, `ConfidentialOutstandingAmount` | `ConfidentialTransfer`                       | [XLS-33.7](./33.7-confidential-transfer/README.md), [XLS-96 §3.4.2](../XLS-0096-confidential-mpt/README.md#342-fields)               |
-| `ReferenceHolding`                                                                                                                                | `fixCleanup3_2_0`                            | [XLS-65.2 §3.2.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#321-fields). Set only on vault share issuances.    |
-| `Sponsor`                                                                                                                                         | `Sponsor`                                    | [XLS-68 §3.2.1](../XLS-0068-sponsored-fees-and-reserves/README.md#321-fields). Set only if a sponsor pays the reserve.               |
+| Field Name                                                                     | Amendment                                    | Specified in                                                                                                                                  |
+| ------------------------------------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LockedAmount`                                                                 | `TokenEscrow`                                | [XLS-33.1](./33.1-token-escrow/README.md), [XLS-85 §2.3.2](../XLS-0085-token-escrow/README.md#232-fields)                                     |
+| `DomainID`                                                                     | `PermissionedDomains` and `SingleAssetVault` | [XLS-33.5](./33.5-permissioned-domains/README.md), [XLS-90 §3.1.2.1](../XLS-0090-multi-purpose-token-domain/README.md#3121-domainid)          |
+| `ImmutableFlags`                                                               | `DynamicMPT`                                 | [XLS-33.6](./33.6-dynamic-mpt/README.md), [XLS-94 §2.1.2.1](../XLS-0094-dynamic-MPT/README.md#2121-immutableflags)                            |
+| `IssuerEncryptionKey`, `AuditorEncryptionKey`, `ConfidentialOutstandingAmount` | `ConfidentialTransfer`                       | [XLS-33.7](./33.7-confidential-transfer/README.md), [XLS-96 §3.4.2](../XLS-0096-confidential-mpt/README.md#342-fields)                        |
+| `IssuerKeyEpoch`, `AuditorKeyEpoch`, `InitialIssuerEncryptionKey`              | `ConfidentialMPTKeyRotation` (Draft)         | [XLS-33.11](./33.11-confidential-mpt-key-rotation/README.md), [XLS-99 §3.3.2](../XLS-0099-confidential-mpt-key-rotation/README.md#332-fields) |
+| `ReferenceHolding`                                                             | `fixCleanup3_2_0`                            | [XLS-65.2 §3.2.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#321-fields). Set only on vault share issuances.             |
+| `Sponsor`                                                                      | `Sponsor`                                    | [XLS-68 §3.2.1](../XLS-0068-sponsored-fees-and-reserves/README.md#321-fields). Set only if a sponsor pays the reserve.                        |
 
 ##### 3.1.2.1. `LedgerEntryType`
 
@@ -408,11 +413,12 @@ A **`MPToken`** object can have the following fields.
 
 Later amendments add these fields. Each one is specified in the linked XLS:
 
-| Field Name                                                                                                                                                                                                                                                       | Amendment              | Specified in                                                                                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `LockedAmount`                                                                                                                                                                                                                                                   | `TokenEscrow`          | [XLS-33.1](./33.1-token-escrow/README.md), [XLS-85 §2.2.2](../XLS-0085-token-escrow/README.md#222-fields)              |
-| `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, `ConfidentialBalanceVersion`, `IssuerEncryptedBalance`, `AuditorEncryptedBalance`, `IssuerKeyMirrorEpoch`, `AuditorKeyMirrorEpoch`, `IssuerMirrorEncryptionKey`, `HolderEncryptionKey`, `RecoveryKey` | `ConfidentialTransfer` | [XLS-33.7](./33.7-confidential-transfer/README.md), [XLS-96 §3.5.2](../XLS-0096-confidential-mpt/README.md#352-fields) |
-| `Sponsor`                                                                                                                                                                                                                                                        | `Sponsor`              | [XLS-68 §3.2.1](../XLS-0068-sponsored-fees-and-reserves/README.md#321-fields). Set only if a sponsor pays the reserve. |
+| Field Name                                                                                                                                                          | Amendment                            | Specified in                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LockedAmount`                                                                                                                                                      | `TokenEscrow`                        | [XLS-33.1](./33.1-token-escrow/README.md), [XLS-85 §2.2.2](../XLS-0085-token-escrow/README.md#222-fields)                                     |
+| `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, `ConfidentialBalanceVersion`, `IssuerEncryptedBalance`, `AuditorEncryptedBalance`, `HolderEncryptionKey` | `ConfidentialTransfer`               | [XLS-33.7](./33.7-confidential-transfer/README.md), [XLS-96 §3.5.2](../XLS-0096-confidential-mpt/README.md#352-fields)                        |
+| `IssuerKeyMirrorEpoch`, `AuditorKeyMirrorEpoch`, `IssuerMirrorEncryptionKey`, `RecoveryKey`                                                                         | `ConfidentialMPTKeyRotation` (Draft) | [XLS-33.11](./33.11-confidential-mpt-key-rotation/README.md), [XLS-99 §3.4.2](../XLS-0099-confidential-mpt-key-rotation/README.md#342-fields) |
+| `Sponsor`                                                                                                                                                           | `Sponsor`                            | [XLS-68 §3.2.1](../XLS-0068-sponsored-fees-and-reserves/README.md#321-fields). Set only if a sponsor pays the reserve.                        |
 
 ##### 3.2.2.1. `LedgerEntryType`
 
@@ -839,7 +845,7 @@ A delegate with the `PaymentMint` granular permission can send an MPT `Payment` 
 
 #### 3.6.3. Failure Conditions
 
-These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV1`, such a payment is direct: the sender and the destination hold the same MPT, and there are no paths.
+These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV1`, such a payment is direct: the sender and the destination hold the same MPT, and there are no paths. `MPTokensV2` changes these conditions ([XLS-33.10](./33.10-mptokens-v2/README.md)).
 
 ##### 3.6.3.1. Data Verification
 
@@ -1143,40 +1149,53 @@ The response has the standard `ledger_entry` fields: `index` (the ledger entry I
 
 For a given `MPTokenIssuanceID`, `mpt_holders` will return all holders of an MPT and their balance. This RPC might return very large data sets, so users should handle result paging using the `marker` field.
 
+Clio, not rippled, implements this RPC. This section describes Clio 2.8.0 (`src/rpc/handlers/MPTHolders.cpp`).
+
 #### 3.11.1. Request Fields
 
-| Field Name      | Required    | JSON Type                               | Description                                                                                                                                                 |
-| --------------- | ----------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| command         | Yes         | string                                  | Must be `"mpt_holders"`.                                                                                                                                    |
-| mpt_issuance_id | Yes         | string                                  | Indicates the MPTokenIssuance we wish to query.                                                                                                             |
-| ledger_index    | Conditional | `string` or `number` (positive integer) | The ledger index of the max ledger to use, or a shortcut string to choose a ledger automatically. Either `ledger_index` or `ledger_hash` must be specified. |
-| ledger_hash     | Conditional | string                                  | A 20-byte hex string for the max ledger version to use. Either `ledger_index` or `ledger_hash` must be specified.                                           |
-| marker          | No          | string                                  | Used to continue querying where we left off when paginating.                                                                                                |
-| limit           | No          | `number` (positive integer)             | Specify a limit to the number of MPTs returned.                                                                                                             |
+| Field Name      | Required | JSON Type                               | Description                                                                                                                                                 |
+| --------------- | -------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| command         | Yes      | string                                  | Must be `"mpt_holders"`.                                                                                                                                    |
+| mpt_issuance_id | Yes      | string                                  | Indicates the MPTokenIssuance we wish to query.                                                                                                             |
+| ledger_index    | No       | `string` or `number` (positive integer) | The ledger index of the ledger to use, or `"validated"`. If both `ledger_index` and `ledger_hash` are absent, the most recent ledger that Clio has is used. |
+| ledger_hash     | No       | string                                  | A 32-byte hex string for the ledger to use. If present, `ledger_index` is ignored.                                                                          |
+| marker          | No       | string                                  | Used to continue querying where we left off when paginating.                                                                                                |
+| limit           | No       | `number` (positive integer)             | The maximum number of holders to return. The default is 50. A value greater than 100 is changed to 100.                                                     |
 
 #### 3.11.2. Response Fields
 
 | Field Name      | Always Present? | JSON Type | Description                                                                                                          |
 | --------------- | --------------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
-| mpt_issuance_id | TODO            | string    | Indicates the `MPTokenIssuance` we queried.                                                                          |
-| mptokens        | TODO            | array     | An array of `mptoken`s. Includes all relevant fields in the underlying `MPToken` object.                             |
+| mpt_issuance_id | Yes             | string    | Indicates the `MPTokenIssuance` we queried.                                                                          |
+| mptokens        | Yes             | array     | An array of `mptoken`s. Includes all relevant fields in the underlying `MPToken` object. Can be empty.               |
 | marker          | No              | string    | Used to continue querying where we left off when paginating. Omitted if there are no more entries after this result. |
-| limit           | TODO            | number    | The limit, as specified in the request                                                                               |
-| ledger_index    | TODO            | number    | The index of the ledger used.                                                                                        |
+| limit           | Yes             | number    | The limit that was used: the request value after the change to the range 1 to 100, or 50 if the request has none.    |
+| ledger_index    | Yes             | number    | The index of the ledger used.                                                                                        |
+| validated       | Yes             | boolean   | Always `true`.                                                                                                       |
 
 A `mptoken` object has the following parameters:
 
-| Field Name    | Always Present? | JSON Type | Description                                                                  |
-| ------------- | --------------- | --------- | ---------------------------------------------------------------------------- |
-| account       | TODO            | string    | The account address of the holder who owns the `MPToken`.                    |
-| flags         | TODO            | number    | The flags of the `MPToken` object.                                           |
-| mpt_amount    | TODO            | string    | Hex-encoded amount of the holder's balance.                                  |
-| locked_amount | No              | string    | Hex-encoded amount of the locked balance. (May be omitted if the value is 0) |
-| mptoken_index | TODO            | string    | Key of the `MPToken` object.                                                 |
+| Field Name    | Always Present? | JSON Type | Description                                                                   |
+| ------------- | --------------- | --------- | ----------------------------------------------------------------------------- |
+| account       | Yes             | string    | The account address of the holder who owns the `MPToken`.                     |
+| flags         | Yes             | number    | The flags of the `MPToken` object.                                            |
+| mpt_amount    | Yes             | string    | The holder's balance, as a base-10 string.                                    |
+| locked_amount | No              | string    | The locked balance, as a base-10 string. Omitted if `LockedAmount` is absent. |
+| mptoken_index | Yes             | string    | Key of the `MPToken` object.                                                  |
+
+Under `ConfidentialTransfer`, an `mptoken` also has `confidential_balance_inbox`, `confidential_balance_spending`, `confidential_balance_version`, `issuer_encrypted_balance`, `auditor_encrypted_balance` and `holder_encryption_key` when the `MPToken` has the matching field ([XLS-96 §3.5.2](../XLS-0096-confidential-mpt/README.md#352-fields)).
 
 #### 3.11.3. Failure Conditions
 
-TODO: content pass.
+1. `mpt_issuance_id` is absent. (`invalidParams`)
+2. `mpt_issuance_id` is not a string. (`invalidParams`, `mpt_issuance_idNotString`)
+3. `mpt_issuance_id` is not a 192-bit hex value. (`invalidParams`, `mpt_issuance_idMalformed`)
+4. `ledger_hash` is not a string, or is not a 256-bit hex value. (`invalidParams`)
+5. `ledger_index` is not a number, `"validated"`, or a string that holds a 32-bit unsigned integer. (`invalidParams`, `ledgerIndexMalformed`)
+6. `limit` is not a positive integer. (`invalidParams`)
+7. `marker` is not a string, or is not a 160-bit hex value. (`invalidParams`)
+8. Clio does not have the ledger that `ledger_hash` or `ledger_index` selects, or `ledger_index` is greater than the most recent ledger that Clio has. (`lgrNotFound`)
+9. The `MPTokenIssuance` does not exist in that ledger. (`objectNotFound`)
 
 #### 3.11.4. Example Request
 
@@ -1585,3 +1604,5 @@ An **`MPTokenIssuance`** can be removed by locating the issuance using the appro
 - [XLS-33.7](./33.7-confidential-transfer/README.md): `ConfidentialTransfer` changes ([XLS-96](../XLS-0096-confidential-mpt/README.md)).
 - [XLS-33.8](./33.8-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Locked `MPToken` deletion check, and enforcing MPT balance and transfer invariants.
 - [XLS-33.9](./33.9-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Exact MPT transfer fee arithmetic, and invariants for issuance flags and `MPToken` deletion.
+- [XLS-33.10](./33.10-mptokens-v2/README.md): `MPTokensV2` (Draft). MPTs on the DEX and the AMM ([XLS-82](../XLS-0082-mpt-dex/README.md)).
+- [XLS-33.11](./33.11-confidential-mpt-key-rotation/README.md): `ConfidentialMPTKeyRotation` (Draft). Confidential MPT key rotation ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md)).

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
   created: 2026-01-15
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 33.7 Confidential Transfers for Multi-Purpose Tokens
@@ -27,13 +27,13 @@ Under `MPTokensV1`, every MPT balance and payment amount is public. Confidential
 
 #### 3.1.1. Fields
 
-Adds `IssuerEncryptionKey`, `AuditorEncryptionKey`, `IssuerKeyEpoch`, `AuditorKeyEpoch`, `InitialIssuerEncryptionKey` and `ConfidentialOutstandingAmount`, and the `lsfMPTCanHoldConfidentialBalance` flag (`0x0080`). Changes parent [§3.1.2](../README.md#312-fields) and [§3.1.3](../README.md#313-flags).
+Adds `IssuerEncryptionKey`, `AuditorEncryptionKey` and `ConfidentialOutstandingAmount`, and the `lsfMPTCanHoldConfidentialBalance` flag (`0x0080`). Changes parent [§3.1.2](../README.md#312-fields) and [§3.1.3](../README.md#313-flags).
 
 ### 3.2. Ledger Entry: `MPToken`
 
 #### 3.2.1. Fields
 
-Adds the confidential balance and key fields. Changes parent [§3.2.2](../README.md#322-fields).
+Adds the confidential balance fields and `HolderEncryptionKey`. Changes parent [§3.2.2](../README.md#322-fields). The key epoch and recovery fields come from `ConfidentialMPTKeyRotation` ([XLS-33.11](../33.11-confidential-mpt-key-rotation/README.md)).
 
 #### 3.2.2. Deletion
 

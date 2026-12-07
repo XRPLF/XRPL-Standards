@@ -3,12 +3,12 @@
   title: MPT Owner Directory Limit
   description: Removes the page limit of the owner directory that holds MPTokenIssuance and MPToken entries
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: Bronek Kozicki <brok@incorrekt.com>
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-07
 </pre>
 
 # 33.2 MPT Owner Directory Limit
