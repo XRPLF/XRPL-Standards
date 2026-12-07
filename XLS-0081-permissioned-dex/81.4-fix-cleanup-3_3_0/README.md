@@ -6,7 +6,6 @@
   author: Zhiyuan Wang (@Kassaking7), Bart Thomee (@bthomee)
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   created: 2026-12-05
   updated: 2026-12-07
 </pre>
