@@ -1,17 +1,17 @@
 <pre>
-  xls: 64.2
+  xls: 64.4
   title: Pseudo-Account Owned Entries
   description: Restricts the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker
   implementation: https://github.com/XRPLF/rippled/pull/8181
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  author: Timur Yalymov (@tyalymov)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-11-25
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 64.2 Pseudo-Account Owned Entries
+# 64.4 Pseudo-Account Owned Entries
 
 ## 1. Abstract
 
@@ -35,11 +35,11 @@ For each entry that the transaction adds to the owner directory of an `AccountRo
 
 Each specification lists its entries under `fixCleanup3_5_0`:
 
-| Pseudo-account field | Owned entries specified in                                                                               |
-| :------------------- | :------------------------------------------------------------------------------------------------------- |
-| `AMMID`              | [XLS-30.1 §3.1.1](../../XLS-0030-automated-market-maker/30.1-fix-cleanup-3_5_0/README.md#311-invariants) |
-| `VaultID`            | [XLS-65.6 §3.5.1](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md#351-owned-entries)  |
-| `LoanBrokerID`       | [XLS-66.6 §3.1.1](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md#311-pseudo-account)   |
+| Pseudo-account field | Owned entries specified in                                                                                 |
+| :------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `AMMID`              | [XLS-30.12 §3.1.1](../../XLS-0030-automated-market-maker/30.12-fix-cleanup-3_5_0/README.md#311-invariants) |
+| `VaultID`            | [XLS-65.6 §3.5.1](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md#351-owned-entries)    |
+| `LoanBrokerID`       | [XLS-66.6 §3.1.1](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md#311-pseudo-account)     |
 
 A _holding_ is the `RippleState` (for an IOU) or the `MPToken` (for an MPT) through which the pseudo-account holds the asset. XRP has no holding entry.
 

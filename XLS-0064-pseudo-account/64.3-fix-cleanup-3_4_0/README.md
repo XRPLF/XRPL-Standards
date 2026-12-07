@@ -1,17 +1,17 @@
 <pre>
-  xls: 64.4
+  xls: 64.3
   title: Pseudo-Account Trust Line Authorization
   description: Treats a pseudo-account as authorized on an existing trust line for an issuer that requires authorization
   implementation: https://github.com/XRPLF/rippled/pull/8013
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  author: Timur Yalymov (@tyalymov)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 64.4 Pseudo-Account Trust Line Authorization
+# 64.3 Pseudo-Account Trust Line Authorization
 
 ## 1. Abstract
 

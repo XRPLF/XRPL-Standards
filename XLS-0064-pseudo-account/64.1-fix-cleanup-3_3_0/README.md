@@ -2,13 +2,13 @@
   xls: 64.1
   title: Pseudo-Account Freeze and Account Checks
   description: Adds common freeze checks for pseudo-account transfers, and refuses pseudo-accounts in credentials and preauthorization
-  implementation: https://github.com/XRPLF/rippled/pull/7382; https://github.com/XRPLF/rippled/pull/7445
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/7382; https://github.com/XRPLF/rippled/pull/7445; https://github.com/XRPLF/rippled/commit/d569f7db9e5869df2cfa7d365275ac25ef2852b2; https://github.com/XRPLF/rippled/commit/a12ab0496cb450fa6ea235a612cd15d2dc4937bc; https://github.com/XRPLF/rippled/pull/6446
+  author: Vito Tumas <vtumas@ripple.com>, Ayaz Salikhov <asalikhov@ripple.com>, Pratik Mankawde <pmankawde@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Mayukha Vadari <mvadari@ripple.com>, Denis Angell (@dangell7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-09-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 64.1 Pseudo-Account Freeze and Account Checks
@@ -131,6 +131,9 @@ The reference implementation tests IOU and MPT deposits and withdrawals for AMMs
 
 - [XRPLF/rippled#7382](https://github.com/XRPLF/rippled/pull/7382): common freeze checks and MPT authorization order.
 - [XRPLF/rippled#7445](https://github.com/XRPLF/rippled/pull/7445): invariant that the pseudo-account is deleted with its object.
+- Commit [d569f7db9e5](https://github.com/XRPLF/rippled/commit/d569f7db9e5869df2cfa7d365275ac25ef2852b2): `CredentialCreate` refuses a pseudo-account `Subject`.
+- Commit [a12ab0496cb](https://github.com/XRPLF/rippled/commit/a12ab0496cb450fa6ea235a612cd15d2dc4937bc): `DepositPreauth` refuses a pseudo-account `Authorize`.
+- [XRPLF/rippled#6446](https://github.com/XRPLF/rippled/pull/6446): `fixCleanup3_3_0` as a gate of the early `tefBAD_AUTH` check.
 
 ## 8. Security Considerations
 

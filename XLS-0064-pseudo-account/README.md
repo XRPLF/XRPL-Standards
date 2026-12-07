@@ -8,7 +8,7 @@ category: Amendment
 status: Final
 proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
 created: 2025-03-04
-updated: 2026-12-06
+updated: 2026-12-07
 </pre>
 
 # Pseudo-Account
@@ -42,12 +42,17 @@ These later amendments change pseudo-accounts:
 - `fixCleanup3_3_0`, as described in [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md):
   - standardizes the freeze and lock checks for assets transferred into or out of pseudo-accounts.
   - refuses a pseudo-account as the subject of a `CredentialCreate` or the `Authorize` account of a `DepositPreauth`, and requires that a deleted AMM, Vault or LoanBroker takes its pseudo-account with it.
-- `fixCleanup3_5_0`, as described in [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md):
-  - limits the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker.
-- `Sponsor`, as described in [XLS-64.3](./64.3-sponsor/README.md) and [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts):
+- `Sponsor`, as described in [XLS-64.2](./64.2-sponsor/README.md) and [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts):
   - a pseudo-account must not carry sponsorship fields, and must not take part in a sponsorship.
-- `fixCleanup3_4_0`, as described in [XLS-64.4](./64.4-fix-cleanup-3_4_0/README.md):
+- `fixCleanup3_4_0`, as described in [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md):
   - treats a pseudo-account as authorized on an existing trust line for an issuer that requires authorization.
+- `fixCleanup3_5_0`, as described in [XLS-64.4](./64.4-fix-cleanup-3_5_0/README.md):
+  - limits the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker.
+
+This amendment is not yet supported. It changes pseudo-accounts as described in a Draft patch:
+
+- `MPTokensV2`, as described in [XLS-64.5](./64.5-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md):
+  - also enables the MPT authorization exemption of §3.2.3, and makes the MPT transfer invariant fail the transaction.
 
 Two more amendments are each one of several gates on a common rule. They have no patch of their own:
 
@@ -196,8 +201,8 @@ The following invariants are checked for every `AccountRoot` that a transaction 
 2. The `Sequence` number must not change.
 3. The `lsfDisableMaster`, `lsfDefaultRipple` and `lsfDepositAuth` flags must be set.
 4. A `RegularKey` must not be set.
-5. `Sponsor`: the `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount` and `SponsoringAccountCount` fields must not be set. See [XLS-64.3](./64.3-sponsor/README.md).
-6. `fixCleanup3_5_0`: Every entry a transaction adds to the pseudo-account's owner directory belongs to the AMM, Vault or LoanBroker the pseudo-account was created for. See [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md).
+5. `Sponsor`: the `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount` and `SponsoringAccountCount` fields must not be set. See [XLS-64.2](./64.2-sponsor/README.md).
+6. `fixCleanup3_5_0`: Every entry a transaction adds to the pseudo-account's owner directory belongs to the AMM, Vault or LoanBroker the pseudo-account was created for. See [XLS-64.4](./64.4-fix-cleanup-3_5_0/README.md).
 
 `SingleAssetVault`: a transaction that breaks invariants 1 to 5 fails. Before `SingleAssetVault` is enabled, the failure is logged and the transaction result does not change.
 
@@ -264,7 +269,7 @@ Each of these transactions fails when the named account is a pseudo-account:
 10. `DelegateSet`: `Authorize`. (`tecPSEUDO_ACCOUNT`)
 11. `fixCleanup3_3_0`: `CredentialCreate`: `Subject`. (`tecPSEUDO_ACCOUNT`) See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
 12. `fixCleanup3_3_0`: `DepositPreauth`: `Authorize`. (`tecPSEUDO_ACCOUNT`) See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
-13. `Sponsor`: `SponsorshipSet`: the sponsor or the sponsee. (`tecPSEUDO_ACCOUNT`) See [XLS-64.3](./64.3-sponsor/README.md).
+13. `Sponsor`: `SponsorshipSet`: the sponsor or the sponsee. (`tecPSEUDO_ACCOUNT`) See [XLS-64.2](./64.2-sponsor/README.md).
 14. `AccountDelete`: `Destination`. (`tecNO_PERMISSION`) This follows from `lsfDepositAuth`, because the pseudo-account has no `DepositPreauth` entries.
 
 The transactions of the protocol that owns a pseudo-account move assets into and out of it. XLS-30, XLS-65 and XLS-66 specify those transactions, including these checks that name a pseudo-account:
@@ -285,7 +290,7 @@ The transactions of the protocol that owns a pseudo-account move assets into and
 
 The MPT transfer invariant also treats a pseudo-account as authorized for every MPT. That invariant fails the transaction only when `fixCleanup3_4_0` is enabled. Otherwise it logs the failure.
 
-For an IOU whose issuer requires authorization, see [XLS-64.4](./64.4-fix-cleanup-3_4_0/README.md) (`fixCleanup3_4_0`).
+For an IOU whose issuer requires authorization, see [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md) (`fixCleanup3_4_0`).
 
 ## 4. Rationale
 
@@ -305,6 +310,7 @@ The design of pseudo-accounts includes several critical security features:
 ## Appendix A: Changelog
 
 - [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md): Introduces common freeze and lock checks for assets transferred into or out of pseudo-accounts.
-- [XLS-64.2](./64.2-fix-cleanup-3_5_0/README.md): Restricts the entries a pseudo-account may own.
-- [XLS-64.3](./64.3-sponsor/README.md): Pseudo-account rules of the `Sponsor` amendment, specified in [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts).
-- [XLS-64.4](./64.4-fix-cleanup-3_4_0/README.md): Treats a pseudo-account as authorized on an existing trust line.
+- [XLS-64.2](./64.2-sponsor/README.md): Pseudo-account rules of the `Sponsor` amendment, specified in [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts).
+- [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md): Treats a pseudo-account as authorized on an existing trust line.
+- [XLS-64.4](./64.4-fix-cleanup-3_5_0/README.md): Restricts the entries a pseudo-account may own.
+- [XLS-64.5](./64.5-mptokens-v2/README.md) (Draft): Pseudo-account changes of the `MPTokensV2` amendment, specified in [XLS-82](../XLS-0082-mpt-dex/README.md).
