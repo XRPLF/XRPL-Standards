@@ -16,10 +16,10 @@
 
 The `fixCleanup3_5_0` amendment makes four changes to `Batch`:
 
-1. A `BatchSigners` entry that has a `Signers` field must not also have an empty `SigningPubKey` field.
-2. A `BatchSigners` entry must not use a weak Ed25519 key, in its own `SigningPubKey` or in its `Signers` array.
-3. An array field of the transaction must contain only elements of the type that the array declares.
-4. In the open ledger, an `ALLORNOTHING` `Batch` fails if an inner transaction uses a `Sequence` or `Ticket` that is already consumed.
+- **Array element type.** An array field of the transaction must contain only elements of the type that the array declares.
+- **Empty SigningPubKey.** A `BatchSigners` entry that has a `Signers` field must not also have an empty `SigningPubKey` field.
+- **Weak Ed25519 keys.** A `BatchSigners` entry must not use a weak Ed25519 key, in its own `SigningPubKey` or in its `Signers` array.
+- **Consumed Sequence or Ticket.** In the open ledger, an `ALLORNOTHING` `Batch` fails if an inner transaction uses a `Sequence` or `Ticket` that is already consumed.
 
 This patch changes the parent [XLS-56](../README.md) `Batch` transaction only. It adds no fields. All other parent behavior is unchanged.
 
