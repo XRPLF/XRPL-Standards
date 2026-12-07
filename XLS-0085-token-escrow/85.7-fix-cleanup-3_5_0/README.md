@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 85.7 MPT Escrow Transfer Fee Overflow
@@ -38,7 +38,7 @@ No fields are added or removed.
 This changes parent [§2.6.4](../README.md#264-state-changes) item 4.2, for an MPT escrow in which neither the source nor the destination is the issuer and the rate is not `1,000,000,000`, when `fixCleanup3_4_0` is not enabled:
 
 - `TokenEscrow`: the delivered amount is `Amount / (rate / 1,000,000,000)`, computed in the legacy `STAmount` arithmetic and rounded up. If the quotient does not fit in 64 bits, the transaction fails with `tefEXCEPTION` and the `Escrow` does not change.
-- `fixCleanup3_5_0`: the delivered amount is `Amount / (rate / 1,000,000,000)`, computed in `Number` arithmetic (a mantissa of 10^18 to 10^19 − 1) and rounded up. The computation does not overflow for any valid MPT `Amount`.
+- `fixCleanup3_5_0`: the delivered amount is `Amount / (rate / 1,000,000,000)`, computed in `Number` arithmetic and rounded up. The computation does not overflow for any valid MPT `Amount`. `Number` keeps 16 significant digits, or 19 digits when `SingleAssetVault` or `LendingProtocol` is enabled, so the quotient of an `Amount` with more than 16 digits is rounded up to that precision.
 
 In both rules, the fee is `Amount` minus the delivered amount.
 

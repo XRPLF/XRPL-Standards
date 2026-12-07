@@ -3,12 +3,12 @@
   title: Escrowed MPToken Deletion and Invariant
   description: Keeps an MPToken that has a LockedAmount when empty holdings are removed, and corrects the escrow amount invariant
   implementation: https://github.com/XRPLF/rippled/pull/6635, https://github.com/XRPLF/rippled/pull/6609
-  author: Zhiyuan Wang (@Kassaking7), Vytautas Vito Tumas <vtumas@ripple.com>
+  author: Zhiyuan Wang (@Kassaking7), Vito Tumas <vtumas@ripple.com>, Ed Hennis <ed@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 85.3 Escrowed MPToken Deletion and Invariant

@@ -3,12 +3,12 @@
   title: Escrow Owner Directory Limit
   description: Removes the page limit of the owner directories that hold Escrow entries
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: Bronek Kozicki <brok@incorrekt.com>
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   created: 2026-12-05
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 85.1 Escrow Owner Directory Limit

@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   requires: XLS-33
   created: 2024-11-07
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Token-Enabled Escrows
@@ -37,6 +37,10 @@ The proposed `TokenEscrow` amendment to the XRP Ledger (XRPL) protocol enhances 
   - releases the escrow's owner reserve before `EscrowFinish` and `EscrowCancel` create a trust line or `MPToken`, and rounds the MPT amount delivered with a transfer fee down
 - `fixCleanup3_5_0`, as described in [XLS-85.7](./85.7-fix-cleanup-3_5_0/README.md):
   - when `fixCleanup3_4_0` is not enabled, computes the MPT transfer fee of an `EscrowFinish` without the overflow that fails a finish of a large amount
+- `SmartEscrow` (`Supported::No`, not enabled on any network), as described in [XLS-85.8](./85.8-smart-escrow/README.md) (Draft) and [XLS-100 §3.2.4](../XLS-0100-smart-escrows/README.md#324-reserves):
+  - makes the owner count of an `Escrow` with a `Bytecode` more than 1, and uses that count in the reserve checks and `OwnerCount` changes of this specification
+- `MPTokensV2` (`Supported::No`, not enabled on any network), as described in [XLS-85.9](./85.9-mptokens-v2/README.md) (Draft) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
+  - makes the MPT balance invariant fail the transaction on a violation, and computes the MPT transfer fee of an `EscrowFinish` in `Number` arithmetic
 
 `SingleAssetVault` ([XLS-65 §3.1.10.2.2](../XLS-0065-single-asset-vault/README.md#311022-flags)) adds vault shares, which are MPTs with `lsfMPTCanEscrow` set. For a vault share, the MPT authorization and lock checks of this specification also check the underlying asset of the vault (§2.5.3.2, §2.6.3.2). `SingleAssetVault` and `LendingProtocol` also make the MPT issuance invariant check `EscrowFinish` (§2.2.6).
 
@@ -580,3 +584,5 @@ An escrow moves token value out of the holder's spendable balance, so each issue
 - [XLS-85.5](./85.5-sponsor/README.md): `Sponsor`. Sponsored reserves for escrows and for the holdings they create ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)).
 - [XLS-85.6](./85.6-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Escrow reserve released before the holding is created, MPT transfer fee rounding, and enforced MPT balance invariants.
 - [XLS-85.7](./85.7-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. MPT transfer fee of `EscrowFinish` computed without overflow when `fixCleanup3_4_0` is not enabled.
+- [XLS-85.8](./85.8-smart-escrow/README.md): `SmartEscrow` (Draft). Owner count of an `Escrow` with a `Bytecode` ([XLS-100](../XLS-0100-smart-escrows/README.md)).
+- [XLS-85.9](./85.9-mptokens-v2/README.md): `MPTokensV2` (Draft). Enforced MPT balance invariant and `Number` arithmetic for the MPT transfer fee ([XLS-82](../XLS-0082-mpt-dex/README.md)).
