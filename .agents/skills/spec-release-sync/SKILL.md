@@ -83,6 +83,8 @@ docs(XLS-NNNN): sync with rippled <release>
 
 If the report has no `edited` rows, there is no commit. Report "content: no change".
 
+A `Final` spec whose feature has no code in rippled at the ref (for example a feature of another network that shares the protocol) gets one change only: `status: Final` to `status: Draft`, with the reason in the PR body. Do not edit its text.
+
 Keeping the two commits separate lets an owner review the content commit only, and lets an Editor merge a format-only PR without the owners.
 
 ### 4.3. Verify
@@ -92,6 +94,10 @@ python scripts/validate_xls_template.py --strict XLS-NNNN-slug/README.md XLS-NNN
 pre-commit run --files <changed files>
 ```
 
+Then check links across specs. A sync branch can add links to sections or patches that exist only on another sync branch, and a renumbered section or patch breaks links in other specs. Check every relative link and anchor against `master` and every sync branch together. For each PR, record the PRs whose branch a link needs ("merge after"). The graph can have cycles. Then the PRs must merge as a batch, or the links stay broken until the last one merges. Say which in the run log.
+
+If the run needs a change to the validator or to XLS-1 (for example a new exception), put it in its own PR and say in each sync PR that it merges first.
+
 ### 4.4. Open the PR
 
 Ask the user before you push or open any PR. Show the list of PRs that the run will open, with titles, branches, and reviewers, and wait for approval. One approval may cover the whole list.
@@ -99,7 +105,7 @@ Ask the user before you push or open any PR. Show the list of PRs that the run w
 Use `.github/pull_request_template.md`. Fill in each section:
 
 - **High Level Overview of Change:** one or two sentences.
-- **Context of Change:** the release ref and SHA, the mode, and the previous ref if any. Paste the `spec-from-rippled` report. List the `spec-only`, `code-only`, `move-to-patch`, and `question` rows first, because they need the owner's decision.
+- **Context of Change:** the release ref and SHA, the mode, and the previous ref if any. Paste the `spec-from-rippled` report. List the `spec-only`, `code-only`, `move-to-patch`, and `question` rows first, because they need the owner's decision. Then list the "Possible rippled bugs" items, one line each with `path:line`. Keep one current report: when a later commit changes the PR, edit the report in place. Do not add a section for each pass.
 - **Type of Change:** `XLS Update`.
 - State the review deadline from §5.
 
@@ -115,12 +121,15 @@ The review window is 2 weeks from the day the PR is opened. Write the deadline d
 
 Keep one Markdown table for the run, in a file the user names (default `release-sync-<release>.md` in the repository root, not committed):
 
-| XLS | Format | Content | Open questions | PR  | Owners | Opened | Deadline | State |
-| --- | ------ | ------- | -------------- | --- | ------ | ------ | -------- | ----- |
+| XLS | Format | Content | Status change | Open questions | PR  | Merge after | Owners | Opened | Deadline | State |
+| --- | ------ | ------- | ------------- | -------------- | --- | ----------- | ------ | ------ | -------- | ----- |
 
 - `Format` and `Content` are `changed`, `no change`, `skipped (<reason>)`, or `blocked (<reason>)`.
 - `Open questions` is the number of `spec-only`, `code-only`, `move-to-patch`, and `question` rows.
+- `Merge after` lists the PRs from §4.3 whose branches this PR's links need.
 - `State` is `open`, `approved`, `changes requested`, `merged`, or `past deadline`.
+
+Collect the `question` rows of all PRs in one file for the user (default `open-questions-<release>.md`, not committed), grouped by XLS, with stable row ids (`<PR>-N`) and an empty Answer column. Do not ask what a rule already settles, such as a spec/code difference in a Final spec. When the user answers, apply each answer to its PR, remove the row from the PR body, and remove answered rows from the file. Some answers are rules for every spec. Apply those to all PRs, not only the one that asked.
 
 To update an existing run, read the log, then refresh each PR's state:
 

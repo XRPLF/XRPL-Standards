@@ -69,6 +69,8 @@ List each amendment the spec or its patches describe, and read its entry in `fea
 - An amendment at the ref with `Supported::no` is still specified, but the report says it is not supported at the ref.
 - If the code at the ref is gated by an amendment that came after the target XLS (a `fix*` amendment, or a later feature amendment such as `LendingProtocolV1_1`), the edit is a nested patch under that XLS, not a rewrite of the parent. Read [XLS-1 §4.4.4 Subsequent amendments](../../../XLS-0001-xls-process/README.md#444-subsequent-amendments) and follow it. It is the source of truth for patch layout, numbering, parent updates, and the fix-versus-feature split.
 - In audit mode, also check the reverse: text in the parent that describes behavior gated by a later amendment belongs in a patch. Report it as a `move-to-patch` finding. Do not move it unless the user asks.
+- When a Final spec's code has a gate for a `Supported::no` amendment that another XLS owns, the Final text does not describe the gated behavior. Add a feature patch with `status: Draft` that states only the change to this spec, links to the exact section of the owning XLS, and mirrors that XLS's preamble. Name it in the parent's Amendments list. Add a patch only where the gate changes behavior that this spec describes.
+- Number the new patches of one run in the order of the rippled release in which each amendment first became `Supported::yes` (read `features.macro` at each release tag). Patches for `Supported::no` amendments go last.
 
 ## 3. Map code to spec sections
 
@@ -99,12 +101,20 @@ Where the spec and the code differ, the spec's `status:` decides the edit:
 
 Do not restructure sections the code does not touch. Formatting belongs to `xls-template-conformity`. Do not infer a failure condition, a default value, or an invariant that you did not read in the code.
 
+- Fill each `TODO` section from the code and the existing text.
+- Behavior that no XLS owns (for example the generic payment engine or fee voting) goes in no spec, not even the nearest one. Report it as `unmapped` with the reason "no parent XLS".
+- A mention of another XLS links to the exact section, not to the top of the spec.
+- If an edit renumbers sections or moves a patch folder, find every link to the old number or path in the other specs (`git grep`, including open PR branches that add links) and fix them, or list them for the author.
+
 Each nested patch is a delta. Edit the patch for behavior its amendment gates, and edit the parent only for behavior of the original amendment. Keep the parent's amendment-split text in step with the patch (XLS-1 §4.4.4.7).
 
 ## 5. Update the preamble
 
 - Bump `updated:` to today's date in every file you edit.
 - `implementation:` names the PR that implemented this XLS's amendment. Add or fix it only if it is missing or wrong. Never set it to a release tag or to the ref you audited against.
+  - Cite a merged PR. If the PR was closed without merge, or the code came through a release PR or has no public PR, cite the commit: `https://github.com/XRPLF/rippled/commit/<full sha>`. Check each link: `gh pr view <n> --repo XRPLF/rippled --json state` is `MERGED`, or `git merge-base --is-ancestor <sha> <ref>` succeeds.
+  - A PR that only renames, enables, or releases the amendment is not the implementation. It may appear only next to the commit that wrote the behavior.
+- The `author:` of a fix patch lists the people who wrote the fix, not the parent's authors. For each gated behavior, find the commit that added the gate (`git -C <rippled> log <sha> -S'<gate condition>' -- <file>`, then `-G`, then the old gate name if the amendment was renamed), and skip rename, enable, and release commits. The authors are that commit's author and its human `Co-authored-by` trailers. A trailer counts only if that person has a non-merge commit in the PR (`gh pr view <n> --repo XRPLF/rippled --json commits`). Skip bots and AI tools.
 - Do not change `status:`. Reaching `Final` is a separate decision.
 - A fix patch (`x.y-fix-*`) has `proposal-from:` only if the fix has its own Proposal discussion. Never copy the parent's link into it. A feature patch keeps the preamble of the feature XLS it mirrors.
 
