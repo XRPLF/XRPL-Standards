@@ -14,7 +14,10 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_3_0` amendment, `CredentialCreate` fails with `tecPSEUDO_ACCOUNT` if `Subject` is a [pseudo-account](../../XLS-0064-pseudo-account/README.md#322-failure-conditions). `DepositPreauth` fails with `tecPSEUDO_ACCOUNT` if `Authorize` names a pseudo-account.
+Under the `fixCleanup3_3_0` amendment:
+
+- **No credentials for pseudo-accounts.** `CredentialCreate` fails with `tecPSEUDO_ACCOUNT` if `Subject` is a [pseudo-account](../../XLS-0064-pseudo-account/README.md#322-failure-conditions).
+- **No preauthorization of pseudo-accounts.** `DepositPreauth` fails with `tecPSEUDO_ACCOUNT` if `Authorize` names a pseudo-account.
 
 ## 2. Motivation
 
