@@ -14,11 +14,11 @@
 
 ## 1. Abstract
 
-The `fixCleanup3_4_0` amendment makes three changes:
+Under the `fixCleanup3_4_0` amendment:
 
-1. `NFTokenCreateOffer`, and `NFTokenMint` with an offer, fail with `temBAD_CURRENCY` if the `Amount` is an IOU with the currency code `XRP`.
-2. `NFTokenAcceptOffer` fails with `temBAD_CURRENCY` if `NFTokenBrokerFee` is an IOU with the currency code `XRP`.
-3. In `NFTokenCreateOffer`, and `NFTokenMint` with an offer, the freeze check of `Account` does not apply when `Account` is the issuer of the `Amount`.
+- **Offer amount.** `NFTokenCreateOffer`, and `NFTokenMint` with an offer, fail with `temBAD_CURRENCY` if the `Amount` is an IOU with the currency code `XRP`.
+- **Issuer freeze exemption.** In `NFTokenCreateOffer`, and `NFTokenMint` with an offer, the freeze check of `Account` does not apply when `Account` is the issuer of the `Amount`.
+- **Broker fee.** `NFTokenAcceptOffer` fails with `temBAD_CURRENCY` if `NFTokenBrokerFee` is an IOU with the currency code `XRP`.
 
 ## 2. Motivation
 
