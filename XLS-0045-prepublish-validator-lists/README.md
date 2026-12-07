@@ -246,8 +246,10 @@ for one `blob` are, in order:
 2. If the master public key of that manifest is not the master public key of
    the top-level `manifest`, the result is `invalid`.
 3. The server applies the manifest to its publisher manifest cache. If the
-   manifest revokes the master key, the server removes the publisher's
-   lists, including all future VLs, and the result is `untrusted`. If the
+   cache accepts the manifest and it revokes the master key, the server
+   removes the publisher's lists, including all future VLs, and the result is
+   `untrusted`. A revocation manifest that the cache does not accept also
+   gives `untrusted`, but the server does not remove the lists. If the
    publisher key is revoked, the server has no signing key for it, or the
    cache rejects the manifest as invalid (bad signature, or no signing key),
    the result is `untrusted`. The server saves a newly accepted revocation
@@ -445,8 +447,8 @@ ahead of the `closeTime`, the server uses it instead.
   `remaining`. If the new `current` VL is already expired, it has no
   validators.
 - Additionally, the server compares the `expiration` to the `closeTime`. If
-  the `current` VL has an `expiration` at or before the `closeTime` and no
-  replacement has been pulled out of `remaining`, the server removes the
+  the publisher is available and the `current` VL's `expiration` is at or
+  before the `closeTime`, the server removes the
   publisher's validators, marks the publisher as expired, and enters the
   [UNL-blocked state](#333-unl-blocked-state).
 - If every publisher is available after this check, the server leaves the
