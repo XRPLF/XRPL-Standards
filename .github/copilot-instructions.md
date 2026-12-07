@@ -276,6 +276,6 @@ Rules of thumb:
 - **Self-assigned numbers > 95**: the `assign-xls-number.yml` workflow posts a warning comment if a PR adds a numbered directory (> XLS-0095) without the `has XLS number` label.
 - **Withdrawn XLSes** must include a `withdrawal-reason` field in the preamble or validation fails.
 - **Amendment XLSes cannot reach `Final`** until the corresponding rippled PR is merged; `System` XLSes require a merged implementation too.
-- **`proposal-from` is required** for all XLSes in the preamble. Missing it causes `validate_xls_preamble` to fail.
+- **`proposal-from` is required** in the preamble of every XLS except a nested fix patch (`x.y-fix-*`). Missing it causes `validate_xls_preamble` to fail. A fix patch leaves it out unless the fix has its own Proposal; never copy the parent's link.
 - The `build_site.py` script outputs to `scripts/_site/` — this directory is ephemeral and not committed.
 - Pre-commit uses pinned SHAs (not tags) for hook repos — update them in `.pre-commit-config.yaml` if upgrading.
