@@ -16,7 +16,7 @@
 
 ## 1. Abstract
 
-This proposal introduces a new amendment `MPTVersion2` as an extension to [XLS-33 Multi-Purpose Tokens](../XLS-0033-multi-purpose-tokens/README.md). `MPTVersion2` amendment enables Multi-purpose token (MPT) support on the XRPL DEX, including offers, cross-currency payments, checks, and AMM.
+This proposal introduces a new amendment `MPTokensV2` as an extension to [XLS-33 Multi-Purpose Tokens](../XLS-0033-multi-purpose-tokens/README.md). `MPTokensV2` amendment enables Multi-purpose token (MPT) support on the XRPL DEX, including offers, cross-currency payments, checks, and AMM.
 
 ## 2. Specification
 
@@ -36,7 +36,7 @@ Current transactions, which interact with XRPL DEX are:
 - `OfferCreate`: An OfferCreate transaction places an Offer in the decentralized exchange.
 - `Payment`: A Payment transaction represents a transfer of value from one account to another.
 
-MPT supports all of the above transactions. MPT can be combined with IOU and XRP tokens in the transactions. For instance, a Payment could be a cross-token payment from MPT token to IOU token; AMM can be created for XRP and MPT token-pair; an order book offer can be created to buy some MPT token and to sell another MPT token. MPT doesn't modify the transactions fields, flags, and functionality. However, the JSON of the MPT amount field differs from the JSON of the IOU amount field. Instead of `currency` and `issuer`, MPT is identified by `mpt_issuance_id`. MPT amount `value` is INT or UINT, which must be less or equal to $63^2 - 1$. Below are the examples of JSON MPT amount and JSON MPT asset:
+MPT supports all of the above transactions. MPT can be combined with IOU and XRP tokens in the transactions. For instance, a Payment could be a cross-token payment from MPT token to IOU token; AMM can be created for XRP and MPT token-pair; an order book offer can be created to buy some MPT token and to sell another MPT token. MPT doesn't modify the transactions fields, flags, and functionality. However, the JSON of the MPT amount field differs from the JSON of the IOU amount field. Instead of `currency` and `issuer`, MPT is identified by `mpt_issuance_id`. MPT amount `value` is INT or UINT, which must be less or equal to $2^{63} - 1$. Below are the examples of JSON MPT amount and JSON MPT asset:
 
 ```json
 {
@@ -100,10 +100,10 @@ We extend the `AMMCreate` with the following failure conditions, where `MPTokenI
 1. `Amount` or `Amount2` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 2. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`.
 3. `MPToken` object doesn't exist and AMM creator is not the issuer of MPT, fail with `tecNO_AUTH`.
-4. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecFROZEN`.
-5. `MPTLock` flag is set on `MPToken`, fail for holder with `tecFROZEN`.
+4. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`.
+5. `MPTLock` flag is set on `MPToken`, fail for holder with `tecLOCKED`.
 6. `MPTRequireAuth` flag is set and AMM creator is not authorized, fail with `tecNO_AUTH`.
-7. `MPTCanTransfer` flag is not set and AMM creator is not the issuer of MPT, with `tecNO_PERMISSION`.
+7. `MPTCanTransfer` flag is not set and AMM creator is not the issuer of MPT, fail with `tecNO_AUTH`.
 8. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 9. `Amount` or `Amount2` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_MPT`.
 10. `SingleAssetVault`: the issuer of an MPT in `Amount` or `Amount2` is a _pseudo-account_ (the MPT is a vault share), fail with `tecWRONG_ASSET`.
@@ -162,10 +162,10 @@ We extend the `AMMDeposit` with the following failure conditions, where `MPToken
 1. `Asset`, `Asset2`, `Amount`, or `Amount2` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 2. `MPTokenIssuance` object doesn't exist, fail with `terNO_AMM`.
 3. `MPToken` object doesn't exist and the account is not the issuer of MPT, fail with `tecNO_AUTH`.
-4. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecFROZEN`.
-5. `MPTLock` flag is set on `MPToken`, fail for holder with `tecFROZEN`.
+4. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`.
+5. `MPTLock` flag is set on `MPToken`, fail for holder with `tecLOCKED`.
 6. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`.
-7. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`.
+7. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_AUTH`.
 8. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 9. `Asset`, `Asset2`, `Amount`, or `Amount2` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_MPT`.
 
@@ -218,8 +218,8 @@ We extend the `AMMWithdraw` with the following failure conditions, where `MPToke
 
 1. `Asset`, `Asset2`, `Amount`, or `Amount2` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 2. `MPTokenIssuance` object doesn't exist, fail with `terNO_AMM`.
-3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecFROZEN`. Can withdraw another asset.
-4. `MPTLock` flag is set on `MPToken`, fail for holder with `tecFROZEN`. Can withdraw another asset.
+3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`. Can withdraw another asset.
+4. `MPTLock` flag is set on `MPToken`, fail for holder with `tecLOCKED`. Can withdraw another asset.
 5. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`. Can withdraw another asset.
 6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`. Can withdraw another asset.
 7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
@@ -385,8 +385,8 @@ We extend the `CheckCreate` with the following failure conditions, where `MPToke
 
 1. `SendMax` holds MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 2. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`.
-3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecFROZEN`.
-4. `MPTLock` flag is set on `MPToken`, fail for holder as source and destination with `tecFROZEN`.
+3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`.
+4. `MPTLock` flag is set on `MPToken`, fail for holder as source and destination with `tecLOCKED`.
 5. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 6. `MPTCanTransfer` flag is not set and neither the source nor the destination is the issuer of MPT, fail with `tecNO_AUTH`.
 7. `SendMax` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
@@ -429,13 +429,12 @@ The fee for this transaction does not change.
 
 We extend the `CheckCash` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `DeliverMin` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
-1. `MPTokenIssuance` object doesn't exist, fail with `tecNO_ENTRY`.
-2. `MPToken` object doesn't exist and the account is not the issuer of MPT, fail with `tecPATH_PARTIAL`.
-3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecPATH_PARTIAL` if source and destination are holders.
-   Fail with `tecFROZEN` if source is issuer and destination is holder.
-4. `MPTLock` flag is set on `MPToken`, fail for issuer and holder as destination with `tecPATH_PARTIAL`. Fail for holder as source with `tecFROZEN`.
+1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`. A `Check` that doesn't exist fails with `tecNO_ENTRY`.
+2. The source is not the issuer of MPT and has no `MPToken` object, fail with `tecPATH_PARTIAL`. A destination without an `MPToken` object does not fail, unless `MPTRequireAuth` is set (see items 5 and 10).
+3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecLOCKED` if the destination is a holder. Otherwise the source has no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
+4. `MPTLock` flag is set on `MPToken`, fail with `tecLOCKED` if the destination is the locked holder. If the source is the locked holder, it has no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
 5. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`.
-6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecPATH_PARTIAL`.
+6. `MPTCanTransfer` flag is not set and neither the source nor the destination is the issuer of MPT, fail with `tecNO_AUTH`.
 7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
 8. `Amount` or `DeliverMin` holds MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 9. The account is not the issuer of MPT and the issuer account does not exist, fail with `tecNO_ISSUER`.
