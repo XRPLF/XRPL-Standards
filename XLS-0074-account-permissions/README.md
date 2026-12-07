@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/217
   created: 2024-08-21
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Account Permissions
@@ -77,6 +77,8 @@ The integer types that the XRPL supports are as follows:
 | `Int64`   | $-2^{63}$ to $2^{63}{\text -}1$ | None right now        |
 
 _The `sf` in the above table stands for "Serialized Field"._
+
+`Int64` is a reserved type code. rippled 3.5.0 cannot serialize or parse an `Int64` field.
 
 ### 3.2. Permissions
 
