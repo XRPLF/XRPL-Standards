@@ -21,7 +21,7 @@ The `fixCleanup3_4_0` amendment makes these changes to the parent [XLS-73](../RE
 - **Zero rounded asset.** With `Amount` and `fixAMMClawbackRounding`, if a rounded pool asset amount is zero, the transaction fails with `tecAMM_FAILED`.
 - **Frozen AMM lines.** The frozen transfer invariant lets `AMMClawback` move funds on a frozen or deep-frozen AMM trust line. [XLS-77.3 §3.1.1](../../XLS-0077-deep-freeze/77.3-fix-cleanup-3_4_0/README.md#311-invariants) describes this change.
 
-[XLS-30.11 §3](../../XLS-0030-automated-market-maker/30.11-fix-cleanup-3_4_0/README.md#3-specification) describes the other changes of this amendment. All other parent behavior is unchanged.
+[XLS-30.10 §3](../../XLS-0030-automated-market-maker/30.10-fix-cleanup-3_4_0/README.md#3-specification) describes the other changes of this amendment. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
@@ -29,7 +29,7 @@ Before the amendment, an `Amount` whose LP tokens equaled the holder's LP tokens
 
 A very small `Amount` could round one pool asset to zero, and the clawback then took only one side of the pool.
 
-The reserve check of [XLS-73.1](../73.1-fix-amm-v1_2/README.md) let a holder block a clawback: the holder deleted its trust line for a pool asset and kept a low XRP balance.
+The reserve check of [XLS-73.1](../73.1-fix-amm-v1_2/README.md) let a holder block a clawback: the holder deleted its trust line for a pool asset and kept a low XRP balance, and the issuer's XRP balance before the fee was also less than the holder's reserve.
 
 The frozen transfer invariant did not apply the `OverrideFreeze` privilege to an AMM trust line that was frozen without a global freeze. Thus a clawback failed when the issuer of the paired asset froze the AMM account's trust line for it.
 

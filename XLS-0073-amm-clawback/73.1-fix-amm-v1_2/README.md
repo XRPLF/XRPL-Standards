@@ -42,4 +42,4 @@ When the amendment is not enabled, the withdrawal creates the trust line without
 
 ## 5. Security Considerations
 
-The check stops a withdrawal from making the holder own more objects than its reserve allows. A holder can use it to block a clawback, by deleting its trust line for the paired asset and keeping a low XRP balance. `fixCleanup3_4_0` removes the check for `AMMClawback` for this reason.
+The check stops a withdrawal from making the holder own more objects than its reserve allows. A holder can use it to block a clawback, by deleting its trust line for the paired asset and keeping a low XRP balance, if the issuer's XRP balance before the fee is also less than the holder's reserve. `fixCleanup3_4_0` removes the check for `AMMClawback` for this reason.
