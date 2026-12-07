@@ -3,12 +3,12 @@
   title: AMMClawback Last Holder and Amount Rounding
   description: Sets the last liquidity provider's LPTokenBalance before an AMMClawback, and rounds a clawback with Amount in favor of the AMM
   implementation: https://github.com/XRPLF/rippled/pull/5513
-  author: Shawn Xie <shawnxie@ripple.com>, Yinyi Qian <yqian@ripple.com>
+  author: Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2026-12-05
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 73.3 AMMClawback Last Holder and Amount Rounding

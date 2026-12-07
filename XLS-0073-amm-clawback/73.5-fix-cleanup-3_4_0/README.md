@@ -3,12 +3,12 @@
   title: AMMClawback Boundary, Zero Amount, Reserve, and Freeze Invariant
   description: Claws back all LP tokens when Amount equals the holder's share, fails a clawback that rounds to zero, skips the holder reserve check, and lets the clawback move funds on a frozen AMM trust line
   implementation: https://github.com/XRPLF/rippled/pull/7373, https://github.com/XRPLF/rippled/pull/7704, https://github.com/XRPLF/rippled/pull/7796, https://github.com/XRPLF/rippled/pull/6959
-  author: Shawn Xie <shawnxie@ripple.com>, Yinyi Qian <yqian@ripple.com>
+  author: Peter Chen <ychen@ripple.com>, Bryan (@bryanjiang1), Chenna Keshava B S <ckeshavabs@ripple.com>, Zhiyuan Wang (@Kassaking7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2026-12-05
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 73.5 AMMClawback Boundary, Zero Amount, Reserve, and Freeze Invariant

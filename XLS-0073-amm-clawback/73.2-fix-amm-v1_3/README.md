@@ -3,12 +3,12 @@
   title: AMMClawback Rounding and Invariants
   description: Rounds the AMMClawback withdrawal of all the holder's LP tokens in favor of the AMM, and enforces the AMM invariants
   implementation: https://github.com/XRPLF/rippled/pull/5203
-  author: Shawn Xie <shawnxie@ripple.com>, Yinyi Qian <yqian@ripple.com>
+  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2026-12-05
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 73.2 AMMClawback Rounding and Invariants

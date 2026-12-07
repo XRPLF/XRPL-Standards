@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   requires: XLS-39, XLS-30
   created: 2024-08-02
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # AMMClawback
@@ -54,6 +54,8 @@ Currently, a token whose issuer has enabled clawback cannot be put in an AMM poo
   - the `AMMDeposit` checks of both pool assets use the common _pseudo-account_ freeze rules; `AMMClawback` checks for precision loss; only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry.
 - `fixCleanup3_4_0`, as described in [XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md):
   - an `Amount` whose LP tokens equal the holder's LP tokens claws back all of them; an `Amount` that rounds a pool asset to zero fails; the holder's reserve does not stop the clawback; the frozen transfer invariant does not stop the clawback on a frozen AMM trust line.
+- `MPTokensV2` (Draft), as described in [XLS-73.6](./73.6-mptokens-v2/README.md) and [XLS-82 §2.6](../XLS-0082-mpt-dex/README.md#26-transaction-ammclawback). At rippled 3.5.0 it is not supported (`Supported::No`), and this document does not include its rules:
+  - a pool asset can be an MPT; an issuer can claw back an MPT whose `MPTokenIssuance` has `lsfMPTCanClawback`.
 
 Other amendments change behavior that this document uses, but their own specifications hold the rules:
 
@@ -178,7 +180,7 @@ This transaction uses the standard transaction fee.
 The checks run in this order:
 
 1. The `AMMClawback` amendment is not enabled. (`temDISABLED`)
-2. `Asset`, `Asset2`, or `Amount` is an MPT. (`temDISABLED`)
+2. `Asset`, `Asset2`, or `Amount` is an MPT. (`temDISABLED`) `MPTokensV2` removes this check ([XLS-73.6](./73.6-mptokens-v2/README.md)).
 3. `Flags` has a flag other than `tfClawTwoAssets` and the universal flags. (`temINVALID_FLAG`)
 4. `Holder` is the same as `Account`. (`temMALFORMED`)
 5. `Asset` is XRP. (`temMALFORMED`)
@@ -479,3 +481,4 @@ The recommended name for the `AMMClawback` transaction type in rippled is `ttAMM
 - [XLS-73.3](./73.3-fix-amm-clawback-rounding/README.md): `fixAMMClawbackRounding`. Last liquidity provider's `LPTokenBalance`, and rounding with `Amount`.
 - [XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Common freeze checks for `AMMDeposit`, the precision loss check, and the deletion invariant.
 - [XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Equal LP tokens claw back all, a zero rounded amount fails, no holder reserve check, and no frozen transfer invariant failure on an AMM trust line.
+- [XLS-73.6](./73.6-mptokens-v2/README.md): `MPTokensV2` (XLS-82, Draft). MPT pool assets in `AMMClawback` and `AMMDeposit`.
