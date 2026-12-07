@@ -52,7 +52,7 @@ Replaces the rounding of equations 1 to 8 in parent [§3.6.5](../README.md#365-s
 Each formula computes a fraction of a pool balance, and the rounding is done when the fraction is multiplied by the balance. Then:
 
 1. The LP token amount is adjusted so that adding it to, or taking it from, the `LPTokenBalance` gives an exact result.
-2. The asset amount is computed again from the adjusted LP tokens, with the rounding above. For a single-asset deposit or withdrawal, if the new asset amount is more than the requested amount, the LP tokens and the amount are computed again from the requested amount.
+2. The asset amount is computed again from the adjusted LP tokens, with the rounding above. For a single-asset deposit or withdrawal, if the new asset amount is more than the requested amount, the LP tokens and the amount are computed again from the requested amount minus the difference. The final asset amount is the smaller of the computed amount and the requested amount.
 3. A withdrawal of all of the account's LP tokens (`tfWithdrawAll`, `tfOneAssetWithdrawAll`) is not adjusted.
 
 When the amendment is not enabled, the calculations use the default rounding. The LP tokens are adjusted as in step 1. If the adjusted LP tokens are less than requested, an equal deposit or withdrawal scales both amounts by the ratio of the adjusted to the requested LP tokens, and a single-asset deposit or withdrawal computes the amount again with equation 4 or 8.

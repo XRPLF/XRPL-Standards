@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.9
+  xls: 30.8
   title: AMM Empty-State Auction Slot
   description: Removes the AuthAccounts of the earlier auction slot when an empty AMM gets new liquidity
   implementation: https://github.com/XRPLF/rippled/pull/6996
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 30.9 AMM Empty-State Auction Slot
+# 30.8 AMM Empty-State Auction Slot
 
 ## 1. Abstract
 
