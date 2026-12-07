@@ -16,10 +16,11 @@
 
 The `fixAMMv1_3` amendment makes these changes to the parent [XLS-30](../README.md):
 
-- Deposit and withdrawal calculations round in favor of the AMM.
-- A calculation that gives zero LP tokens fails with `tecAMM_INVALID_TOKENS`.
-- `AMMBid` rejects an `AuthAccounts` list that has the bidder or a duplicate account.
-- The AMM invariants fail the transaction when they are broken.
+- **Initial LP tokens.** `AMMCreate` rounds the initial LP token amount down.
+- **Rounding.** Deposit and withdrawal calculations round in favor of the AMM.
+- **Zero LP tokens.** A calculation that gives zero LP tokens fails with `tecAMM_INVALID_TOKENS`.
+- **`AuthAccounts` check.** `AMMBid` rejects an `AuthAccounts` list that has the bidder or a duplicate account.
+- **Invariants.** The AMM invariants fail the transaction when they are broken.
 
 All other parent behavior is unchanged.
 

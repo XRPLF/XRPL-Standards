@@ -16,8 +16,8 @@
 
 The `fixAMMv1_2` amendment makes two changes to the parent [XLS-30](../README.md):
 
-- `AMMWithdraw` checks that the account has the reserve for a trust line that the withdrawal must create.
-- When a single-path AMM offer cannot match the order book quality, the AMM can still offer its maximum size if that offer is better than the order book.
+- **Withdrawal reserve.** `AMMWithdraw` checks that the account has the reserve for a trust line that the withdrawal must create.
+- **Maximum offer fallback.** When a single-path AMM offer cannot match the order book quality, the AMM can still offer its maximum size if that offer is better than the order book.
 
 All other parent behavior is unchanged.
 
