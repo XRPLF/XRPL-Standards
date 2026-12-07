@@ -3,12 +3,12 @@
   title: Permissioned DEX Domain Book Checks
   description: Checks offer owner membership only in domain order books, and excludes AMM liquidity from domain book quality
   implementation: https://github.com/XRPLF/rippled/pull/6843; https://github.com/XRPLF/rippled/pull/6853
-  author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
+  author: Zhiyuan Wang (@Kassaking7), Bart Thomee (@bthomee)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 81.4 Permissioned DEX Domain Book Checks

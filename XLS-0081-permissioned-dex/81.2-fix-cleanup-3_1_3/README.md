@@ -3,7 +3,7 @@
   title: Permissioned DEX Hybrid Offer Checks
   description: Requires exactly one AdditionalBooks entry on a hybrid offer, in the invariant and in the domain offer check
   implementation: https://github.com/XRPLF/rippled/pull/6716
-  author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
+  author: Zhiyuan Wang (@Kassaking7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229

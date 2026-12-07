@@ -3,7 +3,7 @@
   title: Permissioned DEX Credential Expiry
   description: Deletes the expired credentials of domain members in OfferCreate and Payment, and adds domain checks to the payment engine and the invariant
   implementation: https://github.com/XRPLF/rippled/pull/6827; https://github.com/XRPLF/rippled/pull/7749; https://github.com/XRPLF/rippled/pull/7387; https://github.com/XRPLF/rippled/pull/6736
-  author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
+  author: Zhiyuan Wang (@Kassaking7), Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229

@@ -3,7 +3,7 @@
   title: Permissioned DEX Zero Domain and Hybrid Quality
   description: Rejects a zero DomainID, places hybrid offers in the open book at the original quality, and adds book directory checks
   implementation: https://github.com/XRPLF/rippled/pull/7362; https://github.com/XRPLF/rippled/pull/7087; https://github.com/XRPLF/rippled/pull/7118
-  author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
+  author: Yinyi Qian <yqian@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Peter Chen <ychen@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229

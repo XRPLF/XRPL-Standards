@@ -3,12 +3,12 @@
   title: Permissioned DEX Directory Limit
   description: Removes the directory page limit for the book directories of domain and hybrid offers
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 81.1 Permissioned DEX Directory Limit

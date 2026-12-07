@@ -60,6 +60,8 @@ While these features provide an excellent foundation for compliance, they fall s
   - `OfferCreate` and `Payment` delete the expired credentials of their domain members, and fail with `tecEXPIRED` if no valid credential remains
   - an offer in a domain order book that does not have the `DomainID` of that book makes the strand dry, and the offer is not used
   - the invariant does not count deleted domain offers and directories
+- `MPTokensV2`, as described in [XLS-81.6](./81.6-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md). At rippled 3.5.0 it is not supported (`Supported::No`), and this document does not include its rules:
+  - a domain offer, a domain order book, and a `Payment` with a `DomainID` can use an MPT
 
 ## 3. Specification
 
@@ -988,3 +990,4 @@ Each domain can have up to 10 credentials. This means that when a payment traver
 - [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. Zero `DomainID`, hybrid open-book quality, the `ExchangeRate` check of new domain and hybrid book directories, and deleted open offers in the invariant.
 - [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Domain membership checked only in domain order books, and no AMM liquidity in domain book quality.
 - [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Deletion of expired credentials in `OfferCreate` and `Payment`, the `DomainID` check of offers in domain books, and deleted objects in the invariant.
+- [XLS-81.6](./81.6-mptokens-v2/README.md): `MPTokensV2` (XLS-82, Draft). MPT assets in domain offers, domain order books, and domain payments.
