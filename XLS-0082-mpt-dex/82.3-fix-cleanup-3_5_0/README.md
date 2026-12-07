@@ -2,8 +2,8 @@
   xls: 82.3
   title: AMM MPT Owned Entries and LP Token Authorization
   description: Lets an AMM pseudo-account own the MPToken of an MPT pool asset, and requires MPT authorization to bid with, buy, or get LP tokens
-  implementation: https://github.com/XRPLF/rippled/pull/8181
-  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/8181; https://github.com/XRPLF/rippled/commit/9660c6069ac303f9cc7797c9cbdfc55d2e83fc59
+  author: Timur Yalymov (@tyalymov), Chenna Keshava B S <ckeshavabs@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
