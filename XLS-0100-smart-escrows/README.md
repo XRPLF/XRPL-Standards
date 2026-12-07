@@ -91,7 +91,7 @@ See [the blog post here](https://dev.to/ripplexdev/a-proposed-vision-for-xrp-led
 
 #### 3.1.1. SType Value
 
-The `SType` value for `Int32` is `12`.
+The `SType` value for `Int32` is `10`.
 
 #### 3.1.2. JSON Representation
 
@@ -102,7 +102,7 @@ An `Int32` will be represented as a `number` (or `int`) in JSON, in a fairly sta
 Alternate inputs include:
 
 - `uint` (if the value is less than `int32::max`)
-- `string` (decimal unless a `0x` or `0b` prefix is used)
+- `string` (decimal)
 
 #### 3.1.4. Binary Encoding
 
@@ -155,7 +155,7 @@ We propose two additional fields:
 | Field Name | Constant | Required | Internal Type | Default Value | Description                                                                                                             |
 | ---------- | -------- | -------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `Bytecode` | Yes      | No       | `Blob`        | N/A           | Compiled WebAssembly (WASM) code that must execute correctly for the escrow to finish (1 to `BytecodeSizeLimit` bytes). |
-| `Data`     | No       | No       | `Blob`        | N/A           | User-defined extra data that can be accessed and modified by the `Bytecode` (size limits TBD).                          |
+| `Data`     | No       | No       | `Blob`        | N/A           | User-defined extra data that can be accessed and modified by the `Bytecode` (at most 1,024 bytes).                      |
 
 ##### 3.2.2.1. `Bytecode`
 
@@ -163,8 +163,8 @@ The `Bytecode` field will contain compiled WebAssembly (WASM) code that is uploa
 
 Some guidelines on what you can/cannot do in the WASM code:
 
-- Gas limits on what you can execute (as specified in the `GasLimit` field in `FeeSettings`)
-- Minimal data storage (each escrow has one 4kb `Data` field)
+- Execution is limited by the `Gas` field of the `EscrowFinish`, which is at most `GasLimit` in `FeeSettings`
+- Minimal data storage (each escrow has one `Data` field of at most 1 KB)
 - Simple ABI - a function that takes the transaction and returns a true/false (whether the escrow can be finished/canceled)
 - Read-access of ledger objects allowed
 - No write access of other ledger objects (only to the `Data` field of the `Escrow`)
@@ -482,16 +482,19 @@ The existing failure conditions still apply. The following failure conditions ar
 2. The referenced `Escrow` has a `Bytecode`, and `GasLimit` has been voted to `0` (`temTEMP_DISABLED`).
 3. The referenced `Escrow` has a `Bytecode`, and `Gas` is greater than `GasLimit` (`temBAD_LIMIT`).
 4. `Gas` is included, but the referenced `Escrow` does not have a `Bytecode` (`tefNO_BYTECODE`).
-5. Execution of the `Bytecode` did not authorize the finish — i.e., the `escrow_finish` function returned `0` or a negative value, the WASM runtime trapped, or `Gas` was insufficient to complete execution (`tecBYTECODE_REJECTED`).
+5. `Gas` was insufficient to complete execution of the `Bytecode` (`tecOUT_OF_GAS`).
+6. The WASM runtime trapped, ran out of memory, or failed to instantiate the `Bytecode` (`tecFAILED_PROCESSING`).
+7. The WASM engine reported an internal fault (`tecINTERNAL`).
+8. The `escrow_finish` function returned `0` or a negative value, so the `Bytecode` did not authorize the finish (`tecBYTECODE_REJECTED`).
 
-When the `SmartEscrow` amendment is enabled, the existing check that the `Escrow` exists (`tecNO_TARGET`) runs before conditions 1 to 4. The existing destination checks (`tecNO_DST` and the deposit authorization checks) run after the time checks and before the crypto-condition checks (`tecCRYPTOCONDITION_ERROR`). Condition 5 runs after all the existing checks.
+When the `SmartEscrow` amendment is enabled, the existing check that the `Escrow` exists (`tecNO_TARGET`) runs before conditions 1 to 4. The existing destination checks (`tecNO_DST` and the deposit authorization checks) run after the time checks and before the crypto-condition checks (`tecCRYPTOCONDITION_ERROR`). Conditions 5 to 8 run after the time, destination, and crypto-condition checks, and before the existing token delivery checks.
 
 #### 3.5.4. State Changes
 
 There are no additional state changes.
 
 1. If the transaction succeeds, the owner count of the escrow owner (or of its sponsor) decreases by the owner count of the `Escrow` (see [Reserves](#324-reserves)).
-2. If the transaction fails with `tecBYTECODE_REJECTED`, and the `Bytecode` set new data, the new data is written to the `Data` field of the `Escrow`. The `Escrow` is not deleted. For all other failures, `Data` does not change.
+2. If the transaction fails with `tecBYTECODE_REJECTED`, and the `Bytecode` set new data, the new data is written to the `Data` field of the `Escrow`. The `Escrow` is not deleted. For all other failures, including `tecOUT_OF_GAS`, `tecFAILED_PROCESSING`, and `tecINTERNAL`, `Data` does not change.
 
 #### 3.5.5. Metadata Fields
 
@@ -556,11 +559,11 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ps
 
 We propose three additional fields:
 
-| Field Name          | Required | JSON Type | Internal Type | Default Value | Description                                                                                                    |
-| ------------------- | -------- | --------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
-| `GasLimit`          | No       | `number`  | `UInt32`      | N/A           | The maximum amount of gas that one extension can execute. The initial value is 100,000.                        |
-| `BytecodeSizeLimit` | No       | `number`  | `UInt32`      | N/A           | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb).                     |
-| `GasPrice`          | No       | `number`  | `UInt32`      | N/A           | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). |
+| Field Name          | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                 |
+| ------------------- | ----------- | --------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GasLimit`          | Conditional | `number`  | `UInt32`      | N/A           | The maximum amount of gas that one extension can execute. The initial value is 100,000. Required when `SmartEscrow` is enabled; forbidden otherwise.                        |
+| `BytecodeSizeLimit` | Conditional | `number`  | `UInt32`      | N/A           | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb). Required when `SmartEscrow` is enabled; forbidden otherwise.                     |
+| `GasPrice`          | Conditional | `number`  | `UInt32`      | N/A           | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). Required when `SmartEscrow` is enabled; forbidden otherwise. |
 
 Validators vote on the three values in the same way as on the other fee values. When the `SmartEscrow` amendment is enabled, a validation includes each of `GasLimit`, `BytecodeSizeLimit`, and `GasPrice` whose configured value is different from the current value. The `[voting]` configuration section sets them with `gas_limit`, `bytecode_size_limit`, and `gas_price`. A vote outside the limits in [`FeeSettings`](#332-fields) counts as a vote for the current value. When the `SmartEscrow` amendment is enabled, a `SetFee` transaction includes all three fields.
 
@@ -668,7 +671,7 @@ The UNL can adjust the parameters based on the needs and limitations of the netw
 
 ### A.7: Why not use an `STData` type for the `Data` field?
 
-The `Data` field is an optional 4KB raw on ledger storage area attached to a (smart) escrow ledger object. It is currently treated as an opaque blob, with read and write operations applied to the entire 4KB block. This makes it somewhat difficult to work with. Theoretically, we could enhance the host functions to support partial reads and writes, or add utilities to assist with serialization.
+The `Data` field is an optional 1 KB raw on ledger storage area attached to a (smart) escrow ledger object. It is currently treated as an opaque blob, with read and write operations applied to the entire 1 KB block. This makes it somewhat difficult to work with. Theoretically, we could enhance the host functions to support partial reads and writes, or add utilities to assist with serialization.
 
 We decided to keep the current design for the smart escrow feature for now and revisit it later, once we have a better sense of how people will use the field.
 
