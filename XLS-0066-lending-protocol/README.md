@@ -587,7 +587,7 @@ For every asset, including IOUs, `TotalValueOutstanding`, `PrincipalOutstanding`
 
 2. `LoanSet` rounds **`PrincipalOutstanding`** to nearest and **`ManagementFeeOutstanding`** down. A periodic payment rounds the target principal and fee to nearest (half-even). An overpayment rounds the new principal up and the new fee to nearest. [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md) changes the rounding of periodic payments.
 
-3. Due to the cumulative effect of rounding across multiple payment cycles, these on-ledger values may deviate by up to one asset unit from their theoretical mathematical values at any given time.
+3. Due to the cumulative effect of rounding across multiple payment cycles, these on-ledger values may deviate from their theoretical mathematical values at any given time. The code tracks the accumulated rounding error and sets no fixed bound on it.
 
 **Important**: Implementations must **not** recalculate these values from the theoretical formulas during payment processing. The stored ledger values are the authoritative source of truth. The pseudo-code in [Appendix C](#appendix-c-loanpay-implementation-reference) demonstrates how to properly handle these rounding discrepancies while maintaining loan integrity.
 
