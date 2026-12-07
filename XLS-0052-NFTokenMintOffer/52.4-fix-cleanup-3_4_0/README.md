@@ -16,8 +16,8 @@
 
 The `fixCleanup3_4_0` amendment makes two changes to `NFTokenMint` with an offer:
 
-1. The transaction fails with `temBAD_CURRENCY` if the `Amount` is an IOU with the currency code `XRP`.
-2. The freeze check of `Account` does not apply when `Account` is the issuer of the `Amount`.
+- **Currency code `XRP`.** The transaction fails with `temBAD_CURRENCY` if the `Amount` is an IOU with the currency code `XRP`.
+- **Issuer freeze check.** The freeze check of `Account` does not apply when `Account` is the issuer of the `Amount`.
 
 The same changes apply to `NFTokenCreateOffer`, see [XLS-20.12 §3.1.1](../../XLS-0020-non-fungible-tokens/20.12-fix-cleanup-3_4_0/README.md#311-failure-conditions).
 
