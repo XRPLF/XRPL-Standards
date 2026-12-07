@@ -1,5 +1,5 @@
 <pre>
-  xls: 47.3
+  xls: 47.2
   title: Price Oracle Document ID Field
   description: Makes OracleSet store OracleDocumentID on the PriceOracle object
   implementation: https://github.com/XRPLF/rippled/pull/5646
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 47.3 Price Oracle Document ID Field
+# 47.2 Price Oracle Document ID Field
 
 ## 1. Abstract
 

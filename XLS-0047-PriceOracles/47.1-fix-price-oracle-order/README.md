@@ -1,5 +1,5 @@
 <pre>
-  xls: 47.2
+  xls: 47.1
   title: Price Oracle Creation Order
   description: Makes OracleSet store the PriceDataSeries of a new PriceOracle sorted by token pair
   implementation: https://github.com/XRPLF/rippled/pull/5485
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 47.2 Price Oracle Creation Order
+# 47.1 Price Oracle Creation Order
 
 ## 1. Abstract
 
