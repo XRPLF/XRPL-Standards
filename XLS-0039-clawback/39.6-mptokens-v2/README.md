@@ -1,5 +1,5 @@
 <pre>
-  xls: 39.7
+  xls: 39.6
   title: MPT Integration into DEX
   description: Adds Multi-Purpose Token (MPT) support for XRPL DEX
   implementation: https://github.com/XRPLF/rippled/pull/5285
@@ -11,7 +11,7 @@
   updated: 2026-12-07
 </pre>
 
-# 39.7 MPT Integration into DEX
+# 39.6 MPT Integration into DEX
 
 ## 1. Abstract
 

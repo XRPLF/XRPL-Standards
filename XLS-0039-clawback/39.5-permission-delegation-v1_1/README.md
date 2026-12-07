@@ -1,5 +1,5 @@
 <pre>
-  xls: 39.6
+  xls: 39.5
   title: Permission Delegation
   description: Authorization delegation mechanism to enhance flexibility and usability of XRPL accounts
   implementation: https://github.com/XRPLF/rippled/pull/5354; https://github.com/XRPLF/rippled/pull/5825
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2024-08-21
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 39.6 Permission Delegation
+# 39.5 Permission Delegation
 
 ## 1. Abstract
 

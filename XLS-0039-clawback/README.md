@@ -33,13 +33,11 @@ Jurisdictions may require issuers of digital assets to have a way to recover fun
   - lets `AMMCreate` use a token whose issuer has `lsfAllowTrustLineClawback`. `Clawback` from an AMM account still fails; the issuer uses `AMMClawback`.
 - `SingleAssetVault`, as described in [XLS-39.3](./39.3-single-asset-vault/README.md) and [XLS-64 §3.2.2](../XLS-0064-pseudo-account/README.md#322-failure-conditions):
   - makes `Clawback` fail when the holder is a _pseudo-account_ (`tecPSEUDO_ACCOUNT`).
-- `fixCleanup3_2_0`, as described in [XLS-39.4](./39.4-fix-cleanup-3_2_0/README.md):
-  - makes a `Clawback` whose `Amount` is not a valid XRP or MPT amount fail with `temBAD_AMOUNT` before the `Clawback` checks run.
-- `Sponsor`, as described in [XLS-39.5](./39.5-sponsor/README.md) and [XLS-68 §3.6.3.4](../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored):
+- `Sponsor`, as described in [XLS-39.4](./39.4-sponsor/README.md) and [XLS-68 §3.6.3.4](../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored):
   - lets a sponsor pay the fee of `Clawback` and `AccountSet`, puts both on the reserve-sponsorship allow-list, and releases the sponsored reserve of the holder's side of a trust line that `Clawback` returns to its default state.
-- `PermissionDelegationV1_1`, as described in [XLS-39.6](./39.6-permission-delegation-v1_1/README.md) and [XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions):
+- `PermissionDelegationV1_1`, as described in [XLS-39.5](./39.5-permission-delegation-v1_1/README.md) and [XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions):
   - makes `Clawback` delegable. `AccountSet` is not delegable, and no granular permission lets a delegate set `asfAllowTrustLineClawback`.
-- `MPTokensV2` (Draft), as described in [XLS-39.7](./39.7-mptokens-v2/README.md) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
+- `MPTokensV2` (Draft), as described in [XLS-39.6](./39.6-mptokens-v2/README.md) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
   - makes the `ValidClawback` checks that only log fail the transaction, and adds the `ValidClawback` checks for an MPT balance change.
 
 `DynamicMPT` ([XLS-94 §3.3](../XLS-0094-dynamic-MPT/README.md#33-transaction-mptokenissuanceset)) lets an MPT issuer set `lsfMPTCanClawback` after it creates the issuance. It does not change the `Clawback` transaction.
@@ -167,7 +165,7 @@ The universal transaction flags that are applicable to all transactions (e.g., `
 
 This transaction uses the standard transaction fee.
 
-`PermissionDelegationV1_1`: `Clawback` is delegable ([XLS-39.6](./39.6-permission-delegation-v1_1/README.md)).
+`PermissionDelegationV1_1`: `Clawback` is delegable ([XLS-39.5](./39.5-permission-delegation-v1_1/README.md)).
 
 #### 3.3.4. Failure Conditions
 
@@ -182,8 +180,6 @@ This transaction uses the standard transaction fee.
 7. `MPTokensV1`: `Amount` is an MPT and `Holder` is absent (`temMALFORMED`).
 8. `MPTokensV1`: `Amount` is an MPT and `Holder` is the same as `Account` (`temMALFORMED`).
 9. `MPTokensV1`: `Amount` is an MPT and is zero, negative, or more than `0x7FFFFFFFFFFFFFFF` (`temBAD_AMOUNT`).
-
-`fixCleanup3_2_0`: after check 1 and before check 2, the transaction fails with `temBAD_AMOUNT` if `Amount` is an XRP amount of more than 10<sup>17</sup> drops, or an MPT amount that is negative or more than `0x7FFFFFFFFFFFFFFF` ([XLS-39.4](./39.4-fix-cleanup-3_2_0/README.md)).
 
 ##### 3.3.4.2. Protocol-Level Failures
 
@@ -213,8 +209,8 @@ For a trust-line token:
 For a trust-line token:
 
 1. Moves the lesser of `Amount` and the holder's balance (ignoring freezes) from the holder back to the issuer, and adjusts the balance of the trustline accordingly.
-2. If the holder's balance goes from positive to zero or less, the holder's side of the trustline is otherwise in its default state, and the holder's reserve flag is set: clears the holder's reserve flag and decreases the holder's `OwnerCount` by one. `Sponsor`: if a sponsor carries the reserve of the holder's side, the sponsor's count also decreases, and the holder's `HighSponsor` or `LowSponsor` field is removed ([XLS-39.5](./39.5-sponsor/README.md)).
-3. If the balance is then zero and the issuer's reserve flag is also clear, removes the trustline.
+2. If the holder's balance goes from positive to zero or less, the holder's side of the trustline is otherwise in its default state, and the holder's reserve flag is set: clears the holder's reserve flag and decreases the holder's `OwnerCount` by one. `Sponsor`: if a sponsor carries the reserve of the holder's side, the sponsor's count also decreases, and the holder's `HighSponsor` or `LowSponsor` field is removed ([XLS-39.4](./39.4-sponsor/README.md)).
+3. If state change 2 applies, the balance is then zero, and the issuer's reserve flag is clear, removes the trustline.
 
 `MPTokensV1`, for an MPT:
 
@@ -230,13 +226,13 @@ The `ValidClawback` invariant checker has these rules. It has no amendment gate.
 
 A violation of rules 1 to 3 fails the transaction. `ValidClawback` also logs, but does not fail the transaction, when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance does not decrease by the lesser of `Amount` and the balance.
 
-`MPTokensV2` (Draft): these checks fail the transaction, and `ValidClawback` adds checks for an MPT balance change ([XLS-39.7](./39.7-mptokens-v2/README.md)).
+`MPTokensV2` (Draft): these checks fail the transaction, and `ValidClawback` adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
 
 These general invariant checkers also apply to `Clawback`:
 
 - `TransfersNotFrozen` ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)) does not block `Clawback`. The funds go only to the issuer, and a transfer to the issuer is not checked for freezes.
 - `ValidMPTIssuance` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 6, and [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants), rule 5): `Clawback` creates and deletes no `MPTokenIssuance` and no `MPToken`. A violation fails the transaction.
-- `ValidMPTBalanceChanges` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV1`, a violation is logged and the transaction does not fail. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.8](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_4_0/README.md)).
+- `ValidMPTBalanceChanges` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV1`, a violation is logged and the transaction does not fail. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md)).
 
 #### 3.3.7. Example JSON
 
@@ -326,7 +322,7 @@ Clawback gives an issuer power over balances that holders consider their own. Th
 
 - An issuer can enable clawback only while its owner directory is empty. Thus no trustline to the issuer exists when the flag is set, and every holder can see the flag before they create a trustline.
 - The flag cannot be cleared. An issuer without the flag cannot claw back trust-line tokens until it deletes every entry it owns and sets the flag.
-- `lsfAllowTrustLineClawback` and `lsfNoFreeze` exclude each other. An issuer that has given up the ability to freeze cannot claw back.
+- `lsfAllowTrustLineClawback` and `lsfNoFreeze` exclude each other. An issuer that has given up the ability to freeze cannot claw back trust-line tokens. MPT clawback depends only on `lsfMPTCanClawback`.
 - Only the issuer side of a trustline can claw back, and only up to the holder's balance. A clawback cannot make a balance negative or create a trustline.
 - `Clawback` cannot take funds from an AMM account. A partial removal of an AMM pool asset outside the AMM transactions would break the pool's accounting. `AMMClawback` handles that case.
 - Clawback cannot be used on XRP.
