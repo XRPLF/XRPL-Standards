@@ -26,7 +26,7 @@ We propose:
 - Creating a `TransactionProposalSign` transaction.
 - Creating a `TransactionProposalCancel` transaction.
 
-This feature will require an amendment, tentatively titled `Cosigner`.
+This feature will require an amendment, tentatively titled `Cosign`.
 
 ## 2. Motivation
 
@@ -1149,7 +1149,7 @@ Because signatures are collected directly into the proposed transaction's own `S
 
 ## 5. Backwards Compatibility
 
-This proposal is purely additive: it introduces one new ledger entry type and three new transaction types, all gated behind the `Cosigner` amendment. Existing multi-sign, `SignerListSet`, and off-chain signing workflows are unaffected and continue to function. Because a completed proposal is submitted through the ordinary multi-sign path, the multi-sign validation rules are unchanged. There are two additions to the common path, both about ticket consumption. First, a validation gate: a transaction that would spend a `TicketSequence` reserved by a live `TransactionProposal`, and that is not that proposal's own transaction, fails with `terTICKET_RESERVED` (§3.2.2.1). Only reserved tickets are affected, and the gate goes away as soon as the proposal is deleted. Second, a cleanup check: when a transaction does spend such a ticket, the ledger rebuilds the `ProposalID` and deletes the matching proposal, refunding its reserve (§3.2.5). Accounts that do not use On-Chain Cosigner are not impacted.
+This proposal is purely additive: it introduces one new ledger entry type and three new transaction types, all gated behind the `Cosign` amendment. Existing multi-sign, `SignerListSet`, and off-chain signing workflows are unaffected and continue to function. Because a completed proposal is submitted through the ordinary multi-sign path, the multi-sign validation rules are unchanged. There are two additions to the common path, both about ticket consumption. First, a validation gate: a transaction that would spend a `TicketSequence` reserved by a live `TransactionProposal`, and that is not that proposal's own transaction, fails with `terTICKET_RESERVED` (§3.2.2.1). Only reserved tickets are affected, and the gate goes away as soon as the proposal is deleted. Second, a cleanup check: when a transaction does spend such a ticket, the ledger rebuilds the `ProposalID` and deletes the matching proposal, refunding its reserve (§3.2.5). Accounts that do not use On-Chain Cosigner are not impacted.
 
 ## 6. Open Questions
 
