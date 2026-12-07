@@ -14,7 +14,10 @@
 
 ## 1. Abstract
 
-With the `fixEnforceNFTokenTrustlineV2` amendment, `NFTokenCreateOffer`, `NFTokenMint` with an offer, and `NFTokenAcceptOffer` check that each account that pays or receives an IOU is authorized to hold it. `NFTokenAcceptOffer` also checks that the trust line of each account that receives an IOU is not deep frozen.
+With the `fixEnforceNFTokenTrustlineV2` amendment:
+
+- **Authorization check.** `NFTokenCreateOffer`, `NFTokenMint` with an offer, and `NFTokenAcceptOffer` check that each account that pays or receives an IOU is authorized to hold it.
+- **Deep freeze check.** `NFTokenAcceptOffer` also checks that the trust line of each account that receives an IOU is not deep frozen.
 
 ## 2. Motivation
 

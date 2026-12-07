@@ -16,9 +16,9 @@
 
 The `fixNFTokenPageLinks` amendment makes three changes:
 
-1. When an `NFToken` is removed and the last `NFTokenPage` of the owner becomes empty, the tokens of the previous page move into the last page, and the previous page is deleted. The last page is not deleted while the owner holds any `NFToken`.
-2. Two `NFTokenPage` invariants are added.
-3. The `LedgerStateFix` transaction is added. Any account can submit it to repair the page links of an owner.
+- **Last page kept.** When an `NFToken` is removed and the last `NFTokenPage` of the owner becomes empty, the tokens of the previous page move into the last page, and the previous page is deleted. The last page is not deleted while the owner holds any `NFToken`.
+- **Page invariants.** Two `NFTokenPage` invariants are added.
+- **Link repair.** The `LedgerStateFix` transaction is added. Any account can submit it to repair the page links of an owner.
 
 ## 2. Motivation
 
