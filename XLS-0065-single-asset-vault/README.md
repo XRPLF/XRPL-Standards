@@ -158,7 +158,7 @@ A vault has the following fields:
 | `SubscriptionDate`  |   Yes    | Conditional |      `number`      |   `UINT32`    |     `N/A`     | `LendingProtocolV1_1`: End of Subscription and start of Investment; required for a closed-ended Vault.                                                                                                                                                                                                                                                                  |
 | `RedemptionDate`    |   Yes    | Conditional |      `number`      |   `UINT32`    |     `N/A`     | `LendingProtocolV1_1`: Start of Redemption; required for a closed-ended Vault.                                                                                                                                                                                                                                                                                          |
 
-A field with a default value of `0` is not stored while it has that value, and a JSON rendering of the entry omits it. For example, an empty Vault has no `AssetsTotal`, `AssetsAvailable` or `LossUnrealized` field. `NUMBER` fields are rendered as strings, and a transaction can supply them as a string or a number.
+A field that is not required and has a default value of `0` is not stored while it has that value, and a JSON rendering of the entry omits it. For example, an empty Vault has no `AssetsTotal`, `AssetsAvailable` or `LossUnrealized` field. `NUMBER` fields are rendered as strings, and a transaction can supply them as a string or a number.
 
 ##### 3.1.2.1. Vault Kind and Phase Derivation
 
@@ -597,7 +597,7 @@ The sums in check 17 must be computed without 32-bit overflow.
 6. `LendingProtocolV1_1`: `VaultKind` is `ClosedEnded` and `SubscriptionDate` is not strictly after the parent ledger close time. (`tecEXPIRED`)
 7. `LendingProtocolV1_1`: `VaultKind` is `ClosedEnded` and `RedemptionDate` is not strictly after the parent ledger close time. (`tecEXPIRED`)
 8. `LendingProtocolV1_2`: When the new Vault will have `LEVersion` 2, `AssetsMaximum` is not exactly representable on the Vault's base grid ([XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md)). (`tecPRECISION_LOSS`)
-9. The owner directory of the Vault Owner has no room for the new Vault. (`tecDIR_FULL`) Before `fixDirectoryLimit`, a directory holds at most 262144 pages. With `fixDirectoryLimit`, the page limit does not apply, and the check fails only when the page index overflows.
+9. The owner directory of the Vault Owner cannot take another entry. (`tecDIR_FULL`)
 10. The Vault Owner's balance before the fee does not cover the reserve for the new objects (§3.1.5). (`tecINSUFFICIENT_RESERVE`)
 
 #### 3.2.5. State Changes
@@ -825,7 +825,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
    - For an `MPT`:
      1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
      2. The `lsfMPTCanTransfer` flag is not set in the `MPTokenIssuance` object (the asset is not transferable). (`tecNO_AUTH`)
-   - For an `IOU`: rippling is disabled on both the depositor's and the _pseudo-account_'s trust line to the issuer, or the line is absent and the issuer lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
+   - For an `IOU`: rippling is disabled for both the depositor and the _pseudo-account_. Rippling is disabled for an account if the issuer's side of its trust line to the issuer has the NoRipple flag, or if the line is absent and the issuer lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
 
 5. Freeze checks:
    - `SingleAssetVault`:
@@ -972,7 +972,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
      2. `lsfMPTCanTransfer` is not set. (`tecNO_AUTH`)
         - `SingleAssetVault`: `lsfMPTCanTransfer` is checked.
         - `fixCleanup3_2_0`: `lsfMPTCanTransfer` is not checked ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)).
-   - For an `IOU`: rippling is disabled on both the _pseudo-account_'s and the destination's trust line to the issuer, or the line is absent and the issuer lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
+   - For an `IOU`: rippling is disabled for both the _pseudo-account_ and the destination. Rippling is disabled for an account if the issuer's side of its trust line to the issuer has the NoRipple flag, or if the line is absent and the issuer lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
 5. `fixCleanup3_4_0`: `CredentialIDs` is present and a listed credential does not exist, does not have the submitter as its subject, or has not been accepted ([XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md)). (`tecBAD_CREDENTIALS`)
 6. `fixCleanup3_4_0`: The destination is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
 7. The destination account does not exist on the ledger. (`tecNO_DST`)
@@ -1241,9 +1241,9 @@ _None._
 
 The result codes for a direct share `Payment` are:
 
-- Item 1 (domain membership): `tecNO_AUTH`. The same check applies to the payer. Each account passes if it is a member of the domain, or if it holds an authorized share `MPToken`. If the account holds no share `MPToken`, the code of the domain check is returned: `tecOBJECT_NOT_FOUND` if the `PermissionedDomain` does not exist, `tecEXPIRED` if the only matching credential has expired, or `tecNO_AUTH`.
+- Item 1 (domain membership): `tecNO_AUTH`. The same check applies to the payer. An account that holds no share `MPToken` fails with `tecNO_AUTH` before the domain check, even if it is a member of the domain. An account that holds a share `MPToken` passes if it is a member of the domain, or if its `MPToken` is authorized.
 - Item 2 (non-transferable shares): `tecNO_AUTH`. This check does not apply when the payer or the destination is the share issuer.
-- Item 3.1 (`MPT` asset not transferable): `tecNO_AUTH`. This check applies only with `fixCleanup3_2_0` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). With `fixCleanup3_2_0`, an `IOU` asset with rippling disabled on both trust lines also fails, with `terNO_RIPPLE`.
+- Item 3.1 (`MPT` asset not transferable): `tecNO_AUTH`. This check applies only with `fixCleanup3_2_0`, and only if the share `MPTokenIssuance` has `ReferenceHolding` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). With `fixCleanup3_2_0`, an `IOU` asset with rippling disabled on both trust lines also fails, with `terNO_RIPPLE`. A Vault created before `fixCleanup3_2_0` has no `ReferenceHolding`, so it skips both checks.
 - Item 5 (authorization for `Vault.Asset`): `tecNO_AUTH`, or `tecNO_LINE` for an `IOU` trust line that does not exist. This check runs before item 1.
 - Items 3.2 to 3.5 and 4 (asset frozen or locked): `tecLOCKED`. These checks apply only to a payment between two holders. A payment to or from the share issuer passes them.
 
