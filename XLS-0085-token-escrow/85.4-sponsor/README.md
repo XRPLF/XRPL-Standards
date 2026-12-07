@@ -1,5 +1,5 @@
 <pre>
-  xls: 85.5
+  xls: 85.4
   title: Sponsored Fees and Reserves
   description: Allow an account to fund fees and reserves on behalf of another account
   implementation: https://github.com/XRPLF/rippled/pull/7350
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 85.5 Sponsored Fees and Reserves
+# 85.4 Sponsored Fees and Reserves
 
 ## 1. Abstract
 
@@ -49,7 +49,7 @@ When the transaction creates a trust line or `MPToken` (parent [§2.6.3.2](../RE
 
 The new trust line or `MPToken` records the sponsor, as [XLS-68 §3.6.4.2](../../XLS-0068-sponsored-fees-and-reserves/README.md#3642-reserve-sponsorship-state-changes) specifies. Changes parent [§2.6.4](../README.md#264-state-changes) item 1 and [§2.7.4](../README.md#274-state-changes) item 1.
 
-For `EscrowFinish`, `Sponsor` also releases the `Escrow` reserve before the delivery. [XLS-85.6](../85.6-fix-cleanup-3_4_0/README.md) §3.1 specifies this rule, which `fixCleanup3_4_0` also enables.
+For `EscrowFinish`, `Sponsor` also releases the `Escrow` reserve before the delivery. [XLS-85.5](../85.5-fix-cleanup-3_4_0/README.md) §3.1 specifies this rule, which `fixCleanup3_4_0` also enables.
 
 ## 4. Rationale
 

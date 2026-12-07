@@ -1,5 +1,5 @@
 <pre>
-  xls: 85.7
+  xls: 85.6
   title: MPT Escrow Transfer Fee Overflow
   description: Computes the MPT transfer fee of EscrowFinish without overflow when fixCleanup3_4_0 is not enabled
   implementation: https://github.com/XRPLF/rippled/pull/8302
@@ -10,11 +10,11 @@
   updated: 2026-12-07
 </pre>
 
-# 85.7 MPT Escrow Transfer Fee Overflow
+# 85.6 MPT Escrow Transfer Fee Overflow
 
 ## 1. Abstract
 
-Under the `fixCleanup3_5_0` amendment, the division that computes the MPT transfer fee of an `EscrowFinish` uses arithmetic that does not overflow. The change has an effect only when `fixCleanup3_4_0` is not enabled. When `fixCleanup3_4_0` is enabled, the integer rule of [XLS-85.6](../85.6-fix-cleanup-3_4_0/README.md) applies, and this amendment does not change it.
+Under the `fixCleanup3_5_0` amendment, the division that computes the MPT transfer fee of an `EscrowFinish` uses arithmetic that does not overflow. The change has an effect only when `fixCleanup3_4_0` is not enabled. When `fixCleanup3_4_0` is enabled, the integer rule of [XLS-85.5](../85.5-fix-cleanup-3_4_0/README.md) applies, and this amendment does not change it.
 
 This patch changes the parent [XLS-85](../README.md) §2.6.4 State Changes item 4.2 only. All other parent behavior is unchanged.
 
@@ -41,7 +41,7 @@ This changes parent [§2.6.4](../README.md#264-state-changes) item 4.2, for an M
 
 In both rules, the fee is `Amount` minus the delivered amount.
 
-When `fixCleanup3_4_0` is enabled, [XLS-85.6](../85.6-fix-cleanup-3_4_0/README.md) §3.2.2 specifies the delivered amount, with or without `fixCleanup3_5_0`. The IOU rule does not change.
+When `fixCleanup3_4_0` is enabled, [XLS-85.5](../85.5-fix-cleanup-3_4_0/README.md) §3.2.2 specifies the delivered amount, with or without `fixCleanup3_5_0`. The IOU rule does not change.
 
 ## 4. Rationale
 

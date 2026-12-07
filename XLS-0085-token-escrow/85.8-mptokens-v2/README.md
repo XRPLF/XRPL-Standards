@@ -1,5 +1,5 @@
 <pre>
-  xls: 85.9
+  xls: 85.8
   title: MPT Integration into DEX
   description: Adds Multi-Purpose Token (MPT) support for XRPL DEX
   implementation: https://github.com/XRPLF/rippled/pull/5285
@@ -12,7 +12,7 @@
   updated: 2026-12-07
 </pre>
 
-# 85.9 MPT Integration into DEX
+# 85.8 MPT Integration into DEX
 
 ## 1. Abstract
 
@@ -38,15 +38,15 @@ This changes parent [§2.2.6](../README.md#226-invariants) invariant 2:
 - `TokenEscrow`: the `ValidMPTBalanceChanges` invariant checks only a successful transaction, and a violation is only logged.
 - `MPTokensV2`: a violation fails the transaction with `tecINVARIANT_FAILED` ([XLS-82 §2.15](../../XLS-0082-mpt-dex/README.md#215-invariants) item 3). The invariant checks only a successful transaction.
 
-Under `fixCleanup3_4_0`, [XLS-85.6](../85.6-fix-cleanup-3_4_0/README.md) §3.3.2 applies, with or without `MPTokensV2`.
+Under `fixCleanup3_4_0`, [XLS-33.7 §3.1.3](../../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md#313-invariants) applies, with or without `MPTokensV2`.
 
 ### 3.2. Transaction: `EscrowFinish`
 
 #### 3.2.1. State Changes
 
-This changes parent [§2.6.4](../README.md#264-state-changes) item 4.2, for an MPT escrow in which neither the source nor the destination is the issuer and the rate is not `1,000,000,000`, when `fixCleanup3_4_0` is not enabled. `MPTokensV2` applies the rule of [XLS-85.7](../85.7-fix-cleanup-3_5_0/README.md) §3.1.2 (`fixCleanup3_5_0`): the delivered amount is computed in `Number` arithmetic and rounded up. `MPTokensV2` also makes `Number` keep 19 significant digits.
+This changes parent [§2.6.4](../README.md#264-state-changes) item 4.2, for an MPT escrow in which neither the source nor the destination is the issuer and the rate is not `1,000,000,000`, when `fixCleanup3_4_0` is not enabled. `MPTokensV2` applies the rule of [XLS-85.6](../85.6-fix-cleanup-3_5_0/README.md) §3.1.2 (`fixCleanup3_5_0`): the delivered amount is computed in `Number` arithmetic and rounded up. `MPTokensV2` also makes `Number` keep 19 significant digits.
 
-When `fixCleanup3_4_0` is enabled, [XLS-85.6](../85.6-fix-cleanup-3_4_0/README.md) §3.2.2 specifies the delivered amount, with or without `MPTokensV2`.
+When `fixCleanup3_4_0` is enabled, [XLS-85.5](../85.5-fix-cleanup-3_4_0/README.md) §3.2.2 specifies the delivered amount, with or without `MPTokensV2`.
 
 ## 4. Rationale
 

@@ -1,5 +1,5 @@
 <pre>
-  xls: 85.4
+  xls: 85.3
   title: Token Escrow Cancel and Create Checks
   description: Lets EscrowCancel create the source's trust line again, makes MPT escrows need MPTokensV1, and checks vault share transfers
   implementation: https://github.com/XRPLF/rippled/pull/6171, https://github.com/XRPLF/rippled/pull/7117, https://github.com/XRPLF/rippled/pull/7077
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 85.4 Token Escrow Cancel and Create Checks
+# 85.3 Token Escrow Cancel and Create Checks
 
 ## 1. Abstract
 
@@ -42,7 +42,7 @@ No fields are added or removed.
 
 This changes parent [§2.5.3.1](../README.md#2531-data-verification) check 4:
 
-- `TokenEscrow`: if `Amount` is an MPT and `MPTokensV1` is not enabled, the transaction fails with `temDISABLED` after the checks of `Amount`.
+- `TokenEscrow`: if `Amount` is an MPT and `MPTokensV1` is not enabled, the transaction fails with `temDISABLED` after parent check 1 and before the MPT `Amount` check (check 5).
 - `fixCleanup3_2_0`: if `Amount` is an MPT and `MPTokensV1` is not enabled, the transaction fails with `temDISABLED` before any other preflight check.
 
 This changes parent [§2.5.3.2](../README.md#2532-protocol-level-failures) MPT check 9:

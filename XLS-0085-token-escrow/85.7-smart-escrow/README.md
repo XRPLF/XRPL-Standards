@@ -1,5 +1,5 @@
 <pre>
-  xls: 85.8
+  xls: 85.7
   title: Smart Escrows
   description: Custom release conditions for escrows written in WebAssembly (WASM)
   implementation: https://github.com/XRPLF/rippled/pull/8215
@@ -11,7 +11,7 @@
   updated: 2026-12-07
 </pre>
 
-# 85.8 Smart Escrows
+# 85.7 Smart Escrows
 
 ## 1. Abstract
 
@@ -44,7 +44,7 @@ This changes parent [§2.5.4](../README.md#254-state-changes) item 5. The source
 
 #### 3.3.1. Failure Conditions
 
-This changes parent [§2.6.3.2](../README.md#2632-protocol-level-failures) checks 4 and 5, and [§2.7.3.2](../README.md#2732-protocol-level-failures) checks 3 and 4. When the reserve check for the new trust line or `MPToken` counts the `Escrow`, it counts the owner count of the `Escrow`, not 1. Under `fixCleanup3_4_0` ([XLS-85.6](../85.6-fix-cleanup-3_4_0/README.md) §3.1.2), the owner count of the `Escrow` is released before the check.
+This changes parent [§2.6.3.2](../README.md#2632-protocol-level-failures) checks 4 and 5, and [§2.7.3.2](../README.md#2732-protocol-level-failures) checks 3 and 4. When the reserve check for the new trust line or `MPToken` counts the `Escrow`, it counts the owner count of the `Escrow`, not 1. Under `fixCleanup3_4_0` ([XLS-85.5](../85.5-fix-cleanup-3_4_0/README.md) §3.1.2), the owner count of the `Escrow` is released before the check.
 
 #### 3.3.2. State Changes
 
