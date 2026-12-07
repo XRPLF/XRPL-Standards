@@ -29,7 +29,7 @@ The primary motivation for this design is to enable companies, token issuers, an
 
 ### 2.1. Amendments
 
-- `Sponsor` (`featureSponsor`, [rippled #7350](https://github.com/XRPLF/rippled/pull/7350)): the amendment that enables this specification.
+- `Sponsor` (`featureSponsor`, [rippled #7350](https://github.com/XRPLF/rippled/pull/7350)): the amendment that enables this specification. It also changes [XLS-56](../XLS-0056-batch/README.md) in [XLS-56.1](../XLS-0056-batch/56.1-sponsor/README.md) and [XLS-39](../XLS-0039-clawback/README.md) in [XLS-39.5](../XLS-0039-clawback/39.5-sponsor/README.md).
 - `fixCleanup3_4_0`, as described in [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md):
   - gives `SponsorSignature` its own signature prefixes, and makes a `SponsorshipTransfer` that ends the sponsorship of an object check that the owner can hold the object reserve.
 - `fixCleanup3_5_0`, as described in [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md):
@@ -220,7 +220,7 @@ The presence or absence of `Sponsor` is the authoritative indication of whether 
 
 - The object's reserve is counted against the sponsor's `SponsoringOwnerCount` (or `SponsoringAccountCount` for `AccountRoot`). The owner's `OwnerCount` still counts the object, but the owner's `SponsoredOwnerCount` removes it from the owner's reserve (see [section 3.4.5](#345-account-reserve-calculation)).
 - The sponsor's `SponsoringOwnerCount` (or `SponsoringAccountCount` for `AccountRoot`) is incremented.
-- The owner's `OwnerCount` and `SponsoredOwnerCount` are incremented (for non-`AccountRoot` objects).
+- When a sponsored object is created, the owner's `OwnerCount` and `SponsoredOwnerCount` are incremented (for non-`AccountRoot` objects). When a `SponsorshipTransfer` adds the `Sponsor` field to an existing object, `OwnerCount` does not change (see [section 3.8.6](#386-state-changes)).
 - The reserve calculation for both sponsor and owner accounts is adjusted accordingly.
 
 _NOTE: These values are likely not recalculated later due to performance issues, and the implementation should make sure that the `SponsoringOwnerCount`, `SponsoredOwnerCount`, and `SponsoringAccountCount` fields in all accounts are updated appropriately. The accuracy will only be verifiable via off-chain mechanisms._
@@ -999,7 +999,7 @@ The state change applied to the `Sponsor` field is driven purely by the transact
 2. `tfSponsorshipCreate` / `tfSponsorshipReassign`: the `Sponsor` field is unconditionally set to `tx.Sponsor`.
 3. The old sponsor (if applicable) has its `SponsoringOwnerCount`/`SponsoringAccountCount` decremented, and the new sponsor (if applicable) has it incremented. For account-level transfers this delta is always 1. For object-level transfers, the delta is the object's owner-count contribution (usually 1, but `2 + len(SignerEntries)` for a legacy, pre-`MultiSignReserve` `SignerList`).
 4. For object-level transfers, the owner's `SponsoredOwnerCount` is incremented by the same delta on the `tfSponsorshipCreate` path and decremented by the same delta on the `tfSponsorshipEnd` path. The owner's `OwnerCount` does not change.
-5. For object-level transfers on the `tfSponsorshipCreate`/`tfSponsorshipReassign` paths, if a `Sponsorship` object exists between the new sponsor and the sponsee, its `RemainingOwnerCount` is checked and decremented by the same delta. Account-level transfers do not use or change a `Sponsorship` object. Consistent with [section 3.6.4.2](#3642-reserve-sponsorship-state-changes), the old sponsor's `RemainingOwnerCount` is **not** credited back on a reassignment.
+5. For object-level transfers on the `tfSponsorshipCreate`/`tfSponsorshipReassign` paths, if a `Sponsorship` object exists between the new sponsor and the sponsee, its `RemainingOwnerCount` is checked and decremented by the same delta. Account-level transfers do not use or change `RemainingOwnerCount`. Consistent with [section 3.6.4.2](#3642-reserve-sponsorship-state-changes), the old sponsor's `RemainingOwnerCount` is **not** credited back on a reassignment.
 
 #### 3.8.7. Example JSON
 
@@ -1072,7 +1072,7 @@ These checks run in preflight, in this order:
 ##### 3.9.4.2. Protocol-Level Failures
 
 1. `Destination` already exists (`tecNO_SPONSOR_PERMISSION`)
-2. `Account` (the sponsor) does not have enough XRP to fund the payment: its balance before the fee is less than `Amount` plus its reserve, and that reserve includes the account reserve of the new account (`tecUNFUNDED_PAYMENT`). Note: the usual `tecNO_DST_INSUF_XRP` check (that a direct-XRP payment to a new account must be at least the account reserve) is waived when this flag is set, not replaced by a new check — `tecUNFUNDED_PAYMENT` is simply the ordinary insufficient-funds failure that already applies to any direct XRP payment.
+2. `Account` (the sponsor) does not have enough XRP to fund the payment: its balance before the fee is less than `Amount` plus `max(reserve, Fee)` when `Account` also pays the fee, or less than `Amount` plus its reserve when another account pays the fee. The reserve includes the account reserve of the new account (`tecUNFUNDED_PAYMENT`). Note: the usual `tecNO_DST_INSUF_XRP` check (that a direct-XRP payment to a new account must be at least the account reserve) is waived when this flag is set, not replaced by a new check — `tecUNFUNDED_PAYMENT` is simply the ordinary insufficient-funds failure that already applies to any direct XRP payment.
 
 #### 3.9.5. State Changes
 
@@ -1786,7 +1786,7 @@ This section outlines the testing strategy for the sponsored fees and reserves f
 
 **Owner Count Balancing:**
 
-- Verify that object creation increments either `OwnerCount` or both `SponsoringOwnerCount` and `SponsoredOwnerCount`
+- Verify that creating a sponsored object increments `OwnerCount`, `SponsoringOwnerCount`, and `SponsoredOwnerCount`, and that creating an unsponsored object increments only `OwnerCount`
 - Verify that object deletion decrements the appropriate counters
 - Test the per-transaction delta invariant that inductively establishes `Σ SponsoredOwnerCount = Σ SponsoringOwnerCount` across a sequence of transactions (there is no direct, full-ledger-scan check of the global sum)
 
@@ -1975,6 +1975,8 @@ Currently, only the global signer list is supported. Another `SignerListID` valu
 
 ## Appendix B: Changelog
 
+- [XLS-56.1](../XLS-0056-batch/56.1-sponsor/README.md): `Sponsor`. The sponsor of an inner transaction of a `Batch` signs through `BatchSigners`.
+- [XLS-39.5](../XLS-0039-clawback/39.5-sponsor/README.md): `Sponsor`. Fee sponsorship and the reserve-sponsorship allow-list for `Clawback` and `AccountSet`.
 - [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. `SponsorSignature` signature prefixes, and the reserve check when a `SponsorshipTransfer` ends the sponsorship of an object.
 - [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. `SponsorSignature` key and `Signers` checks, and the zero `ObjectID` check on `SponsorshipTransfer`.
 - [XLS-68.3](./68.3-cosign/README.md): `Cosign` (Draft). Reserve sponsorship of a `TransactionProposal`, and the `SponsorshipTransfer` check of a proposed transaction.

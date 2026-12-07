@@ -38,7 +38,7 @@ This changes parent [§3.6.1.2.2](../README.md#36122-signature-prefixes).
 - `Sponsor`: `SponsorSignature` covers the transaction with the prefix of the account's own signature: `STX` (`0x53545800`) for a single signature and `SMT` (`0x534D5400`) for a multi-signature.
 - `fixCleanup3_4_0`: `SponsorSignature` covers the transaction with `SPN` (`0x53504E00`) for a single signature and `SPM` (`0x53504D00`) for a multi-signature. The account's own signature does not change.
 
-In both cases, the signed bytes are the prefix followed by the transaction without its signing fields. For a multi-signature, the account ID of each signer follows, as for an ordinary multi-signed transaction. `SponsorSignature` is not a signing field, so neither the account nor the sponsor signs it.
+In both cases, the signed bytes are the prefix followed by the transaction serialized without its non-signing fields (`TxnSignature`, `Signers`, `SponsorSignature`, and the others marked not-signing). For a multi-signature, the account ID of each signer follows, as for an ordinary multi-signed transaction. `SponsorSignature` is one of them, so neither the account nor the sponsor signs it.
 
 A server keeps the signature check results from before and after the amendment apart. A transaction that has a `SponsorSignature` or a `CounterpartySignature` and was found valid with the old prefixes is checked again with the new prefixes after the amendment is enabled.
 
