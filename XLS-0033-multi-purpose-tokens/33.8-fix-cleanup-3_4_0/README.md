@@ -16,8 +16,8 @@
 
 The `fixCleanup3_4_0` amendment makes two changes to MPTs:
 
-1. A holder cannot delete a locked `MPToken` with `MPTokenAuthorize`, if the `MPTokenIssuance` exists.
-2. The MPT balance invariant and the MPT transfer invariant fail the transaction when they find a violation, and they also check failed transactions.
+- **Locked `MPToken` deletion.** A holder cannot delete a locked `MPToken` with `MPTokenAuthorize`, if the `MPTokenIssuance` exists.
+- **MPT invariants.** The MPT balance invariant and the MPT transfer invariant fail the transaction when they find a violation, and they also check failed transactions.
 
 This patch changes the parent [XLS-33](../README.md) §3.1.8 and §3.2.7 Invariants, §3.2.6 Deletion, and §3.7.4.2 Protocol-Level Failures only. All other parent behavior is unchanged.
 

@@ -3,7 +3,7 @@
   title: MPT Transfer Fee Arithmetic and Invariants
   description: Computes MPT transfer fees in exact integer arithmetic and adds invariants for issuance flags and MPToken deletion
   implementation: https://github.com/XRPLF/rippled/pull/8302, https://github.com/XRPLF/rippled/pull/8152, https://github.com/XRPLF/rippled/pull/8209
-  author: Shawn Xie <shawnxie@ripple.com>, Timur Yalymov (@tyalymov), Chenna Keshava B S <ckeshavabs@ripple.com>
+  author: Chenna Keshava B S <ckeshavabs@ripple.com>, Timur Yalymov (@tyalymov), Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   created: 2026-12-04
@@ -16,9 +16,9 @@
 
 The `fixCleanup3_5_0` amendment makes three changes to MPTs:
 
-1. A direct MPT `Payment` between two holders computes the transfer fee in exact integer arithmetic. The amount the sender pays is rounded up. The amount a partial payment delivers is rounded down, and the payment fails if that amount is zero.
-2. A new invariant: no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked`.
-3. A new invariant: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
+- **Transfer fee arithmetic.** A direct MPT `Payment` between two holders computes the transfer fee in exact integer arithmetic. The amount the sender pays is rounded up. The amount a partial payment delivers is rounded down, and the payment fails if that amount is zero.
+- **Issuance flags invariant.** A new invariant: no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked`.
+- **`MPToken` deletion invariant.** A new invariant: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
 
 This patch changes the parent [XLS-33](../README.md) §3.1.2.6 `TransferFee`, §3.1.8 and §3.2.7 Invariants, and §3.6.3.2 and §3.6.4 of `Payment` only. All other parent behavior is unchanged.
 
