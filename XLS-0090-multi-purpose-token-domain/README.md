@@ -26,6 +26,8 @@ Authorizing every holder individually requires the MPT issuer to submit and main
 
 The `DomainID` functionality described by this specification is available only when both the `SingleAssetVault` and `PermissionedDomains` amendments are enabled. Before then, a transaction that includes `DomainID` in `MPTokenIssuanceCreate` or `MPTokenIssuanceSet` fails with `temDISABLED`.
 
+[XLS-33.5](../XLS-0033-multi-purpose-tokens/33.5-permissioned-domains/README.md) lists the sections of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) that this feature changes.
+
 An `MPTokenIssuance` with a `DomainID` must also have `lsfMPTRequireAuth` set. When authorization for such an issuance is checked, an account is authorized if any of the following is true:
 
 1. The account is the MPT issuer.
