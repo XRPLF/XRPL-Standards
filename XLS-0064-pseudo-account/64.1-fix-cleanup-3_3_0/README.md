@@ -6,7 +6,6 @@
   author: Vito Tumas <vtumas@ripple.com>, Ayaz Salikhov <asalikhov@ripple.com>, Pratik Mankawde <pmankawde@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Mayukha Vadari <mvadari@ripple.com>, Denis Angell (@dangell7)
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
   created: 2026-09-04
   updated: 2026-12-07
 </pre>
