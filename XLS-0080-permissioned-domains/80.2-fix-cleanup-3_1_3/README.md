@@ -1,7 +1,7 @@
 <pre>
-  xls: 80.3
+  xls: 80.2
   title: Permissioned Domain Ticket Sequence and Invariants
-  description: Uses the ticket sequence for new domains, applies the domain invariant to every transaction, and stops a membership check if it cannot delete an expired credential
+  description: Uses the ticket sequence for new domains and applies the domain invariant to every transaction
   implementation: https://github.com/XRPLF/rippled/pull/7129; https://github.com/XRPLF/rippled/pull/6134; https://github.com/XRPLF/rippled/pull/6962
   author: Oleksandr Pidskopnyi (@oleks-rip)
   category: Amendment
@@ -10,14 +10,13 @@
   updated: 2026-12-07
 </pre>
 
-# 80.3 Permissioned Domain Ticket Sequence and Invariants
+# 80.2 Permissioned Domain Ticket Sequence and Invariants
 
 ## 1. Abstract
 
-The `fixCleanup3_1_3` amendment makes three changes to [XLS-80](../README.md):
+The `fixCleanup3_1_3` amendment makes two changes to [XLS-80](../README.md):
 
 - **Ticket sequence.** A `PermissionedDomainSet` that creates a domain and uses a ticket takes the domain's `Sequence`, and so its ID, from the `TicketSequence`.
-- **Expired credential deletion.** A membership check that deletes expired credentials stops and returns the error if a deletion fails.
 - **Invariant scope.** The `PermissionedDomain` invariant checks every transaction, not only a successful `PermissionedDomainSet`.
 
 ## 2. Motivation
@@ -25,8 +24,6 @@ The `fixCleanup3_1_3` amendment makes three changes to [XLS-80](../README.md):
 A transaction that uses a ticket has a `Sequence` of 0. Without this amendment, every domain that an account creates with a ticket has the same ID, so the second such transaction fails (`tefEXCEPTION`).
 
 Without this amendment, the invariant does not check failed transactions, `PermissionedDomainDelete`, or other transaction types. A defect in one of them could change a domain without an invariant failure.
-
-A deletion fails only if the ledger is not in the state that the transaction expects. To continue after the failure can leave a credential in one owner directory but not in the other.
 
 ## 3. Specification
 
@@ -45,12 +42,7 @@ The object ID (XLS-80 §3.1.1) uses this `Sequence`.
 
 #### 3.1.2. Domain Membership
 
-Changes check 2 in [XLS-80](../README.md) §3.1.2.2:
-
-- With `fixCleanup3_1_3`: if the deletion of an expired credential fails, the check returns the result of the deletion (for example `tefBAD_LEDGER` or `tecINTERNAL`), and does not delete the other matching credentials.
-- Without `fixCleanup3_1_3`: the error is ignored, and the check continues.
-
-This is the same rule as [XLS-70.4 §3.1.1.1](../../XLS-0070-credentials/70.4-fix-cleanup-3_1_3/README.md#3111-protocol-level-failures) for `CredentialIDs`.
+This patch does not change check 2 in [XLS-80](../README.md) §3.1.2.2. The `fixCleanup3_1_3` rule for a failed deletion of an expired credential is in [XLS-70.3 §3.1.1.1](../../XLS-0070-credentials/70.3-fix-cleanup-3_1_3/README.md#3111-protocol-level-failures).
 
 #### 3.1.3. Invariants
 
@@ -73,8 +65,6 @@ Changes state change 3 in [XLS-80](../README.md) §3.2.4: the new object's `Sequ
 ## 4. Rationale
 
 The ticket sequence is unique for the account, the same as a normal `Sequence`. Other objects whose ID uses a sequence number use the ticket sequence in the same way.
-
-To stop is safer than to continue with a partial change to an inconsistent ledger.
 
 ## 5. Security Considerations
 
