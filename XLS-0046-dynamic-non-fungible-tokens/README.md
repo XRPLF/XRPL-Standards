@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/130
   requires: XLS-20
   created: 2023-08-18
-  updated: 2026-12-04
+  updated: 2026-12-07
 </pre>
 
 # Dynamic Non Fungible Tokens (dNFTs)
@@ -32,7 +32,7 @@ Oracles could supply dynamic real-world data to NFTs. To illustrate, a `dynamic 
 
 ### 2.1. Amendments
 
-- `DynamicNFT`: the amendment for this specification. It adds the `tfMutable` flag of `NFTokenMint` and the `NFTokenModify` transaction. In [XLS-20](../XLS-0020-non-fungible-tokens/README.md), the patch XLS-20.9 lists the parent sections that this amendment changes.
+- `DynamicNFT`: the amendment for this specification. It adds the `tfMutable` flag of `NFTokenMint` and the `NFTokenModify` transaction. [XLS-20.6](../XLS-0020-non-fungible-tokens/20.6-dynamic-nft/README.md) lists the [XLS-20](../XLS-0020-non-fungible-tokens/README.md#21-amendments) sections that this amendment changes.
 
 No later amendment changes the behavior in this specification.
 
@@ -78,6 +78,8 @@ The JSON format of this transaction does not change.
 
 `NFTokenModify` is used to modify the URI property of a NFT. The transaction type value is `61`.
 
+`NFTokenModify` can be delegated as a whole with `PermissionDelegationV1_1` (see [XLS-75 §3.3.1.2](../XLS-0075-permission-delegation/README.md#3312-granular-permission-checks)). No granular permission applies to it. A `Batch` can hold it (see [XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification)). Reserve sponsorship (`spfSponsorReserve`) is not allowed for it (`temINVALID_FLAG`, see [XLS-68 §3.6.3.4](../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored)).
+
 #### 3.2.1. Fields
 
 | Field Name      | Required | JSON Type | Internal Type | Default Value   | Description                                                                                                                                                                                                     |
@@ -115,6 +117,8 @@ The owner of the NFT is `Owner` if it is present, and otherwise `Account`.
 
 The owner of the NFT cannot modify it unless the owner is also the issuer or the `NFTokenMinter` of the issuer.
 
+If the transaction cannot find the `NFTokenPage` or the NFT when it applies the change, it fails with `tecINTERNAL`. Check 1 prevents this case.
+
 #### 3.2.5. State Changes
 
 **On Success (`tesSUCCESS`):**
@@ -123,11 +127,14 @@ The owner of the NFT cannot modify it unless the owner is also the issuer or the
 2. If a `URI` is omitted then the corresponding `URI` record in the XRP ledger, if present, is removed.
 3. The `NFTokenPage` of the owner that holds the NFT is modified. The NFT stays in the same page. The `NFTokenID`, the owner count, and the `MintedNFTokens` and `BurnedNFTokens` fields of the issuer do not change. The transaction does not change any `NFTokenOffer`.
 
-The [XLS-20 `NFTokenPage` invariants](../XLS-0020-non-fungible-tokens/README.md#316-invariants) apply to this transaction. One of them is that no `NFToken` has a `URI` that is present and empty.
+No invariant checker is specific to `NFTokenModify`. The general [XLS-20 `NFTokenPage` invariants](../XLS-0020-non-fungible-tokens/README.md#316-invariants) apply to it, with no amendment gate:
+
+- The `ValidNFTokenPage` checker fails the transaction if an `NFToken` has a `URI` that is present and empty. The checks in [Data Verification](#3241-data-verification) prevent this case.
+- The `NFTokenCountTracking` checker fails the transaction if the sum of `MintedNFTokens` or `BurnedNFTokens` changes, because `NFTokenModify` does not have the `ChangeNftCounts` privilege.
 
 #### 3.2.6. Example JSON
 
-Example (modify URI):
+Example (modify URI). This is an example; it is not taken from a ledger. The `NFTokenID` has the `lsfMutable` and `lsfTransferable` flags (`0x0018`), and its issuer is `Account`.
 
 ```json
 {
@@ -136,11 +143,8 @@ Example (modify URI):
   "Owner": "rogue5HnPRSszD9CWGSUz8UGHMVwSSKF6",
   "Fee": "10",
   "Sequence": 33,
-  "NFTokenID": "0008C350C182B4F213B82CCFA4C6F59AD76F0AFCFBDF04D5A048C0A300000007",
-  "URI": "697066733A2F2F62616679626569636D6E73347A736F6C686C6976346C746D6E356B697062776373637134616C70736D6C6179696970666B73746B736D3472746B652F5665742E706E67",
-
-  ...
-
+  "NFTokenID": "00180000B5F762798A53D543A014CAF8B297CFF8F2F937E8A048C0A300000007",
+  "URI": "697066733A2F2F62616679626569636D6E73347A736F6C686C6976346C746D6E356B697062776373637134616C70736D6C6179696970666B73746B736D3472746B652F5665742E706E67"
 }
 ```
 
