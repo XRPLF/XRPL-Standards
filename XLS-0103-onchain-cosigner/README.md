@@ -452,14 +452,17 @@ The existing multi-sign (and, for a `Batch`, `BatchSigners`) validation then che
 
 #### 3.4.6. Example JSON
 
+These examples are illustrative. `TransactionProposalSign` is not in rippled 3.5.0, so they cannot be checked against the code. Addresses such as `rTARGET....` are placeholders, and `...` marks shortened hex. The text above each block names the object or transaction it shows.
+
 The `TransactionProposalSign` transaction is trivial — `SigningFor` plus one signature. What matters is how it mutates the `TransactionProposal` object, so §3.4.6.1 walks through one case with the full object shown **before** and **after** every signature. The remaining variants (§3.4.6.2–§3.4.6.4) show only the `TransactionProposalSign` JSON and the resulting fragment of `ProposedTransaction`, since the routing rules are already covered by §3.4.1.1's table.
 
 ##### 3.4.6.1. Ordinary transaction — multi-sign shares accumulate to quorum
 
 **Setup.** A `Payment` proposal for target account `rTARGET`, whose applicable `SignerList` is `{ rCEO: 4, rCFO: 3 }` with `SignerQuorum` 6. Its `Fee` of 30 drops is the signature budget (§3.2.2.1) — `(1 + 2) × base_fee`, enough for both members to sign. Freshly created, it holds no signatures:
 
+_TransactionProposal — before any signature · status: pending · signed_weight 0 / quorum 6_
+
 ```json
-// TransactionProposal — before any signature   ·   status: pending · signed_weight 0 / quorum 6
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -482,8 +485,9 @@ The `TransactionProposalSign` transaction is trivial — `SigningFor` plus one s
 
 **`rCEO` signs.** `ProposalSignature.Account` (`rCEO`) ≠ `SigningFor` (`rTARGET`) → **multi-sign**:
 
+_TransactionProposalSign carrying rCEO's proposal signature_
+
 ```json
-// TransactionProposalSign carrying rCEO's proposal signature
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rCEO............................",
@@ -501,8 +505,9 @@ The `TransactionProposalSign` transaction is trivial — `SigningFor` plus one s
 
 The object gains one `ProposedTransaction.Signers` entry. Weight 4 < quorum 6, so it stays pending:
 
+_TransactionProposal — after rCEO · status: pending · signed_weight 4 / quorum 6_
+
 ```json
-// TransactionProposal — after rCEO   ·   status: pending · signed_weight 4 / quorum 6
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -534,8 +539,9 @@ The object gains one `ProposedTransaction.Signers` entry. Weight 4 < quorum 6, s
 
 **`rCFO` signs** (same shape, `SigningFor: rTARGET`, `ProposalSignature.Account: rCFO`). The new share is inserted **sorted by `Account`**, and weight 4 + 3 = 7 ≥ 6 → **complete**:
 
+_TransactionProposal — after rCFO · status: complete_
+
 ```json
-// TransactionProposal — after rCFO   ·   status: complete
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -578,8 +584,9 @@ The `ProposedTransaction` field is now a valid multi-signed `Payment`; anyone ca
 
 If `rTARGET` instead authorizes with its **own** key — `ProposalSignature.Account` == `SigningFor` (`rTARGET`) → **single-sign** — the signature fills the proposed transaction's **top-level** `SigningPubKey`/`TxnSignature` (no `Signers` array), and alone completes it:
 
+_TransactionProposalSign carrying rTARGET's proposal signature_
+
 ```json
-// TransactionProposalSign carrying rTARGET's proposal signature
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rTARGET..........................",
@@ -597,8 +604,9 @@ If `rTARGET` instead authorizes with its **own** key — `ProposalSignature.Acco
 
 The proposed transaction's top level gains just the two signature fields — no `Signers` array is used:
 
+_ProposedTransaction fragment — after rTARGET signs for itself · status: complete_
+
 ```json
-// ProposedTransaction fragment — after rTARGET signs for itself   ·   status: complete
 {
   "SigningPubKey": "02FF...",
   "TxnSignature": "3046..."
@@ -609,8 +617,9 @@ The proposed transaction's top level gains just the two signature fields — no 
 
 **Setup.** A `LoanSet` proposal: borrower `rBORROWER` (target account) with the lender `rLENDER` as `Counterparty`. The borrower's account is collected into `ProposedTransaction.Signers`; the lender co-signs into `ProposedTransaction.CounterpartySignature`. Its `Fee` of 30 drops covers the borrower's signature plus the counterparty's ([XLS-66 §3.8.1.1](../XLS-0066-lending-protocol/README.md#3811-counterpartysignature)). Suppose the borrower's quorum is already met and only the lender is outstanding:
 
+_TransactionProposal — before the lender signs · status: pending (CounterpartySignature missing)_
+
 ```json
-// TransactionProposal — before the lender signs   ·   status: pending (CounterpartySignature missing)
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -643,8 +652,9 @@ The proposed transaction's top level gains just the two signature fields — no 
 
 **The lender single-signs** (`SigningFor: rLENDER`, `ProposalSignature.Account: rLENDER`). A new `CounterpartySignature` field appears, and every slot is now satisfied → **complete**:
 
+_TransactionProposalSign carrying rLENDER's proposal signature_
+
 ```json
-// TransactionProposalSign carrying rLENDER's proposal signature
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rLENDER.........................",
@@ -662,8 +672,9 @@ The proposed transaction's top level gains just the two signature fields — no 
 
 The proposed transaction gains a new top-level field for the auxiliary signature, alongside the borrower's existing `Signers`:
 
+_ProposedTransaction fragment — after the lender signs · status: complete_
+
 ```json
-// ProposedTransaction fragment — after the lender signs   ·   status: complete
 {
   "CounterpartySignature": {
     "SigningPubKey": "03CD...",
@@ -678,8 +689,9 @@ A **multi-sign** lender would instead accumulate into `CounterpartySignature.Sig
 
 **Setup.** A multi-account `Batch` by outer account `rOUTER`, with inner transactions for `rOUTER`, `rBOB`, and `rCAROL`. Authorizations: the outer account `rOUTER` into `ProposedTransaction.Signers`; each other participant into `ProposedTransaction.BatchSigners[account]`. `SignerList`s: `rOUTER = { rOUTERKEY: 1 }` quorum 1; `rBOB` signs with its own key; `rCAROL = { rCAROLKEY: 1 }` quorum 1. Its `Fee` of 80 drops covers the three signatures it will collect and the three inner `Payment` transactions — `(3 + 2) × base_fee + 3 × base_fee` ([XLS-56 §2.2.3](../XLS-0056-batch/README.md#223-transaction-fee)).
 
+_TransactionProposal — before any signature · status: pending_
+
 ```json
-// TransactionProposal — before any signature   ·   status: pending
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -739,8 +751,9 @@ A **multi-sign** lender would instead accumulate into `CounterpartySignature.Sig
 
 Three signatures arrive — one per account that must authorize:
 
+_1) rOUTERKEY signs for the outer account rOUTER (multi-sign) → ProposedTransaction.Signers_
+
 ```json
-// 1) rOUTERKEY signs for the outer account rOUTER (multi-sign) → ProposedTransaction.Signers
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rOUTERKEY.......................",
@@ -756,8 +769,9 @@ Three signatures arrive — one per account that must authorize:
 }
 ```
 
+_2) rBOB signs for itself (single-sign) → BatchSigners[rBOB]_
+
 ```json
-// 2) rBOB signs for itself (single-sign) → BatchSigners[rBOB]
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rBOB............................",
@@ -773,8 +787,9 @@ Three signatures arrive — one per account that must authorize:
 }
 ```
 
+_3) rCAROLKEY signs for rCAROL (multi-sign) → BatchSigners[rCAROL].Signers_
+
 ```json
-// 3) rCAROLKEY signs for rCAROL (multi-sign) → BatchSigners[rCAROL].Signers
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rCAROLKEY.......................",
@@ -792,8 +807,9 @@ Three signatures arrive — one per account that must authorize:
 
 After all three, the outer account's quorum is met **and** every participant is authorized → **complete**. `BatchSigners` is sorted by `Account`; `rBOB` is a single-signature entry, `rCAROL` a nested multi-sign one. `RawTransactions` is unchanged from the setup above, so only the new signature fields are shown:
 
+_ProposedTransaction fragment — after all three · status: complete_
+
 ```json
-// ProposedTransaction fragment — after all three   ·   status: complete
 {
   "Signers": [
     {
