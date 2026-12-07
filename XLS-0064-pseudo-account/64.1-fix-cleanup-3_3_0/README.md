@@ -3,7 +3,7 @@
   title: Pseudo-Account Freeze and Account Checks
   description: Adds common freeze checks for pseudo-account transfers, and refuses pseudo-accounts in credentials and preauthorization
   implementation: https://github.com/XRPLF/rippled/pull/7382; https://github.com/XRPLF/rippled/pull/7445; https://github.com/XRPLF/rippled/commit/d569f7db9e5869df2cfa7d365275ac25ef2852b2; https://github.com/XRPLF/rippled/commit/a12ab0496cb450fa6ea235a612cd15d2dc4937bc; https://github.com/XRPLF/rippled/pull/6446
-  author: Vito Tumas <vtumas@ripple.com>, Ayaz Salikhov <asalikhov@ripple.com>, Pratik Mankawde <pmankawde@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Mayukha Vadari <mvadari@ripple.com>, Denis Angell (@dangell7)
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Mayukha Vadari <mvadari@ripple.com>, Denis Angell (@dangell7)
   category: Amendment
   status: Final
   created: 2026-09-04
@@ -14,14 +14,14 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_3_0` amendment, every transaction that moves an asset into or out of a pseudo-account applies the same freeze and lock checks, instead of the transaction-specific checks each protocol defines for itself. A deposit is rejected when the asset is globally frozen, when the depositor is locally frozen for it and is not its issuer, or when the pseudo-account is locally frozen for it. A withdrawal is rejected when the asset is globally frozen, when the pseudo-account is locally frozen for it, when the submitter is locally frozen for it and is not the destination, or when the destination is deep frozen for it; a withdrawal to the issuer of the asset is always allowed.
+Under the `fixCleanup3_3_0` amendment:
 
-The amendment also:
-
-- authorizes a pseudo-account for an MPT before the authorization of the underlying asset of a Vault share is checked;
-- refuses a pseudo-account as the `Subject` of a `CredentialCreate` and as the `Authorize` account of a `DepositPreauth`;
-- requires that a transaction that deletes an `AMM`, `Vault` or `LoanBroker` also deletes its pseudo-account;
-- is one of the three amendments that make a signature from a pseudo-account fail with `tefBAD_AUTH`.
+- **Common freeze checks.** Every transaction that moves an asset into or out of a pseudo-account applies the same freeze and lock checks, instead of the transaction-specific checks each protocol defines for itself. A deposit is rejected when the asset is globally frozen, when the depositor is locally frozen for it and is not its issuer, or when the pseudo-account is locally frozen for it. A withdrawal is rejected when the asset is globally frozen, when the pseudo-account is locally frozen for it, when the submitter is locally frozen for it and is not the destination, or when the destination is deep frozen for it; a withdrawal to the issuer of the asset is always allowed.
+- **MPT authorization order.** A pseudo-account is authorized for an MPT before the authorization of the underlying asset of a Vault share is checked.
+- **Pseudo-account deleted with its object.** A transaction that deletes an `AMM`, `Vault` or `LoanBroker` must also delete its pseudo-account.
+- **No credentials for pseudo-accounts.** `CredentialCreate` refuses a pseudo-account as the `Subject`.
+- **No preauthorization of pseudo-accounts.** `DepositPreauth` refuses a pseudo-account as the `Authorize` account.
+- **Early signature rejection.** The amendment is one of the three amendments that make a signature from a pseudo-account fail with `tefBAD_AUTH`.
 
 Stating the checks this way names each of the three accounts involved in a transfer — the submitter, the pseudo-account, and the destination — exactly once, so that a freeze on the pseudo-account blocks the transfer in both directions while a regular freeze does not stop an account from recovering its own funds.
 
