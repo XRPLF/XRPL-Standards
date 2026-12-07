@@ -597,7 +597,8 @@ The sums in check 17 must be computed without 32-bit overflow.
 6. `LendingProtocolV1_1`: `VaultKind` is `ClosedEnded` and `SubscriptionDate` is not strictly after the parent ledger close time. (`tecEXPIRED`)
 7. `LendingProtocolV1_1`: `VaultKind` is `ClosedEnded` and `RedemptionDate` is not strictly after the parent ledger close time. (`tecEXPIRED`)
 8. `LendingProtocolV1_2`: When the new Vault will have `LEVersion` 2, `AssetsMaximum` is not exactly representable on the Vault's base grid ([XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md)). (`tecPRECISION_LOSS`)
-9. The Vault Owner's balance before the fee does not cover the reserve for the new objects (§3.1.5). (`tecINSUFFICIENT_RESERVE`)
+9. The owner directory of the Vault Owner has no room for the new Vault. (`tecDIR_FULL`) Before `fixDirectoryLimit`, a directory holds at most 262144 pages. With `fixDirectoryLimit`, the page limit does not apply, and the check fails only when the page index overflows.
+10. The Vault Owner's balance before the fee does not cover the reserve for the new objects (§3.1.5). (`tecINSUFFICIENT_RESERVE`)
 
 #### 3.2.5. State Changes
 
