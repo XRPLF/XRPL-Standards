@@ -3,7 +3,7 @@
   title: AMMClawback Freeze, Precision, and Deletion Checks
   description: Applies the common pseudo-account freeze checks to AMMDeposit, and adds a precision loss check and a deletion invariant to AMMClawback
   implementation: https://github.com/XRPLF/rippled/pull/7382, https://github.com/XRPLF/rippled/pull/7032, https://github.com/XRPLF/rippled/pull/7295, https://github.com/XRPLF/rippled/pull/7445
-  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Zhiyuan Wang (@Kassaking7)
+  author: Zhiyuan Wang (@Kassaking7), Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   created: 2026-12-05
@@ -16,10 +16,10 @@
 
 The `fixCleanup3_3_0` amendment makes these changes to the parent [XLS-73](../README.md):
 
-- The `AMMDeposit` checks of both pool assets use the common _pseudo-account_ deposit freeze rules of [XLS-64.1 §3.1.1.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3111-deposit-failure-conditions) ([rippled#7382](https://github.com/XRPLF/rippled/pull/7382)).
-- With `fixAMMv1_3`, `AMMClawback` fails with `tecPRECISION_LOSS` if the new LP token balance breaks the AMM invariant ([rippled#7032](https://github.com/XRPLF/rippled/pull/7032)).
-- Only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry ([rippled#7295](https://github.com/XRPLF/rippled/pull/7295)).
-- A deleted `AMM` entry must have an `Account` field, and its AMM account must be deleted in the same transaction ([rippled#7445](https://github.com/XRPLF/rippled/pull/7445)).
+- **`AMMDeposit` freeze rules.** The `AMMDeposit` checks of both pool assets use the common _pseudo-account_ deposit freeze rules of [XLS-64.1 §3.1.1.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3111-deposit-failure-conditions).
+- **`AMMClawback` precision loss.** With `fixAMMv1_3`, `AMMClawback` fails with `tecPRECISION_LOSS` if the new LP token balance breaks the AMM invariant.
+- **Who can delete an AMM.** Only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry.
+- **AMM account deleted with the AMM.** A deleted `AMM` entry must have an `Account` field, and its AMM account must be deleted in the same transaction.
 
 [XLS-30.10 §3.1](../../XLS-0030-automated-market-maker/30.10-fix-cleanup-3_3_0/README.md#31-transaction-ammdeposit) and [§3.2](../../XLS-0030-automated-market-maker/30.10-fix-cleanup-3_3_0/README.md#32-transaction-ammwithdraw) describe the `AMMDeposit` and `AMMWithdraw` changes of this amendment. All other parent behavior is unchanged.
 

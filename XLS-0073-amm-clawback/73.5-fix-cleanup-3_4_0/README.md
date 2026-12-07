@@ -3,7 +3,7 @@
   title: AMMClawback Boundary, Zero Amount, Reserve, and Freeze Invariant
   description: Claws back all LP tokens when Amount equals the holder's share, fails a clawback that rounds to zero, skips the holder reserve check, and lets the clawback move funds on a frozen AMM trust line
   implementation: https://github.com/XRPLF/rippled/pull/7373, https://github.com/XRPLF/rippled/pull/7704, https://github.com/XRPLF/rippled/pull/7796, https://github.com/XRPLF/rippled/pull/6959
-  author: Peter Chen <ychen@ripple.com>, Bryan (@bryanjiang1), Chenna Keshava B S <ckeshavabs@ripple.com>, Zhiyuan Wang (@Kassaking7)
+  author: Zhiyuan Wang (@Kassaking7), Bryan (@bryanjiang1), Peter Chen <ychen@ripple.com>, Chenna Keshava B S <ckeshavabs@ripple.com>
   category: Amendment
   status: Final
   created: 2026-12-05
@@ -16,10 +16,10 @@
 
 The `fixCleanup3_4_0` amendment makes these changes to the parent [XLS-73](../README.md):
 
-- With `Amount`, if the calculated LP tokens equal the holder's LP tokens, the clawback takes all of the holder's LP tokens ([rippled#7373](https://github.com/XRPLF/rippled/pull/7373)).
-- With `Amount` and `fixAMMClawbackRounding`, if a rounded pool asset amount is zero, the transaction fails with `tecAMM_FAILED` ([rippled#7704](https://github.com/XRPLF/rippled/pull/7704)).
-- The holder's reserve does not stop the clawback when the withdrawal must create a trust line for the holder ([rippled#7796](https://github.com/XRPLF/rippled/pull/7796)).
-- The frozen transfer invariant lets `AMMClawback` move funds on a frozen or deep-frozen AMM trust line ([rippled#6959](https://github.com/XRPLF/rippled/pull/6959)). [XLS-77.3 §3.1.1](../../XLS-0077-deep-freeze/77.3-fix-cleanup-3_4_0/README.md#311-invariants) describes this change.
+- **Exact LP token boundary.** With `Amount`, if the calculated LP tokens equal the holder's LP tokens, the clawback takes all of the holder's LP tokens.
+- **Holder reserve.** The holder's reserve does not stop the clawback when the withdrawal must create a trust line for the holder.
+- **Zero rounded asset.** With `Amount` and `fixAMMClawbackRounding`, if a rounded pool asset amount is zero, the transaction fails with `tecAMM_FAILED`.
+- **Frozen AMM lines.** The frozen transfer invariant lets `AMMClawback` move funds on a frozen or deep-frozen AMM trust line. [XLS-77.3 §3.1.1](../../XLS-0077-deep-freeze/77.3-fix-cleanup-3_4_0/README.md#311-invariants) describes this change.
 
 [XLS-30.11 §3](../../XLS-0030-automated-market-maker/30.11-fix-cleanup-3_4_0/README.md#3-specification) describes the other changes of this amendment. All other parent behavior is unchanged.
 
