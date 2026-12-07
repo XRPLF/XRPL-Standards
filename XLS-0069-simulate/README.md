@@ -294,7 +294,7 @@ This is an example. The ledger entries come from an earlier ledger, so the respo
 
 The transaction must be unsigned so that the server cannot submit it, and so that a user can simulate a transaction for an account that the user does not control.
 
-The server runs the transaction through the same transaction engine as `submit`, on a copy of the open ledger. Thus the result and the metadata are the same as a `submit` on the same ledger state.
+The server runs the transaction through the same transaction engine as `submit`, on a copy of the open ledger. Thus the result and the metadata are the same as a `submit` on the same ledger state, with three differences. The server does not verify signatures, and it skips the signature check if `SigningPubKey` is empty and `Signers` is absent (§2.1.1). The server never queues the transaction, so the result is `telCAN_NOT_QUEUE` where `submit` can queue it (§2.1.1.2). The transaction hash changes when the transaction is signed, so an `AccountTxnID` that the simulation sets is different from the one that a `submit` sets.
 
 ## 4. Security Considerations
 
