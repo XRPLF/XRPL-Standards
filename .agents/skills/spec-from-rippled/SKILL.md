@@ -92,6 +92,11 @@ For each mapped section:
 2. Decide whether the spec is correct, wrong, incomplete, or describes behavior the code does not have. Say so for each. "Correct" is a useful result.
 3. Propose the smallest edit that fixes it, quoting the rippled `path:line` at the ref that justifies it.
 
+Where the spec and the code differ, the spec's `status:` decides the edit:
+
+- **Final** (and Deprecated): the spec states what the code does. Change the text to the code behavior and report it as `edited`. Do not add text about the old wording or ask the author which is intended. If the code looks like a bug, still state the code, and list it under "Possible rippled bugs" in the report.
+- **Draft** (the amendment is not yet `Supported::yes`): the spec states the intended design. Leave the text as-is unless the fix is certain (a plain typo or a wrong constant), and report the difference as `spec-only` or `code-only`.
+
 Do not restructure sections the code does not touch. Formatting belongs to `xls-template-conformity`. Do not infer a failure condition, a default value, or an invariant that you did not read in the code.
 
 Each nested patch is a delta. Edit the patch for behavior its amendment gates, and edit the parent only for behavior of the original amendment. Keep the parent's amendment-split text in step with the patch (XLS-1 §4.4.4.7).
@@ -101,6 +106,7 @@ Each nested patch is a delta. Edit the patch for behavior its amendment gates, a
 - Bump `updated:` to today's date in every file you edit.
 - `implementation:` names the PR that implemented this XLS's amendment. Add or fix it only if it is missing or wrong. Never set it to a release tag or to the ref you audited against.
 - Do not change `status:`. Reaching `Final` is a separate decision.
+- A fix patch (`x.y-fix-*`) has `proposal-from:` only if the fix has its own Proposal discussion. Never copy the parent's link into it. A feature patch keeps the preamble of the feature XLS it mirrors.
 
 ## 6. Verify
 
@@ -130,8 +136,8 @@ Mode: audit | diff. Ref: <ref as given> (<full sha>).
 
 - `edited`: the spec was wrong or incomplete, and you changed it.
 - `correct`: the spec matches the code. List each section you checked. Do not list every correct line.
-- `spec-only`: the spec says X, and the code at the ref does not. Not edited. The author decides.
+- `spec-only`: the spec says X, and the code at the ref does not. Not edited (Draft specs only; in a Final spec this is an `edited` row). The author decides.
 - `code-only`: the code does X, and no section covers it. Not edited unless the section exists and is incomplete.
 - `move-to-patch`: parent text that a later amendment gates.
 - `unmapped`: a changed rippled file (diff mode) or a code path (audit mode) you could not tie to a section, with a one-line reason. Some are spec-invisible (refactors, build files, logging). Others mean the spec is missing a section. That call belongs to the author.
-- `question`: a design or intent question for the author. State it. Do not answer it.
+- `question`: a design or intent question for the author that the code cannot settle (scope, naming, which spec owns a behavior). State it. Do not answer it. A spec/code difference in a Final spec is not a question.
