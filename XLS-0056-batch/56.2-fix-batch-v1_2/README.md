@@ -30,7 +30,7 @@ When `fixCleanup3_5_0` is also enabled, its array element check (parent item 5) 
 
 #### 3.1.1. Failure Conditions
 
-Add to parent [§2.2.4.1](../README.md#2241-data-verification), as the first check for each inner transaction (item 10.1):
+Add to parent [§2.2.4.1](../README.md#2241-data-verification), as the first check for each inner transaction (item 9.1):
 
 - `BatchV1_1`: The check does not apply.
 - `fixBatchV1_2`: The inner transaction is not in a `RawTransaction` object (`temMALFORMED`).

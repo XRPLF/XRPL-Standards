@@ -40,14 +40,13 @@ Some use-cases that may be enabled by batch transactions include (but are certai
 - `fixCleanup3_5_0`, as described in [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md):
   - rejects weak Ed25519 keys and empty `SigningPubKey` fields in multi-signing `BatchSigners` entries, rejects array elements of the wrong type, and rejects an `ALLORNOTHING` `Batch` in the open ledger if an inner transaction uses a consumed `Sequence` or `Ticket`.
 - `LendingProtocolV1_2` (`Supported::No`, not enabled on any network), as described in [XLS-56.4](./56.4-lending-protocol-v1_2/README.md) (Draft):
-  - removes the disallowed inner transaction types in §2.2.4.1 item 10.3. The full specification is [XLS-66.7.3 §3.1.1](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md#311-failure-conditions).
+  - removes the disallowed inner transaction types in §2.2.4.1 item 9.3. The full specification is [XLS-66.7.3 §3.1.1](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md#311-failure-conditions).
 - `Cosign` (`Supported::No`, not enabled on any network), as described in [XLS-56.5](./56.5-cosign/README.md) (Draft):
-  - skips the signature checks in §2.2.4.1 items 11 to 13 when `TransactionProposalCreate` checks a proposed `Batch`. The full specification is [XLS-103 §3.3.3.1](../XLS-0103-onchain-cosigner/README.md#3331-data-verification).
+  - skips the signature checks in §2.2.4.1 items 10 to 12 when `TransactionProposalCreate` checks a proposed `Batch`. The full specification is [XLS-103 §3.3.3.1](../XLS-0103-onchain-cosigner/README.md#3331-data-verification).
 
 Other amendments change checks that this specification describes. They are not part of this specification:
 
 - `PermissionDelegationV1_1` ([XLS-75 §3.3.3.1](../XLS-0075-permission-delegation/README.md#3331-data-verification)): the `Delegate` checks in §2.2.4.1 item 2.
-- `fixCleanup3_2_0`: the amount check in §2.2.4.1 item 6. It applies to every transaction type.
 - `LendingProtocol` and `fixCleanup3_3_0`: each of them, as well as `BatchV1_1`, enables the pseudo-account check in §2.2.4.2 item 1.
 
 ## 2. Specification
@@ -97,7 +96,7 @@ A transaction with `tfInnerBatchTxn` fails if:
 7. It has a `Signers` field included (`temBAD_SIGNER`).
 8. It has `TicketSequence` set and a non-zero `Sequence`, or has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`).
 
-Items 4 to 8 are checked by the outer `Batch` first (see section 2.2.4.1 item 10), with the result codes given there.
+Items 4 to 8 are checked by the outer `Batch` first (see section 2.2.4.1 item 9), with the result codes given there.
 
 A standalone (non-batch) transaction that sets `tfInnerBatchTxn` is rejected. This prevents an attacker from submitting an unsigned inner transaction directly. A transaction applied via the batch path that does not set `tfInnerBatchTxn` is also rejected (this should not occur in practice; it indicates a programming error).
 
@@ -266,34 +265,33 @@ The checks run in this order. A check that names an amendment applies only when 
    1. Before the `Sponsor` amendment, the outer transaction has a `Sponsor`, `SponsorFlags`, or `SponsorSignature` field (`temDISABLED`).
    2. `Sponsor`: The outer transaction has `SponsorFlags` with `spfSponsorReserve` set (`temINVALID_FLAG`). `Batch` is not one of the transaction types that allow reserve sponsorship. See [XLS-56.1](./56.1-sponsor/README.md).
 5. `fixCleanup3_5_0`: An array field of the outer transaction, at any depth, contains an element of the wrong type (`temMALFORMED`). This includes a `RawTransactions` entry that is not a `RawTransaction` object, a `BatchSigners` entry that is not a `BatchSigner` object, and an array field of an inner transaction. See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
-6. `fixCleanup3_2_0`: An amount field of the outer transaction, at any depth, is not a valid amount: an XRP amount larger than 10<sup>17</sup> drops, or an MPT amount that is negative, not an integer, or larger than 2<sup>63</sup>-1 (`temBAD_AMOUNT`). This includes the amount fields of the inner transactions.
-7. The `Flags` field is not set to exactly one of the supported batch modes (`temINVALID_FLAG`).
-8. `RawTransactions`
+6. The `Flags` field is not set to exactly one of the supported batch modes (`temINVALID_FLAG`).
+7. `RawTransactions`
    1. There are fewer than 2 transactions in the `RawTransactions` field (`temARRAY_EMPTY`).
    2. There are more than 8 transactions in the `RawTransactions` field. The `Batch` fails to deserialize, so it is rejected as malformed before any transaction check runs, and no result code is returned.
    3. One of the inner transactions has `TransactionType` of `Batch`. As above, the `Batch` fails to deserialize and is rejected as malformed before any transaction check runs.
    4. The `RawTransactions` field contains a transaction that is not a valid transaction. As above, the `Batch` fails to deserialize.
-9. The length of `BatchSigners` is greater than 24 (`temARRAY_TOO_LARGE`). This is three times the maximum number of inner transactions, since a single inner transaction can require up to three distinct signers.
-10. For each inner transaction, in order:
-    1. `fixBatchV1_2`: It is not in a `RawTransaction` object (`temMALFORMED`). See [XLS-56.2](./56.2-fix-batch-v1_2/README.md).
-    2. It is a duplicate of an earlier inner transaction (`temREDUNDANT`).
-    3. Its `TransactionType` is one of these disallowed types (`temINVALID_INNER_BATCH`): `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, `LoanPay`.
-    4. It does not have the `tfInnerBatchTxn` flag set (`temINVALID_FLAG`).
-    5. It has a `TxnSignature` field included (`temBAD_SIGNATURE`).
-    6. It has a `Signers` field included (`temBAD_SIGNER`).
-    7. It has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-    8. It has a `CounterpartySignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`).
-    9. It has a `CounterpartySignature` field that includes `Signers` (`temBAD_SIGNER`).
-    10. It has a `CounterpartySignature` field with a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-    11. `Sponsor`: It has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`). See [XLS-56.1](./56.1-sponsor/README.md).
-    12. It has a `Fee` that is not XRP or is greater than 0 (`temBAD_FEE`).
-    13. `Sponsor`: It has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`). See [XLS-56.1](./56.1-sponsor/README.md).
-    14. It fails its own Data Verification checks (i.e. is invalid, irrespective of ledger state) (`temINVALID_INNER_BATCH`). This includes a pseudo-transaction, because a pseudo-transaction cannot have the `tfInnerBatchTxn` flag.
-    15. It has `TicketSequence` set and a non-zero `Sequence` (`temSEQ_AND_TICKET`).
-    16. It has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`). In other words, exactly one of the two must be used: a ticketed inner transaction sets `TicketSequence` and `Sequence: 0`, and a sequence-based inner transaction sets a non-zero `Sequence` and omits `TicketSequence`.
-    17. The mode is `ALLORNOTHING` or `UNTILFAILURE`, and it has the same `Account` and the same `Sequence` or `TicketSequence` value as an earlier inner transaction (`temREDUNDANT`). A `Sequence` and a `TicketSequence` with the same value count as the same value.
-11. The signature of the outer transaction or of a `BatchSigners` entry is not valid (`temINVALID`). Batch signer signatures are verified as part of standard transaction signature checking, alongside the outer transaction's own signature, so a bad batch signature surfaces the same way any bad signature does. This check also fails if a multi-signing `BatchSigners` entry has fewer than 1 or more than 32 entries in its `Signers` array, if the `Signers` array is not in strictly ascending order by `Account`, or if an entry in it has the `Account` of the `BatchSigners` entry.
-12. For each `BatchSigners` entry, in order:
+8. The length of `BatchSigners` is greater than 24 (`temARRAY_TOO_LARGE`). This is three times the maximum number of inner transactions, since a single inner transaction can require up to three distinct signers.
+9. For each inner transaction, in order:
+   1. `fixBatchV1_2`: It is not in a `RawTransaction` object (`temMALFORMED`). See [XLS-56.2](./56.2-fix-batch-v1_2/README.md).
+   2. It is a duplicate of an earlier inner transaction (`temREDUNDANT`).
+   3. Its `TransactionType` is one of these disallowed types (`temINVALID_INNER_BATCH`): `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, `LoanPay`.
+   4. It does not have the `tfInnerBatchTxn` flag set (`temINVALID_FLAG`).
+   5. It has a `TxnSignature` field included (`temBAD_SIGNATURE`).
+   6. It has a `Signers` field included (`temBAD_SIGNER`).
+   7. It has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+   8. It has a `CounterpartySignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`).
+   9. It has a `CounterpartySignature` field that includes `Signers` (`temBAD_SIGNER`).
+   10. It has a `CounterpartySignature` field with a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+   11. `Sponsor`: It has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`). See [XLS-56.1](./56.1-sponsor/README.md).
+   12. It has a `Fee` that is not XRP or is greater than 0 (`temBAD_FEE`).
+   13. `Sponsor`: It has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`). See [XLS-56.1](./56.1-sponsor/README.md).
+   14. It fails its own Data Verification checks (i.e. is invalid, irrespective of ledger state) (`temINVALID_INNER_BATCH`). This includes a pseudo-transaction, because a pseudo-transaction cannot have the `tfInnerBatchTxn` flag.
+   15. It has `TicketSequence` set and a non-zero `Sequence` (`temSEQ_AND_TICKET`).
+   16. It has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`). In other words, exactly one of the two must be used: a ticketed inner transaction sets `TicketSequence` and `Sequence: 0`, and a sequence-based inner transaction sets a non-zero `Sequence` and omits `TicketSequence`.
+   17. The mode is `ALLORNOTHING` or `UNTILFAILURE`, and it has the same `Account` and the same `Sequence` or `TicketSequence` value as an earlier inner transaction (`temREDUNDANT`). A `Sequence` and a `TicketSequence` with the same value count as the same value.
+10. The signature of the outer transaction or of a `BatchSigners` entry is not valid (`temINVALID`). Batch signer signatures are verified as part of standard transaction signature checking, alongside the outer transaction's own signature, so a bad batch signature surfaces the same way any bad signature does. This check also fails if a multi-signing `BatchSigners` entry has fewer than 1 or more than 32 entries in its `Signers` array, if the `Signers` array is not in strictly ascending order by `Account`, or if an entry in it has the `Account` of the `BatchSigners` entry.
+11. For each `BatchSigners` entry, in order:
     1. Its `Account` is the account signing the outer transaction (`temBAD_SIGNER`).
     2. Its `Account` is the same as the previous entry (`temBAD_SIGNER`).
     3. Its `Account` is lower than the previous entry, so the array is not in strictly ascending order by `Account` (`temBAD_SIGNER`).
@@ -301,7 +299,7 @@ The checks run in this order. A check that names an amendment applies only when 
     5. Its `SigningPubKey`, or the `SigningPubKey` of an entry in its `Signers` array, is not a valid public key type (`temBAD_SIGNATURE`).
     6. `fixCleanup3_5_0`: Its `SigningPubKey`, or the `SigningPubKey` of an entry in its `Signers` array, is a weak Ed25519 key (`temBAD_SIGNATURE`). See [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md).
     7. Its `Account` is not a required signer of any inner transaction (`temBAD_SIGNER`).
-13. The `BatchSigners` field is missing a signature from an account that is a required signer of an inner transaction (`temBAD_SIGNER`). This includes the case where the `BatchSigners` field is required but is not present at all.
+12. The `BatchSigners` field is missing a signature from an account that is a required signer of an inner transaction (`temBAD_SIGNER`). This includes the case where the `BatchSigners` field is required but is not present at all.
 
 ##### 2.2.4.2. Protocol-Level Failures
 
@@ -833,7 +831,7 @@ The `simulate` RPC does not support `Batch` ([XLS-69 §2.1.3](../XLS-0069-simula
 
 - The inner transaction local checks in §2.1.4 are `passesLocalChecks`.
 - The batch hash prefix in §2.2.1.2.2 is `HashPrefix::Batch`, and the multi-signing suffix is `finishMultiSigningData`.
-- In §2.2.4.1, "before any transaction check runs" (items 8.2 to 8.4) means before `preflight`, and an inner transaction's own Data Verification checks (item 10.14) are its `preflight` checks. Item 1 is `invokePreflight`, items 2 to 5 are `preflight1`, item 6 is `preflightUniversal`, items 7 to 10 are `Batch::preflight`, item 11 is `preflight2`, and items 12 and 13 are `preflightSigValidated`.
+- In §2.2.4.1, "before any transaction check runs" (items 7.2 to 7.4) means before `preflight`, and an inner transaction's own Data Verification checks (item 9.14) are its `preflight` checks. Item 1 is `invokePreflight`, items 2 to 5 are `preflight1`, items 6 to 9 are `Batch::preflight`, item 10 is `preflight2`, and items 11 and 12 are `preflightSigValidated`.
 - The Protocol-Level Failures in §2.2.4.2 are `Batch::checkSeqProxy`, `Batch::checkSign`, and `Batch::preclaim` errors. Item 3.1 is a backup to the `preflight` checks.
 - §2.2.3 is `Batch::calculateBaseFee`. §2.2.5 is `applyBatchTransactions` in `apply.cpp`. The open ledger count is `OpenView::addInnerTxCount`.
 - No invariant checker tests `Batch` itself: `Batch::visitInvariantEntry` and `Batch::finalizeInvariants` are empty. Each inner transaction runs the standard invariant checks for its own type. The transactor checks in §2.2.4 enforce the `Batch` rules.

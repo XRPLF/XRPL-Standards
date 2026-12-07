@@ -46,14 +46,14 @@ Add to parent [§2.2.4.1](../README.md#2241-data-verification), as item 5:
 - `BatchV1_1`: The check does not apply.
 - `fixCleanup3_5_0`: An array field of the outer transaction, at any depth, contains an element of the wrong type (`temMALFORMED`). Examples are a `RawTransactions` entry that is not a `RawTransaction` object, and a `BatchSigners` entry that is not a `BatchSigner` object.
 
-The check goes into each object and array of the transaction, so it also checks the array fields of every inner transaction. An inner transaction with an array element of the wrong type makes the `Batch` fail with `temMALFORMED` at this item, before the inner transaction checks in parent item 10 run.
+The check goes into each object and array of the transaction, so it also checks the array fields of every inner transaction. An inner transaction with an array element of the wrong type makes the `Batch` fail with `temMALFORMED` at this item, before the inner transaction checks in parent item 9 run.
 
-Add to parent [§2.2.4.1](../README.md#2241-data-verification), for each `BatchSigners` entry, as items 12.4 and 12.6:
+Add to parent [§2.2.4.1](../README.md#2241-data-verification), for each `BatchSigners` entry, as items 11.4 and 11.6:
 
 - `BatchV1_1`: The checks do not apply.
 - `fixCleanup3_5_0`:
-  - 12.4. The entry has a `Signers` field and a `SigningPubKey` field that is empty (`temBAD_SIGNATURE`). A multi-signing entry must omit `SigningPubKey`.
-  - 12.6. The `SigningPubKey` of the entry, or the `SigningPubKey` of an entry in its `Signers` array, is a weak Ed25519 key (`temBAD_SIGNATURE`).
+  - 11.4. The entry has a `Signers` field and a `SigningPubKey` field that is empty (`temBAD_SIGNATURE`). A multi-signing entry must omit `SigningPubKey`.
+  - 11.6. The `SigningPubKey` of the entry, or the `SigningPubKey` of an entry in its `Signers` array, is a weak Ed25519 key (`temBAD_SIGNATURE`).
 
 ##### 3.1.1.2. Protocol-Level Failures
 
