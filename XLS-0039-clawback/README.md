@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/94
   created: 2023-03-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Clawback Support
@@ -39,6 +39,8 @@ Jurisdictions may require issuers of digital assets to have a way to recover fun
   - lets a sponsor pay the fee of `Clawback` and `AccountSet`, puts both on the reserve-sponsorship allow-list, and releases the sponsored reserve of the holder's side of a trust line that `Clawback` returns to its default state.
 - `PermissionDelegationV1_1`, as described in [XLS-39.6](./39.6-permission-delegation-v1_1/README.md) and [XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions):
   - makes `Clawback` delegable. `AccountSet` is not delegable, and no granular permission lets a delegate set `asfAllowTrustLineClawback`.
+- `MPTokensV2` (Draft), as described in [XLS-39.7](./39.7-mptokens-v2/README.md) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
+  - makes the `ValidClawback` checks that only log fail the transaction, and adds the `ValidClawback` checks for an MPT balance change.
 
 `DynamicMPT` ([XLS-94 §2.3](../XLS-0094-dynamic-MPT/README.md#23-transaction-mptokenissuanceset)) lets an MPT issuer set `lsfMPTCanClawback` after it creates the issuance. It does not change the `Clawback` transaction.
 
@@ -227,6 +229,8 @@ The `ValidClawback` invariant checker has these rules. It has no amendment gate.
 3. When `Clawback` fails, no `RippleState` entry and no `MPToken` entry change.
 
 A violation of rules 1 to 3 fails the transaction. `ValidClawback` also logs, but does not fail the transaction, when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance does not decrease by the lesser of `Amount` and the balance.
+
+`MPTokensV2` (Draft): these checks fail the transaction, and `ValidClawback` adds checks for an MPT balance change ([XLS-39.7](./39.7-mptokens-v2/README.md)).
 
 These general invariant checkers also apply to `Clawback`:
 
