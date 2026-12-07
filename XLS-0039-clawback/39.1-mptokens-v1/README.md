@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2022-08-05
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 39.1 Multi-Purpose Tokens (MPTs)
@@ -43,4 +43,4 @@ MPTs are a new primitive with their own XLS. The `Clawback` changes are part of 
 
 ## 5. Security Considerations
 
-See [XLS-33 §5](../../XLS-0033-multi-purpose-tokens/README.md#5-security-considerations). The issuer opts in to MPT clawback when it creates the issuance (`tfMPTCanClawback`), so holders can see that the issuer can claw back before they hold the MPT. Under `DynamicMPT`, an issuer can also set `lsfMPTCanClawback` later, unless `lsifMPTCanClawback` is set in `ImmutableFlags` ([XLS-94 §2.1.2.1](../../XLS-0094-dynamic-MPT/README.md#2121-immutableflags)).
+See [XLS-33 §5](../../XLS-0033-multi-purpose-tokens/README.md#5-security-considerations). The issuer opts in to MPT clawback when it creates the issuance (`tfMPTCanClawback`), so holders can see that the issuer can claw back before they hold the MPT. Under `DynamicMPT`, an issuer can also set `lsfMPTCanClawback` later, unless `lsifMPTCanClawback` is set in `ImmutableFlags` ([XLS-94 §3.1.2.1](../../XLS-0094-dynamic-MPT/README.md#3121-immutableflags)).

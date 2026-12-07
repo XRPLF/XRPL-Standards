@@ -42,7 +42,7 @@ Jurisdictions may require issuers of digital assets to have a way to recover fun
 - `MPTokensV2` (Draft), as described in [XLS-39.7](./39.7-mptokens-v2/README.md) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
   - makes the `ValidClawback` checks that only log fail the transaction, and adds the `ValidClawback` checks for an MPT balance change.
 
-`DynamicMPT` ([XLS-94 §2.3](../XLS-0094-dynamic-MPT/README.md#23-transaction-mptokenissuanceset)) lets an MPT issuer set `lsfMPTCanClawback` after it creates the issuance. It does not change the `Clawback` transaction.
+`DynamicMPT` ([XLS-94 §3.3](../XLS-0094-dynamic-MPT/README.md#33-transaction-mptokenissuanceset)) lets an MPT issuer set `lsfMPTCanClawback` after it creates the issuance. It does not change the `Clawback` transaction.
 
 ## 3. Specification
 
