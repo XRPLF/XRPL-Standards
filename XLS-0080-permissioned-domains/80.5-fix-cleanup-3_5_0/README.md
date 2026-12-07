@@ -3,12 +3,12 @@
   title: Accepted Credentials Element Check
   description: Rejects an AcceptedCredentials entry that is not a Credential object
   implementation: https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Denis Angell (@dangell7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/228
   created: 2026-12-06
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 80.5 Accepted Credentials Element Check

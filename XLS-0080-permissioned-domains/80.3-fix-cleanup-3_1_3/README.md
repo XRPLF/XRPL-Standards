@@ -3,12 +3,12 @@
   title: Permissioned Domain Ticket Sequence and Invariants
   description: Uses the ticket sequence for new domains, applies the domain invariant to every transaction, and stops a membership check if it cannot delete an expired credential
   implementation: https://github.com/XRPLF/rippled/pull/7129; https://github.com/XRPLF/rippled/pull/6134; https://github.com/XRPLF/rippled/pull/6962
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Oleksandr Pidskopnyi (@oleks-rip)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/228
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 80.3 Permissioned Domain Ticket Sequence and Invariants

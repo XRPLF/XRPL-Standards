@@ -3,12 +3,12 @@
   title: Permissioned Domain Owner Directory Limit
   description: Removes the owner-directory page limit for PermissionedDomain objects
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/228
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 80.2 Permissioned Domain Owner Directory Limit
