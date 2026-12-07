@@ -7,7 +7,8 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/54
   created: 2021-08-11
-  updated: 2026-12-04
+  updated: 2026-12-07
+  implementation: https://github.com/XRPLF/rippled/commit/2aa11fa41d4a7849ae6a5d7a11df6f367191e3ef; https://github.com/XRPLF/rippled/commit/2eb1c6a396440d2f2692166f3d89c6190918b7e9
 </pre>
 
 # rippled API Versioning
@@ -34,13 +35,13 @@ rippled offers an API (application programming interface) that apps use to integ
 
 **JSON-RPC responses do not include the API version number.** This saves some bandwidth and encourages the "best practice" of having the client track its requests with the `id` field. A WebSocket response includes the `api_version` field of the request, if the request has that field.
 
-**When a client sends multiple requests over a persistent connection (e.g. WebSockets), each request may use a different API version number.** This gives clients flexibility, with the ability to "progressively" update to new API versions in specific requests, without changing their entire integration.
+**When a client sends multiple requests over a persistent connection (e.g. WebSockets), each request may use a different API version number.** This gives clients flexibility, with the ability to "progressively" update to new API versions in specific requests, without changing their entire integration. Subscription streams are an exception: a `subscribe` or `path_find` request sets the API version of all stream messages that rippled sends on that connection, and a later `subscribe` or `path_find` request replaces it.
 
-**The rippled command line interface uses a fixed API version, which is API version 1.** The command line interface is typically used for development, debugging, and one-off requests. The command line version is in the supported range, and it is not always the maximum supported version.
+**The rippled command line interface uses a fixed API version, which is API version 1.** The command line interface is typically used for development, debugging, and one-off requests. The command line version is in the supported range, and it is not always the maximum supported version. The commands in the `[rpc_startup]` configuration section are different: they use the maximum supported version, which is API version 2.
 
 **An API version that is available in a stable release of rippled is considered "ready".** From the client's perspective, alpha/beta API versions generally should not exist.
 
-**rippled can also have one beta API version, which is API version 3.** The beta version contains breaking changes that are not ready for public use. It is disabled by default. When the `[beta_rpc_api]` configuration section is set to `1`, the supported range for JSON-RPC and WebSocket requests extends to the beta version, which is [1, 3]. When the section is `0` or absent, a request for the beta version is rejected as out of range.
+**rippled can also have one beta API version, which is API version 3.** The beta version contains breaking changes that are not ready for public use. It is disabled by default. When the `[beta_rpc_api]` configuration section is set to `1` (or `true`), the supported range for JSON-RPC and WebSocket requests extends to the beta version, which is [1, 3]. When the section is `0` (or `false`) or absent, a request for the beta version is rejected as out of range. Any other value stops rippled at startup with a configuration error.
 
 For JSON-RPC and WebSocket (the most commonly-used interfaces), the API version number field is called `"api_version"`.
 
@@ -60,7 +61,7 @@ For JSON-RPC and WebSocket (the most commonly-used interfaces), the API version 
 
 Notice that "api_version" is [not a top-level field](https://github.com/ripple/rippled/issues/3065). rippled reads it from the first object in `params`. If `params` has no object at index 0, the request uses API version 1.
 
-In a `batch` request (`"method": "batch"`), each entry of `params` is a separate request. rippled reads `api_version` from the first object in the `params` of the entry. If that object does not have `api_version`, rippled reads `api_version` from the top level of the entry.
+In a `batch` request (`"method": "batch"`), each entry of `params` is a separate request. rippled reads `api_version` from the first object in the `params` of the entry. If the result is API version 1 (the object does not have `api_version`, or its `api_version` is `1`), rippled reads `api_version` from the top level of the entry, and that value is used.
 
 ### 3.2. WebSocket
 
@@ -113,11 +114,16 @@ The `api_version` field must be a JSON integer. A negative integer, a value of a
 
 For JSON-RPC and WebSocket, when a client requests an invalid API version, rippled rejects the request with the error `invalid_API_version`. The error does not include the requested version or the bounds of the supported range:
 
-- WebSocket: the response has `"status": "error"`, `"error": "invalid_API_version"`, and the original request in `request`.
+- WebSocket: the response has `"type": "response"`, `"status": "error"`, `"error": "invalid_API_version"`, and the original request in `request`. It also copies the `id` and `api_version` fields of the request, if the request has them.
 - JSON-RPC: rippled returns HTTP status 400 with the body `invalid_API_version`.
-- JSON-RPC `batch` entry: the reply for that entry has an `error` object with `"code": -32606` and `"message": "invalid_API_version"`, and the original entry in `request`. The other entries are processed.
+- JSON-RPC `batch` entry: the reply for that entry has an `error` object with `"code": -32606` and `"message": "invalid_API_version"`, and the original entry in `request`. The other entries are processed, unless the malformed-request charge puts the client over the drop threshold. In that case, rippled stops at this entry and does not process the entries after it.
 
-A method can be available in only part of the supported range. For example, `tx_history` and `ledger_header` are not available in API version 2. A request for a method that is not available in the requested API version fails with `unknownCmd`.
+A method can be available in only part of the supported range. At rippled 3.5.0, `tx_history` and `ledger_header` are available only in API version 1. All other methods are available in all versions in [1, 3]. A request for a method that is not available in the requested API version fails with `unknownCmd`.
+
+The `version` method returns the supported range in a `version` object:
+
+- For an API version 1 request, the object has `"first": "1.0.0"`, `"good": "1.0.0"`, and `"last": "1.0.0"`.
+- For an API version 2 or 3 request, the object has `"first": 1` and `"last"` set to the maximum supported version (2), or to the beta version (3) if `[beta_rpc_api]` is enabled.
 
 ### 3.6. What is considered a breaking change?
 
@@ -147,7 +153,7 @@ TODO: content pass.
 
 ## 8. Security Considerations
 
-A request with an invalid API version is charged against the resource balance of the client as a malformed request. A client that sends many such requests can be disconnected. This applies to WebSocket requests, JSON-RPC requests, and each entry of a JSON-RPC `batch` request.
+A request with an invalid API version is charged against the resource balance of the client as a malformed request. When the balance of a client goes over the drop threshold, rippled closes its WebSocket connection, rejects its later JSON-RPC requests with HTTP status 503, and stops processing a `batch` request at the current entry. This applies to WebSocket requests, JSON-RPC requests, and each entry of a JSON-RPC `batch` request.
 
 The beta API version is disabled by default. Its behavior can change in a later release without a new version number. Operators must not enable `[beta_rpc_api]` on servers that production clients use.
 
@@ -156,7 +162,8 @@ The beta API version is disabled by default. Its behavior can change in a later 
 ## Appendix A: References
 
 - [Documentation: API Versioning](https://xrpl.org/request-formatting.html#api-versioning)
-- [API versioning #3155 (rippled PR)](https://github.com/ripple/rippled/pull/3155): Merged and released in [rippled v1.5.0](https://github.com/ripple/rippled/releases/tag/1.5.0)
+- [API versioning #3155 (rippled PR)](https://github.com/ripple/rippled/pull/3155): The review PR. It was closed, and the code was merged as commit [2aa11fa](https://github.com/XRPLF/rippled/commit/2aa11fa41d4a7849ae6a5d7a11df6f367191e3ef) through [rippled#3199](https://github.com/XRPLF/rippled/pull/3199), and released in [rippled v1.5.0](https://github.com/ripple/rippled/releases/tag/1.5.0)
+- [Beta API version](https://github.com/XRPLF/rippled/commit/2eb1c6a396440d2f2692166f3d89c6190918b7e9): Merged through [rippled#3858](https://github.com/XRPLF/rippled/pull/3858) and released in rippled 1.8.1
 - [Original Requirements](https://github.com/pwang200/RippledRPCDesign/blob/API_versioning/requirement/requirements.md)
 - [Original Design Document](https://github.com/pwang200/RippledRPCDesign/blob/API_versioning/design/design.md)
 
