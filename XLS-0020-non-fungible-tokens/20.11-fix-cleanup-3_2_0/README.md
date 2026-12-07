@@ -6,7 +6,6 @@
   author: Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
   updated: 2026-12-07
 </pre>
