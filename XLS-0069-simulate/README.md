@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/199
   created: 2024-03-22
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Simulating Transaction Execution
@@ -73,7 +73,7 @@ If one of these fields is absent from the transaction, the server fills it in. T
 | `NetworkID`                      | The network ID of the server, if it is greater than 1024. Otherwise, the server does not add the field.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `Fee`                            | The larger of two values: the base fee of the transaction, scaled by the server's load factor, and the open-ledger fee of a reference transaction (a transaction with a base fee of one reference fee). The base fee includes one reference fee for each `Signers` entry, including the entries in `SponsorSignature`, and the extra cost of the transaction type, if any. For admin and identified clients, the server uses the network load factor and not its local load factor, unless the local load factor is at least 4 times the network load factor. |
 
-If the auto-filled `Fee` is more than 10 times the base fee of the transaction, the request fails with `highFee`.
+If the auto-filled `Fee` is more than 10 times the base fee of the transaction, the request fails with `highFee`. The `simulate` method does not accept `fee_mult_max` or `fee_div_max`, which `sign` and `submit` accept. If the open-ledger fee is high, the client must set `Fee` itself.
 
 The auto-filled `Fee` can be too low to apply:
 
