@@ -16,8 +16,8 @@
 
 The `fixCleanup3_3_0` amendment makes two changes to how the payment engine uses order books:
 
-1. It checks the domain membership of an offer owner only when it processes a domain order book. A hybrid offer in the open order book is not removed because its owner is no longer a domain member.
-2. It does not use AMM liquidity to estimate the quality of a domain order book.
+- **Domain membership check.** The payment engine checks the domain membership of an offer owner only when it processes a domain order book. A hybrid offer in the open order book is not removed because its owner is no longer a domain member.
+- **No AMM in domain quality.** The payment engine does not use AMM liquidity to estimate the quality of a domain order book.
 
 ## 2. Motivation
 

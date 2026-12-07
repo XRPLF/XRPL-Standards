@@ -16,9 +16,9 @@
 
 The `fixCleanup3_4_0` amendment makes three changes to [XLS-81](../README.md):
 
-1. `OfferCreate` and `Payment` with a `DomainID` delete the expired credentials of the accounts that must be domain members. If no valid credential remains, the transaction fails with `tecEXPIRED`, and the deletions stay in the ledger.
-2. If the payment engine finds an offer in a domain order book that does not have the `DomainID` of that book, it stops using the strand that holds that book. The offer is not used and not removed.
-3. The `Offer` invariant does not count the `DomainID` of a deleted offer or directory.
+- **Offer with the wrong `DomainID`.** If the payment engine finds an offer in a domain order book that does not have the `DomainID` of that book, it stops using the strand that holds that book. The offer is not used and not removed.
+- **Invariant and deleted entries.** The `Offer` invariant does not count the `DomainID` of a deleted offer or directory.
+- **Expired credentials.** `OfferCreate` and `Payment` with a `DomainID` delete the expired credentials of the accounts that must be domain members. If no valid credential remains, the transaction fails with `tecEXPIRED`, and the deletions stay in the ledger.
 
 ## 2. Motivation
 

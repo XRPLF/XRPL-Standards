@@ -3,7 +3,7 @@
   title: Permissioned DEX Zero Domain and Hybrid Quality
   description: Rejects a zero DomainID, places hybrid offers in the open book at the original quality, and adds book directory checks
   implementation: https://github.com/XRPLF/rippled/pull/7362; https://github.com/XRPLF/rippled/pull/7087; https://github.com/XRPLF/rippled/pull/7118
-  author: Yinyi Qian <yqian@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Peter Chen <ychen@ripple.com>
+  author: Shawn Xie <shawnxie@ripple.com>, Peter Chen <ychen@ripple.com>, Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
   created: 2026-12-05
@@ -16,10 +16,10 @@
 
 The `fixCleanup3_2_0` amendment makes four changes to [XLS-81](../README.md):
 
-1. `OfferCreate` and `Payment` fail with `temMALFORMED` if `DomainID` is zero.
-2. A hybrid offer goes into the open book directory at the original quality of the offer, the same quality as its domain book directory.
-3. A new invariant checks that the first page of a new domain book directory, or of the open book directory of a hybrid offer, has an `ExchangeRate` that matches its ID.
-4. The `Offer` invariant does not count an open offer that a domain transaction deletes.
+- **Deleted open offers.** The `Offer` invariant does not count an open offer that a domain transaction deletes.
+- **`ExchangeRate` invariant.** A new invariant checks that the first page of a new domain book directory, or of the open book directory of a hybrid offer, has an `ExchangeRate` that matches its ID.
+- **Zero `DomainID`.** `OfferCreate` and `Payment` fail with `temMALFORMED` if `DomainID` is zero.
+- **Hybrid open-book quality.** A hybrid offer goes into the open book directory at the original quality of the offer, the same quality as its domain book directory.
 
 ## 2. Motivation
 
