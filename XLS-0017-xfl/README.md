@@ -7,7 +7,7 @@
     status: Draft
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/39
     created: 2021-03-19
-    updated: 2026-12-07
+    updated: 2026-11-30
 </pre>
 
 # XFL Developer-friendly representation of XRPL balances
@@ -25,19 +25,17 @@ The XRP ledger allows for two types of balances on accounts:
 - Native `xrp` balances
 - IOU/Token `trustline` balances
 
-Native balances are encoded and processed as unsigned integer values with an implicit decimal point at the 6th place from the right. Bit 62 is the sign bit (1 = positive), bit 61 is 0 (it is 1 for an MPT amount), and the value occupies the low 61 bits. The largest value is `10^17` drops. A single unit is referred to as a drop. Thus the smallest possible value is `1 drop` represented logically as: `0.000001 xrp`.
+Native balances are encoded and processed as signed 63bit integer values with an implicit decimal point at the 6th place from the right. A single unit is referred to as a drop. Thus the smallest possible value is `1 drop` represented logically as: `0.000001 xrp`.
 
 Trustline balances are encoded and processed as a 63 bit decimal floating point number in the following format:
-{`sign bit` `8 bits of exponent` `54 bits of mantissa`}, where a sign bit of 1 is positive.
+{`sign bit` `8 bits of exponent` `54 bits of mantissa`}
 Note: This is not the IEEE floating point format (which is base 2.)
 
-- The exponent is biased by 97. Thus an encoded exponent of `0b00000000` is `10^(-97)`. The valid exponent range is -96 to 80.
-- The mantissa is normalized between `10^15` and `10^16 - 1`
+- The exponent is biased by 97. Thus an encoded exponent of `0b00000000` is `10^(-97)`.
+- The mantissa is normalised between `10^15` and `10^16 - 1`
 - The canonical zero of this format is all bits 0.
 
 A 64th disambiguation bit is prepended (most significant bit) to both datatypes, which is `0` in the case of a native balance and `1` in the case of a trustline balance. [[1]](https://xrpl.org/serialization.html#amount-fields)
-
-The XRPL also has a third amount type, for Multi-Purpose Tokens (MPTs). An MPT amount is an integer with no exponent, with a maximum value of `2^63 - 1`. See [XLS-33 §B.2](../XLS-0033-multi-purpose-tokens/README.md#b2-stamount-serialization). This XLS does not define a conversion for MPT amounts.
 
 ### 2.2. Problem Definition
 
@@ -55,7 +53,7 @@ Note: bit 63 is the most significant bit
 
 - bit 63: `enclosing sign bit` always 0 for a valid XFL
 - bit 62: `internal sign bit` 0 = negative 1 = positive. note: this is not the int64_t's sign bit.
-- bit 61 - 54: `exponent` biased such that `0b00000000` = -97. Valid exponents are -96 to 80.
+- bit 61 - 53: `exponent` biased such that `0b000000000` = -97
 - bit 53 - 0: `mantissa` between `10^15` and `10^16 - 1`
 
 Special case:
@@ -80,7 +78,7 @@ Invalid (negative enclosing sign bit) XFL values are reserved for propagation of
 
 The XFL format is designed for ease of use and maximum compatibility across a wide variety of processors and platforms. All XFL numbers are encoded into a signed 64 bit `enclosing number` for maximum ease of passing and returning from (pure) functions.
 
-Internally the XRPL requires two independent types, however any xrp balance less than `10B` will translate without loss of precision into the trustline balance type. For amounts of xrp above `10B` (but less than `100B`) only 1 significant figure is lost from the least significant side. Thus in the worst possible case (moving >= `10B` XRP) up to `9` drops may be lost from an amount.
+Internally the XRPL requires two independent types, however any xrp balance less than `10B` will translate without loss of precision into the trustline balance type. For amounts of xrp above `10B` (but less than `100B`) only 1 significant figure is lost from the least significant side. Thus in the worst possible case (moving >= `10B` XRP) `10` drops may be lost from an amount.
 
 The benefits of representing xrp balances in the trustline balance format are:
 
@@ -125,7 +123,7 @@ function make_xfl(exponent, mantissa) {
   if (mantissa == 0) return 0n;
 
   // under and overflows
-  if (exponent > maxExponent || exponent < minExponent) return -1n; // note this is an "invalid" XFL used to propagate errors
+  if (exponent > maxExponent || exponent < minExponent) return -1; // note this is an "invalid" XFL used to propagate errors
 
   exponent += 97n;
 
@@ -171,13 +169,8 @@ function to_string(xfl) {
 
 C:
 
-- See the `hook_float` namespace in Xahau: [`HookAPI.h`](https://github.com/Xahau/xahaud/blob/934c908d4a6fb19e512b502f909e7cc2b377a1d5/src/xrpld/app/hook/HookAPI.h#L12). It uses the sign convention in this XLS (bit 62 = 0 is negative).
-- The first Hooks implementation, [`applyHook.cpp`](https://github.com/RichardAH/rippled-hooks/blob/6b132d6d1382e3ee61e6759cecad36f08b9e665f/src/ripple/app/tx/impl/applyHook.cpp#L86), used the opposite sign convention (bit 62 = 1 is negative). Do not use it as a reference for the sign bit.
-
-rippled has no implementation of this XLS.
+- See implementation in Hooks: [here](https://github.com/RichardAH/rippled-hooks/blob/6b132d6d1382e3ee61e6759cecad36f08b9e665f/src/ripple/app/tx/impl/applyHook.cpp#L86)
 
 ## 8. Security Considerations
 
-Conversion of an XRP amount of `10^16` drops or more to XFL truncates the least significant digit. Code that converts an XFL value back to drops must not assume that the result equals the original amount.
-
-An invalid XFL (negative enclosing number) signals an error. Every function that takes an XFL must check for an invalid input and return an invalid XFL, so that an error is not used as a valid number in a later calculation.
+TODO: content pass.
