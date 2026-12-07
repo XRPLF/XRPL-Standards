@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   created: 2024-11-07
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 33.1 Token-Enabled Escrows
@@ -31,25 +31,25 @@ Adds the optional `LockedAmount` field: the total MPT amount in all escrows for 
 
 #### 3.1.2. Deletion
 
-Adds parent [§3.1.6](../README.md#316-deletion) deletion condition 2: `LockedAmount` is absent or 0. `MPTokenIssuanceDestroy` fails with `tecHAS_OBLIGATIONS` otherwise (parent [§3.4.3.2](../README.md#3432-protocol-level-failures) item 4).
+Adds parent [§3.1.6](../README.md#316-deletion) deletion condition 2: `LockedAmount` is absent or 0. `MPTokenIssuanceDestroy` fails with `tecHAS_OBLIGATIONS` otherwise (parent [§3.4.3.2](../README.md#3432-protocol-level-failures) item 4). The rule moves from [XLS-85 §2.3.5](../../XLS-0085-token-escrow/README.md#235-deletion).
 
 #### 3.1.3. Flags
 
-The `lsfMPTCanEscrow` flag of parent [§3.1.3](../README.md#313-flags) takes effect: an `EscrowCreate` for an MPT fails with `tecNO_PERMISSION` if the flag is not set.
+The `lsfMPTCanEscrow` flag of parent [§3.1.3](../README.md#313-flags) takes effect: an `EscrowCreate` for an MPT fails with `tecNO_PERMISSION` if the flag is not set. The check is item 3 of [XLS-85 §2.5.3.2](../../XLS-0085-token-escrow/README.md#2532-protocol-level-failures).
 
 ### 3.2. Ledger Entry: `MPToken`
 
 #### 3.2.1. Fields
 
-Adds the optional `LockedAmount` field: the MPT amount of this holder in escrows. Changes parent [§3.2.2](../README.md#322-fields).
+Adds the optional `LockedAmount` field: the MPT amount of this holder in escrows ([XLS-85 §2.2.2](../../XLS-0085-token-escrow/README.md#222-fields)). Changes parent [§3.2.2](../README.md#322-fields).
 
 #### 3.2.2. Deletion
 
-Adds parent [§3.2.6](../README.md#326-deletion) deletion condition 2: `LockedAmount` is absent or 0. `MPTokenAuthorize` with `tfMPTUnauthorize` fails with `tecHAS_OBLIGATIONS` otherwise (parent [§3.7.4.2](../README.md#3742-protocol-level-failures) item 3).
+Adds parent [§3.2.6](../README.md#326-deletion) deletion condition 2: `LockedAmount` is absent or 0. `MPTokenAuthorize` with `tfMPTUnauthorize` fails with `tecHAS_OBLIGATIONS` otherwise (parent [§3.7.4.2](../README.md#3742-protocol-level-failures) item 3). The rule moves from the first sentence of [XLS-85 §2.2.5](../../XLS-0085-token-escrow/README.md#225-deletion).
 
 #### 3.2.3. Invariants
 
-Changes parent [§3.1.8](../README.md#318-invariants) invariant 2: the sum of holder balances includes `LockedAmount`.
+Changes parent [§3.1.8](../README.md#318-invariants) invariant 2: the sum of holder balances includes `LockedAmount`. The rule moves from item 2 of [XLS-85 §2.2.6](../../XLS-0085-token-escrow/README.md#226-invariants).
 
 ## 4. Rationale
 
