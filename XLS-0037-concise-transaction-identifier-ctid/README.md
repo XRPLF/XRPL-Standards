@@ -8,7 +8,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/91
   implementation: https://github.com/XRPLF/rippled/pull/4418
   created: 2023-02-12
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Concise Transaction Identifier (CTID)
@@ -155,17 +155,17 @@ The `wrongNetwork` error has the message `Wrong network. You should submit this 
 
 When a CTID exists for a transaction (§3.3) and the metadata contains `TransactionIndex`, these responses contain a `ctid` field (string):
 
-| Method                                           | API version 1                          | API version 2                                               |
-| ------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------- |
-| `tx`                                             | Top level of the result                | Top level of the result, and in `tx_json` (`binary: false`) |
-| `account_tx` (`binary: false`)                   | In the `tx` object of each transaction | In the `tx_json` object of each transaction                 |
-| `account_tx` (`binary: true`)                    | Not included                           | Not included                                                |
-| `ledger` (`transactions` and `expand` or `full`) | In each transaction object             | In each transaction object, next to `hash`                  |
-| `ledger` (`expand: false`)                       | Not included (transactions are hashes) | Not included (transactions are hashes)                      |
-| `subscribe` messages for validated transactions  | Top level of each message              | Top level of each message                                   |
-| `subscribe` messages for proposed transactions   | Not included                           | Not included                                                |
-| `transaction_entry`                              | Not included                           | Not included                                                |
-| `tx_history`                                     | Not included                           | Not included                                                |
+| Method                                           | API version 1                          | API version 2                                                                                         |
+| ------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `tx`                                             | Top level of the result                | Top level of the result, and in `tx_json` (`binary: false`) if the server knows the transaction index |
+| `account_tx` (`binary: false`)                   | In the `tx` object of each transaction | In the `tx_json` object of each transaction                                                           |
+| `account_tx` (`binary: true`)                    | Not included                           | Not included                                                                                          |
+| `ledger` (`transactions` and `expand` or `full`) | In each transaction object             | In each transaction object, next to `hash`                                                            |
+| `ledger` (`expand: false` and `full: false`)     | Not included (transactions are hashes) | Not included (transactions are hashes)                                                                |
+| `subscribe` messages for validated transactions  | Top level of each message              | Top level of each message                                                                             |
+| `subscribe` messages for proposed transactions   | Not included                           | Not included                                                                                          |
+| `transaction_entry`                              | Not included                           | Not included                                                                                          |
+| `tx_history`                                     | Not included                           | Not included                                                                                          |
 
 The `ledger` method adds `ctid` with `binary: true` too, next to `tx_blob`. A `ledger` response for the open ledger has no `ctid`, because transactions in the open ledger have no metadata. For the same reason, messages for proposed transactions (from the open ledger) on the `transactions_proposed` and `accounts_proposed` streams have no `ctid`. Messages on the `account_history_tx_stream` stream use the format of validated transaction messages.
 
