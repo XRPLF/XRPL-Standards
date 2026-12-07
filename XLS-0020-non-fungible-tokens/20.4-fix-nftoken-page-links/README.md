@@ -3,12 +3,12 @@
   title: NFTokenPage Link Repair
   description: Keeps the last NFTokenPage of an owner, adds two page-link invariants, and adds the LedgerStateFix transaction to repair page links
   implementation: https://github.com/XRPLF/rippled/pull/4945
-  author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
+  author: Scott Schurr <scott@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 20.4 NFTokenPage Link Repair
@@ -50,7 +50,7 @@ This adds two invariants to parent [§3.1.6 Invariants](../README.md#316-invaria
 
 ### 3.2. Transaction: `LedgerStateFix`
 
-`LedgerStateFix` repairs a ledger state error. It is enabled by `fixNFTokenPageLinks`. The `LedgerFixType` field selects the repair. This patch specifies `LedgerFixType` 1, which repairs the `NFTokenPage` links of an owner. `LedgerFixType` 2 (`fixCleanup3_2_0`) repairs a book directory `ExchangeRate` and is not part of this specification.
+`LedgerStateFix` repairs a ledger state error. It is enabled by `fixNFTokenPageLinks`. The `LedgerFixType` field selects the repair. `LedgerFixType` 1 repairs the `NFTokenPage` links of an owner.
 
 #### 3.2.1. Fields
 
@@ -59,7 +59,7 @@ This adds two invariants to parent [§3.1.6 Invariants](../README.md#316-invaria
 | TransactionType | Yes         | string    | UINT16        | `LedgerStateFix` | Identifies this as a `LedgerStateFix` transaction. The integer value is `53`.      |
 | LedgerFixType   | Yes         | number    | UINT16        | N/A              | The repair to do. `1` repairs `NFTokenPage` links.                                 |
 | Owner           | Conditional | string    | ACCOUNT       | N/A              | The account whose `NFTokenPage` links to repair. Required if `LedgerFixType` is 1. |
-| BookDirectory   | Conditional | string    | UINT256       | N/A              | Used only by `LedgerFixType` 2. Not allowed if `LedgerFixType` is 1.               |
+| BookDirectory   | Conditional | string    | UINT256       | N/A              | Not allowed if `LedgerFixType` is 1.                                               |
 
 #### 3.2.2. Transaction Fee
 

@@ -3,12 +3,12 @@
   title: NFToken Trust Line Authorization
   description: NFT offer transactions check trust-line authorization and deep freeze for each account that pays or receives an IOU
   implementation: https://github.com/XRPLF/rippled/pull/5297
-  author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
+  author: Vlad (@vvysokikh1)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 20.8 NFToken Trust Line Authorization

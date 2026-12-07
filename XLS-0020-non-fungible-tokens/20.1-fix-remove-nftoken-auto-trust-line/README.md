@@ -3,12 +3,12 @@
   title: Remove NFToken Automatic Trust Line
   description: NFTokenMint rejects the tfTrustLine flag, so a sale cannot create a trust line for the NFT issuer
   implementation: https://github.com/XRPLF/rippled/commit/e40e38e8d3ce447668215fd8dfb37a1a2b5504e9
-  author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
+  author: Scott Schurr <scott@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 20.1 Remove NFToken Automatic Trust Line

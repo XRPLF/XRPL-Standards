@@ -3,12 +3,12 @@
   title: Reject Zero NFToken Offer IDs
   description: NFTokenCancelOffer rejects a zero offer ID
   implementation: https://github.com/XRPLF/rippled/pull/7391
-  author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
+  author: Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 20.11 Reject Zero NFToken Offer IDs

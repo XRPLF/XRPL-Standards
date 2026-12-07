@@ -3,12 +3,12 @@
   title: NFToken Offer Currency and Issuer Freeze
   description: Rejects the currency code XRP for an IOU in NFT offers and broker fees, and exempts the IOU issuer from its own freeze check
   implementation: https://github.com/XRPLF/rippled/pull/7749
-  author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
+  author: Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 20.12 NFToken Offer Currency and Issuer Freeze

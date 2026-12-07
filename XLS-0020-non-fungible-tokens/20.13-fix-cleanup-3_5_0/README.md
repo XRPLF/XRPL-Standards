@@ -3,12 +3,12 @@
   title: NFToken LP Token Authorization and Page Walk
   description: Adds AMM pool asset authorization to the NFT trust-line check, and corrects the LedgerStateFix page walk
   implementation: https://github.com/XRPLF/rippled/commit/9660c6069ac303f9cc7797c9cbdfc55d2e83fc59; https://github.com/XRPLF/rippled/commit/b0d74afe2460e89b3c10e8dcd0637b5e8c368dc9
-  author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
+  author: Chenna Keshava B S <ckeshavabs@ripple.com>, Zhiyuan Wang (@Kassaking7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 20.13 NFToken LP Token Authorization and Page Walk
