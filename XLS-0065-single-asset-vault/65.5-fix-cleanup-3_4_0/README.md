@@ -3,12 +3,12 @@
   title: Vault Accounting and Cap Invariants
   description: Admits one unit of rounding slack for IOU accounting invariants, requires LossUnrealized to be non-negative, narrows VaultSet cap enforcement, and tightens VaultDeposit, VaultWithdraw and VaultClawback checks
   implementation: https://github.com/XRPLF/rippled/pull/7863; https://github.com/XRPLF/rippled/pull/7950; https://github.com/XRPLF/rippled/pull/7107; https://github.com/XRPLF/rippled/pull/8014; https://github.com/XRPLF/rippled/pull/7977; https://github.com/XRPLF/rippled/pull/8055; https://github.com/XRPLF/rippled/pull/8075; https://github.com/XRPLF/rippled/pull/8111; https://github.com/XRPLF/rippled/pull/8057; https://github.com/XRPLF/rippled/pull/8143; https://github.com/XRPLF/rippled/pull/8141; https://github.com/XRPLF/rippled/pull/8119; https://github.com/XRPLF/rippled/pull/8140; https://github.com/XRPLF/rippled/pull/8153; https://github.com/XRPLF/rippled/pull/8154
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  author: Timur Yalymov (@tyalymov), Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Peter Chen <ychen@ripple.com>, Ayaz Salikhov <asalikhov@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-09-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 65.5 Vault Accounting and Cap Invariants

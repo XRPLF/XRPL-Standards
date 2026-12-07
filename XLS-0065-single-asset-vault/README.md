@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   requires: XLS-33
   created: 2024-04-12
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Single Asset Vault
@@ -110,6 +110,8 @@ A protocol connecting to a Vault must track its debt. Furthermore, the updates t
 - `LendingProtocolV1_2`, as described in [XLS-65.7](./65.7-lending-protocol-v1_2/README.md):
   - [65.7.1 Fixed Precision Vault](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md): fixes one precision grid per new Vault, adds `AssetsDeployed` and `YieldUnrealized`, derives `AssetsTotal`, and bounds optional inflows by capacity
   - [65.7.2 Vault Transactions in Batch](./65.7-lending-protocol-v1_2/65.7.2-vault-transactions-in-batch.md): allows the Vault transactions as `Batch` inner transactions
+- `MPTokensV2`, as described in [XLS-65.8](./65.8-mptokens-v2/README.md):
+  - a vault share can be traded only if the Vault asset can be traded, and a share at the first or last step of a payment path fails when the Vault asset is frozen
 
 ## 3. Specification
 
@@ -1748,3 +1750,4 @@ XRP Ledger is an account based blockchain. That means that assets (XRP, IOU and 
 - [XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Admits one unit of rounding slack for IOU accounting invariants and for the matching `VaultDeposit`, `VaultWithdraw` and `VaultClawback` state-change deltas, requires `LossUnrealized` to be non-negative, and narrows `VaultSet` cap enforcement to transactions that supply `AssetsMaximum` or otherwise change the cap. Also truncates burned shares, adds `VaultWithdraw` credential and domain checks, and refuses pseudo-account destinations and holders.
 - [XLS-65.6](./65.6-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Withdrawal transfer fee, `AssetsMaximum` range checks, and missing-holder clawback.
 - [XLS-65.7](./65.7-lending-protocol-v1_2/README.md): `LendingProtocolV1_2` Vault changes: [65.7.1 Fixed Precision Vault](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md) and [65.7.2 Vault Transactions in Batch](./65.7-lending-protocol-v1_2/65.7.2-vault-transactions-in-batch.md).
+- [XLS-65.8](./65.8-mptokens-v2/README.md): `MPTokensV2` vault share trade and payment-path freeze checks.

@@ -3,12 +3,12 @@
   title: Vault Withdrawal Limits and Clawback Clamp
   description: Checks share-denominated withdrawals against the destination at their asset value, and clamps full clawbacks to the assets available
   implementation: https://github.com/XRPLF/rippled/pull/6645; https://github.com/XRPLF/rippled/pull/6646; https://github.com/XRPLF/rippled/pull/7128
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  author: Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 65.1 Vault Withdrawal Limits and Clawback Clamp
