@@ -3,7 +3,7 @@
   title: Permissions Element Type Check
   description: Rejects a DelegateSet whose Permissions array has an entry that is not a Permission object
   implementation: https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e; https://github.com/XRPLF/rippled/pull/8181
-  author: Denis Angell (@dangell7), Timur Yalymov (@tyalymov)
+  author: Timur Yalymov (@tyalymov), Denis Angell (@dangell7)
   category: Amendment
   status: Final
   created: 2026-12-07
@@ -14,7 +14,10 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_5_0` amendment, every array field of a transaction must contain only elements of the type that the array declares. For `DelegateSet`, each entry in `Permissions` must be a `Permission` object. If an entry is another object type, the transaction fails with `temMALFORMED`. The amendment also adds an invariant check that stops a pseudo-account from owning a `Delegate` object.
+Under the `fixCleanup3_5_0` amendment:
+
+- **Array element type check.** Every array field of a transaction must contain only elements of the type that the array declares. For `DelegateSet`, each entry in `Permissions` must be a `Permission` object. If an entry is another object type, the transaction fails with `temMALFORMED`.
+- **Pseudo-account ownership invariant.** A new invariant check stops a pseudo-account from owning a `Delegate` object.
 
 ## 2. Motivation
 
