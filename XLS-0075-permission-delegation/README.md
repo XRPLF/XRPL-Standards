@@ -38,19 +38,17 @@ The full set of available permissions is listed in [XLS-74 §3.2](../XLS-0074-ac
 ### 2.2. Amendments
 
 - `PermissionDelegationV1_1` (`featurePermissionDelegationV1_1`): the amendment for this feature. It adds the `Delegate` ledger entry, the `DelegateSet` transaction, and the `Delegate` common field. It replaces the earlier `PermissionDelegation` and `fixDelegateV1_1` amendments ([rippled #5825](https://github.com/XRPLF/rippled/pull/5825)). The rules in this document apply under `PermissionDelegationV1_1` unless they name a later amendment.
-- `fixDirectoryLimit`, as described in [XLS-75.1](./75.1-fix-directory-limit/README.md):
-  - removes the 262,144-page owner-directory limit that can make `DelegateSet` fail with `tecDIR_FULL`
-- `BatchV1_1`, as described in [XLS-75.2](./75.2-batch-v1_1/README.md):
+- `BatchV1_1`, as described in [XLS-75.1](./75.1-batch-v1_1/README.md):
   - a delegated inner transaction of a `Batch` is authorized by the `Delegate` in `BatchSigners`, and `Batch` itself is not delegable
-- `Sponsor`, as described in [XLS-75.3](./75.3-sponsor/README.md):
+- `Sponsor`, as described in [XLS-75.2](./75.2-sponsor/README.md):
   - a sponsor can carry the reserve of a `Delegate` object and can pay the fee of a delegated transaction; reserve sponsorship of a delegated transaction fails with `temINVALID`
-- `fixCleanup3_4_0`, as described in [XLS-75.4](./75.4-fix-cleanup-3_4_0/README.md):
+- `fixCleanup3_4_0`, as described in [XLS-75.3](./75.3-fix-cleanup-3_4_0/README.md):
   - a delegated trust line `Payment` that uses only `PaymentBurn` fails with `terNO_DELEGATE_PERMISSION` if `Amount` is more than the balance that `Account` holds
-- `fixCleanup3_5_0`, as described in [XLS-75.5](./75.5-fix-cleanup-3_5_0/README.md):
-  - a `DelegateSet` with a `Permissions` entry that is not a `Permission` object fails with `temMALFORMED`
-- `Cosign` (`Supported::No`, not enabled on any network), as described in [XLS-75.6](./75.6-cosign/README.md) (Draft):
+- `fixCleanup3_5_0`, as described in [XLS-75.4](./75.4-fix-cleanup-3_5_0/README.md):
+  - the `ValidPseudoAccounts` invariant stops a pseudo-account from owning a `Delegate` object
+- `Cosign` (`Supported::No`, not enabled on any network), as described in [XLS-75.5](./75.5-cosign/README.md) (Draft):
   - `TransactionProposalCreate` and `TransactionProposalCancel` are not delegable. The full specification is [XLS-103 §3.3.1](../XLS-0103-onchain-cosigner/README.md#331-fields) and [§3.5.1](../XLS-0103-onchain-cosigner/README.md#351-fields).
-- `ConfidentialMPTKeyRotation` (`Supported::No`, not enabled on any network), as described in [XLS-75.7](./75.7-confidential-mpt-key-rotation/README.md) (Draft):
+- `ConfidentialMPTKeyRotation` (`Supported::No`, not enabled on any network), as described in [XLS-75.6](./75.6-confidential-mpt-key-rotation/README.md) (Draft):
   - `ConfidentialMPTMirrorUpdate` is delegable, and `ConfidentialMPTHolderKeyUpdate` is not delegable. The full specification is [XLS-99 §3.13](../XLS-0099-confidential-mpt-key-rotation/README.md#313-permission-confidentialmptmirrorupdate) and [§3.14](../XLS-0099-confidential-mpt-key-rotation/README.md#314-permission-confidentialmptholderkeyupdate).
 
 ## 3. Specification
@@ -96,7 +94,7 @@ The `LedgerEntryType` value of `Delegate` is `0x0083`.
 | PreviousTxnID     | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                                                     |
 | PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.                                       |
 
-With the `Sponsor` amendment, the common `Sponsor` field can also be present (see [XLS-75.3](./75.3-sponsor/README.md)).
+With the `Sponsor` amendment, the common `Sponsor` field can also be present (see [XLS-75.2](./75.2-sponsor/README.md)).
 
 ##### 3.1.2.1. `Permissions`
 
@@ -133,8 +131,8 @@ The permission checks in [Failure Conditions](#333-failure-conditions) enforce t
 
 - `LedgerEntryTypesMatch`: a modified entry keeps its `LedgerEntryType`, and each new entry has a known type.
 - `AccountRootsDeletedClean`: after `AccountDelete`, the deleted account has no owner directory left, so no `Delegate` object links to it.
-- `SponsorshipOwnerCountsMatch` (with `Sponsor`): the owner counts of the sponsor and the `Account` match the sponsored `Delegate` objects (see [XLS-75.3](./75.3-sponsor/README.md)).
-- `ValidPseudoAccounts` (with `fixCleanup3_5_0`): the owner directory of a pseudo-account does not link a `Delegate` object (see [XLS-75.5](./75.5-fix-cleanup-3_5_0/README.md)).
+- `SponsorshipOwnerCountsMatch` (with `Sponsor`): the owner counts of the sponsor and the `Account` match the sponsored `Delegate` objects (see [XLS-75.2](./75.2-sponsor/README.md)).
+- `ValidPseudoAccounts` (with `fixCleanup3_5_0`): the owner directory of a pseudo-account does not link a `Delegate` object (see [XLS-75.4](./75.4-fix-cleanup-3_5_0/README.md)).
 
 #### 3.1.7. RPC Name
 
@@ -195,7 +193,6 @@ This transaction uses the standard transaction fee.
 ##### 3.2.3.1. Data Verification
 
 1. The amendment for this feature is not enabled. (`temDISABLED`)
-   With `fixCleanup3_5_0`, a check runs between item 1 and item 2; see [XLS-75.5](./75.5-fix-cleanup-3_5_0/README.md).
 2. `Permissions` is too long. (the limit is 10) (`temARRAY_TOO_LARGE`)
 3. `Authorize` is the same as `Account`. (`temMALFORMED`)
 4. `Permissions` includes duplicates. (`temMALFORMED`)
@@ -209,7 +206,7 @@ This transaction uses the standard transaction fee.
 2. `Authorize` account is a pseudo-account. (`tecPSEUDO_ACCOUNT`)
 3. `Permissions` is empty (trying to delete the `Delegate` object), but the `Delegate` object does not exist. (`tecNO_ENTRY`)
 4. The `Delegate` object does not exist, and the `Account` does not have the reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
-5. The `Delegate` object does not exist, and the owner directory of the `Account` or of the `Authorize` account cannot hold it. (`tecDIR_FULL`) With `fixDirectoryLimit`, see [XLS-75.1](./75.1-fix-directory-limit/README.md).
+5. The `Delegate` object does not exist, and the owner directory of the `Account` or of the `Authorize` account cannot take another entry. (`tecDIR_FULL`)
 
 ##### 3.2.3.3. Non-Delegable Transactions
 
@@ -218,11 +215,11 @@ These transactions are not delegable:
 - `AccountSet`, `SetRegularKey`, `SignerListSet`, `DelegateSet`, and `AccountDelete` (see [Security Considerations](#5-security-considerations)).
 - `ConfidentialMPTConvert` is also not delegable, because it is used to register the account's ElGamal key used for confidential transactions.
 - The system-generated transaction type are not delegable: `EnableAmendment`, `SetFee` and `UNLModify`.
-- `Batch` transaction itself is not delegable, but its inner transactions can be delegated (see [XLS-75.2](./75.2-batch-v1_1/README.md)).
+- `Batch` transaction itself is not delegable, but its inner transactions can be delegated (see [XLS-75.1](./75.1-batch-v1_1/README.md)).
 
 Any newly introduced transactions must remain `non-delegable` until they have been fully integrated and tested with the delegation amendment. Currently, the following transactions are not delegable: `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, `LoanPay`, and `SponsorshipTransfer`.
 
-All other transaction types are delegable. A tx-level permission for a transaction type that has its own amendment is accepted only when that amendment is enabled. For the transaction types of `Cosign` and `ConfidentialMPTKeyRotation`, see [XLS-75.6](./75.6-cosign/README.md) and [XLS-75.7](./75.7-confidential-mpt-key-rotation/README.md).
+All other transaction types are delegable. A tx-level permission for a transaction type that has its own amendment is accepted only when that amendment is enabled. For the transaction types of `Cosign` and `ConfidentialMPTKeyRotation`, see [XLS-75.5](./75.5-cosign/README.md) and [XLS-75.6](./75.6-confidential-mpt-key-rotation/README.md).
 
 A granular permission can apply to a transaction type that is not delegable. For example, `AccountDomainSet` applies to `AccountSet`. `DelegateSet` accepts these granular permissions.
 
@@ -321,11 +318,11 @@ A delegated transaction is checked in this order:
 2. If not, the `Delegate` object must hold at least one granular permission for the transaction type. The transaction can set only the flags, and include only the fields, that at least one of the held granular permissions allows (see [XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)). The common fields and the universal flags are always allowed.
 3. Then the semantic checks of the transaction type apply:
    - `TrustSet`: the trust line must already exist, and `LimitAmount` must be equal to the current limit of `Account` on that trust line.
-   - `Payment`: `Amount` must not be XRP, and `SendMax`, if present, must be the same asset as `Amount`. For an MPT, `PaymentMint` requires that `Account` is the issuer, and `PaymentBurn` requires that `Destination` is the issuer. For a trust line token, one of `Account` and `Destination` must be the issuer and the trust line between them must exist. `PaymentMint` requires that the `Destination` limit is more than zero and that `Account` does not hold a positive balance. `PaymentBurn` requires that `Account` holds a positive balance. With `fixCleanup3_4_0`, see [XLS-75.4](./75.4-fix-cleanup-3_4_0/README.md).
+   - `Payment`: `Amount` must not be XRP, and `SendMax`, if present, must be the same asset as `Amount`. For an MPT, `PaymentMint` requires that `Account` is the issuer, and `PaymentBurn` requires that `Destination` is the issuer. For a trust line token, one of `Account` and `Destination` must be the issuer and the trust line between them must exist. `PaymentMint` requires that the `Destination` limit is more than zero and that `Account` does not hold a positive balance. `PaymentBurn` requires that `Account` holds a positive balance. With `fixCleanup3_4_0`, see [XLS-75.3](./75.3-fix-cleanup-3_4_0/README.md).
 
 #### 3.3.2. Transaction Fee
 
-The fee for transactions does not change. The `Delegate` account pays it (see [`Delegate`](#3311-delegate)). With the `Sponsor` amendment, a sponsor can pay it (see [XLS-75.3](./75.3-sponsor/README.md)).
+The fee for transactions does not change. The `Delegate` account pays it (see [`Delegate`](#3311-delegate)). With the `Sponsor` amendment, a sponsor can pay it (see [XLS-75.2](./75.2-sponsor/README.md)).
 
 #### 3.3.3. Failure Conditions
 
@@ -343,7 +340,7 @@ The fee for transactions does not change. The `Delegate` account pays it (see [`
 4. The `Delegate` holds a granular permission for this tx type, but the transaction includes a field not permitted by the held granular permission(s). (`terNO_DELEGATE_PERMISSION`)
 5. The transaction fails the semantic checks of the held granular permission(s) (see [Granular Permission Checks](#3312-granular-permission-checks)). (`terNO_DELEGATE_PERMISSION`)
 6. The signature does not authorize the `Delegate` account: it is not the master key (if enabled) or the regular key of the `Delegate`, and not a quorum of its signer list. (`tefBAD_AUTH`, `tefMASTER_DISABLED`, or another `tef` code of the standard signature check)
-7. The `Delegate` account cannot pay the fee. (`terINSUF_FEE_B`, or `tecINSUFF_FEE` in a closed ledger)
+7. The `Delegate` account cannot pay the fee. (`terINSUF_FEE_B`, or `tecINSUFF_FEE` in a closed ledger if the balance is more than zero)
 
 #### 3.3.4. State Changes
 
@@ -493,7 +490,7 @@ To avoid this issue, those transactions, along with `AccountDelete`, will not be
 
 On the other hand, this mechanism also offers a granular approach to authorization, allowing accounts to selectively grant specific permissions without compromising overall account control. This approach provides a balance between security and usability, empowering account holders to manage their assets and interactions more effectively.
 
-Until the `fixCleanup3_4_0` amendment is active, we recommend not delegating the `PaymentBurn` granular permission. Before the fix, a delegate with the `PaymentBurn` granular permission can also mint new trust line tokens: a `Payment` with an `Amount` larger than the balance that `Account` holds goes past zero and issues the `Account`'s own tokens (see [XLS-75.4](./75.4-fix-cleanup-3_4_0/README.md)). Other granular permissions are unaffected. Please check the amendment status [here](https://livenet.xrpl.org/amendments)
+Until the `fixCleanup3_4_0` amendment is active, we recommend not delegating the `PaymentBurn` granular permission. Before the fix, a delegate with the `PaymentBurn` granular permission can also mint new trust line tokens: a `Payment` with an `Amount` larger than the balance that `Account` holds goes past zero and issues the `Account`'s own tokens (see [XLS-75.3](./75.3-fix-cleanup-3_4_0/README.md)). Other granular permissions are unaffected. Please check the amendment status [here](https://livenet.xrpl.org/amendments)
 
 # Appendix
 
@@ -509,7 +506,7 @@ Yes, in certain cases. For example, an account could still be considered "blackh
 
 ### A.3: Can I delegate permissions to a `Batch` transaction ([XLS-56](../XLS-0056-batch/README.md))?
 
-No, delegation will not be allowed on `Batch` transactions. Instead, the inner transactions must include the `Delegate` field. The `Delegate` of each delegated inner transaction signs the `Batch` in `BatchSigners`, unless it is the outer `Account` ([XLS-56 §2.2.1.2.1](../XLS-0056-batch/README.md#22121-account); see also [XLS-75.2](./75.2-batch-v1_1/README.md)).
+No, delegation will not be allowed on `Batch` transactions. Instead, the inner transactions must include the `Delegate` field. The `Delegate` of each delegated inner transaction signs the `Batch` in `BatchSigners`, unless it is the outer `Account` ([XLS-56 §2.2.1.2.1](../XLS-0056-batch/README.md#22121-account); see also [XLS-75.1](./75.1-batch-v1_1/README.md)).
 
 ## Appendix B: Examples
 

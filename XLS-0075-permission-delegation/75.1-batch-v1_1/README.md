@@ -1,5 +1,5 @@
 <pre>
-  xls: 75.2
+  xls: 75.1
   title: Atomic/Batch Transactions
   description: A design to allow multiple transactions to be packaged together and executed as a single atomic unit
   implementation: https://github.com/XRPLF/rippled/pull/6446
@@ -11,7 +11,7 @@
   updated: 2026-12-07
 </pre>
 
-# 75.2 Atomic/Batch Transactions
+# 75.1 Atomic/Batch Transactions
 
 ## 1. Abstract
 
