@@ -14,7 +14,10 @@
 
 ## 1. Abstract
 
-The `fixAMMv1_2` amendment makes this change to the parent [XLS-82](../README.md): `AMMWithdraw` checks that the account has the reserve for an `MPToken` that the withdrawal must create. This is the same check that [XLS-30.2 §3.1.1](../../XLS-0030-automated-market-maker/30.2-fix-amm-v1_2/README.md#311-failure-conditions) adds for a trust line. The withdrawal also creates the `MPToken` only under this amendment.
+The `fixAMMv1_2` amendment makes these changes to the parent [XLS-82](../README.md):
+
+- **`MPToken` reserve.** `AMMWithdraw` checks that the account has the reserve for an `MPToken` that the withdrawal must create. This is the same check that [XLS-30.2 §3.1.1](../../XLS-0030-automated-market-maker/30.2-fix-amm-v1_2/README.md#311-failure-conditions) adds for a trust line.
+- **`MPToken` creation.** The withdrawal creates the `MPToken` only under this amendment.
 
 All other parent behavior is unchanged.
 
