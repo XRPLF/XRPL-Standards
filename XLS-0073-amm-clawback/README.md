@@ -24,9 +24,9 @@ This proposal introduces new improvements on how AMM interacts with frozen asset
 
 ### 2.1. AMM and Frozen Asset
 
-Currently if an asset in the AMM pool is frozen (either global or individual), we can still deposit the paired token into the AMM pool (if the paired asset is not frozen). This proposal introduces:
+Currently if an asset in the AMM pool is frozen for the depositor (the issuer set `lsfGlobalFreeze`, or froze the depositor's trust line for the asset), we can still deposit the paired token into the AMM pool (if the paired asset is not frozen). This proposal introduces:
 
-- Prohibit a wallet from depositing new tokens (single-sided and double-sided) into an AMM pool if at least one of the tokens the wallet owns has been frozen (either individually or globally) by the token issuer.
+- Prohibit a wallet from depositing new tokens (single-sided and double-sided) into an AMM pool if at least one of the tokens the wallet owns is frozen for the wallet: the issuer set `lsfGlobalFreeze`, or froze the wallet's trust line for the token. A freeze of the AMM account's trust line stops a deposit only with `fixCleanup3_3_0` ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
 
 ### 2.2. AMM and Unauthorized Asset
 
@@ -84,7 +84,7 @@ The fee for this transaction does not change.
 The checks run in `preclaim`, after the AMM is found and after its empty-state checks (`tecAMM_NOT_EMPTY`, `tecAMM_EMPTY`). Checks 1 and 2 run for `Asset`, then checks 1 and 2 run for `Asset2`. In each check, A is that pool asset. With `fixCleanup3_3_0`, the rules of [XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md) replace these checks.
 
 1. The issuer of A has set `lsfRequireAuth` and the holder is not authorized to hold A. When the holder is not allowed to hold one of the tokens in the AMM pool, depositing the other asset is prohibited. The result is `tecNO_AUTH` if the holder has a trust line for A that is not authorized, and `tecNO_LINE` if the holder has no trust line for A. The issuer of A passes this check.
-2. Asset A is frozen (either individually or globally). Deposits are prohibited for the non-frozen asset B when its paired asset A is frozen. A is frozen if its issuer has `lsfGlobalFreeze`, or if the issuer froze the holder's trust line for A. The issuer of A is not stopped by a freeze of its own trust line, but is stopped by its `lsfGlobalFreeze`. (`tecFROZEN`)
+2. Asset A is frozen for the holder. Deposits are prohibited for the non-frozen asset B when its paired asset A is frozen. A is frozen if its issuer has `lsfGlobalFreeze`, or if the issuer froze the holder's trust line for A. The issuer of A is not stopped by a freeze of its own trust line, but is stopped by its `lsfGlobalFreeze`. (`tecFROZEN`)
 
 #### 3.1.4. State Changes
 
@@ -246,7 +246,7 @@ After the withdrawal, the holder sends the `Asset` amount to the issuer, and als
 
 #### 3.3.6. Example JSON
 
-These examples are not taken from a ledger. The pool ratios in the text are for illustration.
+These examples are not taken from a ledger. The pool ratios in the text are for illustration. In each example, the holder owns enough LP Tokens to cover the `Amount`.
 
 ##### 3.3.6.1. Only one token is issued by the issuer
 
@@ -278,7 +278,7 @@ Assume we have an AMM pool consisting two tokens FOO and BAR. And the proportion
 - Upon execution, this transaction enables the issuer `rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL` to claw back at most 1000 FOO owned by holder `rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B` from AMM pool FOO/BAR.
 - The transaction will result in the withdrawal of two corresponding assets from the AMM account on the current proportion:
   - The asset issued by the `Account` will be returned to the issuer `Account`. So 1000 FOO will be returned to the issuer `rPdYxU9dNkbzC5Y2h4jLbVJ3rMRrk7WVRL`.
-  - The other asset will be transferred back to the holder's wallet. Since the proportion of FOO and BAR is 1:2, 2000 BAR will be transferred back to the holder's wallet.
+  - The other asset will be transferred back to the holder's wallet. Since the proportion of FOO and BAR is 1:2, and the holder owns enough LP Tokens to cover 1000 FOO, 2000 BAR will be transferred back to the holder's wallet.
   - If `Amount` is not given or its subfield `value` exceeds the holder's available balance, then all the holder's FOO will be clawed back from the AMM pool.
 - `tfClawTwoAssets` can not be set because BAR is not issued by the issuer.
 
@@ -428,7 +428,7 @@ The `AMMDeposit` checks of both pool assets stop a holder from getting a claim o
 
 ### 5.1. AMMDeposit for Frozen Asset
 
-Assume we have created an Automated Market Maker (AMM) pool with two assets: A and B. Currently, asset A is frozen (either individually or globally). The following table outlines whether specific scenarios are allowed or prohibited for the current behavior and proposed behavior:
+Assume we have created an Automated Market Maker (AMM) pool with two assets: A and B. Currently, asset A is frozen for the depositor (the issuer set `lsfGlobalFreeze`, or froze the depositor's trust line for A). The following table outlines whether specific scenarios are allowed or prohibited for the current behavior and proposed behavior:
 
 | Scenario                | Current Behavior | Proposed Behavior |
 | ----------------------- | ---------------- | ----------------- |
