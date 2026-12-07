@@ -3,12 +3,12 @@
   title: Sponsor Signature Prefixes and End Reserve
   description: Gives SponsorSignature its own signing prefixes, and checks the owner reserve when an object sponsorship ends
   implementation: https://github.com/XRPLF/rippled/pull/8162; https://github.com/XRPLF/rippled/pull/8044
-  author: Mayukha Vadari (@mvadari)
+  author: Mayukha Vadari <mvadari@ripple.com>, Oleksandr Pidskopnyi (@oleks-rip)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 68.1 Sponsor Signature Prefixes and End Reserve

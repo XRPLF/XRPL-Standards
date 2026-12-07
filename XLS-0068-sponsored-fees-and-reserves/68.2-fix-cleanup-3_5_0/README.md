@@ -2,13 +2,13 @@
   xls: 68.2
   title: Sponsor Signature Key and ObjectID Checks
   description: Rejects weak Ed25519 keys and empty SigningPubKey fields in SponsorSignature, and a zero ObjectID in SponsorshipTransfer
-  implementation: https://github.com/XRPLF/rippled/pull/8254
-  author: Mayukha Vadari (@mvadari)
+  implementation: https://github.com/XRPLF/rippled/commit/ae2c8c62c4dcd0a781e46c31b44c975ec658d28a; https://github.com/XRPLF/rippled/commit/c2b95e777c6ac8450d5d47bdbd34d2e0e523ec2c; https://github.com/XRPLF/rippled/pull/8254; https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e
+  author: mrtcnk (@mrtcnk), Mayukha Vadari <mvadari@ripple.com>, Yinyi Qian <yqian@ripple.com>, Denis Angell (@dangell7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 68.2 Sponsor Signature Key and ObjectID Checks
