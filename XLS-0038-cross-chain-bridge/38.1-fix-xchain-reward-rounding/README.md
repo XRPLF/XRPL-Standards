@@ -35,6 +35,8 @@ Replaces the share calculation in parent [§3.9.4](../README.md#394-state-change
 
 The payer keeps the part of the reward that the shares do not pay.
 
+Without `fixXChainRewardRounding`, if the shares that are paid add up to more than the `SignatureReward`, the transaction fails with `tecINTERNAL`.
+
 ### 3.2. Transaction: `XChainClaim`
 
 #### 3.2.1. State Changes

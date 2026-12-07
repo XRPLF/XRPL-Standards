@@ -1,5 +1,5 @@
 <pre>
-  xls: 38.4
+  xls: 38.3
   title: Cross-Chain Attestation Key Checks
   description: Rejects a weak Ed25519 public key in cross-chain attestation transactions
   implementation: https://github.com/XRPLF/rippled/commit/ae2c8c62c4dcd0a781e46c31b44c975ec658d28a
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 38.4 Cross-Chain Attestation Key Checks
+# 38.3 Cross-Chain Attestation Key Checks
 
 ## 1. Abstract
 
