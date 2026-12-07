@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-With the `fixPreviousTxnID` amendment, each transaction that creates or modifies a `DirectoryNode` sets its `PreviousTxnID` and `PreviousTxnLgrSeq` fields. For `NFTokenMint` with an offer, this includes the sell offer directory of the new NFT and the owner directory page of `Account` that holds the offer. Before the amendment, a `DirectoryNode` does not get these fields. The same change applies to the offer directories of `NFTokenCreateOffer`, see [XLS-20.2 §3.1.1](../../XLS-0020-non-fungible-tokens/20.2-fix-previous-txn-id/README.md#311-fields).
+With the `fixPreviousTxnID` amendment, each transaction that creates or modifies a `DirectoryNode` sets its `PreviousTxnID` and `PreviousTxnLgrSeq` fields. For `NFTokenMint` with an offer, this includes every page of the sell offer directory of the new NFT and of the owner directory of `Account` that the transaction creates or modifies: the page that holds the offer, the root page, and the former last page when a page is added. Before the amendment, a `DirectoryNode` does not get these fields. The same change applies to the offer directories of `NFTokenCreateOffer`, see [XLS-20.2 §3.1.1](../../XLS-0020-non-fungible-tokens/20.2-fix-previous-txn-id/README.md#311-fields).
 
 ## 2. Motivation
 
@@ -28,7 +28,7 @@ No fields are added or removed.
 
 #### 3.1.1. State Changes
 
-This changes step 4 of parent [§3.1.4 State Changes](../README.md#314-state-changes). With the amendment, the sell offer directory of the new NFT and the owner directory page of `Account` that holds the offer get these fields:
+This changes step 4 of parent [§3.1.4 State Changes](../README.md#314-state-changes). With the amendment, each page of the sell offer directory of the new NFT and of the owner directory of `Account` that the transaction creates or modifies gets these fields, including the root page and the former last page when a page is added:
 
 | Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                  |
 | ----------------- | -------- | -------- | ------------- | ------------- | ---------------------------------------------------------------------------- |

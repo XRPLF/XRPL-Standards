@@ -41,7 +41,7 @@ The authorization check of `Account` runs these steps in order:
 3. The issuer of the `Amount` has `lsfRequireAuth`, and `Account` has no trust line for the `Amount`. (`tecNO_LINE`)
 4. The issuer of the `Amount` has `lsfRequireAuth`, and the trust line of `Account` is not authorized by the issuer. (`tecNO_AUTH`)
 
-With `fixCleanup3_5_0`, the check also covers LP tokens, see [XLS-52.5](../52.5-fix-cleanup-3_5_0/README.md).
+With `fixCleanup3_5_0`, the check also covers LP tokens, see [XLS-52.4](../52.4-fix-cleanup-3_5_0/README.md).
 
 ## 4. Rationale
 

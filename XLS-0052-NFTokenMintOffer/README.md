@@ -34,14 +34,12 @@ NFTokenMintOffer is expected to significantly improve the experience of NFT proj
 
 - `NFTokenMintOffer`: the base amendment. It enables the behavior in this specification. [XLS-20.5](../XLS-0020-non-fungible-tokens/20.5-nftoken-mint-offer/README.md) lists the XLS-20 sections that it changes.
 - `fixPreviousTxnID`, as described in [XLS-52.1](./52.1-fix-previous-txn-id/README.md):
-  - adds `PreviousTxnID` and `PreviousTxnLgrSeq` to the sell offer directory of the new NFT.
+  - adds `PreviousTxnID` and `PreviousTxnLgrSeq` to each `DirectoryNode` page that the transaction creates or modifies, including the pages of the owner directory of `Account` and of the sell offer directory of the new NFT.
 - `fixEnforceNFTokenTrustlineV2`, as described in [XLS-52.2](./52.2-fix-enforce-nftoken-trustline-v2/README.md):
   - `NFTokenMint` with an offer checks that `Account` is authorized to hold the IOU of the `Amount`.
-- `fixDirectoryLimit`, as described in [XLS-52.3](./52.3-fix-directory-limit/README.md):
-  - removes the limit of 262,144 pages on the owner directory and on the sell offer directory.
-- `fixCleanup3_4_0`, as described in [XLS-52.4](./52.4-fix-cleanup-3_4_0/README.md):
-  - rejects the currency code `XRP` for an IOU `Amount`, and exempts `Account` from its own freeze check when it is the issuer of the `Amount`.
-- `fixCleanup3_5_0`, as described in [XLS-52.5](./52.5-fix-cleanup-3_5_0/README.md):
+- `fixCleanup3_4_0`, as described in [XLS-52.3](./52.3-fix-cleanup-3_4_0/README.md):
+  - rejects an IOU `Amount` with the currency code `0000000000000000000000005852500000000000` (`XRP` in the standard format), and exempts `Account` from its own freeze check when it is the issuer of the `Amount`.
+- `fixCleanup3_5_0`, as described in [XLS-52.4](./52.4-fix-cleanup-3_5_0/README.md):
   - the authorization check of `fixEnforceNFTokenTrustlineV2` also checks the two pool assets when the `Amount` is an AMM LP token.
 
 The flags of the new NFT come from the `Flags` of the transaction. The flags that `NFTokenMint` accepts depend on `fixRemoveNFTokenAutoTrustLine` and `DynamicNFT`, see [XLS-20 §3.4.2](../XLS-0020-non-fungible-tokens/README.md#342-flags). This specification does not change them.
@@ -89,7 +87,7 @@ The checks below run after the `TransferFee`, `Issuer` and `URI` checks of [XLS-
 
 An `Amount` of zero XRP is valid. The NFT is then offered for free.
 
-With `fixCleanup3_4_0`, another check applies, see [XLS-52.4](./52.4-fix-cleanup-3_4_0/README.md).
+With `fixCleanup3_4_0`, another check applies, see [XLS-52.3](./52.3-fix-cleanup-3_4_0/README.md).
 
 ##### 3.1.3.2. Protocol-Level Failures
 
@@ -101,17 +99,17 @@ The checks below run after the `Issuer` checks ([XLS-20 §3.4.4.2](../XLS-0020-n
 4. The `TransferFee` is not zero, the transaction does not have the `tfTrustLine` flag, the `Amount` is an IOU, and the `Amount` is frozen for the issuer of the NFT: the issuer of the `Amount` has `lsfGlobalFreeze`, or it has frozen the trust line of the issuer of the NFT. (`tecFROZEN`)
 5. `Account` is not the issuer of the NFT, `Account` is not the `NFTokenMinter` of the issuer, and the transaction does not have the `tfTransferable` flag. This check cannot fail, because the `Issuer` checks of [XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/README.md#3442-protocol-level-failures) already passed. (`tefNFTOKEN_IS_NOT_TRANSFERABLE`)
 6. The `Amount` is an IOU, and it is frozen for `Account`: the issuer of the `Amount` has `lsfGlobalFreeze`, or it has frozen the trust line of `Account`. (`tecFROZEN`)
-7. The `Destination` account does not exist. (`tecNO_DST`)
-8. The `Destination` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
+7. `Destination` is present and the `Destination` account does not exist. (`tecNO_DST`)
+8. `Destination` is present and the `Destination` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
 
 The transaction does not check that `Account` holds the `Amount`, because the offer is a sell offer.
 
-With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, more checks apply, see [XLS-52.2](./52.2-fix-enforce-nftoken-trustline-v2/README.md), [XLS-52.4](./52.4-fix-cleanup-3_4_0/README.md) and [XLS-52.5](./52.5-fix-cleanup-3_5_0/README.md).
+With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, more checks apply, see [XLS-52.2](./52.2-fix-enforce-nftoken-trustline-v2/README.md), [XLS-52.3](./52.3-fix-cleanup-3_4_0/README.md) and [XLS-52.4](./52.4-fix-cleanup-3_5_0/README.md).
 
 These checks run when the transaction is applied, after the NFT is added to its page (checks 3 and 4 of [XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/README.md#3442-protocol-level-failures) run before them):
 
 9. The XRP balance of `Account` before the fee is less than the reserve for its owner count plus one. The owner count includes a new `NFTokenPage`, if the mint created one. With `Sponsor`, the reserve uses the rules of [XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation). (`tecINSUFFICIENT_RESERVE`)
-10. The owner directory of `Account`, or the sell offer directory of the new NFT, cannot take another page. Before `fixDirectoryLimit`, a directory has at most 262,144 pages, see [XLS-52.3](./52.3-fix-directory-limit/README.md). (`tecDIR_FULL`)
+10. The owner directory of `Account`, or the sell offer directory of the new NFT, cannot take another entry. (`tecDIR_FULL`)
 
 The XLS-20 reserve check ([XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/README.md#3442-protocol-level-failures) check 5) runs after these checks. When the mint creates an offer, check 9 already covers it.
 
@@ -192,7 +190,7 @@ With `NFTokenMintOffer`, this sell offer passes the `tecNO_LINE` check if `rNCFj
 
 ## 4. Rationale
 
-`NFTokenMint` and `NFTokenCreateOffer` use the same offer checks and the same offer creation, so that a mint with an offer gives the same result as a mint followed by `NFTokenCreateOffer`. The offer is always a sell offer, because the minter owns the new NFT.
+`NFTokenMint` and `NFTokenCreateOffer` use the same offer checks and create the same offer as a mint followed by `NFTokenCreateOffer`. In the combined form, a failed offer check also stops the mint. The offer is always a sell offer, because the minter owns the new NFT.
 
 An account cannot have a trust line for its own IOU. Thus the issuer of an NFT that is also the issuer of the `Amount` does not need a trust line to receive the transfer fee.
 
@@ -200,4 +198,4 @@ An account cannot have a trust line for its own IOU. Thus the issuer of an NFT t
 
 The offer that `NFTokenMint` creates passes the same freeze, destination and reserve checks as an offer from `NFTokenCreateOffer`. If one check fails, the transaction fails, and the NFT is not minted.
 
-The reserve check counts the new `NFTokenPage` and the new offer, so a mint with an offer cannot take `Account` below its reserve.
+The reserve check counts the new `NFTokenPage` and the new offer, so a mint with an offer cannot take `Account` below its reserve, except by the transaction fee. The check uses the balance before the fee.
