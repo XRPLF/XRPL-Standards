@@ -51,7 +51,7 @@ While these features provide an excellent foundation for compliance, they fall s
 - `fixCleanup3_2_0`, as described in [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md):
   - `OfferCreate` and `Payment` fail with `temMALFORMED` if `DomainID` is zero
   - a hybrid offer goes into the open book directory at its original quality
-  - adds the book directory invariant and `LedgerStateFix` type 2, which repairs a book directory `ExchangeRate`
+  - adds the book directory invariant
   - the invariant does not count deleted open offers
 - `fixCleanup3_3_0`, as described in [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md):
   - the domain membership of an offer owner is checked only in a domain order book
@@ -60,8 +60,6 @@ While these features provide an excellent foundation for compliance, they fall s
   - `OfferCreate` and `Payment` delete the expired credentials of their domain members, and fail with `tecEXPIRED` if no valid credential remains
   - an offer in a domain order book that does not have the `DomainID` of that book makes the strand dry, and the offer is not used
   - the invariant does not count deleted domain offers and directories
-- `fixCleanup3_5_0`, as described in [XLS-81.6](./81.6-fix-cleanup-3_5_0/README.md):
-  - `LedgerStateFix` type 2 fails with `temINVALID` if `BookDirectory` is zero
 
 ## 3. Specification
 
@@ -987,7 +985,6 @@ Each domain can have up to 10 credentials. This means that when a payment traver
 
 - [XLS-81.1](./81.1-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the book and owner directory page limit for domain and hybrid offers.
 - [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A hybrid offer must have exactly one `AdditionalBooks` entry.
-- [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. Zero `DomainID`, hybrid open-book quality, book directory invariant and `LedgerStateFix` type 2, and deleted open offers in the invariant.
+- [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. Zero `DomainID`, hybrid open-book quality, book directory invariant, and deleted open offers in the invariant.
 - [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Domain membership checked only in domain order books, and no AMM liquidity in domain book quality.
 - [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Deletion of expired credentials in `OfferCreate` and `Payment`, the `DomainID` check of offers in domain books, and deleted objects in the invariant.
-- [XLS-81.6](./81.6-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Zero `BookDirectory` in `LedgerStateFix` type 2.
