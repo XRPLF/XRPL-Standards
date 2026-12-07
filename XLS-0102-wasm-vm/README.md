@@ -380,7 +380,7 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 The float functions give these errors:
 
 - `FloatInputMalformed`: a `rounding_modes` value that is not `0` to `3`; an `XFloat` input that is not 12 bytes or does not decode; a `float_from_mant_exp` value that cannot be represented; or a `float_pow` exponent `pow` that is less than `0` or more than `32768`.
-- `InvalidParams`: a `float_from_uint` input that is not 8 bytes; or `float_pow` of zero to the power `0`.
+- `InvalidParams`: a `float_from_uint` input that is not 8 bytes; a `float_from_stamount` input that is not exactly one `STAmount` with a valid XRP or MPT value; a `float_from_stnumber` input that is not exactly the 12-byte `STNumber` value; or `float_pow` of zero to the power `0`.
 - `FloatComputationError`: the arithmetic fails, for example on overflow or division by zero.
 
 The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint`, `float_to_int`, and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§3.5.8.2](#3582-xfloat-serialization-format), nor to the `in_buf` of `float_from_stamount` and `float_from_stnumber`, which holds the value in its existing ledger serialization format. The `in_int` argument of `float_from_int`, the `mantissa`/`exponent` arguments of `float_from_mant_exp`, and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
