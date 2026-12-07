@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.4
+  xls: 33.3
   title: Single Asset Tokenized Vault
   description: On-chain primitive for aggregating assets from depositors using Multi-Purpose-Tokens for ownership shares
   implementation: https://github.com/XRPLF/rippled/pull/5224
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2024-04-12
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 33.4 Single Asset Tokenized Vault
+# 33.3 Single Asset Tokenized Vault
 
 ## 1. Abstract
 
@@ -34,7 +34,7 @@ Vault shares and pseudo-account holders exposed some gaps in the MPT transaction
 
 #### 3.2.1. Failure Conditions
 
-Changes parent [§3.7.4.2](../README.md#3742-protocol-level-failures) item 4: a holder cannot delete a locked `MPToken` (`tecNO_PERMISSION`). `fixCleanup3_4_0` replaces this rule ([XLS-33.8](../33.8-fix-cleanup-3_4_0/README.md)).
+Changes parent [§3.7.4.2](../README.md#3742-protocol-level-failures) item 4: a holder cannot delete a locked `MPToken` (`tecNO_PERMISSION`). `fixCleanup3_4_0` replaces this rule ([XLS-33.7](../33.7-fix-cleanup-3_4_0/README.md)).
 
 ### 3.3. Transaction: `Clawback`
 

@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.11
+  xls: 33.10
   title: ElGamal Key Rotation for Confidential MPTs
   description: Defines ElGamal key rotation for issuer, auditor, and holder roles in the Confidential MPT protocol, with key loss recovery mechanisms.
   author: Aanchal Malhotra <amalhotra@ripple.com>, Yinyi Qian <yqian@ripple.com>
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 33.11 ElGamal Key Rotation for Confidential MPTs
+# 33.10 ElGamal Key Rotation for Confidential MPTs
 
 ## 1. Abstract
 
@@ -18,7 +18,7 @@ The `ConfidentialMPTKeyRotation` amendment lets an issuer replace the `IssuerEnc
 
 ## 2. Motivation
 
-Under `ConfidentialTransfer` ([XLS-33.7](../33.7-confidential-transfer/README.md)), an encryption key cannot change after it is set. A participant cannot rotate a key or recover from the loss of a key.
+Under `ConfidentialTransfer` ([XLS-33.6](../33.6-confidential-transfer/README.md)), an encryption key cannot change after it is set. A participant cannot rotate a key or recover from the loss of a key.
 
 ## 3. Specification
 
@@ -42,7 +42,7 @@ No fields are added or removed. `IssuerEncryptionKey` and `AuditorEncryptionKey`
 
 #### 3.3.2. Failure Conditions
 
-Changes the `IssuerEncryptionKey` and `AuditorEncryptionKey` checks that [XLS-33.7](../33.7-confidential-transfer/README.md) adds to parent [§3.5.4](../README.md#354-failure-conditions):
+Changes the `IssuerEncryptionKey` and `AuditorEncryptionKey` checks that [XLS-33.6](../33.6-confidential-transfer/README.md) adds to parent [§3.5.4](../README.md#354-failure-conditions):
 
 1. `AuditorEncryptionKey` without `IssuerEncryptionKey` does not fail with `temMALFORMED`. A first `AuditorEncryptionKey` fails with `tecNO_PERMISSION` only if the issuance has no `IssuerEncryptionKey` and the transaction does not set one.
 2. A key that the issuance already has can be replaced. The transaction fails with `tecDUPLICATE` if the new key is equal to the current key, and with `tecNO_PERMISSION` if the key epoch is 4294967295.

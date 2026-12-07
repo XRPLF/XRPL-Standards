@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.8
+  xls: 33.7
   title: MPT Lock and Balance Invariant Checks
   description: Refuses deletion of a locked MPToken and makes the MPT balance and transfer invariants fail the transaction
   implementation: https://github.com/XRPLF/rippled/pull/7889, https://github.com/XRPLF/rippled/pull/8004
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 33.8 MPT Lock and Balance Invariant Checks
+# 33.7 MPT Lock and Balance Invariant Checks
 
 ## 1. Abstract
 

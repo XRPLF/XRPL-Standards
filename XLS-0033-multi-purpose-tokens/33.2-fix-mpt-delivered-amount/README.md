@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.3
+  xls: 33.2
   title: MPT Delivered Amount
   description: Records DeliveredAmount in the metadata of a direct MPT Payment that delivers less than Amount
   implementation: https://github.com/XRPLF/rippled/pull/5569
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 33.3 MPT Delivered Amount
+# 33.2 MPT Delivered Amount
 
 ## 1. Abstract
 

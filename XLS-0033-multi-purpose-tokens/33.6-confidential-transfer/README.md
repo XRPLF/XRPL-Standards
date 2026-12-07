@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.7
+  xls: 33.6
   title: Confidential Transfers for Multi-Purpose Tokens
   description: This amendment introduces Confidential Transfers for Multi-Purpose Tokens (MPTs) on the XRP Ledger.
   implementation: https://github.com/XRPLF/rippled/pull/5860
@@ -11,7 +11,7 @@
   updated: 2026-12-07
 </pre>
 
-# 33.7 Confidential Transfers for Multi-Purpose Tokens
+# 33.6 Confidential Transfers for Multi-Purpose Tokens
 
 ## 1. Abstract
 
@@ -29,11 +29,15 @@ Under `MPTokensV1`, every MPT balance and payment amount is public. Confidential
 
 Adds `IssuerEncryptionKey`, `AuditorEncryptionKey` and `ConfidentialOutstandingAmount`, and the `lsfMPTCanHoldConfidentialBalance` flag (`0x0080`). Changes parent [§3.1.2](../README.md#312-fields) and [§3.1.3](../README.md#313-flags). The fields move from [XLS-96 §3.4.2](../../XLS-0096-confidential-mpt/README.md#342-fields). The flag moves from [§3.4.3](../../XLS-0096-confidential-mpt/README.md#343-flags).
 
+#### 3.1.2. Invariants
+
+Changes parent [§3.1.8](../README.md#318-invariants) invariant 2: it does not apply to the confidential MPT transaction types. The rules for them are in [XLS-96 §3.4.9](../../XLS-0096-confidential-mpt/README.md#349-invariants).
+
 ### 3.2. Ledger Entry: `MPToken`
 
 #### 3.2.1. Fields
 
-Adds the confidential balance fields and `HolderEncryptionKey`. Changes parent [§3.2.2](../README.md#322-fields). The fields move from [XLS-96 §3.5.2](../../XLS-0096-confidential-mpt/README.md#352-fields). The key epoch and recovery fields come from `ConfidentialMPTKeyRotation` ([XLS-33.11](../33.11-confidential-mpt-key-rotation/README.md)).
+Adds the confidential balance fields and `HolderEncryptionKey`. Changes parent [§3.2.2](../README.md#322-fields). The fields move from [XLS-96 §3.5.2](../../XLS-0096-confidential-mpt/README.md#352-fields). The key epoch and recovery fields come from `ConfidentialMPTKeyRotation` ([XLS-33.10](../33.10-confidential-mpt-key-rotation/README.md)).
 
 #### 3.2.2. Deletion
 

@@ -1,5 +1,5 @@
 <pre>
-  xls: 33.5
+  xls: 33.4
   title: Permissioned Domains for MPTs
   description: Allow MPT issuers to authorize holders through credentials accepted by a permissioned domain.
   implementation: https://github.com/XRPLF/rippled/pull/5509
@@ -11,7 +11,7 @@
   updated: 2026-12-07
 </pre>
 
-# 33.5 Permissioned Domains for MPTs
+# 33.4 Permissioned Domains for MPTs
 
 ## 1. Abstract
 
