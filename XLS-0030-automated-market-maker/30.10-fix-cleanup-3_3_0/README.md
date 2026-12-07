@@ -3,7 +3,7 @@
   title: AMM Freeze, Precision, and Deletion Checks
   description: Applies the common pseudo-account freeze checks to AMM deposits and withdrawals, and adds precision loss, division, deletion, and domain book checks
   implementation: https://github.com/XRPLF/rippled/pull/7382; https://github.com/XRPLF/rippled/pull/6989; https://github.com/XRPLF/rippled/pull/7032; https://github.com/XRPLF/rippled/pull/7295; https://github.com/XRPLF/rippled/pull/6853
-  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Zhiyuan Wang (@Kassaking7)
+  author: Zhiyuan Wang (@Kassaking7), Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   created: 2026-12-04
@@ -16,11 +16,11 @@
 
 The `fixCleanup3_3_0` amendment makes these changes to the parent [XLS-30](../README.md):
 
-- `AMMDeposit` and `AMMWithdraw` use the common _pseudo-account_ freeze rules of [XLS-64.1 §3.1.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#311-freezelock) ([rippled#7382](https://github.com/XRPLF/rippled/pull/7382)).
-- `AMMDeposit` and `AMMWithdraw` fail with `tecPRECISION_LOSS` if the new LP token balance breaks the AMM invariant ([rippled#7032](https://github.com/XRPLF/rippled/pull/7032)).
-- `AMMWithdraw` with `tfLimitLPToken` fails with `tecAMM_FAILED` instead of dividing by zero ([rippled#6989](https://github.com/XRPLF/rippled/pull/6989)).
-- The AMM invariant checks when the `AMM` entry can be deleted ([rippled#7295](https://github.com/XRPLF/rippled/pull/7295)).
-- The payment engine does not use AMM liquidity for the quality of a domain order book ([rippled#6853](https://github.com/XRPLF/rippled/pull/6853)).
+- **Pseudo-account freeze rules.** `AMMDeposit` and `AMMWithdraw` use the common _pseudo-account_ freeze rules of [XLS-64.1 §3.1.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#311-freezelock) ([rippled#7382](https://github.com/XRPLF/rippled/pull/7382)).
+- **Precision loss.** `AMMDeposit` and `AMMWithdraw` fail with `tecPRECISION_LOSS` if the new LP token balance breaks the AMM invariant ([rippled#7032](https://github.com/XRPLF/rippled/pull/7032)).
+- **Division by zero.** `AMMWithdraw` with `tfLimitLPToken` fails with `tecAMM_FAILED` instead of dividing by zero ([rippled#6989](https://github.com/XRPLF/rippled/pull/6989)).
+- **AMM deletion invariant.** The AMM invariant checks when the `AMM` entry can be deleted ([rippled#7295](https://github.com/XRPLF/rippled/pull/7295)).
+- **Domain order book quality.** The payment engine does not use AMM liquidity for the quality of a domain order book ([rippled#6853](https://github.com/XRPLF/rippled/pull/6853)).
 
 All other parent behavior is unchanged.
 
