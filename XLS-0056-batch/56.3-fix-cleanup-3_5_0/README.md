@@ -3,12 +3,12 @@
   title: Batch Signer Key and Sequence Checks
   description: Tightens BatchSigners key checks and array element checks, and rejects an all-or-nothing Batch that uses a consumed Sequence or Ticket
   implementation: https://github.com/XRPLF/rippled/commit/9f1535de1e497728d2f13b37a26e673079a4cbe8; https://github.com/XRPLF/rippled/commit/ae2c8c62c4dcd0a781e46c31b44c975ec658d28a; https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e; https://github.com/XRPLF/rippled/commit/c2b95e777c6ac8450d5d47bdbd34d2e0e523ec2c
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Mayukha Vadari <mvadari@ripple.com>, mrtcnk (@mrtcnk), Denis Angell (@dangell7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 56.3 Batch Signer Key and Sequence Checks

@@ -3,12 +3,12 @@
   title: Batch Inner Transaction Wrapper Check
   description: Rejects a Batch whose RawTransactions array holds an inner transaction in an object other than RawTransaction
   implementation: https://github.com/XRPLF/rippled/commit/19c94c73f4cd93bda5ebb58f88307eaeb37eb2cc
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Denis Angell (@dangell7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 56.2 Batch Inner Transaction Wrapper Check
