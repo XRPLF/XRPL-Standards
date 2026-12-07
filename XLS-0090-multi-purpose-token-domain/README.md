@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/267
   requires: XLS-33, XLS-65, XLS-80
   created: 2025-02-18
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Permissioned Domains for MPTs
@@ -26,7 +26,7 @@ Authorizing every holder individually requires the MPT issuer to submit and main
 
 The `DomainID` functionality described by this specification is available only when both the `SingleAssetVault` and `PermissionedDomains` amendments are enabled. Before then, a transaction that includes `DomainID` in `MPTokenIssuanceCreate` or `MPTokenIssuanceSet` fails with `temDISABLED`.
 
-[XLS-33.5](../XLS-0033-multi-purpose-tokens/33.5-permissioned-domains/README.md) lists the sections of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) that this feature changes.
+[XLS-33.4](../XLS-0033-multi-purpose-tokens/33.4-permissioned-domains/README.md) lists the sections of [XLS-33](../XLS-0033-multi-purpose-tokens/README.md) that this feature changes.
 
 An `MPTokenIssuance` with a `DomainID` must also have `lsfMPTRequireAuth` set. When authorization for such an issuance is checked, an account is authorized if any of the following is true:
 
@@ -36,7 +36,7 @@ An `MPTokenIssuance` with a `DomainID` must also have `lsfMPTRequireAuth` set. W
 
 Permissioned-domain and explicit issuer authorization therefore form a union. Authorization is evaluated against the current `MPTokenIssuance.DomainID`; no domain-related flag is added to individual `MPToken` objects.
 
-A valid credential is a `Credential` entry whose `Subject` is the account, whose `Issuer` and `CredentialType` match an entry of the domain's `AcceptedCredentials`, that has `lsfAccepted` set, and that is not expired (the parent ledger close time is not greater than its `Expiration`). This is domain membership as [XLS-80 §3.1.2.2](../XLS-0080-permissioned-domains/README.md#3122-domain-membership) defines it. The domain owner has no exemption: it is authorized only through a credential or an authorized `MPToken`.
+A valid credential is a `Credential` entry whose `Subject` is the account, whose `Issuer` and `CredentialType` match an entry of the domain's `AcceptedCredentials`, that has `lsfAccepted` set, and that has no `Expiration`, or whose `Expiration` is not less than the parent ledger close time. This is domain membership as [XLS-80 §3.1.2.2](../XLS-0080-permissioned-domains/README.md#3122-domain-membership) defines it. The domain owner has no exemption: it is authorized only through a credential or an authorized `MPToken`.
 
 The authorization check does not change the ledger. It does not delete expired credentials and does not create an `MPToken`. Its result depends on whether the account has an `MPToken`:
 
@@ -99,9 +99,9 @@ The deletion rules of this ledger entry do not change.
 
 1. If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
 
-No invariant checker tests this rule. The transactor checks enforce it: `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` (§3.2.3, §3.3.3), `VaultCreate`, and `VaultSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. Under `fixCleanup3_5_0`, the `MPTokenIssuance` invariant fails a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked` ([XLS-33.9 §3.2.2](../XLS-0033-multi-purpose-tokens/33.9-fix-cleanup-3_5_0/README.md#322-invariants)). This also keeps `lsfMPTRequireAuth` set.
+No invariant checker tests this rule. The transactor checks enforce it: `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` (§3.2.3, §3.3.3), `VaultCreate`, and `VaultSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. Under `fixCleanup3_5_0`, the `MPTokenIssuance` invariant fails a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked` ([XLS-33.8 §3.2.2](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_5_0/README.md#322-invariants)). This also keeps `lsfMPTRequireAuth` set.
 
-The MPT transfer invariant of [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants) (invariant 4) uses the authorization check of §3 for each holder whose balance changes. A holder that is authorized only through the domain therefore passes it. That invariant fails the transaction only under `fixCleanup3_4_0` ([XLS-33.8 §3.1.3](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_4_0/README.md#313-invariants)). Before it, a violation is only logged.
+The MPT transfer invariant of [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants) (invariant 4) uses the authorization check of §3 for each holder whose balance changes. A holder that is authorized only through the domain therefore passes it. That invariant fails the transaction only under `fixCleanup3_4_0` ([XLS-33.7 §3.1.3](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md#313-invariants)). Before it, a violation is only logged.
 
 #### 3.1.8. RPC Name
 
