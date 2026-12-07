@@ -8,14 +8,14 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
   created: 2026-12-05
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 96.2 Confidential MPToken Deletion Invariant
 
 ## 1. Abstract
 
-Under the `fixCleanup3_5_0` amendment, the confidential `MPToken` deletion invariant checks only the confidential balance fields of the deleted `MPToken`. It no longer counts a non-zero public `MPTAmount`. A separate `fixCleanup3_5_0` invariant rejects the deletion of any `MPToken` with a non-zero `MPTAmount` ([XLS-33.9](../../XLS-0033-multi-purpose-tokens/33.9-fix-cleanup-3_5_0/README.md)).
+Under the `fixCleanup3_5_0` amendment, the confidential `MPToken` deletion invariant checks only the confidential balance fields of the deleted `MPToken`. It no longer counts a non-zero public `MPTAmount`. A separate `fixCleanup3_5_0` invariant rejects the deletion of any `MPToken` with a non-zero `MPTAmount` ([XLS-33.9 §3.3.2](../../XLS-0033-multi-purpose-tokens/33.9-fix-cleanup-3_5_0/README.md#332-invariants)).
 
 This patch changes parent [XLS-96](../README.md) §3.5.6 only.
 

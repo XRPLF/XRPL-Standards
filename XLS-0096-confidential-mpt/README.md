@@ -8,7 +8,7 @@
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
     requires: XLS-33
     created: 2026-01-15
-    updated: 2026-12-05
+    updated: 2026-12-07
 </pre>
 
 # Confidential Transfers for Multi-Purpose Tokens
@@ -49,6 +49,8 @@ The design maintains the standard definition of OutstandingAmount (OA) as the su
   - a zero entry in the `CredentialIDs` field of `ConfidentialMPTSend` fails with `temMALFORMED`
 - `fixCleanup3_5_0`, as described in [XLS-96.2](./96.2-fix-cleanup-3_5_0/README.md):
   - the confidential `MPToken` deletion invariant no longer rejects the deletion of an `MPToken` that has only a public balance
+
+The parent specification also uses two earlier amendments. `DynamicMPT` ([XLS-94](../XLS-0094-dynamic-MPT/README.md)) is required for `ImmutableFlags` and for every `MPTokenIssuanceSet` change in §3.11. `Credentials` ([XLS-70](../XLS-0070-credentials/README.md)) is required for `CredentialIDs` in `ConfidentialMPTSend`.
 
 ## 3. Specification
 
@@ -139,6 +141,10 @@ The issuer may designate one or more **delegate accounts** to act on its behalf,
 
 `ConfidentialMPTSend`, `ConfidentialMPTMergeInbox`, `ConfidentialMPTConvertBack`, and `ConfidentialMPTClawback` are delegable. **`ConfidentialMPTConvert` is NOT delegable.** It is the transaction that registers an account's `HolderEncryptionKey`, and that key carries exclusive spending authority over the account's confidential balance — delegating it would let the delegate register a key whose secret it alone controls, and thereby take over the account's confidential funds.
 
+#### 3.3.6. Batch
+
+The five confidential transactions can be inner transactions of a `Batch`. The `Batch` fee includes the minimum fee of each inner transaction, so each inner confidential transaction adds its 9 extra base fees ([XLS-56 §2.2.3](../XLS-0056-batch/README.md#223-transaction-fee)).
+
 ### 3.4. Ledger Entry: `MPTokenIssuance`
 
 To support confidential MPTs, the existing `MPTokenIssuance` ledger object is extended. These new fields and flags serve as the global configuration and control settings for the token's confidential features.
@@ -164,7 +170,7 @@ Two new flags are introduced for the `MPTokenIssuance` ledger object. Note that 
 | `lsfMPTCanHoldConfidentialBalance`  | `Flags`          | `0x00000080` | Indicates that confidential transfers are enabled for this token issuance.                          |
 | `lsifMPTCanHoldConfidentialBalance` | `ImmutableFlags` | `0x00000080` | If set, the `lsfMPTCanHoldConfidentialBalance` flag can never be changed after the token is issued. |
 
-**Note**: `ImmutableFlags` is introduced in the amendment [`DynamicMPT`](../XLS-0094-dynamic-MPT/README.md). To use this field, the `DynamicMPT` amendment must be enabled.
+**Note**: `ImmutableFlags` is introduced in the amendment [`DynamicMPT`](../XLS-0094-dynamic-MPT/README.md#2121-immutableflags) (XLS-94 §2.1.2.1). To use this field, the `DynamicMPT` amendment must be enabled.
 
 #### 3.4.4. Managing Confidentiality Settings
 
@@ -177,14 +183,14 @@ The `lsfMPTCanHoldConfidentialBalance` flag enables the use of confidential tran
 - `Flags`: The prefix `lsf` refers to ledger state flags, while `tf` refers to the transaction flags.
 - `ImmutableFlags`: The prefix `lsif` refers to the immutable ledger state flags.
 
-- **Default Behavior (Mutable):** By default, without setting `tifMPTCanHoldConfidentialBalance`, the issuer retains the ability to enable the confidential balance setting (`lsfMPTCanHoldConfidentialBalance`) via [`MPTokenIssuanceSet`](https://xrpl.org/docs/references/protocol/transactions/types/mptokenissuanceset) transactions. Enabling is one-way; the flag cannot be cleared once set.
-- **Permanent Lock (Immutable):** If the issuer sets the immutable flag `tifMPTCanHoldConfidentialBalance` through an [`MPTokenIssuanceCreate`](https://xrpl.org/docs/references/protocol/transactions/types/mptokenissuancecreate) or `MPTokenIssuanceSet` transaction, the `lsfMPTCanHoldConfidentialBalance` flag can never be changed after that.
+- **Default Behavior (Mutable):** By default, without setting `tifMPTCanHoldConfidentialBalance`, the issuer retains the ability to enable the confidential balance setting (`lsfMPTCanHoldConfidentialBalance`) via [`MPTokenIssuanceSet`](../XLS-0033-multi-purpose-tokens/README.md#35-transaction-mptokenissuanceset) (XLS-33 §3.5) transactions. Enabling is one-way; the flag cannot be cleared once set.
+- **Permanent Lock (Immutable):** If the issuer sets the immutable flag `tifMPTCanHoldConfidentialBalance` through an [`MPTokenIssuanceCreate`](../XLS-0033-multi-purpose-tokens/README.md#33-transaction-mptokenissuancecreate) (XLS-33 §3.3) or `MPTokenIssuanceSet` transaction, the `lsfMPTCanHoldConfidentialBalance` flag can never be changed after that.
 
 ##### 3.4.4.2. Enabling Confidentiality
 
 There are two ways to enable the `lsfMPTCanHoldConfidentialBalance` flag:
 
-- **At Creation:** The issuer can enable the `tfMPTCanHoldConfidentialBalance` flag directly within the `MPTokenIssuanceCreate` transaction at the time the token is issued.
+- **At Creation:** The issuer can set the `tfMPTCanHoldConfidentialBalance` flag (`0x00000080`) in the `MPTokenIssuanceCreate` transaction at the time the token is issued. If the `ConfidentialTransfer` amendment is not enabled, an `MPTokenIssuanceCreate` that sets this flag, or that sets `tifMPTCanHoldConfidentialBalance` in `ImmutableFlags`, fails with `temDISABLED`.
 - **Post-Creation (Update):** If the issuance was created with confidential mutability allowed (that is, `lsifMPTCanHoldConfidentialBalance` was not set — which is the default behavior), the issuer may later submit an `MPTokenIssuanceSet` transaction to activate the `lsfMPTCanHoldConfidentialBalance` flag.
 
 ##### 3.4.4.3. Disabling Confidentiality
@@ -195,7 +201,7 @@ Enabling confidentiality is **one-way**. Once `lsfMPTCanHoldConfidentialBalance`
 
 Confidential MPTs are incompatible with non-zero `TransferFee`. An `MPTokenIssuance` MUST NOT have both a non-zero `TransferFee` and `lsfMPTCanHoldConfidentialBalance` enabled.
 
-This restriction exists because XLS-33 transfer fees are percentage-based while `ConfidentialMPTSend` hides the transferred amount; see §4.4.
+This restriction exists because [XLS-33 §3.1.2.6](../XLS-0033-multi-purpose-tokens/README.md#3126-transferfee) transfer fees are percentage-based while `ConfidentialMPTSend` hides the transferred amount; see §4.4.
 
 The following cases are invalid:
 
@@ -220,11 +226,11 @@ The reserves of this ledger entry do not change.
 
 **Deletion Conditions:**
 
-- All XLS-33 conditions continue to apply unchanged, in particular `OutstandingAmount == 0`.
+- All [XLS-33 §3.1.6](../XLS-0033-multi-purpose-tokens/README.md#316-deletion) conditions continue to apply unchanged, in particular `OutstandingAmount == 0`.
 - The issuance can only be destroyed while `ConfidentialOutstandingAmount` is 0, but this requires no confidential-specific condition on `MPTokenIssuanceDestroy`. Because `ConfidentialOutstandingAmount <= OutstandingAmount` holds at all times (§3.4.9), the existing XLS-33 requirement already implies it.
 - Registered encryption keys (`IssuerEncryptionKey`, `AuditorEncryptionKey`) do not block destruction; they are removed with the issuance.
 
-**Account Deletion Blocker:** Yes. This is unchanged from XLS-33: an `MPTokenIssuance` must be deleted before its issuer account can be deleted, and this amendment adds no new exemption.
+**Account Deletion Blocker:** Yes. This is unchanged from [XLS-33 §3.1.6](../XLS-0033-multi-purpose-tokens/README.md#316-deletion): an `MPTokenIssuance` must be deleted before its issuer account can be deleted, and this amendment adds no new exemption.
 
 #### 3.4.9. Invariants
 
@@ -233,6 +239,8 @@ In the rules below, `ΔCOA` and `ΔOA` denote a transaction's net change to this
 - `ConfidentialOutstandingAmount` <= `OutstandingAmount`. Since `ConfidentialOutstandingAmount` is an unsigned 64-bit field, this also catches any underflow: a subtraction below zero wraps to a value that necessarily exceeds `OutstandingAmount`.
 - Whenever `ΔCOA != 0`, the identity `ΔMPTAmount + ΔCOA = ΔOA` MUST hold.
 - Whenever `ΔCOA = 0` and the transaction is one of the five confidential MPT transaction types, both `ΔMPTAmount = 0` and `ΔOA = 0` MUST hold. Besides `ConfidentialMPTSend` and `ConfidentialMPTMergeInbox`, this case also covers a zero-amount `ConfidentialMPTConvert` submitted purely to register a `HolderEncryptionKey`.
+
+The `ValidConfidentialMPToken` invariant checker enforces these rules and the rules in §3.5.6. It checks only a transaction that succeeds, and it skips an issuance that does not exist after the transaction. The general MPT balance checker (`ValidMPTBalanceChanges`) does not check the five confidential transaction types.
 
 #### 3.4.10. RPC Name
 
@@ -244,17 +252,21 @@ The RPC name of this ledger entry does not change.
 {
   "LedgerEntryType": "MPTokenIssuance",
   "Flags": 128,
-  "Issuer": "rf1BiGeXwwQoi8Z2ueOMErvmAzyxw",
+  "Issuer": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "Sequence": 1234,
+  "OwnerNode": "0",
   "OutstandingAmount": "1000000",
   "MaximumAmount": "5000000",
   "ConfidentialOutstandingAmount": "500000",
   "IssuerEncryptionKey": "028d...",
   "AuditorEncryptionKey": "037c...",
-  "PreviousTxnID": "5DFD494A15AED58DE4335DAEDD3E1EEFECE...",
+  "PreviousTxnID": "5DFD494A15AED58DE4335DAEDD3E1EEFECE6D3F3A0D21A0AB6E3B8A7C9D1E2F3",
   "PreviousTxnLgrSeq": 1234567,
-  "index": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864"
+  "index": "711C927BA7EBD34148563F0C6ACEC5562082B38C6BF48BDF46DA2496D5823AD5"
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger. The `index` is the key of the `MPTokenIssuance` with `MPTokenIssuanceID` `000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9`.
 
 ### 3.5. Ledger Entry: `MPToken`
 
@@ -289,11 +301,11 @@ The reserves of this ledger entry do not change.
 
 **Deletion Conditions:**
 
-- All XLS-33 conditions continue to apply unchanged, including a zero public `MPTAmount`.
-- **Holder-initiated deletion:** An `MPToken` that carries confidential balance fields cannot be deleted while the issuance's `ConfidentialOutstandingAmount` is non-zero, because the ledger cannot tell from the ciphertexts alone whether that particular holder's balance is zero. The attempt fails with `tecHAS_OBLIGATIONS`. Once `ConfidentialOutstandingAmount` reaches 0, every holder's confidential balance is necessarily zero and the `MPToken` may be deleted normally, even if the confidential fields are still present on it.
+- All [XLS-33 §3.2.6](../XLS-0033-multi-purpose-tokens/README.md#326-deletion) conditions continue to apply unchanged, including a zero public `MPTAmount`.
+- **Holder-initiated deletion:** An `MPToken` that carries confidential balance fields cannot be deleted while the issuance's `ConfidentialOutstandingAmount` is non-zero, because the ledger cannot tell from the ciphertexts alone whether that particular holder's balance is zero. The attempt fails with `tecHAS_OBLIGATIONS` ([XLS-33 §3.7.4.2](../XLS-0033-multi-purpose-tokens/README.md#3742-protocol-level-failures) item 5). Once `ConfidentialOutstandingAmount` reaches 0, every holder's confidential balance is necessarily zero and the `MPToken` may be deleted normally, even if the confidential fields are still present on it.
 - **Implicit deletion:** Deletion performed implicitly by one of the vault or loan-broker transactions above is blocked whenever the `MPToken` still carries any confidential balance field (`ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`), irrespective of `ConfidentialOutstandingAmount`, and fails with `tecHAS_OBLIGATIONS`. This is deliberately stricter than the holder-initiated rule, as defense in depth: objects reachable through those paths cannot acquire confidential fields in the first place — vault share issuances are created without `lsfMPTCanHoldConfidentialBalance`, and a vault or loan-broker pseudo-account cannot submit the `ConfidentialMPTConvert` that would register the fields — so the two rules never disagree on a state the protocol can actually produce.
 
-**Account Deletion Blocker:** This is unchanged from XLS-33: an `MPToken` must be deleted before its owner account can be deleted, and this amendment adds no new exemption.
+**Account Deletion Blocker:** This is unchanged from [XLS-33 §3.2.6](../XLS-0033-multi-purpose-tokens/README.md#326-deletion): an `MPToken` must be deleted before its owner account can be deleted, and this amendment adds no new exemption.
 
 #### 3.5.6. Invariants
 
@@ -314,8 +326,8 @@ The RPC name of this ledger entry does not change.
 ```json
 {
   "LedgerEntryType": "MPToken",
-  "Account": "rHolderAccountAddress",
-  "MPTokenIssuanceID": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
   "MPTAmount": "500000",
   "Flags": 0,
   "HolderEncryptionKey": "038d...",
@@ -324,12 +336,14 @@ The RPC name of this ledger entry does not change.
   "ConfidentialBalanceVersion": 7,
   "IssuerEncryptedBalance": "02c3...",
   "AuditorEncryptedBalance": "03d4...",
-  "OwnerNode": "0000000000000000",
-  "PreviousTxnID": "5DFD494A15AED58DE4335DAEDD3E1EEFECE...",
+  "OwnerNode": "0",
+  "PreviousTxnID": "5DFD494A15AED58DE4335DAEDD3E1EEFECE6D3F3A0D21A0AB6E3B8A7C9D1E2F3",
   "PreviousTxnLgrSeq": 1234567,
-  "index": "36D91DEE5EFE4A93119A8B84C944A528F2B444B3F3EC6D64C1F9D2FE9F1E5EB4"
+  "index": "7F3B79471AD011793B3339AACA897FBA8953A9E7310EC06E8BFB6A9039BBB2BB"
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger.
 
 ### 3.6. Transaction: `ConfidentialMPTConvert`
 
@@ -414,24 +428,29 @@ If the transaction is successful:
 
 ```json
 {
-  "Account": "rBob...",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
   "TransactionType": "ConfidentialMPTConvert",
-  "MPTokenIssuanceID": "610F33...",
-  "MPTAmount": 1000,
+  "Fee": "100",
+  "Sequence": 5,
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
+  "MPTAmount": "1000",
   "HolderEncryptionKey": "038d...",
   "HolderEncryptedAmount": "AD3F...",
   "IssuerEncryptedAmount": "BC2E...",
+  "AuditorEncryptedAmount": "C1A9...",
   "BlindingFactor": "EE21...",
   "ZKProof": "ABCD..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger. The issuance has an `AuditorEncryptionKey`, so `AuditorEncryptedAmount` is present. The `Fee` is the minimum for a single-signed transaction at a base fee of 10 drops.
 
 ### 3.7. Transaction: `ConfidentialMPTSend`
 
 **Purpose:**
 Performs a confidential transfer of MPT value between accounts while keeping the transfer amount hidden. The transferred amount is credited to the receiver’s confidential inbox balance (`CB_IN`) to avoid proof staleness; the receiver may later merge these funds into the spending balance (`CB_S`) via `ConfidentialMPTMergeInbox`.
 
-This transaction honors **Deposit Authorization** and **Credentials** (XLS-70), ensuring that confidential transfers respect the same authorization requirements as standard MPT payments.
+This transaction honors **Deposit Authorization** and **Credentials** ([XLS-70 §3.7](../XLS-0070-credentials/README.md#37-transaction-common-fields)), ensuring that confidential transfers respect the same authorization requirements as standard MPT payments.
 
 #### 3.7.1. Use Cases
 
@@ -456,7 +475,7 @@ This transaction honors **Deposit Authorization** and **Credentials** (XLS-70), 
 | `BalanceCommitment`          | Yes       | `string`  | `BLOB`        | N/A           | A 33-byte Pedersen commitment to the user's confidential spending balance.                                                                                                                                                                                                                                                                     |
 | `AmountCommitment`           | Yes       | `string`  | `BLOB`        | N/A           | A 33-byte Pedersen commitment to the amount being transferred.                                                                                                                                                                                                                                                                                 |
 | `AuditorEncryptedAmount`     | No        | `string`  | `BLOB`        | N/A           | A 66-byte ciphertext for the auditor. **Required** if `AuditorEncryptionKey` is present on the issuance.                                                                                                                                                                                                                                       |
-| `CredentialIDs`              | No        | `array`   | `Vector256`   | N/A           | 1 to 8 credential(s) to attach to the transaction for authorization purposes (XLS-70).                                                                                                                                                                                                                                                         |
+| `CredentialIDs`              | No        | `array`   | `Vector256`   | N/A           | 1 to 8 credential(s) to attach to the transaction for authorization purposes ([XLS-70 §3.7.1.1](../XLS-0070-credentials/README.md#3711-credentialids)).                                                                                                                                                                                        |
 
 #### 3.7.3. Transaction Fee
 
@@ -477,8 +496,9 @@ The minimum fee is the standard transaction fee plus 9 times the base fee. For a
 7. The `ZKProof` is not exactly 946 bytes. (`temMALFORMED`)
 8. The `BalanceCommitment` or `AmountCommitment` is not a valid 33-byte compressed elliptic curve point. (`temMALFORMED`)
 9. Any required encrypted amount, or the `AuditorEncryptedAmount` if present, does not hold two valid elliptic curve points. (`temBAD_CIPHERTEXT`)
-10. `CredentialIDs` is present and is empty, has more than 8 entries, or contains a duplicate. (`temMALFORMED`)
+10. `CredentialIDs` is present and is empty or has more than 8 entries. (`temMALFORMED`)
 11. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-96.1](./96.1-fix-cleanup-3_4_0/README.md).
+12. `CredentialIDs` contains a duplicate. (`temMALFORMED`)
 
 ##### 3.7.4.2. Protocol-Level Failures
 
@@ -527,21 +547,26 @@ If the transaction is successful:
 
 #### 3.7.6. Example JSON
 
-```javascript
+```json
 {
-  "Account": "rSenderAccount...",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
   "TransactionType": "ConfidentialMPTSend",
-  "Destination": "rReceiverAccount...",
-  "MPTokenIssuanceID": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864",
+  "Fee": "100",
+  "Sequence": 6,
+  "Destination": "rBT9cUqK6UvpvZhPFNQ2qpUTin8rDokBeL",
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
   "SenderEncryptedAmount": "AD3F...",
   "DestinationEncryptedAmount": "DF4E...",
   "BalanceCommitment": "038A...",
   "AmountCommitment": "049B...",
   "IssuerEncryptedAmount": "BC2E...",
-  "CredentialIDs": ["DD40031C6C21164E7673...17D467CEEE9"],  // Optional: for credential-based authorization
+  "AuditorEncryptedAmount": "C1A9...",
+  "CredentialIDs": ["DD40031C6C21164E7673...17D467CEEE9"],
   "ZKProof": "84af..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger. `CredentialIDs` is optional.
 
 Net effect: Public balances unchanged; confidential balance is redistributed (sender CB_S ↓, receiver CB_IN ↑). OA (plaintext) unchanged; COA (plaintext) unchanged.
 
@@ -601,9 +626,11 @@ If the transaction is successful:
 
 ```json
 {
-  "Account": "rUserAccount...",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
   "TransactionType": "ConfidentialMPTMergeInbox",
-  "MPTokenIssuanceID": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864"
+  "Fee": "100",
+  "Sequence": 7,
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9"
 }
 ```
 
@@ -680,10 +707,12 @@ If the transaction is successful:
 
 ```json
 {
-  "Account": "rUserAccount...",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
   "TransactionType": "ConfidentialMPTConvertBack",
-  "MPTokenIssuanceID": "610F33...",
-  "MPTAmount": 500,
+  "Fee": "100",
+  "Sequence": 8,
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
+  "MPTAmount": "500",
   "HolderEncryptedAmount": "AD3F...",
   "IssuerEncryptedAmount": "BC2E...",
   "AuditorEncryptedAmount": "C1A9...",
@@ -692,6 +721,8 @@ If the transaction is successful:
   "ZKProof": "ABCD..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger.
 
 #### 3.9.8. Edge Case Analysis (Low-Volume Transaction Flow):
 
@@ -807,14 +838,18 @@ If the transaction is successful, the holder's confidential state is reset, and 
 
 ```json
 {
-  "Account": "rIssuerAccount...",
+  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
   "TransactionType": "ConfidentialMPTClawback",
-  "Holder": "rMaliciousHolder...",
-  "MPTokenIssuanceID": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864",
-  "MPTAmount": 1000,
+  "Fee": "100",
+  "Sequence": 1240,
+  "Holder": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
+  "MPTAmount": "1000",
   "ZKProof": "a1b2..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger.
 
 ### 3.11. Transaction: `MPTokenIssuanceSet`
 
@@ -822,7 +857,7 @@ The existing `MPTokenIssuanceSet` transaction is extended to manage the confiden
 
 #### 3.11.1. Usage & Mutability
 
-This transaction is the only method to register keys or enable the confidential balance status (via the `Flags` field with the `tfMPTSetCanHoldConfidentialBalance` bit flag) of an issuance. However, these actions are subject to strict state constraints to prevent funds from becoming locked or un-auditable.
+This transaction is the only method to register keys, and the only method to enable the confidential balance status (via the `Flags` field with the `tfMPTSetCanHoldConfidentialBalance` bit flag) of an issuance after it is created. `MPTokenIssuanceCreate` can enable the status at creation (§3.4.4.2). However, these actions are subject to strict state constraints to prevent funds from becoming locked or un-auditable.
 
 **Key Registration:** Encryption keys (`IssuerEncryptionKey` and `AuditorEncryptionKey`) can be set in the same transaction that enables the `lsfMPTCanHoldConfidentialBalance` flag using `tfMPTSetCanHoldConfidentialBalance`, allowing issuers to enable confidential transfers and register keys in a single atomic operation.
 
@@ -894,14 +929,18 @@ If successful:
 
 ```json
 {
-  "Account": "rIssuerAccount...",
+  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
   "TransactionType": "MPTokenIssuanceSet",
-  "MPTokenIssuanceID": "610F33...",
-  "Flags": 256, // tfMPTSetCanHoldConfidentialBalance
+  "Fee": "10",
+  "Sequence": 1236,
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
+  "Flags": 256,
   "IssuerEncryptionKey": "028d...",
   "AuditorEncryptionKey": "037c..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger. `Flags` 256 is `tfMPTSetCanHoldConfidentialBalance`.
 
 This transaction enables the confidential balance feature by setting the `tfMPTSetCanHoldConfidentialBalance` bit flag in the `Flags` field, and simultaneously registers the encryption keys in the same atomic operation. This demonstrates that keys can be set when the `lsfMPTCanHoldConfidentialBalance` flag is being enabled in the same transaction.
 
@@ -993,7 +1032,7 @@ On-chain selective disclosure provides cryptographically enforced auditability d
 
 - Auditor-Specific Encryption: When an auditor is set, each confidential balance is dually encrypted under the designated auditor's public key and stored in the AuditorEncryptedBalance field on the ledger.
 - Independent Verification: This allows the auditor to use their own private key to independently decrypt and verify any holder's balance at any time, without needing cooperation from the issuer or the holder.
-- Adding or Replacing an Auditor After Issuance: This is not possible with this amendment. [XLS-99 Confidential MPT Key Rotation](../XLS-0099-confidential-mpt-key-rotation/README.md) addresses this.
+- Adding or Replacing an Auditor After Issuance: This is not possible with this amendment. [XLS-99 §3.2.4](../XLS-0099-confidential-mpt-key-rotation/README.md#324-key-rotation-model) (Confidential MPT Key Rotation, a Draft) addresses this.
 
 #### 5.2.2. Foundational Elements for Public Integrity
 
