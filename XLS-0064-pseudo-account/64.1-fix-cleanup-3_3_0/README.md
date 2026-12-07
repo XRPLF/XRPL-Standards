@@ -19,8 +19,7 @@ Under the `fixCleanup3_3_0` amendment:
 - **Common freeze checks.** Every transaction that moves an asset into or out of a pseudo-account applies the same freeze and lock checks, instead of the transaction-specific checks each protocol defines for itself. A deposit is rejected when the asset is globally frozen, when the depositor is locally frozen for it and is not its issuer, or when the pseudo-account is locally frozen for it. A withdrawal is rejected when the asset is globally frozen, when the pseudo-account is locally frozen for it, when the submitter is locally frozen for it and is not the destination, or when the destination is deep frozen for it; a withdrawal to the issuer of the asset is always allowed.
 - **MPT authorization order.** A pseudo-account is authorized for an MPT before the authorization of the underlying asset of a Vault share is checked.
 - **Pseudo-account deleted with its object.** A transaction that deletes an `AMM`, `Vault` or `LoanBroker` must also delete its pseudo-account.
-- **No credentials for pseudo-accounts.** `CredentialCreate` refuses a pseudo-account as the `Subject`.
-- **No preauthorization of pseudo-accounts.** `DepositPreauth` refuses a pseudo-account as the `Authorize` account.
+- **Pseudo-accounts in credentials and preauthorization.** The checks that `CredentialCreate` and `DepositPreauth` add for a pseudo-account are specified in [XLS-70.4](../../XLS-0070-credentials/70.4-fix-cleanup-3_3_0/README.md).
 - **Early signature rejection.** The amendment is one of the three amendments that make a signature from a pseudo-account fail with `tefBAD_AUTH`.
 
 Stating the checks this way names each of the three accounts involved in a transfer — the submitter, the pseudo-account, and the destination — exactly once, so that a freeze on the pseudo-account blocks the transfer in both directions while a regular freeze does not stop an account from recovering its own funds.
@@ -76,7 +75,7 @@ This changes the order of the check in parent §3.2.3.
 
 When the amendment is enabled, a pseudo-account is authorized for an MPT immediately after the issuer check. The authorization of the underlying asset of a Vault share, the `DomainID` of the issuance, and the `MPToken` of the pseudo-account are not checked.
 
-When the amendment is not enabled and `SingleAssetVault` is enabled, the pseudo-account exemption applies only after those checks pass. A strong authorization check can therefore fail for a pseudo-account that has no `MPToken`, or that does not hold the underlying asset of a Vault share that requires authorization.
+When the amendment is not enabled and `SingleAssetVault` is enabled, the pseudo-account exemption applies only after those checks pass. A failed `DomainID` check is ignored if the pseudo-account has an `MPToken`. A strong authorization check can therefore fail for a pseudo-account that has no `MPToken`, or that does not hold the underlying asset of a Vault share that requires authorization.
 
 #### 3.1.3. Invariants
 
@@ -86,23 +85,7 @@ The following invariant is added to parent §3.1.8 as invariant 9:
 
 When the amendment is not enabled, this invariant is not checked.
 
-### 3.2. Transaction: `CredentialCreate`
-
-#### 3.2.1. Failure Conditions
-
-When the amendment is enabled, this failure condition is added. It is item 11 of [parent §3.2.2](../README.md#322-failure-conditions):
-
-1. The `Subject` account is a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
-
-### 3.3. Transaction: `DepositPreauth`
-
-#### 3.3.1. Failure Conditions
-
-When the amendment is enabled, this failure condition is added. It is item 12 of [parent §3.2.2](../README.md#322-failure-conditions):
-
-1. `Authorize` is present and names a _pseudo-account_. (`tecPSEUDO_ACCOUNT`)
-
-### 3.4. Signing
+### 3.2. Signing
 
 The parent §3.2.1 lists the amendments that make the signature check of a pseudo-account fail with `tefBAD_AUTH` before the keys are examined. `fixCleanup3_3_0` is one of them. When any one of `LendingProtocol`, `BatchV1_1` or `fixCleanup3_3_0` is enabled, the early check applies.
 
@@ -112,15 +95,11 @@ The checks are stated as an ordered list of conditions rather than as a single p
 
 Naming the two cases where a check is skipped — the issuer as destination, and the submitter as their own destination — was preferred to expressing them as additional freeze conditions. Both are exemptions from an otherwise general rule, and writing them as such keeps the general rule short.
 
-A pseudo-account cannot hold or present a credential, and it cannot send a payment that a preauthorization would admit. A `Credential` or `DepositPreauth` entry that names a pseudo-account has no use, and it can stay in the ledger with no way to remove it.
-
 An object and its pseudo-account form one unit. If the object is deleted and the pseudo-account stays, the account and any balance it holds can never be reached.
 
 ## 5. Backwards Compatibility
 
 When the amendment is not enabled, the transaction-specific freeze and lock checks in the parent specification continue to apply. In particular, a regularly frozen Loan Broker _pseudo-account_ still accepts cover deposits. After activation, the common deposit rule rejects that transfer because the pseudo-account is locally frozen. Implementations that replay pre-activation ledgers, or that run on a network without the amendment, must use the parent checks.
-
-A `CredentialCreate` or `DepositPreauth` that names a pseudo-account succeeds before activation and fails after it. Entries created before activation are not changed.
 
 ## 6. Test Plan
 

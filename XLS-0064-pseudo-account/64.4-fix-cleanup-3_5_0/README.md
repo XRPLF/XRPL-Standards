@@ -36,7 +36,7 @@ Each specification lists its entries under `fixCleanup3_5_0`:
 
 | Pseudo-account field | Owned entries specified in                                                                                 |
 | :------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `AMMID`              | [XLS-30.12 §3.1.1](../../XLS-0030-automated-market-maker/30.12-fix-cleanup-3_5_0/README.md#311-invariants) |
+| `AMMID`              | [XLS-30.11 §3.1.1](../../XLS-0030-automated-market-maker/30.11-fix-cleanup-3_5_0/README.md#311-invariants) |
 | `VaultID`            | [XLS-65.6 §3.5.1](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md#351-owned-entries)    |
 | `LoanBrokerID`       | [XLS-66.6 §3.1.1](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md#311-pseudo-account)     |
 

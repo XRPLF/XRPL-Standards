@@ -267,8 +267,8 @@ Each of these transactions fails when the named account is a pseudo-account:
 8. `Clawback`: the holder, when `SingleAssetVault` is enabled. (`tecPSEUDO_ACCOUNT`) When `SingleAssetVault` is not enabled, an AMM pseudo-account holder fails with `tecAMM_ACCOUNT` ([XLS-73 §3.4.3.1](../XLS-0073-amm-clawback/README.md#3431-protocol-level-failures)).
 9. `MPTokenAuthorize`, submitted by the issuer: `Holder`. (`tecNO_PERMISSION`)
 10. `DelegateSet`: `Authorize`. (`tecPSEUDO_ACCOUNT`)
-11. `fixCleanup3_3_0`: `CredentialCreate`: `Subject`. (`tecPSEUDO_ACCOUNT`) See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
-12. `fixCleanup3_3_0`: `DepositPreauth`: `Authorize`. (`tecPSEUDO_ACCOUNT`) See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
+11. `fixCleanup3_3_0`: `CredentialCreate`: `Subject`. (`tecPSEUDO_ACCOUNT`) See [XLS-70.4](../XLS-0070-credentials/70.4-fix-cleanup-3_3_0/README.md).
+12. `fixCleanup3_3_0`: `DepositPreauth`: `Authorize`. (`tecPSEUDO_ACCOUNT`) See [XLS-70.4](../XLS-0070-credentials/70.4-fix-cleanup-3_3_0/README.md).
 13. `Sponsor`: `SponsorshipSet`: the sponsor or the sponsee. (`tecPSEUDO_ACCOUNT`) See [XLS-64.2](./64.2-sponsor/README.md).
 14. `AccountDelete`: `Destination`. (`tecNO_PERMISSION`) This follows from `lsfDepositAuth`, because the pseudo-account has no `DepositPreauth` entries.
 
@@ -286,7 +286,7 @@ The transactions of the protocol that owns a pseudo-account move assets into and
 
 #### 3.2.3. Authorization
 
-`SingleAssetVault`: a pseudo-account is authorized for every MPT it holds. This includes Vault shares whose underlying asset requires authorization. Item 9 of §3.2.2 prevents the issuer from removing that authorization. Before `fixCleanup3_3_0`, the exemption applies only after the underlying-asset, `DomainID` and `MPToken` checks pass. See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
+`SingleAssetVault`: a pseudo-account is authorized for every MPT it holds. This includes Vault shares whose underlying asset requires authorization. Item 9 of §3.2.2 prevents the issuer from removing that authorization. Before `fixCleanup3_3_0`, the exemption applies only after the underlying-asset, `DomainID` and `MPToken` checks pass, and a failed `DomainID` check is ignored if the pseudo-account has an `MPToken`. See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
 
 The MPT transfer invariant also treats a pseudo-account as authorized for every MPT. That invariant fails the transaction only when `fixCleanup3_4_0` is enabled. Otherwise it logs the failure.
 
