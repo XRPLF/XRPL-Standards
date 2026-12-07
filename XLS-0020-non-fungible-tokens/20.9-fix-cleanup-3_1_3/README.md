@@ -1,5 +1,5 @@
 <pre>
-  xls: 20.10
+  xls: 20.9
   title: Delete Expired NFToken Offers on Accept
   description: NFTokenAcceptOffer deletes an expired offer that it names and fails with tecEXPIRED
   implementation: https://github.com/XRPLF/rippled/pull/5707
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 20.10 Delete Expired NFToken Offers on Accept
+# 20.9 Delete Expired NFToken Offers on Accept
 
 ## 1. Abstract
 
@@ -30,7 +30,7 @@ No fields are added or removed.
 
 ##### 3.1.1.1. Protocol-Level Failures
 
-This changes check 2 of parent [§3.8.3.2 Protocol-Level Failures](../README.md#3832-protocol-level-failures). With the amendment, an expired offer does not fail that check. The other checks of parent §3.8.3.2 run. If they pass, the transaction fails with `tecEXPIRED` and makes the state changes in §3.1.2.
+This changes check 2 of parent [§3.8.3.2 Protocol-Level Failures](../README.md#3832-protocol-level-failures). With the amendment, an expired offer does not fail that check. The other checks of parent §3.8.3.2 run, except the checks of §3.8.3.2.3. If they pass, the transaction fails with `tecEXPIRED` and makes the state changes in §3.1.2.
 
 #### 3.1.2. State Changes
 

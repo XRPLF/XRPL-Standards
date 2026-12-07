@@ -34,7 +34,7 @@ The authorization check of an account `A` for an IOU runs these steps in order:
 3. The IOU issuer has `lsfRequireAuth`, and `A` has no trust line for the IOU. (`tecNO_LINE`)
 4. The IOU issuer has `lsfRequireAuth`, and the trust line of `A` is not authorized by the issuer. (`tecNO_AUTH`)
 
-With `fixCleanup3_5_0`, the check also covers LP tokens, see [XLS-20.13](../20.13-fix-cleanup-3_5_0/README.md).
+With `fixCleanup3_5_0`, the check also covers LP tokens, see [XLS-20.12](../20.12-fix-cleanup-3_5_0/README.md).
 
 The deep-freeze check of an account `A` for an IOU passes if the `DeepFreeze` amendment is not enabled. Otherwise, it runs these steps in order:
 

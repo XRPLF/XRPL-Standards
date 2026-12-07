@@ -1,5 +1,5 @@
 <pre>
-  xls: 20.11
+  xls: 20.10
   title: Reject Zero NFToken Offer IDs
   description: NFTokenCancelOffer rejects a zero offer ID
   implementation: https://github.com/XRPLF/rippled/pull/7391
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 20.11 Reject Zero NFToken Offer IDs
+# 20.10 Reject Zero NFToken Offer IDs
 
 ## 1. Abstract
 

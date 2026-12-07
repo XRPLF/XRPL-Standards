@@ -36,7 +36,7 @@ This changes parent [§3.4.2 Flags](../README.md#342-flags). With the amendment,
 
 This changes check 1 of parent [§3.4.4.1 Data Verification](../README.md#3441-data-verification):
 
-1. `fixRemoveNFTokenAutoTrustLine`: The `Flags` field has `tfTrustLine` set. (`temINVALID_FLAG`)
+1. The `Flags` field has an invalid flag set (see [§3.1.1 Flags](#311-flags)). With `fixRemoveNFTokenAutoTrustLine`, this includes `tfTrustLine`. (`temINVALID_FLAG`)
 
 ## 4. Rationale
 

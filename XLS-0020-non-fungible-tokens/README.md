@@ -51,15 +51,13 @@ Non-fungible tokens serve to encode ownership of physical, non-physical or purel
   - `NFTokenAcceptOffer` fails with `tecFROZEN` when the trust line of the seller for the IOU of a sell offer is deep frozen.
 - `fixEnforceNFTokenTrustlineV2`, as described in [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md):
   - the NFT offer transactions check trust-line authorization (`tecNO_LINE`, `tecNO_AUTH`, `tecNO_ISSUER`) and deep freeze (`tecFROZEN`) for each account that pays or receives an IOU.
-- `fixDirectoryLimit`, as described in [XLS-20.9](./20.9-fix-directory-limit/README.md):
-  - removes the limit of 262,144 pages on the owner directory and on the buy and sell offer directories of an `NFToken`.
-- `fixCleanup3_1_3`, as described in [XLS-20.10](./20.10-fix-cleanup-3_1_3/README.md):
+- `fixCleanup3_1_3`, as described in [XLS-20.9](./20.9-fix-cleanup-3_1_3/README.md):
   - `NFTokenAcceptOffer` deletes an expired offer that it names, and fails with `tecEXPIRED`.
-- `fixCleanup3_2_0`, as described in [XLS-20.11](./20.11-fix-cleanup-3_2_0/README.md):
+- `fixCleanup3_2_0`, as described in [XLS-20.10](./20.10-fix-cleanup-3_2_0/README.md):
   - `NFTokenCancelOffer` rejects a zero offer ID.
-- `fixCleanup3_4_0`, as described in [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md):
+- `fixCleanup3_4_0`, as described in [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md):
   - rejects the non-native currency code `XRP` in an offer `Amount` and in `NFTokenBrokerFee`, and exempts the IOU issuer from its own freeze check in `NFTokenCreateOffer`.
-- `fixCleanup3_5_0`, as described in [XLS-20.13](./20.13-fix-cleanup-3_5_0/README.md):
+- `fixCleanup3_5_0`, as described in [XLS-20.12](./20.12-fix-cleanup-3_5_0/README.md):
   - the trust-line authorization check of `fixEnforceNFTokenTrustlineV2` also checks authorization for the two pool assets of an AMM LP token, and the `LedgerStateFix` page-link repair also finds a page whose ID is one more than the ID of the current page.
 
 `NFTokenMint` always builds each `NFToken` object from the `NFToken` inner object template, so `fixInnerObjTemplate2` does not change `NFToken` objects. No patch describes it here.
@@ -704,16 +702,16 @@ This transaction uses the standard transaction fee.
 4. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the issuer of the **`NFToken`** has no trust line for the `Amount` currency and issuer. With `NFTokenMintOffer`, this check does not apply when the issuer of the **`NFToken`** is the issuer of the `Amount`. (`tecNO_LINE`)
 5. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the `Amount` is frozen for the issuer of the **`NFToken`** (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of the **`NFToken`** issuer). (`tecFROZEN`)
 6. `Account` is not the issuer of the **`NFToken`** or its `NFTokenMinter`, and the **`NFToken`** does not have `lsfTransferable`. (`tefNFTOKEN_IS_NOT_TRANSFERABLE`)
-7. The `Amount` asset is frozen for `Account` (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of `Account`). With `fixCleanup3_4_0`, this check does not apply if `Account` is the issuer of the `Amount`, see [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md). (`tecFROZEN`)
+7. The `Amount` asset is frozen for `Account` (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of `Account`). With `fixCleanup3_4_0`, this check does not apply if `Account` is the issuer of the `Amount`, see [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md). (`tecFROZEN`)
 8. The offer is to buy a token and `Account` has no funds of the `Amount` asset. (`tecUNFUNDED_OFFER`)
 9. The `Destination` account does not exist. (`tecNO_DST`)
 10. The `Destination` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
 11. The offer is to buy a token and the `Owner` account does not exist. (`tecNO_TARGET`)
 12. The offer is to buy a token and the `Owner` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
 13. The XRP balance of `Account` before the fee is less than the reserve for one more owned entry. (`tecINSUFFICIENT_RESERVE`)
-14. The owner directory of `Account`, or the buy or sell offer directory of the **`NFToken`**, cannot take another page. Before `fixDirectoryLimit`, a directory has at most 262,144 pages, see [XLS-20.9](./20.9-fix-directory-limit/README.md). (`tecDIR_FULL`)
+14. The owner directory of `Account`, or the buy or sell offer directory of the **`NFToken`**, cannot take another entry. (`tecDIR_FULL`)
 
-With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, more checks apply, see [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md), [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md) and [XLS-20.13](./20.13-fix-cleanup-3_5_0/README.md).
+With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, more checks apply, see [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md), [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md) and [XLS-20.12](./20.12-fix-cleanup-3_5_0/README.md).
 
 #### 3.6.5. State Changes
 
@@ -767,7 +765,7 @@ This transaction uses the standard transaction fee.
 1. `NFTokenOffers` is empty or has more than 500 entries. (`temMALFORMED`)
 2. `NFTokenOffers` has a duplicate entry. (`temMALFORMED`)
 
-With `fixCleanup3_2_0`, one more check applies, see [XLS-20.11](./20.11-fix-cleanup-3_2_0/README.md).
+With `fixCleanup3_2_0`, one more check applies, see [XLS-20.10](./20.10-fix-cleanup-3_2_0/README.md).
 
 ##### 3.7.3.2. Protocol-Level Failures
 
@@ -857,7 +855,7 @@ This transaction uses the standard transaction fee.
 These checks apply in both modes, to each offer that the transaction names (the buy offer first, then the sell offer), in this order:
 
 1. The offer ID is zero, or no **`NFTokenOffer`** has that ID. (`tecOBJECT_NOT_FOUND`)
-2. The offer has an `Expiration`, and the close time of the parent ledger is greater than or equal to it. (`tecEXPIRED`) With `fixCleanup3_1_3`, see [XLS-20.10](./20.10-fix-cleanup-3_1_3/README.md).
+2. The offer has an `Expiration`, and the close time of the parent ledger is greater than or equal to it. (`tecEXPIRED`) With `fixCleanup3_1_3`, see [XLS-20.9](./20.9-fix-cleanup-3_1_3/README.md).
 3. The offer `Amount` is negative. (`temBAD_OFFER`)
 
 ###### 3.8.3.2.1. Direct Mode
@@ -896,7 +894,7 @@ In `brokered` mode, **`NFTokenAcceptOffer`** transaction **MUST** fail if:
 15. The account which placed the offer to sell the **`NFToken`** is not, at the time of execution, the current owner of the corresponding **`NFToken`**. (`tecNO_PERMISSION`)
 16. With `fixEnforceNFTokenTrustline`, the transfer fee check of [Direct Mode](#38321-direct-mode) check 7 applies to the buy offer `Amount`. (`tecNO_LINE`)
 
-With `fixEnforceNFTokenTrustlineV2`, more checks apply in both modes, see [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md). With `fixCleanup3_4_0`, `NFTokenBrokerFee` has one more check, see [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md).
+With `fixEnforceNFTokenTrustlineV2`, more checks apply in both modes, see [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md). With `fixCleanup3_4_0`, `NFTokenBrokerFee` has one more check, see [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md).
 
 ###### 3.8.3.2.3. Both Modes
 
@@ -1264,11 +1262,10 @@ Subsequent amendments:
 - [XLS-20.6](./20.6-dynamic-nft/README.md): `DynamicNFT`, specified in [XLS-46](../XLS-0046-dynamic-non-fungible-tokens/README.md).
 - [XLS-20.7](./20.7-deep-freeze/README.md): `DeepFreeze`, specified in [XLS-77](../XLS-0077-deep-freeze/README.md).
 - [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md): `fixEnforceNFTokenTrustlineV2`. Trust-line authorization and deep-freeze checks in the offer transactions.
-- [XLS-20.9](./20.9-fix-directory-limit/README.md): `fixDirectoryLimit`. No page limit on NFT offer directories.
-- [XLS-20.10](./20.10-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. `NFTokenAcceptOffer` deletes expired offers.
-- [XLS-20.11](./20.11-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `NFTokenCancelOffer` rejects a zero offer ID.
-- [XLS-20.12](./20.12-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Rejects the currency code `XRP` for an IOU, and exempts the IOU issuer from its own freeze check.
-- [XLS-20.13](./20.13-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. LP token authorization checks, and the `LedgerStateFix` page walk.
+- [XLS-20.9](./20.9-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. `NFTokenAcceptOffer` deletes expired offers.
+- [XLS-20.10](./20.10-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `NFTokenCancelOffer` rejects a zero offer ID.
+- [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Rejects the currency code `XRP` for an IOU, and exempts the IOU issuer from its own freeze check.
+- [XLS-20.12](./20.12-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. LP token authorization checks, and the `LedgerStateFix` page walk.
 
 ## Appendix B: Retrieving NFToken Data and Metadata
 

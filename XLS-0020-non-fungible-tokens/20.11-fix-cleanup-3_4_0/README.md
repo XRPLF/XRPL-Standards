@@ -1,5 +1,5 @@
 <pre>
-  xls: 20.12
+  xls: 20.11
   title: NFToken Offer Currency and Issuer Freeze
   description: Rejects the currency code XRP for an IOU in NFT offers and broker fees, and exempts the IOU issuer from its own freeze check
   implementation: https://github.com/XRPLF/rippled/pull/7749
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 20.12 NFToken Offer Currency and Issuer Freeze
+# 20.11 NFToken Offer Currency and Issuer Freeze
 
 ## 1. Abstract
 
