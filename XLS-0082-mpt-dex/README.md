@@ -79,7 +79,7 @@ Other amendments change behavior that this document uses, but their own specific
 
 - `SingleAssetVault` ([XLS-65 §3.1.10](../XLS-0065-single-asset-vault/README.md#3110-vault-shares)) and `fixCleanup3_2_0` ([XLS-65.2 §3.2.2](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#322-share-transferability-and-tradability)): a vault share inherits the freeze, transfer, and trade checks of the vault's asset.
 - `AMMClawback` ([XLS-73 §3.3](../XLS-0073-amm-clawback/README.md#33-transaction-ammclawback)): the issuer of an MPT pool asset can claw it back from the AMM.
-- `fixCleanup3_4_0` ([XLS-33.8 §3.1.3](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_4_0/README.md#313-invariants)): the MPT invariants fail the transaction on a violation.
+- `fixCleanup3_4_0` ([XLS-33.7 §3.1.3](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md#313-invariants)): the MPT invariants fail the transaction on a violation.
 
 ### 2.2. Transaction: `AMMCreate`
 
@@ -534,7 +534,7 @@ If some of the offer crossed, the transaction succeeds without the remainder.
 
 The `DirectoryNode` of an order book with an MPT side stores the MPT in the `TakerPaysMPT` or `TakerGetsMPT` field (`UINT192`, the `mpt_issuance_id`). It does not have the `TakerPaysCurrency` and `TakerPaysIssuer`, or `TakerGetsCurrency` and `TakerGetsIssuer`, fields for that side.
 
-The order book base key is the `SHA512-Half` of the `BookDir` key space (`B`) followed by the values in this table. For a domain order book, the `DomainID` follows them.
+The order book base key is the `SHA512-Half` of the `BookDir` key space (`B`) followed by the values in this table. For a domain order book, the `DomainID` follows them. The last 8 bytes of the hash are then set to zero (quality 0).
 
 | `TakerPays` | `TakerGets` | Values after the key space                                 |
 | ----------- | ----------- | ---------------------------------------------------------- |
@@ -578,7 +578,7 @@ The one-byte tag makes sure that two different order books cannot have the same 
 
 `Payment` can have any cross-token payment combination. I.e., in addition to the current combination of XRP/IOU and IOU/IOU cross-token payment, `Payment` can have XRP/MPT, IOU/MPT, and MPT/MPT cross-token payment. MPT can be used to specify `Paths`, in which case `mpt_issuance_id` should be used instead of `currency` and `issuer` as shown in the `JSON` example below. MPT doesn't support payment rippling. `mpt_issuance_id` identifies a unique MPT. It's impossible to reference the same MPT with different issuer. If `Amount`, `DeliverMax`, `DeliverMin`, or `SendMax` fields are MPT then they are identified by `mpt_issuance_id`.
 
-When `featureMPTokensV2` is enabled, the payment engine processes every `Payment` that delivers an MPT, also a payment of one MPT with no `Paths`. An MPT `Payment` can then use `Paths`, `tfNoRippleDirect`, and `tfLimitQuality`. In a path, an MPT can only be in the first or the last step, and one account of that step must be the issuer of the MPT.
+When `featureMPTokensV2` is enabled, the payment engine processes every `Payment` that delivers an MPT, also a payment of one MPT with no `Paths`. An MPT `Payment` can then use `Paths`, `tfNoRippleDirect`, and `tfLimitQuality`. In a path, an MPT step between two accounts can only be the first or the last step, and one of the two accounts must be the issuer of the MPT. An order book step with an MPT side can be at any position in the path.
 
 #### 2.10.1. Fields
 
@@ -601,12 +601,12 @@ We extend the `Payment` with the following failure conditions, where `MPTokenIss
 5. `MPTRequireAuth` flag is set and the account is not authorized. Any transfer between unauthorized accounts fail with `tecNO_AUTH`.
 6. `MPTCanTransfer` flag is not set. Any transfer between unauthorized accounts fail with `tecPATH_PARTIAL`.
 7. `MPTCanTrade` is not set, fail with `tecPATH_DRY`.
-8. `featureMPTokensV2` amendment is not enabled, and `Amount` holds MPT with `Paths`, or with a `SendMax` in a different asset, fail with `temMALFORMED`. `Amount` does not hold MPT and `SendMax` holds MPT, fail with `temMALFORMED`.
+8. `featureMPTokensV2` amendment is not enabled, and `Amount` holds MPT with `Paths`, or with a `SendMax` in a different asset, fail with `temMALFORMED`. `featureMPTokensV2` amendment is not enabled, `Amount` does not hold MPT, and `SendMax` holds MPT, fail with `temMALFORMED`.
 9. A path element has the MPT type bit and also the currency or account type bit, fail with `temBAD_PATH`.
 10. A path element has the MPT type bit and an issuer that is not the issuer of the MPT, fail with `temBAD_PATH`.
 11. A path element follows an MPT path element and has an account, or has an issuer with no currency or MPT, fail with `temBAD_PATH`.
 12. `Amount` or `SendMax` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
-13. An MPT is in a step that is not the first or the last step, or no account of the step is the issuer of the MPT, fail with `temBAD_PATH`.
+13. An MPT step between two accounts is not the first or the last step, or neither account of the step is the issuer of the MPT, fail with `temBAD_PATH`.
 14. The MPT is a vault share, and the vault's asset is frozen or locked for the vault account or for the holder of the step. This check applies to the first and the last step of a path with more than one step. The payment engine does not use the path, and the payment fails with `tecPATH_DRY` if no other path can deliver.
 15. The issuer pays with its own MPT into the first order book of a path, and a later order book in the same path gets that MPT, fail with `temBAD_PATH_LOOP`.
 16. The payment makes the issuer issue more of the MPT than its `MaximumAmount`, fail with `tecPATH_DRY`.
@@ -621,7 +621,7 @@ The payment engine removes an order book offer, and does not use it, if:
 
 1. The offer's owner is not authorized to hold the asset that the offer gets. The `MPToken` does not have to exist.
 2. `MPTCanTrade` is not set for an asset of the offer.
-3. `MPTCanTransfer` is not set for an MPT of the offer, the offer's owner is not the issuer, and the MPT does not come from or go to the issuer at the start or the end of the path.
+3. `MPTCanTransfer` is not set for an MPT of the offer, the offer's owner is not the issuer, and the MPT does not come from or go to the issuer at the start or the end of the path. This rule does not apply to the MPT that the offer gets if the previous step is an order book step.
 4. The amounts of the offer, after the transfer fee, round to zero.
 5. A calculation with the amounts of the offer cannot be represented.
 
