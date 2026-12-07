@@ -3,7 +3,7 @@
   title: Escrow Reserve Release and MPT Fee Rounding
   description: Releases the escrow reserve before the settlement creates a holding, and rounds the delivered MPT amount down
   implementation: https://github.com/XRPLF/rippled/pull/8142, https://github.com/XRPLF/rippled/pull/7537, https://github.com/XRPLF/rippled/pull/7889
-  author: Denis Angell (@dangell7), Gregory Tsipenyuk <gtsipenyuk@ripple.com>
+  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>, Denis Angell (@dangell7)
   category: Amendment
   status: Final
   created: 2026-12-05

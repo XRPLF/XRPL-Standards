@@ -3,7 +3,7 @@
   title: Token Escrow Cancel and Create Checks
   description: Lets EscrowCancel create the source's trust line again, makes MPT escrows need MPTokensV1, and checks vault share transfers
   implementation: https://github.com/XRPLF/rippled/pull/6171, https://github.com/XRPLF/rippled/pull/7117, https://github.com/XRPLF/rippled/pull/7077
-  author: Denis Angell (@dangell7), Gregory Tsipenyuk <gtsipenyuk@ripple.com>, Vito Tumas <vtumas@ripple.com>
+  author: Denis Angell (@dangell7), Vito Tumas <vtumas@ripple.com>, Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Final
   created: 2026-12-05
