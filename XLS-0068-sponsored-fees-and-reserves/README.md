@@ -58,7 +58,7 @@ We propose:
 - Modifying the `AccountDelete` transaction type (behavior only, not fields)
 - Modifying the `Batch` transaction type (behavior only, not fields)
 
-In addition, there is a new `sponsored` filter on the `account_objects` RPC method and a new `sponsorship` object type for the `ledger_entry` RPC method. rippled does not have an `account_sponsoring` RPC method (see [section 3.14](#314-rpc-account_sponsoring)).
+In addition, there is a new `sponsored` filter on the `account_objects` RPC method and a new `sponsorship` object type for the `ledger_entry` RPC method. rippled does not have an `account_sponsoring` RPC method (see [Appendix C](#appendix-c-proposed-account_sponsoring-rpc-method)).
 
 This feature requires the `Sponsor` amendment.
 
@@ -117,7 +117,7 @@ This subsection consolidates the rules that determine _which_ sponsorship source
 4. **Delegation.** If the transaction is submitted by a `Delegate` ([XLS-75 §3.3.1.1](../XLS-0075-permission-delegation/README.md#3311-delegate)):
    - **Fee sponsorship** is permitted. The pre-funded relationship that is consulted is the one recorded against the `Delegate` (the transaction's initiator), not against `tx.Account`. Rule 1 still applies to that relationship.
    - **Reserve sponsorship** is unconditionally rejected with `temINVALID` when `spfSponsorReserve` and `Delegate` are both present. The combinatorial test surface across every transaction type is too large to cover confidently in V1; this is a candidate for a future amendment.
-   - See [section 3.15.1](#3151-permissioned-delegation).
+   - See [section 3.14.1](#3141-permissioned-delegation).
 5. **Not everything can be sponsored.** Reserve sponsorship is restricted to an explicit allow-list of transaction types and ledger entry types, and is disallowed for the outer transaction of a `Batch`. It has no effect on objects that a pseudo-account owns. See [sections 3.2.3.1](#3231-allowed-ledger-entry-types) and [3.6.3.4](#3634-transactions-that-cannot-be-sponsored).
 
 #### 3.1.7. Codes
@@ -171,7 +171,7 @@ Any sponsored object is still owned by the original owner, and the sponsor is no
 
 #### 3.2.3. Invariant Checks
 
-_NOTE: "Invariant Checks" sections in this spec (here and in [3.3.7](#337-invariants), [3.4.7](#347-invariants), [3.5.6](#356-invariants)) mix two kinds of rules: true runtime invariants, enforced on every transaction as a last line of defense (see [section 3.16](#316-invariants)), and ordinary transactor preconditions, enforced only by the specific transaction type that could violate them. Both are stated together here for readability, but they are checked by different code paths._
+_NOTE: "Invariant Checks" sections in this spec (here and in [3.3.7](#337-invariants), [3.4.7](#347-invariants), [3.5.6](#356-invariants)) mix two kinds of rules: true runtime invariants, enforced on every transaction as a last line of defense (see [section 3.15](#315-invariants)), and ordinary transactor preconditions, enforced only by the specific transaction type that could violate them. Both are stated together here for readability, but they are checked by different code paths._
 
 ##### 3.2.3.1. Allowed Ledger Entry Types
 
@@ -200,7 +200,7 @@ The `Sponsor` field **must not** appear on:
 - `FeeSettings` objects (global ledger objects)
 - `NegativeUNL` objects (global ledger objects)
 - Objects owned by [pseudo-accounts](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (e.g. AMM, Vault/SAV/LP, Loan).
-- Pseudo-accounts themselves (e.g. for AMM, SAV, Loan). See [section 3.15.3](#3153-pseudo-accounts).
+- Pseudo-accounts themselves (e.g. for AMM, SAV, Loan). See [section 3.14.3](#3143-pseudo-accounts).
 
 ##### 3.2.3.2. Constraints
 
@@ -306,7 +306,7 @@ The object must be deleted before either party can be deleted. Either the sponso
 
 #### 3.3.7. Invariants
 
-The following rules must always hold for a `Sponsorship` object. The `SponsorshipSet` checks in [section 3.7.4](#374-failure-conditions) enforce them. No invariant checker tests them (see [section 3.16](#316-invariants)), except that the "XRP is not created" invariant counts `FeeAmount` as XRP.
+The following rules must always hold for a `Sponsorship` object. The `SponsorshipSet` checks in [section 3.7.4](#374-failure-conditions) enforce them. No invariant checker tests them (see [section 3.15](#315-invariants)), except that the "XRP is not created" invariant counts `FeeAmount` as XRP.
 
 - `Owner != Sponsee` (an account cannot create a `Sponsorship` object with itself as both sponsor and sponsee)
 - `FeeAmount >= 0` AND `FeeAmount` is denominated in XRP (drops)
@@ -393,7 +393,7 @@ acctReserve * acct.SponsoringAccountCount
 }
 $$
 
-_Note: Some transactions waive the object reserve for a sponsee under certain conditions (e.g. the first two trust lines when `OwnerCount < 2`). These carve-outs apply only to the sponsee's own reserve obligation and **do not** carry over to the sponsor — the sponsor always pays the full object reserve when sponsoring. See [section 3.15.2](#3152-reserve-carve-outs)._
+_Note: Some transactions waive the object reserve for a sponsee under certain conditions (e.g. the first two trust lines when `OwnerCount < 2`). These carve-outs apply only to the sponsee's own reserve obligation and **do not** carry over to the sponsor — the sponsor always pays the full object reserve when sponsoring. See [section 3.14.2](#3142-reserve-carve-outs)._
 
 #### 3.4.6. Deletion
 
@@ -407,18 +407,18 @@ An `AccountRoot` is deleted with `AccountDelete`. Sponsorship adds these rules (
 
 The following rules must hold for `AccountRoot` objects with sponsorship fields:
 
-- `SponsoredOwnerCount <= OwnerCount` (cannot have more sponsored objects than total owned objects). The `SponsorshipOwnerCountsMatch` invariant checker tests this (see [section 3.16.5](#3165-ownercount-covers-sponsoredownercount)).
+- `SponsoredOwnerCount <= OwnerCount` (cannot have more sponsored objects than total owned objects). The `SponsorshipOwnerCountsMatch` invariant checker tests this (see [section 3.15.5](#3155-ownercount-covers-sponsoredownercount)).
 - If `Sponsor` is present, it must be a valid `AccountID` that exists on the ledger. The transactor checks enforce this. No invariant checker tests it.
 - The reserve calculation must always result in a non-negative value. All the counts are unsigned, so the result cannot be negative.
-- The `Sponsor`'s `SponsoringAccountCount` must be greater than 0. The transactor checks enforce this. The `SponsorshipAccountCountMatchesField` invariant checker tests only that the two values change together (see [section 3.16.4](#3164-sponsoringaccountcount-matches-sponsor-field-presence)).
+- The `Sponsor`'s `SponsoringAccountCount` must be greater than 0. The transactor checks enforce this. The `SponsorshipAccountCountMatchesField` invariant checker tests only that the two values change together (see [section 3.15.4](#3154-sponsoringaccountcount-matches-sponsor-field-presence)).
 
-**Global Invariant (referenced in section 3.16.2):**
+**Global Invariant (referenced in section 3.15.2):**
 
 Across all accounts in the ledger:
 
 $$\sum_{accounts} SponsoredOwnerCount = \sum_{accounts} SponsoringOwnerCount$$
 
-This ensures that every sponsored object is properly accounted for on both the sponsee and sponsor sides. In practice this is enforced as a **per-transaction delta equality** — no node computes a ledger-wide sum directly; the equality holds inductively from genesis because each transaction's `SponsoredOwnerCount` delta is checked against its `SponsoringOwnerCount` delta (see [section 3.16.2](#3162-balancing-sponsoredownercount-and-sponsoringownercount)).
+This ensures that every sponsored object is properly accounted for on both the sponsee and sponsor sides. In practice this is enforced as a **per-transaction delta equality** — no node computes a ledger-wide sum directly; the equality holds inductively from genesis because each transaction's `SponsoredOwnerCount` delta is checked against its `SponsoringOwnerCount` delta (see [section 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount)).
 
 #### 3.4.8. RPC Name
 
@@ -474,7 +474,7 @@ Each side of a trust line holds its own reserve, as shown by `lsfLowReserve` and
 
 - When a reserve-sponsored `TrustSet` sets the reserve for the side of `tx.Account`, the sponsor pays that side's reserve, and the matching `LowSponsor` or `HighSponsor` field is set to the sponsor. The reserve of the other side is never sponsored by `tx.Sponsor`.
 - When the reserve of a side is cleared, the matching `LowSponsor` or `HighSponsor` field is removed, and the sponsor's `SponsoringOwnerCount` and the account's `SponsoredOwnerCount` are decremented.
-- The trust line reserve carve-out (no reserve check while the account's owner count is below 2) does not apply when the transaction has a reserve sponsor. The sponsor always pays the full object reserve (see [section 3.15.2](#3152-reserve-carve-outs)).
+- The trust line reserve carve-out (no reserve check while the account's owner count is below 2) does not apply when the transaction has a reserve sponsor. The sponsor always pays the full object reserve (see [section 3.14.2](#3142-reserve-carve-outs)).
 
 #### 3.5.5. Deletion
 
@@ -645,7 +645,7 @@ _Note: if a transaction doesn't charge a fee (such as an account's first `SetReg
 ###### 3.6.3.3.1. Data Verification
 
 1. The transaction does not support reserve sponsorship — see [section 3.6.3.4](#3634-transactions-that-cannot-be-sponsored) (`temINVALID_FLAG`).
-2. The transaction includes an `sfDelegate` field and `spfSponsorReserve` is enabled (reserve sponsorship combined with permissioned delegation is disallowed, see [section 3.15.1](#3151-permissioned-delegation)) (`temINVALID`). This check runs in preclaim, before the `Sponsor` existence check in [section 3.6.3.1.2](#36312-protocol-level-failures).
+2. The transaction includes an `sfDelegate` field and `spfSponsorReserve` is enabled (reserve sponsorship combined with permissioned delegation is disallowed, see [section 3.14.1](#3141-permissioned-delegation)) (`temINVALID`). This check runs in preclaim, before the `Sponsor` existence check in [section 3.6.3.1.2](#36312-protocol-level-failures).
 
 ###### 3.6.3.3.2. Protocol-Level Failures
 
@@ -691,7 +691,7 @@ Transaction types not on this list (e.g. `OfferCreate`, `TicketCreate`, `NFToken
   - `Batch` does not create any objects on its own, and therefore its use in the outer transaction would be confusing, as users may think that that means that all inner transactions are sponsored. The inner transactions should use `spfSponsorReserve` instead. See [section 3.11](#311-transaction-batch) for the full rules on sponsorship of `Batch` and its inner transactions.
 - All [pseudo-transactions](https://xrpl.org/docs/references/protocol/transactions/pseudo-transaction-types/pseudo-transaction-types) (currently `EnableAmendment`, `SetFee`, and `UNLModify`)
   - They are not on the allow-list, and they have no fee and create no reserve for any one account.
-- Transactions whose `tx.Account` is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts). A pseudo-account cannot sign a transaction. For a ledger object owned by a pseudo-account, `spfSponsorReserve` has no effect: the object is not sponsored, and the transaction does not fail. See [section 3.15.3](#3153-pseudo-accounts).
+- Transactions whose `tx.Account` is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts). A pseudo-account cannot sign a transaction. For a ledger object owned by a pseudo-account, `spfSponsorReserve` has no effect: the object is not sponsored, and the transaction does not fail. See [section 3.14.3](#3143-pseudo-accounts).
 - `SponsorshipSet` itself — the reserve for a newly-created `Sponsorship` object cannot be sponsored via `spfSponsorReserve` on the outer transaction (though the outer transaction's _fee_ can still be sponsored via `spfSponsorFee`; see [section 3.7.5](#375-state-changes)).
 
 Also, many transactions, such as `AccountSet`, will have no change in output when using the `spfSponsorReserve` flag, if they do not create any new objects or accounts.
@@ -709,7 +709,7 @@ If the transaction fails with a `tec` code and its other changes are discarded, 
 ##### 3.6.4.2. Reserve Sponsorship State Changes
 
 1. Any non-account ledger entry created as part of the transaction whose owner is `tx.Account` will have a `Sponsor` field pointing at `tx.Sponsor`. **Account** creation is a separate mechanism: a new `AccountRoot` is only sponsored when the creating `Payment` sets `tfSponsorCreatedAccount` (see [section 3.9.2](#392-flags)), and its `Sponsor` is unconditionally `tx.Account`, not `tx.Sponsor`. There is no third-party `spfSponsorReserve` path for account creation; `spfSponsorReserve` on a `Payment` only affects objects created for `tx.Account` (see [section 3.6.3.4](#3634-transactions-that-cannot-be-sponsored)).
-2. A reserve sponsor only ever covers objects owned by `tx.Account`. If an allow-listed transaction creates or modifies a ledger object whose owner is some other account (e.g. `Clawback` adjusting the holder's trust line), that object's reserve is simply left **unsponsored** and its own owner continues to bear it — this is not an error, and the transaction still succeeds. The same is true for objects owned by a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts); see [section 3.15.3](#3153-pseudo-accounts).
+2. A reserve sponsor only ever covers objects owned by `tx.Account`. If an allow-listed transaction creates or modifies a ledger object whose owner is some other account (e.g. `Clawback` adjusting the holder's trust line), that object's reserve is simply left **unsponsored** and its own owner continues to bear it — this is not an error, and the transaction still succeeds. The same is true for objects owned by a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts); see [section 3.14.3](#3143-pseudo-accounts).
 3. The sponsor's `SponsoringOwnerCount` field will be incremented by the number of objects that are sponsored as a part of the transaction, and the `SponsoringAccountCount` field will be incremented by the number of new accounts that are sponsored as a part of the transaction.
 4. The sponsee's `SponsoredOwnerCount` field will be incremented by the number of objects that are sponsored as a part of the transaction.
 5. The `SponsoredOwnerCount`, `SponsoringOwnerCount`, and `SponsoringAccountCount` fields will be decremented when those objects/accounts are deleted.
@@ -779,7 +779,7 @@ These checks run in preflight, in this order:
 These checks run in preclaim, in this order:
 
 1. The `CounterpartySponsor` (the sponsor) or the `Sponsee` does not exist on the ledger (`tecNO_DST`)
-2. `Sponsee` **or** `CounterpartySponsor` is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (`tecPSEUDO_ACCOUNT` — see [section 3.15.3](#3153-pseudo-accounts))
+2. `Sponsee` **or** `CounterpartySponsor` is a [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (`tecPSEUDO_ACCOUNT` — see [section 3.14.3](#3143-pseudo-accounts))
 3. If `tfDeleteObject` is enabled, the `Sponsorship` object does not exist (`tecNO_ENTRY`)
 4. Applying `RemainingOwnerCountDelta` to the object's current `RemainingOwnerCount` would overflow past the maximum `UInt32` value (`tecLIMIT_EXCEEDED`)
 5. On creation, `FeeAmountDelta` is present and not positive, or `RemainingOwnerCountDelta` is present and not positive — each is checked independently, so a negative value on either field fails even if the other field would establish a valid budget (`tecNO_PERMISSION`)
@@ -790,7 +790,7 @@ These checks run when the transaction is applied:
 7. On creation, a `FeeAmountDelta` is greater than the sponsor's current balance (after this transaction's fee, if the sponsor pays it) (`tecUNFUNDED`)
 8. On creation, the sponsor's current balance, less `FeeAmountDelta`, is below its reserve with the new `Sponsorship` object included (`tecUNFUNDED`). The reserve of the new object is not sponsored (see [section 3.6.3.4](#3634-transactions-that-cannot-be-sponsored)).
 9. On an update, a positive `FeeAmountDelta` is greater than the sponsor's current balance (`tecUNFUNDED`)
-10. On an update with `FeeAmountDelta` (positive or negative), the sponsor's balance after the delta is applied is below its reserve (`tecUNFUNDED`)
+10. On an update with `FeeAmountDelta`, the sponsor's balance after the delta is applied is below its reserve (`tecUNFUNDED`). This check also runs for a negative `FeeAmountDelta` (a refund): a sponsor that is still below its reserve after the refund cannot reduce `FeeAmount`. `tfDeleteObject` runs no reserve check and returns all of `FeeAmount` to the sponsor.
 
 #### 3.7.5. State Changes
 
@@ -1170,7 +1170,7 @@ Specifically:
   - An inner transaction that does not need to be co-signed for sponsorship omits `SponsorSignature` entirely, and its sponsor then needs no `BatchSigners` entry.
   - An inner transaction's `SponsorSignature` **must not** have any of `SigningPubKey`, `TxnSignature`, or `Signers` populated; a populated field is rejected (see failure conditions below). Any signature authorizing sponsorship of an inner transaction is provided via the outer `Batch` transaction's `BatchSigners` list instead.
 - Where a `BatchSigners` entry is required per the rule above, the required set is matched exactly: every required sponsor must appear, no extras are permitted, and the array must be sorted and free of duplicates. One signer entry authorizes the sponsorship of every inner transaction that names that account as `Sponsor`. A sponsor that is the outer `Batch` account itself is not added to the required set — the outer account already signs the `Batch` — and in fact **must not** appear in `BatchSigners`.
-- Fee and reserve resolution for an inner transaction otherwise follows the standard rules in [sections 3.6.3.2](#3632-fee-sponsorship-failures), [3.6.3.3](#3633-reserve-sponsorship-failures), and [section 3.15](#315-feature-interactions).
+- Fee and reserve resolution for an inner transaction otherwise follows the standard rules in [sections 3.6.3.2](#3632-fee-sponsorship-failures), [3.6.3.3](#3633-reserve-sponsorship-failures), and [section 3.14](#314-feature-interactions).
 - Inner transactions **must not** have `SponsorFlags.spfSponsorFee` enabled, as the outer `Batch` transaction pays the fee for all inner transactions.
 
 #### 3.11.4. Transaction Fee
@@ -1270,7 +1270,7 @@ If neither condition is satisfied, the transaction fails with `terNO_PERMISSION`
 
 #### 3.12.2. Interaction with Permissioned Delegation
 
-There is no separate granular permission that bypasses either of the two mechanisms above. Reserve sponsorship (`spfSponsorReserve`) combined with `sfDelegate` is unconditionally rejected with `temINVALID`, regardless of any granted permissions (see [section 3.15.1](#3151-permissioned-delegation)). Fee sponsorship (`spfSponsorFee`) is unaffected by delegation.
+There is no separate granular permission that bypasses either of the two mechanisms above. Reserve sponsorship (`spfSponsorReserve`) combined with `sfDelegate` is unconditionally rejected with `temINVALID`, regardless of any granted permissions (see [section 3.14.1](#3141-permissioned-delegation)). Fee sponsorship (`spfSponsorFee`) is unaffected by delegation.
 
 ### 3.13. RPC: `account_objects`
 
@@ -1367,135 +1367,18 @@ In addition to the `account_objects` filter above, the existing [`ledger_entry` 
 }
 ```
 
-### 3.14. RPC: `account_sponsoring`
-
-The `account_sponsoring` RPC method is used to fetch a list of objects that an account is sponsoring; namely, a list of objects where the `Sponsor` is the given account. It has a very similar API to the [`account_objects` method](https://xrpl.org/account_objects.html).
-
-_NOTE: This method is not part of the `Sponsor` amendment, and no server implements it. rippled does not have it, because it would need another database to keep track of the sponsorship relationships, which would be too expensive to maintain in rippled. It is a proposed method for Clio, and Clio does not implement it yet. The rest of this section is the proposed design. Until a server implements it, use `account_objects` with `sponsored: true` on the sponsee, or scan the ledger with `ledger_data`._
-
-#### 3.14.1. Request Fields
-
-| Field Name               | Required? | JSON Type            | Description                                                                                                             |
-| ------------------------ | --------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `account`                | Yes       | `string`             | The sponsor in question.                                                                                                |
-| `deletion_blockers_only` | No        | `boolean`            | If `true`, the response only includes objects that would block this account from being deleted. The default is `false`. |
-| `ledger_hash`            | No        | `string`             | A hash representing the ledger version to use.                                                                          |
-| `ledger_index`           | No        | `number` or `string` | The ledger index of the ledger to use, or a shortcut string to choose a ledger automatically.                           |
-| `limit`                  | No        | `number`             | The maximum number of objects to include in the results.                                                                |
-| `marker`                 | No        | `any`                | Value from a previous paginated response. Resume retrieving data where that response left off.                          |
-| `type`                   | No        | `string`             | Filter results by a ledger entry type. Some examples are `offer` and `escrow`.                                          |
-
-#### 3.14.2. Response Fields
-
-The response fields are nearly identical to `account_objects`.
-
-| Field Name             | Always Present? | JSON Type | Description                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ---------------------- | --------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `account`              | Yes             | `string`  | The account this request corresponds to.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `sponsored_objects`    | Yes             | `array`   | Array of ledger entries for which the queried `account` is the reserve sponsor — i.e. entries whose `Sponsor` field (or `HighSponsor`/`LowSponsor`, for `RippleState`) equals the given account — plus sponsored `AccountRoot`s and `Sponsorship` objects owned by this account. Each member is a ledger entry in its raw ledger format. This may contain fewer entries than the maximum specified in the `limit` field. |
-| `ledger_hash`          | No              | `string`  | The identifying hash of the ledger that was used to generate this response.                                                                                                                                                                                                                                                                                                                                              |
-| `ledger_index`         | No              | `number`  | The ledger index of the ledger that was used to generate this response.                                                                                                                                                                                                                                                                                                                                                  |
-| `ledger_current_index` | No              | `number`  | The ledger index of the open ledger that was used to generate this response.                                                                                                                                                                                                                                                                                                                                             |
-| `limit`                | No              | `number`  | The limit that was used in this request, if any.                                                                                                                                                                                                                                                                                                                                                                         |
-| `marker`               | No              | `any`     | Server-defined value indicating the response is paginated. Pass this to the next call to resume where this call left off. Omitted when there are no additional pages after this one.                                                                                                                                                                                                                                     |
-| `validated`            | No              | `boolean` | If `true`, the information in this response comes from a validated ledger version. Otherwise, the information is subject to change.                                                                                                                                                                                                                                                                                      |
-
-#### 3.14.3. Failure Conditions
-
-1. Any of the [universal error types](https://xrpl.org/docs/references/http-websocket-apis/api-conventions/error-formatting#universal-errors).
-2. `invalidParams` - One or more fields are specified incorrectly, or one or more required fields are missing.
-3. `actNotFound` - The [address](https://xrpl.org/docs/references/protocol/data-types/basic-data-types#addresses) specified in the `account` field of the request does not correspond to an account in the ledger.
-4. `lgrNotFound` - The ledger specified by the `ledger_hash` or `ledger_index` does not exist, or it does exist but the server does not have it.
-
-#### 3.14.4. Example Request
-
-```json
-{
-  "command": "account_sponsoring",
-  "account": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
-  "ledger_index": "validated",
-  "limit": 10
-}
-```
-
-#### 3.14.5. Example Response
-
-```json
-{
-  "account": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
-  "sponsored_objects": [
-    {
-      "Balance": {
-        "currency": "USD",
-        "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
-        "value": "100"
-      },
-      "Flags": 131072,
-      "HighLimit": {
-        "currency": "USD",
-        "issuer": "rQrXobBmM2sfYftynh1U2kT8eFfFyfSLDQ",
-        "value": "1000"
-      },
-      "HighNode": "0000000000000000",
-      "HighSponsor": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
-      "LedgerEntryType": "RippleState",
-      "LowLimit": {
-        "currency": "USD",
-        "issuer": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
-        "value": "0"
-      },
-      "LowNode": "0000000000000000",
-      "PreviousTxnID": "E3FE6EA3D48F0C2B639448020EA4F03D4F4F8FFDB243A852A0F59177921B4879",
-      "PreviousTxnLgrSeq": 14090896,
-      "index": "9ED4406351B7A511A012A9B5E7FE4059FA2F7650621379C0013492C315E25B97"
-    },
-    {
-      "Account": "rMXRPSjSGtR4Jz7wRbwy4NqcTCUTTSqDLp",
-      "Balance": "1000000",
-      "Flags": 0,
-      "LedgerEntryType": "AccountRoot",
-      "OwnerCount": 3,
-      "PreviousTxnID": "0D5FB50FA65C9FE1538FD7E398FFFE9D1908DFA4576D8D7A020040686F93C77D",
-      "PreviousTxnLgrSeq": 14091574,
-      "Sequence": 1,
-      "Sponsor": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
-      "index": "13F1A95D7AAB7108D5CE7EEAF504B2894B8C674E6D68499076441C4837282BF8"
-    },
-    {
-      "LedgerEntryType": "Sponsorship",
-      "Owner": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
-      "Sponsee": "rGbcDiTQCUUNqRthSqjyX6LXyadpCEXASH",
-      "FeeAmount": "5000000",
-      "MaxFee": "10000",
-      "RemainingOwnerCount": 5,
-      "OwnerNode": "0000000000000000",
-      "SponseeNode": "0000000000000000",
-      "Flags": 0,
-      "PreviousTxnID": "B044D38610A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B",
-      "PreviousTxnLgrSeq": 14091600,
-      "index": "2B42F8F4E3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3"
-    }
-  ],
-  "ledger_hash": "4C99E5F63C0D0B1C2283D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3",
-  "ledger_index": 14091625,
-  "validated": true
-}
-```
-
-The hash values in this example are placeholders.
-
-### 3.15. Feature Interactions
+### 3.14. Feature Interactions
 
 Sponsorship is a cross-cutting feature that touches almost every transaction type and interacts with several other XRPL features. This section is a catch-all for those interactions. The normative mechanics live in the per-feature sections above; this section consolidates the resolution rules so they can be reasoned about in one place.
 
-#### 3.15.1. Permissioned Delegation
+#### 3.14.1. Permissioned Delegation
 
 Sponsorship and permissioned delegation ([XLS-75 §3.3.1.1](../XLS-0075-permission-delegation/README.md#3311-delegate)) can both appear on the same transaction. The rules are as follows:
 
 - **Pre-funded sponsorship follows the transaction signer.** When a Delegate submits a transaction on behalf of `tx.Account`, the resolved sponsor is the one recorded against the delegate, regardless of who submitted the transaction. The `tx.Account`'s own sponsors are not consulted. The sponsor relationship with the Delegate is the one that is used.
 - **Reserve sponsorship + Delegation is blocked** (for now). If `spfSponsorReserve` and `tx.Delegate` are both included, the transaction fails with `temINVALID` (see [section 3.6.3.3.1](#36331-data-verification)). The combinatorial test surface across every transaction type is too large to cover confidently in V1; this case is a candidate for a future amendment.
 
-#### 3.15.2. Reserve Carve-outs
+#### 3.14.2. Reserve Carve-outs
 
 The base protocol grants several reserve carve-outs to ordinary accounts — for example, the first two trust lines are free (`OwnerCount < 2`), and certain transactions skip the reserve check entirely. These carve-outs interact with sponsorship as follows:
 
@@ -1505,7 +1388,7 @@ The base protocol grants several reserve carve-outs to ordinary accounts — for
 
 The per-transaction sections (§3.9+) document the specific reserve behavior for each transaction type.
 
-#### 3.15.3. Pseudo-Accounts
+#### 3.14.3. Pseudo-Accounts
 
 [Pseudo-accounts](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) (AMM, Vault/SAV/LP, Loan, and any future pseudo-account types) interact with sponsorship under two rules:
 
@@ -1514,14 +1397,12 @@ The per-transaction sections (§3.9+) document the specific reserve behavior for
 
 **Reserve waiver:** in the rare case where a pseudo-account is the sole owner of an object, the reserve for that object is waived entirely. This is unchanged from existing pseudo-account semantics and is not a sponsorship behavior.
 
-_Open question: the full set of pseudo-account interactions for lending and vault contexts is still being scoped. Refinements may follow in a subsequent revision._
-
-#### 3.15.4. `simulate` and the Transaction Queue
+#### 3.14.4. `simulate` and the Transaction Queue
 
 - **`simulate` autofill.** The [`simulate` RPC method](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/transaction-methods/simulate) autofills empty `SponsorSignature.SigningPubKey`/`Signers` fields for a sponsored transaction, the same way it autofills the primary transaction's own signing fields. This allows a sponsored transaction to be dry-run without a real sponsor signature. If `SponsorSignature` is not an object, or it already has a non-empty `TxnSignature`, the request fails (`invalidParams` or `transactionSigned`).
 - **Fee-sponsored transactions cannot be queued.** A transaction with `spfSponsorFee` enabled is not eligible for the [transaction queue](https://xrpl.org/docs/concepts/transactions/transaction-queue) — it is rejected with `telCAN_NOT_QUEUE` if it would otherwise need to be queued, the same treatment given to delegated (`sfDelegate`) transactions. A fee-sponsored transaction that doesn't clear the open ledger must be resubmitted rather than waiting in the queue.
 
-### 3.16. Invariants
+### 3.15. Invariants
 
 An [invariant](https://xrpl.org/docs/concepts/consensus-protocol/invariant-checking/) is a statement, usually an equation, that must always be true for every valid ledger state on the XRPL. Invariant checks serve as a last line of defense against bugs; the `tecINVARIANT_FAILED` error is thrown if an invariant is violated (which ideally should never happen).
 
@@ -1529,46 +1410,46 @@ These invariant checkers test sponsorship at rippled 3.5.0:
 
 | Invariant checker                     | What it checks                                                                                                                                                                                 | Enforced when                                                                     |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `SponsorshipOwnerCountsMatch`         | [Sections 3.16.2](#3162-balancing-sponsoredownercount-and-sponsoringownercount), [3.16.3](#3163-per-object-owner-count-cross-check), and [3.16.5](#3165-ownercount-covers-sponsoredownercount) | Always (no amendment gate)                                                        |
-| `SponsorshipAccountCountMatchesField` | [Section 3.16.4](#3164-sponsoringaccountcount-matches-sponsor-field-presence)                                                                                                                  | Always (no amendment gate)                                                        |
-| `AccountRootsDeletedClean`            | [Section 3.16.6](#3166-pseudo-accounts-and-deleted-accounts), deleted accounts                                                                                                                 | `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled |
-| `ValidPseudoAccounts`                 | [Section 3.16.6](#3166-pseudo-accounts-and-deleted-accounts), pseudo-accounts                                                                                                                  | `SingleAssetVault` is enabled                                                     |
-| `XRPNotCreated`                       | [Section 3.16.7](#3167-xrp-is-not-created)                                                                                                                                                     | Always                                                                            |
+| `SponsorshipOwnerCountsMatch`         | [Sections 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount), [3.15.3](#3153-per-object-owner-count-cross-check), and [3.15.5](#3155-ownercount-covers-sponsoredownercount) | Always (no amendment gate)                                                        |
+| `SponsorshipAccountCountMatchesField` | [Section 3.15.4](#3154-sponsoringaccountcount-matches-sponsor-field-presence)                                                                                                                  | Always (no amendment gate)                                                        |
+| `AccountRootsDeletedClean`            | [Section 3.15.6](#3156-pseudo-accounts-and-deleted-accounts), deleted accounts                                                                                                                 | `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled |
+| `ValidPseudoAccounts`                 | [Section 3.15.6](#3156-pseudo-accounts-and-deleted-accounts), pseudo-accounts                                                                                                                  | `SingleAssetVault` is enabled                                                     |
+| `XRPNotCreated`                       | [Section 3.15.7](#3157-xrp-is-not-created)                                                                                                                                                     | Always                                                                            |
 
 No invariant checker tests the rules in [sections 3.2.3.2](#3232-constraints), [3.3.7](#337-invariants), and [3.5.6](#356-invariants) (for example, that a `Sponsor` account exists, that `Owner != Sponsee`, or that `LowSponsor` needs `lsfLowReserve`). The transactor checks enforce them.
 
-#### 3.16.1. Tracking Owner Counts
+#### 3.15.1. Tracking Owner Counts
 
 A transaction that creates an unsponsored ledger object increments the owner's `OwnerCount` by the object's owner count (usually 1). A transaction that creates a sponsored ledger object also increments the owner's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` by the same amount. The opposite happens when a ledger object is deleted.
 
 The equivalent also should happen with `SponsoringAccountCount` and the `Sponsor` field of an `AccountRoot`.
 
-No invariant checker tests the `OwnerCount` changes directly. [Sections 3.16.2](#3162-balancing-sponsoredownercount-and-sponsoringownercount) to [3.16.5](#3165-ownercount-covers-sponsoredownercount) test the sponsorship counts.
+No invariant checker tests the `OwnerCount` changes directly. [Sections 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount) to [3.15.5](#3155-ownercount-covers-sponsoredownercount) test the sponsorship counts.
 
-#### 3.16.2. Balancing `SponsoredOwnerCount` and `SponsoringOwnerCount`
+#### 3.15.2. Balancing `SponsoredOwnerCount` and `SponsoringOwnerCount`
 
 $$\sum_{accounts} Account.SponsoredOwnerCount = \sum_{accounts} Account.SponsoringOwnerCount$$
 
 In other words, the sum of all accounts' `SponsoredOwnerCount`s must be equal to the sum of all accounts' `SponsoringOwnerCount`s. This ensures that every sponsored object is logged as being sponsored and also has a sponsor. This holds inductively rather than being checked directly: the invariant checker verifies it per-transaction (each transaction's `SponsoredOwnerCount` delta must equal its `SponsoringOwnerCount` delta), not as a full ledger scan.
 
-#### 3.16.3. Per-Object Owner-Count Cross-Check
+#### 3.15.3. Per-Object Owner-Count Cross-Check
 
-In addition to the aggregate balance in [section 3.16.2](#3162-balancing-sponsoredownercount-and-sponsoringownercount), the transaction-level delta of `SponsoredOwnerCount` must equal the transaction-level delta of the owner-count contribution of the sponsored ledger entries actually created/deleted/modified in that transaction (computed per-ledger-entry-type: each of `HighSponsor` and `LowSponsor` on a `RippleState` contributes 1, and any other entry with `Sponsor` contributes its owner count, for example `2 + len(SignerEntries)` for a legacy `SignerList`). This cross-checks the counters against the real sponsored objects, not just against each other.
+In addition to the aggregate balance in [section 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount), the transaction-level delta of `SponsoredOwnerCount` must equal the transaction-level delta of the owner-count contribution of the sponsored ledger entries actually created/deleted/modified in that transaction (computed per-ledger-entry-type: each of `HighSponsor` and `LowSponsor` on a `RippleState` contributes 1, and any other entry with `Sponsor` contributes its owner count, for example `2 + len(SignerEntries)` for a legacy `SignerList`). This cross-checks the counters against the real sponsored objects, not just against each other.
 
-#### 3.16.4. `SponsoringAccountCount` Matches `Sponsor` Field Presence
+#### 3.15.4. `SponsoringAccountCount` Matches `Sponsor` Field Presence
 
 The transaction-level delta of `SponsoringAccountCount` (summed across all accounts) must equal the transaction-level delta of the number of `AccountRoot` objects that have a `Sponsor` field present. This ensures every account-level sponsorship recorded via `SponsoringAccountCount` corresponds to exactly one sponsored `AccountRoot`.
 
-#### 3.16.5. `OwnerCount` Covers `SponsoredOwnerCount`
+#### 3.15.5. `OwnerCount` Covers `SponsoredOwnerCount`
 
 For every `AccountRoot` that a transaction creates or modifies (and does not delete), `OwnerCount` must be greater than or equal to `SponsoredOwnerCount`.
 
-#### 3.16.6. Pseudo-Accounts and Deleted Accounts
+#### 3.15.6. Pseudo-Accounts and Deleted Accounts
 
 - A [pseudo-account](https://xrpl.org/docs/concepts/accounts/pseudo-accounts) must not have a `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount`, or `SponsoringAccountCount` field.
 - An `AccountRoot` that a transaction deletes must not have a `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount`, or `SponsoringAccountCount` field.
 
-#### 3.16.7. XRP Is Not Created
+#### 3.15.7. XRP Is Not Created
 
 The XRP in `Sponsorship.FeeAmount` is part of the total XRP that the "XRP is not created" invariant counts, with the XRP in `AccountRoot.Balance`, `PayChannel`, and `Escrow`. A transaction that moves XRP between an account balance and a `FeeAmount` does not change the total.
 
@@ -1808,7 +1689,7 @@ Legacy tooling that does not understand the new sponsorship fields may experienc
 
 - **Display Issues**: Tools may not correctly display or interpret `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount`, and `SponsoringAccountCount` fields.
 - **Reserve Calculations**: Tools that calculate required reserves may produce incorrect results if they do not account for the new reserve formula.
-- **RPC Methods**: The `sponsored` filter on `account_objects` and the `sponsorship` object of `ledger_entry` will not be available in tools that have not been updated. The proposed `account_sponsoring` method is not implemented (see [section 3.14](#314-rpc-account_sponsoring)).
+- **RPC Methods**: The `sponsored` filter on `account_objects` and the `sponsorship` object of `ledger_entry` will not be available in tools that have not been updated. The proposed `account_sponsoring` method is not implemented (see [Appendix C](#appendix-c-proposed-account_sponsoring-rpc-method)).
 - **Transaction Construction**: Tools will need updates to support constructing transactions with the `Sponsor` field and handling the dual-signature flow.
 
 Applications should be updated to recognize and handle these new fields to provide accurate information to users.
@@ -1963,15 +1844,6 @@ This section outlines the testing strategy for the sponsored fees and reserves f
 - Test pagination with `sponsored` filter
 - Test interaction with `type` filter
 
-**`account_sponsoring` RPC Method (when a server implements it):**
-
-- Retrieve all objects sponsored by an account
-- Test pagination with `limit` and `marker`
-- Test `deletion_blockers_only` filter
-- Test with various `type` filters
-- Verify correct response format and field presence
-- Test error conditions: invalid account, missing ledger
-
 ### 6.6. Performance and Stress Tests
 
 - Create maximum number of sponsored objects per account
@@ -2106,3 +1978,120 @@ Currently, only the global signer list is supported. Another `SignerListID` valu
 - [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. `SponsorSignature` signature prefixes, and the reserve check when a `SponsorshipTransfer` ends the sponsorship of an object.
 - [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. `SponsorSignature` key and `Signers` checks, and the zero `ObjectID` check on `SponsorshipTransfer`.
 - [XLS-68.3](./68.3-cosign/README.md): `Cosign` (Draft). Reserve sponsorship of a `TransactionProposal`, and the `SponsorshipTransfer` check of a proposed transaction.
+
+## Appendix C: Proposed `account_sponsoring` RPC Method
+
+The `account_sponsoring` RPC method is used to fetch a list of objects that an account is sponsoring; namely, a list of objects where the `Sponsor` is the given account. It has a very similar API to the [`account_objects` method](https://xrpl.org/account_objects.html).
+
+_NOTE: This method is not part of the `Sponsor` amendment, and no server implements it. rippled does not have it, because it would need another database to keep track of the sponsorship relationships, which would be too expensive to maintain in rippled. It is a proposed method for Clio, and Clio does not implement it yet. The rest of this appendix is the proposed design. Until a server implements it, use `account_objects` with `sponsored: true` on the sponsee, or scan the ledger with `ledger_data`._
+
+### C.1: Request Fields
+
+| Field Name               | Required? | JSON Type            | Description                                                                                                             |
+| ------------------------ | --------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `account`                | Yes       | `string`             | The sponsor in question.                                                                                                |
+| `deletion_blockers_only` | No        | `boolean`            | If `true`, the response only includes objects that would block this account from being deleted. The default is `false`. |
+| `ledger_hash`            | No        | `string`             | A hash representing the ledger version to use.                                                                          |
+| `ledger_index`           | No        | `number` or `string` | The ledger index of the ledger to use, or a shortcut string to choose a ledger automatically.                           |
+| `limit`                  | No        | `number`             | The maximum number of objects to include in the results.                                                                |
+| `marker`                 | No        | `any`                | Value from a previous paginated response. Resume retrieving data where that response left off.                          |
+| `type`                   | No        | `string`             | Filter results by a ledger entry type. Some examples are `offer` and `escrow`.                                          |
+
+### C.2: Response Fields
+
+The response fields are nearly identical to `account_objects`.
+
+| Field Name             | Always Present? | JSON Type | Description                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------- | --------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `account`              | Yes             | `string`  | The account this request corresponds to.                                                                                                                                                                                                                                                                                                                                                                                 |
+| `sponsored_objects`    | Yes             | `array`   | Array of ledger entries for which the queried `account` is the reserve sponsor — i.e. entries whose `Sponsor` field (or `HighSponsor`/`LowSponsor`, for `RippleState`) equals the given account — plus sponsored `AccountRoot`s and `Sponsorship` objects owned by this account. Each member is a ledger entry in its raw ledger format. This may contain fewer entries than the maximum specified in the `limit` field. |
+| `ledger_hash`          | No              | `string`  | The identifying hash of the ledger that was used to generate this response.                                                                                                                                                                                                                                                                                                                                              |
+| `ledger_index`         | No              | `number`  | The ledger index of the ledger that was used to generate this response.                                                                                                                                                                                                                                                                                                                                                  |
+| `ledger_current_index` | No              | `number`  | The ledger index of the open ledger that was used to generate this response.                                                                                                                                                                                                                                                                                                                                             |
+| `limit`                | No              | `number`  | The limit that was used in this request, if any.                                                                                                                                                                                                                                                                                                                                                                         |
+| `marker`               | No              | `any`     | Server-defined value indicating the response is paginated. Pass this to the next call to resume where this call left off. Omitted when there are no additional pages after this one.                                                                                                                                                                                                                                     |
+| `validated`            | No              | `boolean` | If `true`, the information in this response comes from a validated ledger version. Otherwise, the information is subject to change.                                                                                                                                                                                                                                                                                      |
+
+### C.3: Failure Conditions
+
+1. Any of the [universal error types](https://xrpl.org/docs/references/http-websocket-apis/api-conventions/error-formatting#universal-errors).
+2. `invalidParams` - One or more fields are specified incorrectly, or one or more required fields are missing.
+3. `actNotFound` - The [address](https://xrpl.org/docs/references/protocol/data-types/basic-data-types#addresses) specified in the `account` field of the request does not correspond to an account in the ledger.
+4. `lgrNotFound` - The ledger specified by the `ledger_hash` or `ledger_index` does not exist, or it does exist but the server does not have it.
+
+### C.4: Example Request
+
+```json
+{
+  "command": "account_sponsoring",
+  "account": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
+  "ledger_index": "validated",
+  "limit": 10
+}
+```
+
+### C.5: Example Response
+
+```json
+{
+  "account": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
+  "sponsored_objects": [
+    {
+      "Balance": {
+        "currency": "USD",
+        "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+        "value": "100"
+      },
+      "Flags": 131072,
+      "HighLimit": {
+        "currency": "USD",
+        "issuer": "rQrXobBmM2sfYftynh1U2kT8eFfFyfSLDQ",
+        "value": "1000"
+      },
+      "HighNode": "0000000000000000",
+      "HighSponsor": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
+      "LedgerEntryType": "RippleState",
+      "LowLimit": {
+        "currency": "USD",
+        "issuer": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
+        "value": "0"
+      },
+      "LowNode": "0000000000000000",
+      "PreviousTxnID": "E3FE6EA3D48F0C2B639448020EA4F03D4F4F8FFDB243A852A0F59177921B4879",
+      "PreviousTxnLgrSeq": 14090896,
+      "index": "9ED4406351B7A511A012A9B5E7FE4059FA2F7650621379C0013492C315E25B97"
+    },
+    {
+      "Account": "rMXRPSjSGtR4Jz7wRbwy4NqcTCUTTSqDLp",
+      "Balance": "1000000",
+      "Flags": 0,
+      "LedgerEntryType": "AccountRoot",
+      "OwnerCount": 3,
+      "PreviousTxnID": "0D5FB50FA65C9FE1538FD7E398FFFE9D1908DFA4576D8D7A020040686F93C77D",
+      "PreviousTxnLgrSeq": 14091574,
+      "Sequence": 1,
+      "Sponsor": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
+      "index": "13F1A95D7AAB7108D5CE7EEAF504B2894B8C674E6D68499076441C4837282BF8"
+    },
+    {
+      "LedgerEntryType": "Sponsorship",
+      "Owner": "rpovzf6QeFY2WWHZqQJJcTNGC7Wtv3ev95",
+      "Sponsee": "rGbcDiTQCUUNqRthSqjyX6LXyadpCEXASH",
+      "FeeAmount": "5000000",
+      "MaxFee": "10000",
+      "RemainingOwnerCount": 5,
+      "OwnerNode": "0000000000000000",
+      "SponseeNode": "0000000000000000",
+      "Flags": 0,
+      "PreviousTxnID": "B044D38610A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B",
+      "PreviousTxnLgrSeq": 14091600,
+      "index": "2B42F8F4E3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3"
+    }
+  ],
+  "ledger_hash": "4C99E5F63C0D0B1C2283D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3",
+  "ledger_index": 14091625,
+  "validated": true
+}
+```
+
+The hash values in this example are placeholders.

@@ -58,7 +58,7 @@ Changes to parent [§3.8.5.1](../README.md#3851-data-verification) and [§3.8.5.
 
 #### 3.4.1. Per-Object Owner-Count Cross-Check
 
-Add to parent [§3.16.3](../README.md#3163-per-object-owner-count-cross-check):
+Add to parent [§3.15.3](../README.md#3153-per-object-owner-count-cross-check):
 
 - `Sponsor`: No change.
 - `Cosign`: A sponsored `TransactionProposal` contributes 5 owner-count units, or 10 if its proposed transaction is a `Batch` ([XLS-103 §3.2.6](../../XLS-0103-onchain-cosigner/README.md#326-invariants)).
