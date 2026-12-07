@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/129
   created: 2023-08-18
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Price Oracles on XRP Ledger
@@ -627,11 +627,22 @@ The statistics are the values that the rippled unit tests expect for this data s
 
 ## 4. Rationale
 
-TODO: content pass.
+- **One object for many token pairs.** A provider usually publishes prices for many token pairs at the same time. One `PriceOracle` holds up to 10 token pairs, so one `OracleSet` updates all of them. The reserve is 1 `OwnerCount` for 1 to 5 token pairs and 2 for 6 to 10, so a large object costs more than a small one, but less than one object for each pair.
+- **Owner and document ID in the object ID.** The object ID is calculated from `Owner` and `OracleDocumentID`. Thus a client can find an oracle without a search, and only the `Owner` can create, update, or delete it.
+- **`CURRENCY` type.** `BaseAsset` and `QuoteAsset` must hold XRP, standard currency codes, and other identifiers such as a CUSIP code. The 160-bit currency code layout of `AMOUNT` and `ISSUE` can hold all of these, so the new type uses the same layout and JSON form. A `PriceData` object does not identify an issuer, because a price applies to an asset, not to one issued token.
+- **Integer price and scale.** `AssetPrice` is an unsigned 64-bit integer and `Scale` is a power of 10. Thus the stored price has no rounding, and the price that the provider sends is the price that is stored.
+- **Outdated prices.** An update removes `AssetPrice` and `Scale` from each token pair that the transaction does not include. The token pair stays in the object, but a reader can see that the object has no current price for it. `get_aggregate_price` then uses the most recent price from the earlier versions of the object, if it can find one.
+- **Bounded `LastUpdateTime`.** `LastUpdateTime` must be within 300 seconds of the ledger close time, and each update must have a greater `LastUpdateTime` than the object. Thus the time in the object is close to the time that the ledger includes the update, and a provider cannot replace a price with an older one.
+- **Aggregation in an RPC.** The aggregate statistics are calculated by `get_aggregate_price`, not on the ledger. Different applications need different statistics, trim values, and time thresholds, and an RPC does not add transaction cost or ledger state. A client that needs a different method can read the objects with `ledger_entry`.
 
 ## 5. Security Considerations
 
-TODO: content pass.
+- **Trust in the provider.** The ledger does not verify that a price is correct. It verifies only that the `Owner` signed the `OracleSet`. A dApp must decide which providers it trusts, and can use more than one oracle with `get_aggregate_price`. A provider should protect the `Owner` account, for example with a [signer list](https://xrpl.org/set-up-multi-signing.html), because a compromised key can publish false prices.
+- **Outliers.** One wrong or manipulated price can move the mean. The `median` and the `trim` parameter (up to 25% from each end) decrease the effect of outliers. The `time_threshold` parameter removes prices that are much older than the most recent price.
+- **Old data.** An object can keep a price that its provider has not updated for a long time. `get_aggregate_price` returns `time`, the most recent `LastUpdateTime` in the data set, and does not check it against the current time. A client must check `time` and must not use prices that are too old for its use.
+- **Ledger validation.** The result of `get_aggregate_price` is from the ledger that the request selects. A result with `validated` set to `false` can change. A client that acts on a price should use a validated ledger.
+- **Text-form match.** `get_aggregate_price` matches `base_asset` and `quote_asset` by text form (see [§3.6.1.2](#3612-data-selection)). A client that sends a valid value in another form gets `objectNotFound`, not a wrong price.
+- **Resource use.** Each `PriceOracle` needs an owner reserve, which limits the number of objects that one account can create. `get_aggregate_price` accepts at most 200 oracles and reads at most 3 earlier transactions for each oracle, which limits the work of one request.
 
 # Appendix
 
