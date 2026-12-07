@@ -49,6 +49,8 @@ The design maintains the standard definition of OutstandingAmount (OA) as the su
   - a zero entry in the `CredentialIDs` field of `ConfidentialMPTSend` fails with `temMALFORMED`
 - `fixCleanup3_5_0`, as described in [XLS-96.2](./96.2-fix-cleanup-3_5_0/README.md):
   - the confidential `MPToken` deletion invariant no longer rejects the deletion of an `MPToken` that has only a public balance
+- `ConfidentialMPTKeyRotation` (Draft, not supported at rippled 3.5.0), as described in [XLS-96.3](./96.3-confidential-mpt-key-rotation/README.md):
+  - lets the issuer replace `IssuerEncryptionKey` and `AuditorEncryptionKey`, adds the key epoch fields, and rejects a confidential transaction whose mirrors are not current ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md))
 
 The parent specification also uses two earlier amendments. `DynamicMPT` ([XLS-94](../XLS-0094-dynamic-MPT/README.md)) is required for `ImmutableFlags` and for every `MPTokenIssuanceSet` change in §3.11. `Credentials` ([XLS-70](../XLS-0070-credentials/README.md)) is required for `CredentialIDs` in `ConfidentialMPTSend`.
 
@@ -1192,6 +1194,7 @@ The compact sigma proof adds only a small overhead compared to Bulletproof verif
 
 - [XLS-96.1](./96.1-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in the `CredentialIDs` field of `ConfidentialMPTSend` is malformed.
 - [XLS-96.2](./96.2-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. The confidential `MPToken` deletion invariant ignores the public balance.
+- [XLS-96.3](./96.3-confidential-mpt-key-rotation/README.md): `ConfidentialMPTKeyRotation` (Draft). Confidential MPT key rotation ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md)).
 
 # Acknowledgements
 

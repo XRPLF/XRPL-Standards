@@ -3,7 +3,7 @@
   title: Confidential MPToken Deletion Invariant
   description: Stops the confidential MPToken deletion invariant from rejecting the deletion of an MPToken that has only a public balance
   implementation: https://github.com/XRPLF/rippled/pull/8209
-  author: Chenna Keshava B S (@ckeshava)
+  author: Chenna Keshava B S <ckeshavabs@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
