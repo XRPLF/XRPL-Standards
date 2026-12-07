@@ -103,6 +103,8 @@ Do not restructure sections the code does not touch. Formatting belongs to `xls-
 
 - Fill each `TODO` section from the code and the existing text.
 - Behavior that no XLS owns (for example the generic payment engine or fee voting) goes in no spec, not even the nearest one. Report it as `unmapped` with the reason "no parent XLS".
+- An amendment that changes shared base protocol code (directory pages, the common preflight in `Transactor.cpp`, signing key checks) gets no patch in any spec, even when it changes a failure code that a spec lists. State such a failure without the amendment, for example "the owner directory cannot take another entry (`tecDIR_FULL`)".
+- A rule that one XLS owns (for example a check on `CredentialIDs`, which XLS-70 owns) is stated only in that XLS. Other specs link to it.
 - A mention of another XLS links to the exact section, not to the top of the spec.
 - If an edit renumbers sections or moves a patch folder, find every link to the old number or path in the other specs (`git grep`, including open PR branches that add links) and fix them, or list them for the author.
 
