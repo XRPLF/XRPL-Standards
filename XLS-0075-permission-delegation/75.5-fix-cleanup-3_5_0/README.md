@@ -3,7 +3,7 @@
   title: Permissions Element Type Check
   description: Rejects a DelegateSet whose Permissions array has an entry that is not a Permission object
   implementation: https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e; https://github.com/XRPLF/rippled/pull/8181
-  author: Mayukha Vadari <mvadari@ripple.com>, Yinyi Qian <yqian@ripple.com>, Ed Hennis <ed@ripple.com>
+  author: Denis Angell (@dangell7), Timur Yalymov (@tyalymov)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218

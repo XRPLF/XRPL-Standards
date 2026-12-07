@@ -3,12 +3,12 @@
   title: PaymentBurn Balance Limit
   description: Rejects a delegated PaymentBurn payment that is larger than the balance the account holds
   implementation: https://github.com/XRPLF/rippled/commit/c8e767afa4f8d4dc795ef74afe3dda636361888b
-  author: Mayukha Vadari <mvadari@ripple.com>, Yinyi Qian <yqian@ripple.com>, Ed Hennis <ed@ripple.com>
+  author: Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 75.4 PaymentBurn Balance Limit

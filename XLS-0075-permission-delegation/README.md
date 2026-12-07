@@ -48,6 +48,10 @@ The full set of available permissions is listed in [XLS-74 §3.2](../XLS-0074-ac
   - a delegated trust line `Payment` that uses only `PaymentBurn` fails with `terNO_DELEGATE_PERMISSION` if `Amount` is more than the balance that `Account` holds
 - `fixCleanup3_5_0`, as described in [XLS-75.5](./75.5-fix-cleanup-3_5_0/README.md):
   - a `DelegateSet` with a `Permissions` entry that is not a `Permission` object fails with `temMALFORMED`
+- `Cosign` (`Supported::No`, not enabled on any network), as described in [XLS-75.6](./75.6-cosign/README.md) (Draft):
+  - `TransactionProposalCreate` and `TransactionProposalCancel` are not delegable. The full specification is [XLS-103 §3.3.1](../XLS-0103-onchain-cosigner/README.md#331-fields) and [§3.5.1](../XLS-0103-onchain-cosigner/README.md#351-fields).
+- `ConfidentialMPTKeyRotation` (`Supported::No`, not enabled on any network), as described in [XLS-75.7](./75.7-confidential-mpt-key-rotation/README.md) (Draft):
+  - `ConfidentialMPTMirrorUpdate` is delegable, and `ConfidentialMPTHolderKeyUpdate` is not delegable. The full specification is [XLS-99 §3.13](../XLS-0099-confidential-mpt-key-rotation/README.md#313-permission-confidentialmptmirrorupdate) and [§3.14](../XLS-0099-confidential-mpt-key-rotation/README.md#314-permission-confidentialmptholderkeyupdate).
 
 ## 3. Specification
 
@@ -218,7 +222,7 @@ These transactions are not delegable:
 
 Any newly introduced transactions must remain `non-delegable` until they have been fully integrated and tested with the delegation amendment. Currently, the following transactions are not delegable: `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, `LoanPay`, and `SponsorshipTransfer`.
 
-All other transaction types are delegable. A tx-level permission for a transaction type that has its own amendment is accepted only when that amendment is enabled.
+All other transaction types are delegable. A tx-level permission for a transaction type that has its own amendment is accepted only when that amendment is enabled. For the transaction types of `Cosign` and `ConfidentialMPTKeyRotation`, see [XLS-75.6](./75.6-cosign/README.md) and [XLS-75.7](./75.7-confidential-mpt-key-rotation/README.md).
 
 A granular permission can apply to a transaction type that is not delegable. For example, `AccountDomainSet` applies to `AccountSet`. `DelegateSet` accepts these granular permissions.
 

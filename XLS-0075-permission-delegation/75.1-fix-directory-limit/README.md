@@ -3,12 +3,12 @@
   title: Delegate Owner Directory Limit
   description: Removes the owner-directory page limit for Delegate objects
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: Mayukha Vadari <mvadari@ripple.com>
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 75.1 Delegate Owner Directory Limit
