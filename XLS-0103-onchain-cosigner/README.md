@@ -216,7 +216,7 @@ This removes only the leftover object. Signatures already copied off-ledger stay
 
 The `ValidTransactionProposal` invariant checker tests invariants 2, 3, and 6 to 10, only while the `Cosign` amendment is enabled. Invariants 2, 3, and 6 apply to every `TransactionProposal` that a transaction creates or modifies; the checker also requires each array element to be a `Signer` (or `BatchSigner`) object with an `Account`. No invariant checker tests invariants 1, 4, and 5: the transactor checks enforce them (`TransactionProposalCreate` rejects a zero `Expiration`, §3.3.3.1, and `TransactionProposalSign` validates each signature, §3.4.3.2).
 
-The sponsorship owner-count invariants count a sponsored `TransactionProposal` as 5 owner-count units, or 10 for a `Batch` (§3.2.4, [XLS-68 §3.16.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3163-per-object-owner-count-cross-check)).
+The sponsorship owner-count invariants count a sponsored `TransactionProposal` as 5 owner-count units, or 10 for a `Batch` (§3.2.4, [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-per-object-owner-count-cross-check)).
 
 #### 3.2.7. RPC Name
 
