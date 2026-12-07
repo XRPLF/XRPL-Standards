@@ -16,9 +16,9 @@
 
 The `fixCleanup3_1_3` amendment makes three changes to [XLS-80](../README.md):
 
-1. A `PermissionedDomainSet` that creates a domain and uses a ticket takes the domain's `Sequence`, and so its ID, from the `TicketSequence`.
-2. The `PermissionedDomain` invariant checks every transaction, not only a successful `PermissionedDomainSet`.
-3. A membership check that deletes expired credentials stops and returns the error if a deletion fails.
+- **Ticket sequence.** A `PermissionedDomainSet` that creates a domain and uses a ticket takes the domain's `Sequence`, and so its ID, from the `TicketSequence`.
+- **Expired credential deletion.** A membership check that deletes expired credentials stops and returns the error if a deletion fails.
+- **Invariant scope.** The `PermissionedDomain` invariant checks every transaction, not only a successful `PermissionedDomainSet`.
 
 ## 2. Motivation
 
