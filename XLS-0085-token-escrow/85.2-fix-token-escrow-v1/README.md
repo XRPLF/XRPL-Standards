@@ -14,7 +14,10 @@
 
 ## 1. Abstract
 
-Under the `fixTokenEscrowV1` amendment, an `EscrowFinish` of an MPT escrow that charges a transfer fee decreases `LockedAmount` by the full escrowed `Amount`, not by the delivered amount. The fee is removed from the `OutstandingAmount` of the `MPTokenIssuance`.
+Under the `fixTokenEscrowV1` amendment, an `EscrowFinish` of an MPT escrow that charges a transfer fee makes these changes:
+
+- **`LockedAmount`.** `EscrowFinish` decreases `LockedAmount` by the full escrowed `Amount`, not by the delivered amount.
+- **`OutstandingAmount`.** The fee is removed from the `OutstandingAmount` of the `MPTokenIssuance`.
 
 This patch changes the parent [XLS-85](../README.md) §2.6.4 State Changes item 3.2 only. All other parent behavior is unchanged.
 
