@@ -7,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/156
   created: 2023-12-03
-  updated: 2026-12-04
+  updated: 2026-12-07
 </pre>
 
 # Remit
@@ -18,28 +18,28 @@
 
 ## 2. Specification
 
-XLS-55 depends on the adoption of XLS-35 on the applicable chain.
+XLS-55 depends on the adoption of XLS-35 on the applicable chain: the [`URIToken` ledger entry (XLS-35 §3.1)](../XLS-0035-uritoken/README.md#31-ledger-entry-uritoken) and the [`URITokenMint` fields (XLS-35 §3.2.1)](../XLS-0035-uritoken/README.md#321-fields).
 
 ### 2.1. Transaction: `Remit`
 
 #### 2.1.1. Fields
 
-| Field Name      | Required | JSON Type | Internal Type        | Default Value | Description                                                                                                                                    |
-| --------------- | -------- | --------- | -------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| TransactionType | Yes      | string    | UINT16               | `Remit`       | Identifies this as a `Remit` transaction.                                                                                                      |
-| Account         | Yes      | string    | ACCOUNT              | N/A           | The sender.                                                                                                                                    |
-| Destination     | Yes      | string    | ACCOUNT              | N/A           | The recipient. Does not need to exist. Will be created if doesn't exist.                                                                       |
-| DestinationTag  | No       | number    | UINT32               | N/A           | May be used by the destination to differentiate sub-accounts.                                                                                  |
-| Amounts         | No       | array     | Array of Amounts     | N/A           | Each of the currencies (if any) to send to the destination. Sender must have funded trustlines for each. Destination does not need trustlines. |
-| URITokenIDs     | No       | array     | Array of URITokenIDs | N/A           | Each of the URITokens (if any) to send to the destination.                                                                                     |
-| MintURIToken    | No       | object    | URIToken             | N/A           | If included, an inline URIToken to be created and delivered to the destination, for example a receipt.                                         |
-| Blob            | No       | string    | BLOB                 | N/A           | A hex blob up to 128 kib to supply to a receiving Hook at the destination.                                                                     |
-| Inform          | No       | string    | ACCOUNT              | N/A           | A third party. If supplied, their Hooks will be weakly executed (but the sender will pay for that execution).                                  |
-| InvoiceID       | No       | string    | HASH256              | N/A           | An arbitrary identifier for this remittance.                                                                                                   |
+| Field Name      | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                           |
+| --------------- | -------- | --------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType | Yes      | string    | UINT16        | `Remit`       | Identifies this as a `Remit` transaction.                                                                                                                                                                             |
+| Account         | Yes      | string    | ACCOUNT       | N/A           | The sender.                                                                                                                                                                                                           |
+| Destination     | Yes      | string    | ACCOUNT       | N/A           | The recipient. Does not need to exist. Will be created if doesn't exist.                                                                                                                                              |
+| DestinationTag  | No       | number    | UINT32        | N/A           | May be used by the destination to differentiate sub-accounts.                                                                                                                                                         |
+| Amounts         | No       | array     | ARRAY         | N/A           | Each of the currencies (if any) to send to the destination, as `AmountEntry` objects with one `Amount` field each. Sender must have funded trustlines for each issued currency. Destination does not need trustlines. |
+| URITokenIDs     | No       | array     | VECTOR256     | N/A           | Each of the URITokens (if any) to send to the destination.                                                                                                                                                            |
+| MintURIToken    | No       | object    | OBJECT        | N/A           | If included, an inline URIToken to be created and delivered to the destination, for example a receipt. Holds the `URITokenMint` fields `URI`, `Digest`, and `Flags`.                                                  |
+| Blob            | No       | string    | BLOB          | N/A           | A hex blob up to 128 KiB to supply to a receiving Hook at the destination.                                                                                                                                            |
+| Inform          | No       | string    | ACCOUNT       | N/A           | A third party. If supplied, their Hooks will be weakly executed (but the sender will pay for that execution).                                                                                                         |
+| InvoiceID       | No       | string    | HASH256       | N/A           | An arbitrary identifier for this remittance.                                                                                                                                                                          |
 
 Using _Remit_ the sender may send:
 
-- one or more Issued Currencies (`Amounts`), and/or,
+- XRP and one or more Issued Currencies (`Amounts`), and/or,
 - one or more pre-existing URITokens owned by the sender (`URITokenIDs`) and/or,
 - one new URIToken created in-line as part of the transaction (`MintURIToken`).
 
