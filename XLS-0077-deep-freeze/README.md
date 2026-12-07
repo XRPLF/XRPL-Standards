@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220
   created: 2024-07-08
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Deep-freeze
@@ -35,11 +35,11 @@ This proposal introduces a new deep-freeze feature for the trustlines that inter
 
 Other amendments apply the deep-freeze rule of this document, but their own specifications hold the rules:
 
-- `fixFrozenLPTokenTransfer` ([XLS-30.6](../XLS-0030-automated-market-maker/30.6-fix-frozen-lp-token-transfer/README.md)): an account that is frozen for a pool asset of an AMM cannot send its LP tokens. A trust line that the issuer has deep frozen is also frozen by the issuer, so the rule applies to it. No deep-freeze rule changes.
-- `TokenEscrow` ([XLS-85](../XLS-0085-token-escrow/README.md)): `EscrowFinish` of an IOU fails with `tecFROZEN` if the trust line of the destination is deep frozen. `EscrowCancel` does not check the deep freeze.
-- `fixCleanup3_3_0` ([XLS-64.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md)): a withdrawal from a _pseudo-account_ (AMM, Vault, LoanBroker) fails if the destination is deep frozen for the asset.
-- `LendingProtocol` ([XLS-66](../XLS-0066-lending-protocol/README.md)): the Lending Protocol transactions check the deep freeze of the accounts that receive the asset.
-- `PermissionDelegationV1_1` ([XLS-75](../XLS-0075-permission-delegation/README.md)): the `TrustlineFreeze` and `TrustlineUnfreeze` granular permissions do not allow `tfSetDeepFreeze` or `tfClearDeepFreeze`. A delegated `TrustSet` that sets them needs the full `TrustSet` permission.
+- `fixFrozenLPTokenTransfer` ([XLS-30.6 §3.1.1](../XLS-0030-automated-market-maker/30.6-fix-frozen-lp-token-transfer/README.md#311-failure-conditions)): an account that is frozen for a pool asset of an AMM cannot send its LP tokens. A trust line that the issuer has deep frozen is also frozen by the issuer, so the rule applies to it. No deep-freeze rule changes.
+- `TokenEscrow`: `EscrowFinish` of an IOU fails with `tecFROZEN` if the trust line of the destination is deep frozen ([XLS-85 §2.6.3.2](../XLS-0085-token-escrow/README.md#2632-protocol-level-failures)). `EscrowCancel` does not check the deep freeze ([XLS-85 §2.7.3.2](../XLS-0085-token-escrow/README.md#2732-protocol-level-failures)).
+- `fixCleanup3_3_0` ([XLS-64.1 §3.1.1.2](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3112-withdrawal-failure-conditions)): a withdrawal from a _pseudo-account_ (AMM, Vault, LoanBroker) fails if the destination is deep frozen for the asset.
+- `LendingProtocol` ([XLS-66 §3.1.7](../XLS-0066-lending-protocol/README.md#317-freezelock)): the Lending Protocol transactions check the deep freeze of the accounts that receive the asset.
+- `PermissionDelegationV1_1`: the `TrustlineFreeze` and `TrustlineUnfreeze` granular permissions do not allow `tfSetDeepFreeze` or `tfClearDeepFreeze` ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)). A delegated `TrustSet` that sets them needs the full `TrustSet` permission ([XLS-75 §3.3.1.2](../XLS-0075-permission-delegation/README.md#3312-granular-permission-checks)).
 
 ## 3. Specification
 
@@ -86,8 +86,11 @@ The Deep-freeze feature is a setting on a trust line. When an issuer enacts Deep
 - The counterparty of that trust line can _no longer increase or decrease_ its balance on the deep-frozen trust line, except in direct payments to the issuer. The counterparty can only send the deep-frozen currencies directly to the issuer.
 - The counterparty can neither send nor receive from others on the deep-frozen trustline.
 - The counterparty's offers to buy or sell the tokens in the deep-frozen trustline are considered **unfunded**.
-- The balance of a deep-frozen trust line counts as zero when the protocol reads the funds that an account can spend, for example for offers, checks, and NFT buy offers.
-- Checks: `CheckCreate` and `CheckCash` use the regular freeze checks, which reject a trust line that the issuer has deep frozen (`tecFROZEN`). A check whose owner has a deep-frozen trust line for the check amount cannot be cashed, because the funds of the owner count as zero (`tecPATH_PARTIAL`).
+- The balance of a deep-frozen trust line counts as zero when the protocol reads the funds that an account can spend, for example for offers, checks, and NFT buy offers. The `book_offers` RPC also reports these funds as zero (`owner_funds`, `taker_gets_funded`).
+- Checks: `CheckCreate` and `CheckCash` use the regular freeze checks. Because a deep freeze needs a regular freeze of the same side, these checks also apply to a deep freeze:
+  - `CheckCreate` fails with `tecFROZEN` if the issuer has frozen the trust line of the check owner, or if the destination has frozen its own trust line.
+  - `CheckCash` fails with `tecPATH_PARTIAL` if the trust line of the check owner for the check amount has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`, because the funds of the owner count as zero.
+  - `CheckCash` fails with `tecFROZEN` if the issuer has frozen the trust line of the destination. This check runs after the funds check.
 
 An individual address can deep-freeze its trust line to an issuer or financial institution. This has no effect on transactions between the institution and other users. However it does the following:
 
@@ -98,8 +101,8 @@ An individual address can deep-freeze its trust line to an issuer or financial i
 
 A transaction that breaks one of these invariants fails with `tecINVARIANT_FAILED`.
 
-1. **Deep freeze without freeze.** After the transaction, no changed or created trust line has `lsfLowDeepFreeze` without `lsfLowFreeze`, or `lsfHighDeepFreeze` without `lsfHighFreeze`. This invariant does not depend on the `DeepFreeze` amendment. Before `fixCleanup3_1_3`, only the last trust line that the invariant visits decides the result; see [XLS-77.2](./77.2-fix-cleanup-3_1_3/README.md).
-2. **Transfers not frozen.** The invariant groups the trust lines that the transaction changes by currency and by account. Each changed trust line is in the group of both of its accounts. For a group of account `X`, a line is a _sender_ if the balance of the counterparty of `X` on that line goes down, and a _receiver_ if it goes up. A new trust line has a balance of zero before the transaction, and a deleted trust line has a balance of zero after it. For each group:
+1. **Deep freeze without freeze.** After the transaction, no changed, created, or deleted trust line has `lsfLowDeepFreeze` without `lsfLowFreeze`, or `lsfHighDeepFreeze` without `lsfHighFreeze`. This invariant does not depend on the `DeepFreeze` amendment. Before `fixCleanup3_1_3`, only the last trust line that the invariant visits decides the result; see [XLS-77.2](./77.2-fix-cleanup-3_1_3/README.md).
+2. **Transfers not frozen.** The invariant groups the trust lines whose balance the transaction changes by currency and by account. Each changed trust line is in the group of both of its accounts. For a group of account `X`, a line is a _sender_ if the balance of the counterparty of `X` on that line goes down, and a _receiver_ if it goes up. A new trust line has a balance of zero before the transaction, and a deleted trust line has a balance of zero after it. For each group:
    1. If the group has no senders or no receivers, it passes: `X` issues tokens or gets them back.
    2. Otherwise, a line of the group fails if `X` has `lsfGlobalFreeze`, if the line has the deep-freeze flag of the side of `X`, or if the line is a sender and has the regular freeze flag of the side of `X`.
    3. A line that fails is allowed if the transaction has the `OverrideFreeze` privilege (only `AMMClawback` has it), and the line does not have `lsfAMMNode` or `X` has `lsfGlobalFreeze`. With `fixCleanup3_4_0`, more transfers are allowed; see [XLS-77.3](./77.3-fix-cleanup-3_4_0/README.md).
@@ -145,7 +148,7 @@ In this section, the _side of the account_ is the side of the trust line that be
 
 These checks apply when `DeepFreeze` is enabled, whether or not the trust line exists. For a trust line that does not exist, the current flags are zero.
 
-1. The account has `lsfNoFreeze`, and the transaction sets `tfSetFreeze` or `tfSetDeepFreeze`. (`tecNO_PERMISSION`) Before `DeepFreeze`, `tfSetFreeze` from an account with `lsfNoFreeze` does not fail, and the trust line does not get the freeze flag.
+1. The account has `lsfNoFreeze`, and the transaction sets `tfSetFreeze` or `tfSetDeepFreeze`. (`tecNO_PERMISSION`) Before `DeepFreeze`, `tfSetFreeze` from an account with `lsfNoFreeze` does not fail. An existing trust line does not get the freeze flag, but a trust line that the transaction creates does.
 2. The transaction sets `tfSetFreeze` or `tfSetDeepFreeze`, and also sets `tfClearFreeze` or `tfClearDeepFreeze`. (`tecNO_PERMISSION`)
 3. After the flags of the transaction are applied to the current flags of the trust line, the side of the account has the deep-freeze flag but not the regular freeze flag. (`tecNO_PERMISSION`) This check rejects:
    - `tfSetDeepFreeze` on a trust line that the account has not frozen, unless the same transaction also sets `tfSetFreeze`. Deep freeze _requires a regular freeze of the same side_.
@@ -155,7 +158,7 @@ These checks apply when `DeepFreeze` is enabled, whether or not the trust line e
 
 1. If `tfSetDeepFreeze` is set, the trust line is deep-frozen: `lsfLowDeepFreeze` is set when the low account deep-freezes the trust line, and `lsfHighDeepFreeze` when the high account does.
 2. If `tfClearDeepFreeze` is set, the deep-freeze on the trust line is cleared.
-3. If the trust line does not exist and the transaction creates it, the new trust line gets the freeze and deep-freeze flags that the transaction sets, on the side of the account.
+3. If the trust line does not exist and the transaction creates it, the new trust line gets the freeze and deep-freeze flags that the transaction sets, on the side of the account. The freeze flags alone do not create a trust line: if `LimitAmount` is zero, no quality is set, and `tfSetfAuth` is not set, the transaction fails with `tecNO_LINE_REDUNDANT`.
 
 #### 3.2.6. Example JSON
 
@@ -175,8 +178,8 @@ The fee for this transaction does not change.
 
 ##### 3.3.3.1. Protocol-Level Failures
 
-1. `TakerPays` is not XRP, the account is not the issuer of `TakerPays`, and the trust line of the account for `TakerPays` has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
-2. The trust line of the account for `TakerGets` is deep frozen. The funds of the account for `TakerGets` count as zero, so the offer is unfunded. (`tecUNFUNDED_OFFER`)
+1. The trust line of the account for `TakerGets` is deep frozen. The funds of the account for `TakerGets` count as zero, so the offer is unfunded. (`tecUNFUNDED_OFFER`)
+2. `TakerPays` is not XRP, the account is not the issuer of `TakerPays`, and the trust line of the account for `TakerPays` has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
 
 #### 3.3.4. State Changes
 
@@ -221,7 +224,7 @@ The JSON format of this transaction does not change.
 
 ### 3.5. Transaction: `NFTokenAcceptOffer`
 
-[XLS-20.7](../XLS-0020-non-fungible-tokens/20.7-deep-freeze/README.md) lists the same rules as a patch to the NFT specification.
+[XLS-20.7 §3.1.1.1](../XLS-0020-non-fungible-tokens/20.7-deep-freeze/README.md#3111-protocol-level-failures) lists the same rules as a patch to the NFT specification.
 
 #### 3.5.1. Fields
 
@@ -235,9 +238,9 @@ The fee for this transaction does not change.
 
 ##### 3.5.3.1. Protocol-Level Failures
 
-1. `NFTokenSellOffer` is present, its `Amount` is not XRP, the seller (the sell offer owner) is not the issuer of the `Amount`, and the trust line of the seller for the `Amount` has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`) This check applies in direct and brokered mode.
-2. For the check in 1, the issuer of the `Amount` does not exist. (`tecNO_ISSUER`)
-3. The account that pays the IOU (the buy offer owner, or `Account` when it accepts a sell offer in direct mode) has a deep-frozen trust line for it. Its funds count as zero. (`tecINSUFFICIENT_FUNDS`)
+1. The account that pays the IOU (the buy offer owner, or `Account` when it accepts a sell offer in direct mode) has a deep-frozen trust line for it. Its funds count as zero. (`tecINSUFFICIENT_FUNDS`)
+2. `NFTokenSellOffer` is present, its `Amount` is not XRP, and the issuer of the `Amount` does not exist. (`tecNO_ISSUER`)
+3. `NFTokenSellOffer` is present, its `Amount` is not XRP, the seller (the sell offer owner) is not the issuer of the `Amount`, and the trust line of the seller for the `Amount` has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`) This check applies in direct and brokered mode.
 
 With `fixEnforceNFTokenTrustlineV2`, more accounts that receive the IOU are checked; see [XLS-77.1](./77.1-fix-enforce-nftoken-trustline-v2/README.md).
 
@@ -306,7 +309,7 @@ The AMM step of the payment engine does not require any changes because, current
 
 ### 4.4. `AMMWithdraw` Transaction
 
-This proposal does not need to change the `AMMWithdraw` transaction due to the deep-freeze, as all deep-frozen tokens have already been regularly frozen, preventing the withdrawal of either regularly frozen or deep-frozen tokens.
+This proposal does not change the `AMMWithdraw` transaction. Before `fixCleanup3_3_0`, `AMMWithdraw` fails with `tecFROZEN` if the issuer has frozen the trust line of the account, so a deep freeze that the issuer set stops the withdrawal. A deep freeze that the holder set on its own trust line does not. With `fixCleanup3_3_0`, a regular freeze does not stop a withdrawal to the account itself, but a withdrawal to an account that is deep frozen for the asset fails with `tecFROZEN` ([XLS-64.1 §3.1.1.2](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3112-withdrawal-failure-conditions)).
 
 ### 4.5. Why does a deep freeze have the same effect from either side?
 
@@ -318,7 +321,7 @@ A regular freeze from one side only stops the other side from sending. A deep fr
 - **No Freeze.** An account with `lsfNoFreeze` cannot set a regular freeze or a deep freeze. Holders can rely on `lsfNoFreeze` to know that the issuer cannot freeze or deep-freeze their trust lines.
 - **Order of flags.** A deep freeze needs a regular freeze of the same side, and that regular freeze cannot be cleared while the deep freeze is set. So a side is never deep frozen without being frozen, and every rule that checks the regular freeze of a side also applies when that side has set a deep freeze. The deep-freeze invariant (§3.1.8) makes this a ledger invariant.
 - **Offers.** An offer whose owner is deep frozen cannot be used, and the payment engine removes it. A deep freeze can therefore cause the offers of the holder to be deleted without action from the holder.
-- **Backstop.** If a transaction moves frozen funds through a path that the checks do not cover, the transfer invariant (§3.1.8) fails the transaction. Some transfers are exempt: `AMMClawback`, and with `fixCleanup3_4_0` a `LoanManage` default.
+- **Backstop.** If a transaction moves frozen funds through a path that the checks do not cover, the transfer invariant (§3.1.8) fails the transaction. Some transfers are exempt: `AMMClawback`, and with `fixCleanup3_4_0` a `LoanManage` default. In the group of an issuer, the invariant checks only the freeze flags of the issuer side, so it does not check a deep freeze that only the holder set. The transaction checks stop those transfers.
 - **Other transaction types.** A transaction type that moves IOUs without the payment engine must check the deep freeze of the receiver itself. The XLS of each such transaction states its checks (see §2.1).
 
 # Appendix

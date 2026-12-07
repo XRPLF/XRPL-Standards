@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 77.2 Deep Freeze Flag Invariant
@@ -31,8 +31,8 @@ No fields are added or removed.
 
 Changes parent [§3.1.8 Invariants](../README.md#318-invariants) invariant 1:
 
-1. `fixCleanup3_1_3`: the invariant fails if at least one changed or created trust line has `lsfLowDeepFreeze` without `lsfLowFreeze`, or `lsfHighDeepFreeze` without `lsfHighFreeze`.
-2. Before `fixCleanup3_1_3`: the invariant fails only if the last changed or created trust line that it visits has one of these flag combinations.
+1. `fixCleanup3_1_3`: the invariant fails if at least one changed, created, or deleted trust line has `lsfLowDeepFreeze` without `lsfLowFreeze`, or `lsfHighDeepFreeze` without `lsfHighFreeze`.
+2. Before `fixCleanup3_1_3`: the invariant fails only if the last changed, created, or deleted trust line that it visits has one of these flag combinations.
 
 The invariant fails the transaction with `tecINVARIANT_FAILED`. The amendment is read from the rules of the current transaction. When there are no transaction rules, the invariant uses the `fixCleanup3_1_3` rule.
 
