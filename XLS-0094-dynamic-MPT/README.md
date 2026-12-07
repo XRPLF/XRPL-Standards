@@ -566,3 +566,7 @@ Only the issuer of the `MPTokenIssuance` can use `MPTokenIssuanceSet` to modify 
 `ImmutableFlags` bits are monotonic: once set, a bit is never cleared by any transaction, so a field or flag that has been made immutable remains immutable for the life of the issuance, regardless of who submits subsequent `MPTokenIssuanceSet` transactions.
 
 MPT issuance flags are one-way and cannot be disabled through `MPTokenIssuanceSet` after being enabled, whether or not the corresponding `ImmutableFlags` bit is also set. Enabling a flag and immediately making it immutable via `ImmutableFlags` in the same transaction is supported and introduces no additional risk: the flag was already permanent once enabled, so making it immutable merely records that fact rather than changing what is achievable.
+
+## Appendix A: Changelog
+
+- [XLS-94.1](./94.1-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Invariant that no transaction clears a flag of an existing `MPTokenIssuance`, other than `lsfMPTLocked`.
