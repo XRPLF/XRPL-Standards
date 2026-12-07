@@ -150,12 +150,12 @@ A pseudo-account must be deleted together with the associated object. These tran
 
 Freeze semantics for pseudo-accounts differ from those of regular accounts. Protocols using a pseudo-account must enforce the following rules for any transaction that moves assets into or out of the pseudo-account.
 
-Throughout this section, an asset is _globally frozen_ when its issuance is frozen or locked, and an account is _locally frozen_ for an asset when it is individually frozen for that asset. A local freeze is a regular freeze; deep freeze is called out explicitly where it applies. For a Multi-Purpose Token, `lsfMPTLocked` on the `MPTokenIssuance` is a global freeze/lock of the issuance, and `lsfMPTLocked` on the holder's `MPToken` satisfies both a local-freeze check and a deep-freeze check for that holder, so the “locally frozen” rows include a locked MPT holder and return `tecLOCKED`. The common freeze table in this section applies to the asset transferred into or out of the pseudo-account. For a Vault deposit or withdrawal that is the Vault's underlying asset. Before `fixCleanup3_3_0`, `VaultDeposit` and `VaultWithdraw` also check the Vault Share, as the lists below show. With `fixCleanup3_3_0`, they do not check the Vault Share. The Vault pseudo-account issues the shares and cannot lock the `MPToken` of a holder, so a share is locked only through its underlying asset, and the common checks cover that asset.
+Throughout this section, an asset is _globally frozen_ when its issuance is frozen or locked, and an account is _locally frozen_ for an asset when it is individually frozen for that asset. A local freeze is a regular freeze; deep freeze is called out explicitly where it applies. For a Multi-Purpose Token, `lsfMPTLocked` on the `MPTokenIssuance` is a global freeze/lock of the issuance, and `lsfMPTLocked` on the holder's `MPToken` satisfies both a local-freeze check and a deep-freeze check for that holder, so the “locally frozen” rows include a locked MPT holder and return `tecLOCKED`. The common freeze table in this section applies to the asset transferred into or out of the pseudo-account. For a Vault deposit or withdrawal, that asset is the Vault's underlying asset. [XLS-65 §3.5.3.2](../XLS-0065-single-asset-vault/README.md#3532-protocol-level-failures) and [XLS-65 §3.6.3.2](../XLS-0065-single-asset-vault/README.md#3632-protocol-level-failures) give the Vault Share checks.
 
 **Deposits (external account → pseudo-account)**
 
 - Before `fixCleanup3_3_0`: there is no common deposit rule. Each transaction applies its own freeze checks:
-  - Vault deposits fail if the underlying asset is frozen for the depositor (`tecFROZEN` for an IOU, `tecLOCKED` for an MPT), then if the Vault Share is locked for the depositor (`tecLOCKED`).
+  - Vault deposits fail if the underlying asset is frozen for the depositor (`tecFROZEN` for an IOU, `tecLOCKED` for an MPT).
   - Loan Broker cover deposits check the depositor for a regular freeze, but the broker pseudo-account only for a deep freeze.
   - AMM deposits retain their inline, per-asset freeze checks.
 - `fixCleanup3_3_0`: a deposit must be rejected if any of the following conditions hold:
@@ -171,7 +171,7 @@ A freeze on the pseudo-account blocks deposits. Unlike regular accounts — wher
 **Withdrawals (pseudo-account → destination)**
 
 - Before `fixCleanup3_3_0`: there is no common withdrawal rule. Each transaction applies its own freeze checks:
-  - Vault withdrawals fail if the underlying asset is frozen for the destination (`tecFROZEN` for an IOU, `tecLOCKED` for an MPT), then if the Vault Share is locked for the submitter (`tecLOCKED`). "Frozen" here includes a regular freeze and a global freeze.
+  - Vault withdrawals fail if the underlying asset is frozen for the destination (`tecFROZEN` for an IOU, `tecLOCKED` for an MPT). "Frozen" here includes a regular freeze and a global freeze.
   - Loan Broker cover withdrawals skip the freeze checks when the destination is the issuer; otherwise they check the broker pseudo-account for a regular freeze and the destination for a deep freeze.
   - AMM withdrawals retain their inline, per-asset freeze checks.
 - `fixCleanup3_3_0`: a withdrawal must be rejected if any of the following conditions hold, evaluated in order. Note that the issuer can always receive its own token: if the destination is the asset issuer the withdrawal is allowed and none of the conditions below are evaluated.
