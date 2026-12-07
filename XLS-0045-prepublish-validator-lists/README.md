@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/pull/124
   created: 2020-06-17
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # Prepublish Validator Lists
@@ -208,7 +208,9 @@ So the full VL v2 format will be:
 A VL file (v1 or v2) MAY also contain a top-level `refresh_interval` field:
 an unsigned integer number of minutes until the server fetches the site again.
 The server clamps the value to the range 1 minute to 24 hours. If the field is
-absent, the server uses 5 minutes.
+absent, the server keeps the interval it used before for that site. The
+initial interval is 5 minutes. The server reads this field only from a file
+that is not malformed.
 
 #### 3.2.4. Validation rules
 
@@ -218,12 +220,14 @@ the v1 rules, and if it's 2, rippled will follow the v2 rules.
 The file is malformed, and the server ignores the whole file, if any of these
 is true:
 
-1. The top-level `manifest` is missing or is not a string, or `version` is
-   missing or is not an integer.
+1. The file is not valid JSON or is not an object, the top-level `manifest`
+   is missing or is not a string, or `version` is missing or is not an
+   integer.
 2. `version` is 1, and `blob` or `signature` is missing or is not a string, or
    `blobs_v2` is present.
-3. `version` is not 1, and `blobs_v2` is missing, is not an array, or has more
-   than 5 entries, or `blob` or `signature` is present at the top level.
+3. `version` is not 1, and `blobs_v2` is missing, is not an array, is empty,
+   or has more than 5 entries, or `blob` or `signature` is present at the top
+   level.
 4. An entry in `blobs_v2` is not an object, its `blob` or `signature` is
    missing or is not a string, or its `manifest` is present and is not a
    string.
@@ -252,7 +256,9 @@ for one `blob` are, in order:
    lists, including all future VLs, and the result is `untrusted`. If the
    publisher key is revoked, the server has no signing key for it, or the
    cache rejects the manifest as invalid (bad signature, or no signing key),
-   the result is `untrusted`. Other manifest results do not cause a failure.
+   the result is `untrusted`. The server saves a newly accepted revocation
+   manifest in its wallet database. Other manifest results do not cause a
+   failure.
    For example, with a stale manifest (a sequence not greater than the
    manifest the server already has), the server checks the `blob` with the
    signing key of the manifest it already has.
@@ -261,17 +267,24 @@ for one `blob` are, in order:
 5. If the decoded `blob` is not valid JSON, or `sequence`, `expiration`, or
    `validators` is missing, or `effective` is present and is not an integer,
    or `validators` is not an array, the result is `invalid`. `sequence`,
-   `effective`, and `expiration` MUST be integers no larger than 2^31 - 1.
+   `effective`, and `expiration` MUST be integers from 0 to 2^31 - 1. A larger
+   value makes the result `invalid`. A negative value makes the server stop
+   processing the file or message at that `blob`: the site status is
+   `invalid`, and a peer that sent it is charged.
 6. If `expiration` is not greater than `effective`, the result is `invalid`.
    Clients MAY process the other `blob`s in the file as if the blob with that
    sequence were not present.
 7. If `sequence` is less than the sequence of the `current` VL, the result is
-   `stale`.
+   `stale`. Before the server has a `current` VL from a publisher, the
+   sequence of `current` is 0, so a VL with sequence 0 is `same_sequence`.
 8. If `sequence` is equal to the sequence of the `current` VL, the result is
    `same_sequence`.
 9. If `expiration` is not later than the server's clock, the result is
    `expired`. The server still stores this VL as `current`, and marks the
-   publisher as expired, not available.
+   publisher as expired, not available. The validators of this VL are listed,
+   and count toward `[validator_list_threshold]`. This result does not put the
+   server in the [UNL-blocked state](#333-unl-blocked-state), but the server
+   cannot leave that state while the publisher is not available.
 10. If `effective` is later than the server's clock, the result is `pending`
     or `known_sequence` (see [List dispositions](#326-list-dispositions)).
 11. Otherwise the result is `accepted`.
@@ -279,7 +292,10 @@ for one `blob` are, in order:
 In `validators`, the server skips an entry that is not an object or whose
 `validation_public_key` is not a string. It logs and skips a
 `validation_public_key` that is not a valid hex public key. A validator
-`manifest` that is not a string is ignored.
+`manifest` that is not a string is ignored. When a VL becomes `current`, the
+server applies each validator `manifest` in it to its validator manifest cache
+if the master key of that manifest is listed. It ignores the other validator
+manifests.
 
 If the `manifest` is not present in a `blobs_v2` array entry, then the
 top-level `manifest` will be used when checking the signature. This allows
@@ -296,17 +312,22 @@ expired, or which have a lower sequence number than the `current`.
 #### 3.2.5. Configuration
 
 The server reads these sections from the config file, or from the file that
-`[validators_file]` names (default `validators.txt`):
+`[validators_file]` names (default `validators.txt` in the directory of the
+config file). If that file exists, it MUST contain `[validators]`,
+`[validator_keys]`, or `[validator_list_keys]`. In standalone mode, the server
+does not read these sections.
 
-| Section                      | Content                                                                                                                                                                                                                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `[validator_list_sites]`     | URIs from which the server downloads VL files. The schemes are `http`, `https`, and `file`. If this section has entries, `[validator_list_keys]` MUST also have entries.                                                                                                                   |
-| `[validator_list_keys]`      | Hex-encoded master public keys of the trusted VL publishers. The server rejects an invalid key at startup.                                                                                                                                                                                 |
-| `[validator_list_threshold]` | The number of publisher lists that must contain a validator before the server trusts it. It MUST NOT exceed the number of `[validator_list_keys]`. If it is absent or `0`, the value is 1 with fewer than 3 publishers, and otherwise half the number of publishers (rounded down) plus 1. |
-| `[validators]`               | Validator public keys that the server trusts without a publisher. These keys never expire.                                                                                                                                                                                                 |
+| Section                      | Content                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[validator_list_sites]`     | URIs from which the server downloads VL files. The schemes are `http`, `https`, and `file`. If this section has entries, `[validator_list_keys]` MUST also have entries.                                                                                                                                                                                    |
+| `[validator_list_keys]`      | Hex-encoded master public keys of the trusted VL publishers. The server rejects an invalid key at startup, and ignores a duplicate key.                                                                                                                                                                                                                     |
+| `[validator_list_threshold]` | The number of publisher lists that must contain a validator before the server trusts it. The server does not trust a validator whose manifest is revoked. It MUST NOT exceed the number of `[validator_list_keys]`. If it is absent or `0`, the value is 1 with fewer than 3 publishers, and otherwise half the number of publishers (rounded down) plus 1. |
+| `[validators]`               | Base58 node public keys of validators that the server trusts without a publisher. Each key MAY have a comment after it. These keys never expire. `[validator_keys]` entries are added to this section. The server also trusts the master key of its own validator key.                                                                                      |
 
-The server follows at most 3 HTTP redirects for one site, and a redirect MUST
-use `http` or `https`. Section `[vl]` with `enabled = false` turns off the
+The server follows at most 3 HTTP redirects (status 301, 302, 307, or 308) for
+one site, and a redirect MUST use `http` or `https`. After a permanent redirect
+(301 or 308), the server fetches the new location from then on. A request that
+does not complete in 20 seconds is canceled. Section `[vl]` with `enabled = false` turns off the
 [`/vl/` endpoint](#336-expand-vl-url-handling). The default is `true`.
 
 #### 3.2.6. List dispositions
@@ -350,8 +371,10 @@ file named `cache.<hex publisher key>` in the `database_path` directory. The
 file uses the highest `version` received from that publisher, and version 2
 if any future VL is stored. The file also has `public_key` and a
 `refresh_interval` of 1440 minutes (24 hours). If `[validator_list_sites]` is
-empty, or a site fetch fails, the server adds the cache file of each publisher
-that has no available VL as a `file://` site. A site that fails is fetched
+empty, or the fetch of an `http` or `https` site fails or returns a file that
+is malformed, the server adds the cache file of each publisher that has no
+available VL as a `file://` site. If the fetch fails with a network error or
+with an HTTP status other than 200 or a redirect, the server fetches the site
 again after 30 seconds.
 
 As with current behavior, after processing new VLs, rippled will broadcast
@@ -374,9 +397,10 @@ operations if it downloads or receives a valid active VL.
 Any RPC method that reports the amendment blocked state will also report the
 expired VL state as appropriate.
 
-The /vl/ peer endpoint will be modified to support returning a v2 list via
-a version number embedded in the path, which, similar to broadcast messages,
-will be built using the stored current and future VLs.
+The `/vl/` peer endpoint returns a v1 or v2 list, selected by a version number
+in the path. Similar to broadcast messages, the server builds the v2 list from
+the stored current and future VLs (see
+[Expand `/vl/` URL handling](#336-expand-vl-url-handling)).
 
 #### 3.3.1. Current and remaining VLs
 
@@ -441,6 +465,16 @@ ahead of the `closeTime`, it will be used instead.
 - Finally, any updated `current` VLs will be broadcast to peers that do not
   have them, so that they can get on the new VL as soon as possible.
 
+The quorum is the number of trusted validations that a ledger needs before
+the server treats it as validated. If the `--quorum` command-line option is
+set, the server uses that value. Otherwise, if publishers are configured and
+the number of publishers that are not available is at least the smaller of
+`[validator_list_threshold]` and (the number of publishers minus
+`[validator_list_threshold]` plus 1), the quorum is the largest possible
+value, so that no ledger can reach it. Otherwise the quorum is the larger of
+80% of the trusted validators that are not on the negative UNL and 60% of all
+trusted validators, each rounded up.
+
 When computing the next expiration time, starting with `current` and continuing into
 `remaining`, find the last VL where the `effective` date overlaps with
 the `expiration` date of the previous. Use that VL's `expiration` date
@@ -463,16 +497,19 @@ reported separately:
 
 - Each RPC method that requires a synced server fails with the error
   `unlBlocked` (code 80, message "Validator list expired.", HTTP status 503).
+  If the server is also amendment blocked, the error is `amendmentBlocked`.
 - `server_info` and `server_state` include a warning with `id` 1003 in the
   `warnings` array.
-- The HTTP status page for load balancers fails with the reason "No valid
-  validator list available".
+- The HTTP status page for load balancers returns HTTP status 500 with the
+  reason "No valid validator list available".
 
 Separately, a validator stops validating if its configured VLs have an
 unknown or past expiration time, unless it runs in standalone mode.
 
 The server enters the UNL-blocked state when a VL expired, as
-[described above](#332-expiration-and-automatic-rotation). When a new VL is
+[described above](#332-expiration-and-automatic-rotation). A VL that is
+already expired when the server receives it does not put the server in this
+state. When a new VL is
 accepted, the server iterates over _all_ of the known publishers. If all of
 them are available, it clears the UNL-blocked state. The server also clears
 the state at the start of a consensus round if all publishers are available,
@@ -522,13 +559,14 @@ than the limit, don't send it at all.
 When the server receives a `TMValidatorListCollection`, it checks it as
 follows, and charges the peer for bad data:
 
-1. If `version` is less than 2, the server ignores the message.
-2. If `blobs` is empty or has more than 5 entries, the server ignores the
-   message.
-3. If the top-level `manifest` or any `blob` `manifest` is longer than 480
+1. Before it parses the message, the server drops a message whose `blobs` has
+   more than 5 entries.
+2. If `version` is less than 2, the server ignores the message.
+3. If `blobs` is empty, the server ignores the message.
+4. If the top-level `manifest` or any `blob` `manifest` is longer than 480
    characters, the server ignores the message.
-4. If the server already received the same message, it ignores it.
-5. Otherwise, the server processes the message as it processes a VL file, and
+5. If the server already received the same message, it ignores it.
+6. Otherwise, the server processes the message as it processes a VL file, and
    [broadcasts](#33-server-behavior) the result. It records the largest
    sequence from that publisher for the peer, if the best result is
    `accepted`, `expired`, or `pending`.
@@ -540,10 +578,10 @@ interface. All of them report times as text in UTC.
 
 - The server information report (`server_info` and `server_state`)
   - Reports only the next expiration time, as described in
-    [Expiration and automatic rotation](#332-expiration-and-automatic-rotation).
-    With `human`, it is `validator_list` with `count`, `expiration`, and
-    `status`. Otherwise, it is `validator_list_expires` in ripple time, or `0`
-    if unknown.
+    [Expiration and automatic rotation](#332-expiration-and-automatic-rotation),
+    and only to an admin request. `server_info` returns `validator_list` with
+    `count`, `expiration`, and `status`. `server_state` returns
+    `validator_list_expires` in ripple time, or `0` if unknown.
 - The validator list report (the admin `validators` method)
   - `validator_list` has `count` (the number of publishers, plus 1 if
     `[validators]` has keys), `expiration` (the next expiration time, `never`,
@@ -556,7 +594,7 @@ interface. All of them report times as text in UTC.
     `expiration`, `effective` (if the VL has an `effective` date), and `list`.
     It also has `version`, the highest VL format version received from that
     publisher. If the server has no VL from the publisher, the object has only
-    `uri` and an empty `list`.
+    `pubkey_publisher`, `available`, `uri`, and an empty `list`.
   - If the publisher has future VLs, the object has a `remaining` array. Each
     entry has the same fields as `current`, with `effective`, and without
     `version`.
@@ -565,7 +603,8 @@ interface. All of them report times as text in UTC.
     empty).
 - The site report (the admin `validator_list_sites` method)
   - `validator_sites` is an array with one object for each site in
-    `[validator_list_sites]`: `uri`, `next_refresh_time`, `refresh_interval_min`,
+    `[validator_list_sites]`: `uri` (followed by `(redirects to <URI>)` after a
+    permanent redirect), `next_refresh_time`, `refresh_interval_min`,
     and, after the first fetch, `last_refresh_time` and `last_refresh_status`.
     `last_refresh_status` is one of the
     [list dispositions](#326-list-dispositions). It is the best result of the
@@ -582,7 +621,8 @@ and defaults to 1. `public_key` is the hex-encoded master public key of the
 publisher.
 
 If version is 1, the endpoint returns a version 1 JSON object, using the
-values from `current`.
+values from `current`. If the `current` VL has its own `manifest`, that
+manifest is the top-level `manifest`.
 
 If version is 2, the endpoint returns a version 2 JSON object as
 described [above](#323-vl-v2-file-format), building the `blobs_v2` array from `current`
@@ -820,9 +860,12 @@ manifest it has. I'm not sure this behavior is correct. Consider treating a
 
 A peer can send VLs at any time. The server limits the cost of each message:
 it rejects a message with more than 5 `blob`s or an oversized manifest before
-it checks any signature, it ignores a message it has already received, and it
-charges the peer for each duplicate, stale, untrusted, unsupported, or invalid
-VL. The server relays only VLs that pass the checks in
+it checks any signature, and it ignores a message it has already received. It
+charges the peer for a message that fails one of the receive checks in
+[Protocol changes](#334-protocol-changes-for-v2-unl-broadcasts). For a message
+that it processes, it charges the peer once, by the worst result of its
+`blob`s: `same_sequence`, `known_sequence`, `stale`, `untrusted`,
+`unsupported_version`, or `invalid`. The server relays only VLs that pass the checks in
 [Validation rules](#324-validation-rules).
 
 # Appendix
