@@ -19,7 +19,7 @@ The `Sponsor` amendment lets a sponsor carry the owner reserve of a `Delegate` o
 
 ## 2. Motivation
 
-[XLS-68 §3.15.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3151-permissioned-delegation) changes the reserve rules of the `Delegate` object and the fee rules of delegated transactions. A reader of XLS-75 must know where those rules are.
+[XLS-68 §3.14.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3141-permissioned-delegation) changes the reserve rules of the `Delegate` object and the fee rules of delegated transactions. A reader of XLS-75 must know where those rules are.
 
 ## 3. Specification
 
@@ -51,7 +51,7 @@ If the transaction is reserve-sponsored, the new `Delegate` object gets the `Spo
 
 #### 3.3.1. Transaction Fee
 
-The `Delegate` pays the fee of a delegated transaction (XLS-75 §3.3.2). If the transaction is fee-sponsored, the sponsor pays it. Without a sponsor signature, the `Sponsorship` object that applies is the one between the sponsor and the `Delegate`, not the one between the sponsor and the `Account` ([XLS-68 §3.15.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3151-permissioned-delegation)).
+The `Delegate` pays the fee of a delegated transaction (XLS-75 §3.3.2). If the transaction is fee-sponsored, the sponsor pays it. Without a sponsor signature, the `Sponsorship` object that applies is the one between the sponsor and the `Delegate`, not the one between the sponsor and the `Account` ([XLS-68 §3.14.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3141-permissioned-delegation)).
 
 #### 3.3.2. Failure Conditions
 
