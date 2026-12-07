@@ -3,12 +3,12 @@
   title: Zero Credential IDs in AccountDelete
   description: Rejects an AccountDelete that has a zero entry in its CredentialIDs field
   implementation: https://github.com/XRPLF/rippled/pull/7971
-  author: Scott Schurr <scott@ripple.com>, Nik Bougalis <nikb@bougalis.net>
+  author: Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
   created: 2026-12-06
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 7.9 Zero Credential IDs in AccountDelete

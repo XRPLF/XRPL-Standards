@@ -2,13 +2,13 @@
   xls: 7.6
   title: Account Deletion Cleanup Fixes
   description: Enforces the AccountRootsDeletedClean invariant, closes an expired payment channel only after its expiration time, and limits the channel expiration sum
-  implementation: https://github.com/XRPLF/rippled/pull/7116; https://github.com/XRPLF/rippled/pull/7347; https://github.com/XRPLF/rippled/commit/e29dc474b3d3eb10bb9ff3407cc378c71800124b
-  author: Scott Schurr <scott@ripple.com>, Nik Bougalis <nikb@bougalis.net>
+  implementation: https://github.com/XRPLF/rippled/pull/4663; https://github.com/XRPLF/rippled/commit/e29dc474b3d3eb10bb9ff3407cc378c71800124b; https://github.com/XRPLF/rippled/pull/7116; https://github.com/XRPLF/rippled/pull/7347
+  author: Ed Hennis <ed@ripple.com>, Sergey Kuznetsov <skuznetsov@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 7.6 Account Deletion Cleanup Fixes

@@ -3,12 +3,12 @@
   title: Expired Credential Deletion Errors in AccountDelete
   description: Makes an AccountDelete stop if it cannot delete an expired credential
   implementation: https://github.com/XRPLF/rippled/pull/6962; https://github.com/XRPLF/rippled/pull/7128
-  author: Scott Schurr <scott@ripple.com>, Nik Bougalis <nikb@bougalis.net>
+  author: Oleksandr Pidskopnyi (@oleks-rip), Ed Hennis <ed@ripple.com>, Ayaz Salikhov <asalikhov@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
   created: 2026-12-06
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 7.5 Expired Credential Deletion Errors in AccountDelete

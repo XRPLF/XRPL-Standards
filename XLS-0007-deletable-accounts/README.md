@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
   created: 2019-10-01
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Deletable Accounts
@@ -111,6 +111,8 @@ The upshot is that, as long as legacy `PayChannel` or `Escrow` objects are in th
   - requires a sponsored account to send its XRP to its sponsor, blocks deletion of a sponsor, and makes `Sponsorship` a blocking entry
 - `fixCleanup3_4_0`, as described in [XLS-7.9](./7.9-fix-cleanup-3_4_0/README.md):
   - rejects a zero entry in `CredentialIDs`
+- `Cosign` (Draft, not supported in rippled 3.5.0), as described in [XLS-7.10](./7.10-cosign/README.md) and [XLS-103 §3.2.5](../XLS-0103-onchain-cosigner/README.md#325-deletion):
+  - makes `TransactionProposal` a blocking entry, and deletes the `TransactionProposal` keyed to each `Ticket` that `AccountDelete` deletes
 
 Other features add ledger entry types that block deletion and do not change the rules in this specification: `XChainBridge` ([XLS-38 §3.2.5](../XLS-0038-cross-chain-bridge/README.md#325-deletion)), `MPTokensV1` ([XLS-33 §3.8](../XLS-0033-multi-purpose-tokens/README.md#38-transaction-accountdelete)), `PermissionedDomains` ([XLS-80 §3.1.5](../XLS-0080-permissioned-domains/README.md#315-deletion)), `SingleAssetVault` ([XLS-65 §3.1.6](../XLS-0065-single-asset-vault/README.md#316-deletion)), `LendingProtocol` ([XLS-66 §3.1.5](../XLS-0066-lending-protocol/README.md#315-deletion)), and `TokenEscrow` ([XLS-85 §2.1.3](../XLS-0085-token-escrow/README.md#213-ownership)). [Deletion](#315-deletion) lists them.
 
@@ -399,7 +401,7 @@ The `account_objects` RPC command can return only those objects that block accou
 | ---------------------- | -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | deletion_blockers_only | No       | boolean   | If `true`, the response has only the objects of the account that block deletion. If `type` is also present, the response has only the blocking objects of that type. |
 
-With `deletion_blockers_only`, the command returns objects of these types: `check`, `escrow`, `nft_page`, `payment_channel`, `state`, `xchain_owned_claim_id`, `xchain_owned_create_account_claim_id`, `bridge`, `mpt_issuance`, `mptoken`, `permissioned_domain`, `vault`, and `sponsorship`. If `type` is not one of these, the response has no objects. The list does not include `loan_broker` or `loan`, although these types block deletion.
+With `deletion_blockers_only`, the command returns objects of these types: `check`, `escrow`, `nft_page`, `payment_channel`, `state`, `xchain_owned_claim_id`, `xchain_owned_create_account_claim_id`, `bridge`, `mpt_issuance`, `mptoken`, `permissioned_domain`, `vault`, and `sponsorship`. If `type` is not one of these, the response has no objects. The `Cosign` amendment adds `transaction_proposal` (see [XLS-7.10](./7.10-cosign/README.md)).
 
 #### 3.6.2. Response Fields
 
@@ -658,3 +660,4 @@ If an `AccountDelete` transaction goes into the TxQ, it is considered a blocker.
 - [XLS-7.7](./7.7-permission-delegation-v1_1/README.md): `PermissionDelegationV1_1`. `Delegate` deletion.
 - [XLS-7.8](./7.8-sponsor/README.md): `Sponsor`. Sponsored and sponsoring accounts.
 - [XLS-7.9](./7.9-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Zero entry in `CredentialIDs`.
+- [XLS-7.10](./7.10-cosign/README.md): `Cosign` (Draft). `TransactionProposal` blocks deletion and is deleted with its `Ticket`.

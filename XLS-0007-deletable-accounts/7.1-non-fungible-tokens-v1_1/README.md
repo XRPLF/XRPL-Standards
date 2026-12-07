@@ -2,13 +2,13 @@
   xls: 7.1
   title: Non-Fungible Token Support
   description: Extensions to the XRP Ledger that support a native non-fungible token type with operations to enumerate, purchase, sell and hold such tokens
-  implementation: https://github.com/XRPLF/rippled/pull/4101
+  implementation: https://github.com/XRPLF/rippled/commit/70779f6850b5f33cdbb9cf4129bc1c259af0013e; https://github.com/XRPLF/rippled/commit/59326bbbc552287e44b3a0d7b8afbb1ddddb3e3b
   author: David J. Schwartz <david@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>, Nikolaos D. Bougalis <nikb@bougalis.net>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2021-05-24
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 7.1 Non-Fungible Token Support
