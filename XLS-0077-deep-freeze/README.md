@@ -35,7 +35,7 @@ This proposal introduces a new deep-freeze feature for the trustlines that inter
 
 Other amendments apply the deep-freeze rule of this document, but their own specifications hold the rules:
 
-- `fixFrozenLPTokenTransfer` ([XLS-30.6 §3.1.1](../XLS-0030-automated-market-maker/30.6-fix-frozen-lp-token-transfer/README.md#311-failure-conditions)): an account that is frozen for a pool asset of an AMM cannot send its LP tokens. A trust line that the issuer has deep frozen is also frozen by the issuer, so the rule applies to it. No deep-freeze rule changes.
+- `fixFrozenLPTokenTransfer` ([XLS-30.5 §3.1.1](../XLS-0030-automated-market-maker/30.5-fix-frozen-lp-token-transfer/README.md#311-failure-conditions)): an account that is frozen for a pool asset of an AMM cannot send its LP tokens. A trust line that the issuer has deep frozen is also frozen by the issuer, so the rule applies to it. No deep-freeze rule changes.
 - `TokenEscrow`: `EscrowFinish` of an IOU fails with `tecFROZEN` if the trust line of the destination is deep frozen ([XLS-85 §2.6.3.2](../XLS-0085-token-escrow/README.md#2632-protocol-level-failures)). `EscrowCancel` does not check the deep freeze ([XLS-85 §2.7.3.2](../XLS-0085-token-escrow/README.md#2732-protocol-level-failures)).
 - `fixCleanup3_3_0` ([XLS-64.1 §3.1.1.2](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3112-withdrawal-failure-conditions)): a withdrawal from a _pseudo-account_ (AMM, Vault, LoanBroker) fails if the destination is deep frozen for the asset.
 - `LendingProtocol` ([XLS-66 §3.1.7](../XLS-0066-lending-protocol/README.md#317-freezelock)): the Lending Protocol transactions check the deep freeze of the accounts that receive the asset.
