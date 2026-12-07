@@ -45,11 +45,9 @@ The design maintains the standard definition of OutstandingAmount (OA) as the su
 ### 2.2. Amendments
 
 - `ConfidentialTransfer` (`featureConfidentialTransfer`): the original amendment. It adds the confidential fields on `MPTokenIssuance` and `MPToken`, the five confidential MPT transactions, and the confidential checks on `MPTokenIssuanceCreate`, `MPTokenIssuanceSet` and `MPTokenAuthorize`. This is the behavior of the parent specification.
-- `fixCleanup3_4_0`, as described in [XLS-96.1](./96.1-fix-cleanup-3_4_0/README.md):
-  - a zero entry in the `CredentialIDs` field of `ConfidentialMPTSend` fails with `temMALFORMED`
-- `fixCleanup3_5_0`, as described in [XLS-96.2](./96.2-fix-cleanup-3_5_0/README.md):
+- `fixCleanup3_5_0`, as described in [XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md):
   - the confidential `MPToken` deletion invariant no longer rejects the deletion of an `MPToken` that has only a public balance
-- `ConfidentialMPTKeyRotation` (Draft, not supported at rippled 3.5.0), as described in [XLS-96.3](./96.3-confidential-mpt-key-rotation/README.md):
+- `ConfidentialMPTKeyRotation` (Draft, not supported at rippled 3.5.0), as described in [XLS-96.2](./96.2-confidential-mpt-key-rotation/README.md):
   - lets the issuer replace `IssuerEncryptionKey` and `AuditorEncryptionKey`, adds the key epoch fields, and rejects a confidential transaction whose mirrors are not current ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md))
 
 The parent specification also uses two earlier amendments. `DynamicMPT` ([XLS-94](../XLS-0094-dynamic-MPT/README.md)) is required for `ImmutableFlags` and for every `MPTokenIssuanceSet` change in §3.11. `Credentials` ([XLS-70](../XLS-0070-credentials/README.md)) is required for `CredentialIDs` in `ConfidentialMPTSend`.
@@ -317,7 +315,7 @@ The reserves of this ledger entry do not change.
 - If a transaction changes the value of `ConfidentialBalanceSpending` on an existing `MPToken`, then `ConfidentialBalanceVersion` MUST also change. Initial creation of `ConfidentialBalanceSpending` by the holder's first `ConfidentialMPTConvert` is exempt, since there is no prior value to invalidate.
 - While the issuance's `ConfidentialOutstandingAmount` is greater than 0, an `MPToken` may not be removed from the ledger in these cases. This holds regardless of which transaction attempts the removal (§3.5.5).
   - `ConfidentialTransfer`: before the transaction, the `MPToken` had a non-zero `MPTAmount` or carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`.
-  - `fixCleanup3_5_0`: before the transaction, the `MPToken` carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`. A non-zero `MPTAmount` is not part of this check ([XLS-96.2](./96.2-fix-cleanup-3_5_0/README.md)).
+  - `fixCleanup3_5_0`: before the transaction, the `MPToken` carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`. A non-zero `MPTAmount` is not part of this check ([XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md)).
 
 #### 3.5.7. RPC Name
 
@@ -499,7 +497,7 @@ The minimum fee is the standard transaction fee plus 9 times the base fee. For a
 8. The `BalanceCommitment` or `AmountCommitment` is not a valid 33-byte compressed elliptic curve point. (`temMALFORMED`)
 9. Any required encrypted amount, or the `AuditorEncryptedAmount` if present, does not hold two valid elliptic curve points. (`temBAD_CIPHERTEXT`)
 10. `CredentialIDs` is present and is empty or has more than 8 entries. (`temMALFORMED`)
-11. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-96.1](./96.1-fix-cleanup-3_4_0/README.md).
+11. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.6 §3.1.1.1](../XLS-0070-credentials/70.6-fix-cleanup-3_4_0/README.md#3111-data-verification).
 12. `CredentialIDs` contains a duplicate. (`temMALFORMED`)
 
 ##### 3.7.4.2. Protocol-Level Failures
@@ -523,14 +521,14 @@ The minimum fee is the standard transaction fee plus 9 times the base fee. For a
 
 ###### 3.7.4.2.1. Authorization Failures
 
-The ledger runs these checks after items 1 to 14 above, and before it verifies the proof.
+The ledger runs items 1 to 3, and the `tecNO_PERMISSION` part of item 4, after items 1 to 14 above and before it verifies the proof. It deletes expired credentials with `tecEXPIRED` only after the proof passes.
 
 1. A credential ID specified in `CredentialIDs` does not exist, does not belong to the sender, or is not accepted. (`tecBAD_CREDENTIALS`)
 2. The destination account has Deposit Authorization enabled (`lsfDepositAuth`), the sender is not preauthorized, and the transaction has no `CredentialIDs`. (`tecNO_PERMISSION`)
 3. The destination account has Deposit Authorization enabled (`lsfDepositAuth`), the sender is not preauthorized, and the credentials in `CredentialIDs` do not match a `DepositPreauth` entry of the destination. (`tecNO_PERMISSION`)
 4. A credential in `CredentialIDs` is expired:
-   - If deposit authorization otherwise passes and the transaction is applied, the ledger deletes the expired credentials and the transaction fails with `tecEXPIRED`.
-   - If deposit authorization fails first because the credential issuer or type is not authorized, the transaction fails with `tecNO_PERMISSION`, and the expired credentials are not deleted.
+   - If deposit authorization otherwise passes and the proof passes, the ledger deletes the expired credentials and the transaction fails with `tecEXPIRED`. If the proof does not pass, the transaction fails with `tecBAD_PROOF` and the ledger deletes no credential.
+   - If deposit authorization fails first because the credential issuer or type is not authorized, the transaction fails with `tecNO_PERMISSION` before the proof check, and the expired credentials are not deleted.
 
 #### 3.7.5. State Changes
 
@@ -541,7 +539,7 @@ If the transaction is successful:
 - **Receiver Balance**: The receiver's `ConfidentialBalanceInbox` is homomorphically incremented by the **re-randomized** `DestinationEncryptedAmount`.
 - **Issuer Mirrors**: The sender's `IssuerEncryptedBalance` is homomorphically decremented by `IssuerEncryptedAmount`, and the receiver's `IssuerEncryptedBalance` is homomorphically incremented by the **re-randomized** `IssuerEncryptedAmount`.
 - **Auditor Mirrors**: If the issuance has an auditor configured (`AuditorEncryptionKey` present), the sender's `AuditorEncryptedBalance` is homomorphically decremented by `AuditorEncryptedAmount`, and the receiver's `AuditorEncryptedBalance` is homomorphically incremented by the **re-randomized** `AuditorEncryptedAmount`.
-- **Expired Credentials**: If `CredentialIDs` names an expired credential, the ledger deletes it and the transaction fails with `tecEXPIRED`. No confidential balance changes.
+- **Expired Credentials**: If `CredentialIDs` names an expired credential, the ledger deletes it after the proof passes, and the transaction fails with `tecEXPIRED`. No confidential balance changes. If the proof does not pass, the transaction fails with `tecBAD_PROOF` and the ledger deletes no credential.
 - **Receiver Versioning**: The receiver's `ConfidentialBalanceVersion` is **not** modified. Incoming transfers land in the inbox and therefore cannot invalidate proofs bound to the receiver's spending balance.
 - **Global Supply**: Plaintext supply fields (`OA` and `COA`) remain unchanged.
 
@@ -1194,9 +1192,8 @@ The compact sigma proof adds only a small overhead compared to Bulletproof verif
 
 ## Appendix C: Changelog
 
-- [XLS-96.1](./96.1-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in the `CredentialIDs` field of `ConfidentialMPTSend` is malformed.
-- [XLS-96.2](./96.2-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. The confidential `MPToken` deletion invariant ignores the public balance.
-- [XLS-96.3](./96.3-confidential-mpt-key-rotation/README.md): `ConfidentialMPTKeyRotation` (Draft). Confidential MPT key rotation ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md)).
+- [XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. The confidential `MPToken` deletion invariant ignores the public balance.
+- [XLS-96.2](./96.2-confidential-mpt-key-rotation/README.md): `ConfidentialMPTKeyRotation` (Draft). Confidential MPT key rotation ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md)).
 
 # Acknowledgements
 

@@ -1,5 +1,5 @@
 <pre>
-  xls: 96.3
+  xls: 96.2
   title: ElGamal Key Rotation for Confidential MPTs
   description: Defines ElGamal key rotation for issuer, auditor, and holder roles in the Confidential MPT protocol, with key loss recovery mechanisms.
   author: Aanchal Malhotra <amalhotra@ripple.com>, Yinyi Qian <yqian@ripple.com>
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 96.3 ElGamal Key Rotation for Confidential MPTs
+# 96.2 ElGamal Key Rotation for Confidential MPTs
 
 ## 1. Abstract
 
