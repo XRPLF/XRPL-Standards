@@ -45,17 +45,47 @@ Using _Remit_ the sender may send:
 
 #### 2.1.2. Transaction Fee
 
-TODO: content pass.
+The fee is the standard base fee plus 1 drop for each byte of `Blob`. The sender also pays the execution of the Hooks of the `Inform` account, if present.
 
 #### 2.1.3. Failure Conditions
 
 ##### 2.1.3.1. Data Verification
 
-TODO: content pass.
+1. `Flags` has a flag other than the universal flags. (`temINVALID_FLAG`)
+2. `Destination` is the same as `Account`. (`temREDUNDANT`)
+3. `Destination` is the zero account or the "no account" value. (`temMALFORMED`)
+4. `Inform` is the same as `Account` or `Destination`. (`temMALFORMED`)
+5. `Blob` is larger than 128 KiB (131072 bytes). (`temMALFORMED`)
+6. `Amounts` has more than 32 items. (`temMALFORMED`)
+7. An item in `Amounts` is not an `AmountEntry` object. (`temMALFORMED`)
+8. An `Amount` is zero, negative, or not a valid amount. (`temBAD_AMOUNT`)
+9. An `Amount` has a currency code that is not valid (for example `XRP` as an issued currency code). (`temBAD_CURRENCY`)
+10. `Amounts` has more than one XRP amount, or more than one amount with the same currency and issuer. (`temMALFORMED`)
+11. `MintURIToken` has a field other than `URI`, `Digest`, and `Flags`. (`temMALFORMED`)
+12. `MintURIToken` has no `URI`, or `URI` is shorter than 1 byte, longer than 256 bytes, or not valid UTF-8. (`temMALFORMED`)
+13. `MintURIToken.Flags` has a flag other than the universal flags and `tfBurnable`. (`temINVALID_FLAG`)
+14. `URITokenIDs` is empty, has more than 32 items, or has the same ID more than one time. (`temMALFORMED`)
 
 ##### 2.1.3.2. Protocol-Level Failures
 
-1. The transactor does no conversion or pathing, the sender must already have the balances and tokens they wish to send. (TODO: content pass — result code.)
+1. The `Inform` account does not exist. (`tecNO_TARGET`)
+2. The `Inform` account is an AMM account. (`tecNO_PERMISSION`)
+3. The destination account has `lsfDisallowIncomingRemit` set. (`tecNO_PERMISSION`)
+4. The destination account is an AMM account. (`tecNO_PERMISSION`)
+5. The destination account has `lsfDepositAuth` set, and the sender is not preauthorized. (`tecNO_PERMISSION`)
+6. The destination account has `lsfRequireDestTag` set, and the transaction has no `DestinationTag`. (`tecDST_TAG_NEEDED`)
+7. The sender already issued a `URIToken` with the same `URI` as `MintURIToken`. (`tecDUPLICATE`)
+8. The destination owner directory is full. (`tecDIR_FULL`)
+9. An item in `URITokenIDs` does not exist, or is not a `URIToken`. (`tecNO_ENTRY`)
+10. An item in `URITokenIDs` is not owned by the sender. (`tecNO_PERMISSION`)
+11. For an issued currency where the issuer is not the sender or the destination:
+    1. The issuer account does not exist. (`tecNO_ISSUER`)
+    2. The issuer has a global freeze, or the trust line of the sender or the destination is frozen or deep frozen. (`tecFROZEN`)
+    3. The trust line of the sender or the destination has No Ripple set on the issuer side. (`tecPATH_DRY`)
+    4. The issuer has `lsfRequireAuth` set, and the trust line of the sender or the destination does not exist or is not authorized. (`tecNO_AUTH`)
+12. The transactor does no conversion or pathing. The sender must already have the balances and tokens to send. The sender does not have enough of an issued currency to pay the amount plus the transfer fee. (`tecUNFUNDED_PAYMENT`)
+13. The sender does not have enough XRP to pay the XRP amount plus the reserves of the objects that the transaction creates for the destination. (`tecUNFUNDED_PAYMENT`)
+14. After the transfer, the sender does not meet its own reserve. (`tecINSUFFICIENT_RESERVE`)
 
 #### 2.1.4. State Changes
 
@@ -121,9 +151,9 @@ The fields of this transaction do not change.
 
 #### 2.2.2. Flags
 
-| Flag Name                  | Flag Value          | Description                                             |
-| -------------------------- | ------------------- | ------------------------------------------------------- |
-| `asfDisallowIncomingRemit` | TODO: content pass. | Disallows incoming _Remit_ transactions to the account. |
+| Flag Name                  | Flag Value                                 | Description                                             |
+| -------------------------- | ------------------------------------------ | ------------------------------------------------------- |
+| `asfDisallowIncomingRemit` | Not assigned on the XRPL. Xahau uses `16`. | Disallows incoming _Remit_ transactions to the account. |
 
 #### 2.2.3. Transaction Fee
 
@@ -135,7 +165,8 @@ The failure conditions of this transaction do not change.
 
 #### 2.2.5. State Changes
 
-TODO: content pass.
+1. If `SetFlag` is `asfDisallowIncomingRemit`, the `lsfDisallowIncomingRemit` flag is set on the `AccountRoot`.
+2. If `ClearFlag` is `asfDisallowIncomingRemit`, the `lsfDisallowIncomingRemit` flag is cleared on the `AccountRoot`.
 
 #### 2.2.6. Example JSON
 
@@ -143,7 +174,13 @@ The JSON format of this transaction does not change.
 
 ## 3. Rationale
 
-TODO: content pass.
+_Remit_ is a push payment for retail and Hooks use cases. The destination gets the exact amounts and tokens in the transaction, or the transaction fails and nothing moves. For this reason:
+
+- The sender pays all transfer fees, the reserve of a new destination account, and the reserves of new trust lines and `URIToken` objects. The destination does not need to prepare its account before it receives a _Remit_.
+- One transaction can send XRP, many issued currencies, existing `URIToken` objects, and one new `URIToken` (for example, a receipt). This removes the need for many separate payments, which can partly fail.
+- The transactor does no conversion or pathing. The sender must already hold what it sends, so the result is simple to predict.
+- A _Remit_ with no amounts or tokens is valid. It can create an account, or make sure an account exists.
+- `Blob` gives data to a Hook on the destination. `Inform` runs the Hooks of a third party.
 
 ## 4. Security Considerations
 
