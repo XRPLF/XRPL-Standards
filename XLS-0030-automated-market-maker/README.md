@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2022-06-30
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Automated Market Maker on XRP Ledger
@@ -97,7 +97,7 @@ As slot holder will have significant advantages for arbitrage, it’s expected t
   - `fixAMMv1_1`: swaps round in favor of the AMM; the spot-price-quality offer solves for the side that gives a better result; the last liquidity provider's `LPTokenBalance` is set to that provider's balance.
   - `fixInnerObjTemplate`: the `AuctionSlot` and `VoteEntry` inner objects always use their templates, so a default field reads as its default value.
 - `fixCleanup3_5_0`, as described in [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md):
-  - limits the entries an AMM account may own; requires authorization for both pool assets to bid with, buy, or receive LP tokens; `AMMBid` fails if its price or burn rounds to zero or the burn leaves too few LP tokens.
+  - limits the entries an AMM account may own; requires authorization for both pool assets to bid with, buy, or receive LP tokens; `AMMBid` fails if its price or burn rounds to zero or the burn leaves too few LP tokens, or if an `AuthAccounts` entry is not an `AuthAccount` object.
 - `fixPreviousTxnID`, as described in [XLS-30.2](./30.2-fix-previous-txn-id/README.md):
   - the `AMM` entry gets the `PreviousTxnID` and `PreviousTxnLgrSeq` fields.
 - `fixAMMv1_2`, as described in [XLS-30.3](./30.3-fix-amm-v1_2/README.md):
@@ -1162,6 +1162,8 @@ The fee for this transaction does not change.
 3. `AuthAccounts` has more than four members. (`temMALFORMED`)
 4. `fixAMMv1_3`: `AuthAccounts` includes the submitting account, or an account more than one time. (`temMALFORMED`) See [XLS-30.7](./30.7-fix-amm-v1_3/README.md).
 
+With `fixCleanup3_5_0`, a check before check 1 fails the transaction if an entry of `AuthAccounts` is not an `AuthAccount` object (`temMALFORMED`). See [XLS-30.1 §3.3.1.1](./30.1-fix-cleanup-3_5_0/README.md#3311-data-verification).
+
 ##### 3.10.3.2. Protocol-Level Failures
 
 The checks in `preclaim` run in this order:
@@ -1582,7 +1584,7 @@ Following updates after a successful **`AMMWithdraw`** transaction:
 
 ## Appendix C: Changelog
 
-- [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Limits the entries an AMM account may own, requires LP token authorization for both pool assets, and adds `AMMBid` price, burn, and floor checks.
+- [XLS-30.1](./30.1-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Limits the entries an AMM account may own, requires LP token authorization for both pool assets, and adds `AMMBid` price, burn, floor, and `AuthAccounts` entry checks.
 - [XLS-30.2](./30.2-fix-previous-txn-id/README.md): `fixPreviousTxnID`. `PreviousTxnID` and `PreviousTxnLgrSeq` on the `AMM` entry.
 - [XLS-30.3](./30.3-fix-amm-v1_2/README.md): `fixAMMv1_2`. `AMMWithdraw` reserve check and the single-path maximum offer fallback.
 - [XLS-30.4](./30.4-fix-reduced-offers-v2/README.md): `fixReducedOffersV2`. Strict rounding when a multi-path AMM offer is reduced by its input.

@@ -1,14 +1,14 @@
 <pre>
   xls: 30.1
   title: AMM Pseudo-Account Owned Entries and LP Token Authorization
-  description: Lists the entries an AMM pseudo-account may own, requires authorization for both pool assets to get or bid LP tokens, and adds AMMBid price and burn checks
-  implementation: https://github.com/XRPLF/rippled/pull/8181
+  description: Lists the entries an AMM pseudo-account may own, requires authorization for both pool assets to get or bid LP tokens, and adds AMMBid price, burn, and AuthAccounts entry checks
+  implementation: https://github.com/XRPLF/rippled/pull/8181; https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-11-25
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 30.1 AMM Pseudo-Account Owned Entries and LP Token Authorization
@@ -20,6 +20,7 @@ The `fixCleanup3_5_0` amendment makes these changes to the parent [XLS-30](../RE
 - [XLS-64.2 §3.1.1](../../XLS-0064-pseudo-account/64.2-fix-cleanup-3_5_0/README.md#311-invariants) requires every entry that a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. This patch lists the entries an AMM _pseudo-account_ may own.
 - An account must be authorized for both pool assets of an AMM to bid with its LP tokens, to buy them with an offer, to get them from or return them to the AMM account in a payment, or to trade them for an NFT.
 - `AMMBid` fails if the price or the LP tokens to burn round to zero, or if the burn leaves too few LP tokens for the pool.
+- A transaction fails with `temMALFORMED` if an entry of an array field is not the inner object that the array declares. For `AMMBid`, each entry of `AuthAccounts` must be an `AuthAccount` object.
 
 All other parent behavior is unchanged.
 
@@ -30,6 +31,8 @@ An AMM _pseudo-account_ cannot sign transactions, so an entry linked into its ow
 An LP token is a claim on both pool assets. An account that is not authorized to hold a pool asset could get that claim through the LP token, and so go around the issuer's `lsfRequireAuth`.
 
 In an AMM with a very small `LPTokenBalance` compared to its pool, the `AMMBid` price and burn can round to zero LP tokens. The bidder then gets the slot for nothing. A burn can also reduce the `LPTokenBalance` so much that the rounding of later deposits and withdrawals is too coarse.
+
+The binary format lets an array hold any inner object. The `AMMBid` transactor reads only the `Account` field of each `AuthAccounts` entry, and does not check the name of the entry. Without this amendment, the transaction engine accepts an entry with a different name that has an `Account` field, and copies it into the `AuctionSlot` of the `AMM` entry. The local checks of a server already reject such a transaction, so the result can depend on the path by which the transaction reaches the ledger. The check applies to every array field of every transaction. This patch describes only its effect on the transactions in XLS-30.
 
 ## 3. Specification
 
@@ -68,6 +71,17 @@ The previous slot holder in `AMMBid` gets its refund even if it is not authorize
 
 #### 3.3.1. Failure Conditions
 
+##### 3.3.1.1. Data Verification
+
+Adds to parent [§3.10.3.1](../README.md#31031-data-verification), before the other checks:
+
+- With `fixCleanup3_5_0`: an entry of `AuthAccounts` is not an `AuthAccount` object. (`temMALFORMED`)
+- Without `fixCleanup3_5_0`: the transaction engine does not check the name of an entry, and `doApply` copies `AuthAccounts` into the auction slot as it is. The local checks of a server reject the transaction before it is relayed.
+
+The check runs with the common transaction checks, after the flag check and before the checks of the `AMMBid` transaction.
+
+##### 3.3.1.2. Protocol-Level Failures
+
 Adds to parent [§3.10.3.2](../README.md#31032-protocol-level-failures):
 
 - After the check that the account holds LP tokens: the account is not authorized for the LP token, as described in §3.2. (`tecNO_AUTH`, `tecNO_LINE`, or `tecNO_ISSUER`)
@@ -86,8 +100,12 @@ The authorization check uses the weak check that `AMMDeposit` uses, because an a
 
 The floor of 1/10,000 of the pool's geometric mean keeps enough LP token precision for later transactions.
 
+The array element check uses the element field that each array field declares in the protocol definitions. `AuthAccounts` declares `AuthAccount`. `AMMBid` is the only XLS-30 transaction with an array field. [XLS-70.8 §3.1.1.1](../../XLS-0070-credentials/70.8-fix-cleanup-3_5_0/README.md#3111-data-verification) states the same check for the credential arrays of `DepositPreauth`.
+
 ## 5. Security Considerations
 
 The list of owned entries must include every entry the AMM transactions link into the _pseudo-account_'s directory. An entry missing from it would make a valid AMM transaction fail the invariant.
 
 An LP token offer placed before the amendment, or by an owner that lost its authorization later, is removed when the payment engine reaches it. An unauthorized owner cannot get or give the LP token through the order book.
+
+The array element check only rejects transactions that the local checks of a server already reject.
