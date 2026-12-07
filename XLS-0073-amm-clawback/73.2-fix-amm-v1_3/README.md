@@ -21,7 +21,7 @@ The `fixAMMv1_3` amendment makes these changes to the parent [XLS-73](../README.
 - With `Amount`, the LP tokens are not adjusted after the calculation.
 - The AMM invariants fail the transaction when they are broken.
 
-These are the `AMMClawback` parts of the changes that [XLS-30.7 §3.2](../../XLS-0030-automated-market-maker/30.7-fix-amm-v1_3/README.md#32-transactions-ammdeposit-and-ammwithdraw) makes to `AMMWithdraw`. All other parent behavior is unchanged.
+These are the `AMMClawback` parts of the changes that [XLS-30.6 §3.2](../../XLS-0030-automated-market-maker/30.6-fix-amm-v1_3/README.md#32-transactions-ammdeposit-and-ammwithdraw) makes to `AMMWithdraw`. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
