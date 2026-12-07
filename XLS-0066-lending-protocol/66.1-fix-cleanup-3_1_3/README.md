@@ -14,7 +14,13 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_1_3` amendment, the `LoanPay` transaction fee is capped at 20 base fees, an overpayment on a Loan that does not allow overpayments fails with `tecNO_PERMISSION` instead of `temINVALID_FLAG`, and the payment amount is truncated to the Loan scale before an overpayment is computed. A new invariant requires `LoanBroker.CoverAvailable` not to exceed the broker _pseudo-account_ balance.
+Under the `fixCleanup3_1_3` amendment:
+
+- **Cover invariant.** A new invariant requires `LoanBroker.CoverAvailable` not to exceed the broker _pseudo-account_ balance.
+- **Fee cap.** The `LoanPay` transaction fee is capped at 20 base fees.
+- **Overpayment on a Loan that does not allow it.** The transaction fails with `tecNO_PERMISSION` instead of `temINVALID_FLAG`.
+- **Amount truncation.** The payment amount is truncated to the Loan scale before an overpayment is computed.
+- **LoanManage normalization.** Every successful `LoanManage` normalizes the stored amounts of the `Loan`, `LoanBroker` and `Vault` to the `Vault.Asset` precision.
 
 ## 2. Motivation
 

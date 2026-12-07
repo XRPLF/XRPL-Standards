@@ -3,7 +3,7 @@
   title: Lending Protocol Cleanup 3.5.0
   description: Lending Protocol changes of the fixCleanup3_5_0 amendment to value checks, signing keys and the LoanBrokerDelete cover payout
   implementation: https://github.com/XRPLF/rippled/pull/8527; https://github.com/XRPLF/rippled/pull/8204; https://github.com/XRPLF/rippled/pull/8231; https://github.com/XRPLF/rippled/pull/8181; https://github.com/XRPLF/rippled/commit/cea79d0174f8d106a3cd757ab820ae646e33d998; https://github.com/XRPLF/rippled/commit/ae2c8c62c4dcd0a781e46c31b44c975ec658d28a; https://github.com/XRPLF/rippled/commit/c2b95e777c6ac8450d5d47bdbd34d2e0e523ec2c
-  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>, Vito Tumas <vtumas@ripple.com>, Timur Yalymov (@tyalymov), mrtcnk (@mrtcnk), Mayukha Vadari <mvadari@ripple.com>
+  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>, Timur Yalymov (@tyalymov), mrtcnk (@mrtcnk), Mayukha Vadari <mvadari@ripple.com>, Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
   created: 2026-11-25
@@ -14,7 +14,14 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_5_0` amendment, `LoanBrokerSet` and `LoanSet` reject value fields outside the range of the Vault asset with `tecPRECISION_LOSS`. `LoanSet` rejects a Loan that allows overpayments when its overpayment rates add up to 100% or more, and checks the signing keys in `CounterpartySignature` more strictly. `LoanBrokerDelete` checks that the remaining first-loss capital can be paid to the broker owner, frees the broker's owner reserve before the payout, and creates the owner's holding of the asset if it has none. The MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default or for the cover payout of `LoanBrokerDelete`.
+Under the `fixCleanup3_5_0` amendment:
+
+- **Pseudo-account ownership.** The `LoanBroker` _pseudo-account_ can own only its Loans and its holding of the `Vault.Asset`.
+- **Value range check.** `LoanBrokerSet` and `LoanSet` reject value fields outside the range of the Vault asset with `tecPRECISION_LOSS`.
+- **Overpayment rate limit.** `LoanSet` rejects a Loan that allows overpayments when its overpayment rates add up to 100% or more.
+- **Signing key checks.** `LoanSet` checks the signing keys in `CounterpartySignature` more strictly.
+- **LoanBrokerDelete cover payout.** `LoanBrokerDelete` checks that the remaining first-loss capital can be paid to the broker owner, frees the broker's owner reserve before the payout, and creates the owner's holding of the asset if it has none.
+- **CanTransfer waivers.** The MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default or for the cover payout of `LoanBrokerDelete`.
 
 ## 2. Motivation
 
