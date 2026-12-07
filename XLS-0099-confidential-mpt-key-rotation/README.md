@@ -8,14 +8,14 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/599
   requires: XLS-0096, XLS-0033
   created: 2026-04-01
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # ElGamal Key Rotation for Confidential MPTs
 
 ## 1. Abstract
 
-This amendment extends XLS-0096 (Confidential Transfers for Multi-Purpose Tokens) with ElGamal key rotation for all three participant roles: issuer, auditor, and holder. It introduces 3 new transaction types (`ConfidentialMPTMirrorUpdate`, `ConfidentialMPTHolderKeyUpdate`, `ConfidentialMPTRecoverBalance`), extends `MPTokenIssuanceSet` to permit replacement of already-registered encryption keys, adds mirror staleness validation to three existing XLS-0096 transaction types (`ConfidentialMPTSend`, `ConfidentialMPTConvert`, `ConfidentialMPTConvertBack`) together with mirror resets and epoch rewrites on `ConfidentialMPTClawback`, and adds new fields to the `MPTokenIssuance` and `MPToken` ledger objects. Key rotation is supported for both voluntary and loss-recovery scenarios. All new cryptographic constructions reuse existing primitives from XLS-0096 (compact Chaum-Pedersen equality proofs, Schnorr proofs of knowledge) and introduce no new cryptographic assumptions.
+This amendment extends [XLS-0096](../XLS-0096-confidential-mpt/README.md) (Confidential Transfers for Multi-Purpose Tokens) with ElGamal key rotation for all three participant roles: issuer, auditor, and holder. It introduces 3 new transaction types (`ConfidentialMPTMirrorUpdate`, `ConfidentialMPTHolderKeyUpdate`, `ConfidentialMPTRecoverBalance`), extends `MPTokenIssuanceSet` to permit replacement of already-registered encryption keys, adds mirror staleness validation to three existing XLS-0096 transaction types (`ConfidentialMPTSend`, `ConfidentialMPTConvert`, `ConfidentialMPTConvertBack`) together with mirror resets and epoch rewrites on `ConfidentialMPTClawback`, and adds new fields to the `MPTokenIssuance` and `MPToken` ledger objects. Key rotation is supported for both voluntary and loss-recovery scenarios. All new cryptographic constructions reuse existing primitives from XLS-0096 (compact Chaum-Pedersen equality proofs, Schnorr proofs of knowledge) and introduce no new cryptographic assumptions.
 
 ## 2. Motivation
 
@@ -25,7 +25,7 @@ XLS-0096 encrypts MPT balances using ElGamal keys held by issuers, holders, and 
 
 ### 3.1. Definitions & Terminology
 
-Terms not defined here carry the same meaning as in XLS-0096.
+Terms not defined here carry the same meaning as in [XLS-0096 §3.1](../XLS-0096-confidential-mpt/README.md#31-definitions--terminology).
 
 - **Key Epoch**: A monotonically increasing counter on `MPTokenIssuance` that increments on each ElGamal key rotation for the issuer or auditor role.
 - **Mirror Epoch**: A monotonically increasing counter on `MPToken` that tracks the last key epoch at which the holder's issuer or auditor mirror ciphertext was re-encrypted.
@@ -36,7 +36,7 @@ Terms not defined here carry the same meaning as in XLS-0096.
 - **Recovery Key** (`sfRecoveryKey`): A field on `MPToken` set by the holder to authorize replacement of their ElGamal key when they have lost `sk_H`.
 - **No Recovery Pending**: `RecoveryKey` is absent. The registered `HolderEncryptionKey` remains the holder's active ElGamal key.
 - **Recovery Pending**: `RecoveryKey` is present. The existing `HolderEncryptionKey` and encrypted balances remain unchanged until recovery is completed or cancelled.
-- **Context Hash**: The 256-bit value defined in XLS-0096 that binds a zero-knowledge proof to a specific transaction and ledger state, providing domain separation and replay protection. For proofs over a holder's own balances it incorporates the holder's `ConfidentialBalanceVersion`, so any change to the spending balance invalidates outstanding proofs. Section 3.2.8 gives the composition used by the proofs this amendment introduces.
+- **Context Hash**: The 256-bit value defined in [XLS-0096 Appendix A.7](../XLS-0096-confidential-mpt/README.md#a7-what-prevents-replay-or-proof-reuse) that binds a zero-knowledge proof to a specific transaction and ledger state, providing domain separation and replay protection. For proofs over a holder's own balances it incorporates the holder's `ConfidentialBalanceVersion`, so any change to the spending balance invalidates outstanding proofs. Section 3.2.8 gives the composition used by the proofs this amendment introduces.
 
 ### 3.2. Overview
 
@@ -161,16 +161,16 @@ This section is an informative summary using the states defined in Section 3.1. 
 
 ##### 3.2.7.1. Mirror Lifecycle
 
-| Before                             | Trigger                                                                          | Preconditions                                                                | State Changes                                                                                                                                                                                                                                                           | After                                                                                                     | Reference                    |
-| :--------------------------------- | :------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- | :--------------------------- |
-| No auditor mirror required         | Initial auditor key registration                                                 | Issuer key is already registered                                             | `AuditorEncryptionKey` is registered; existing holder objects are unchanged                                                                                                                                                                                             | Missing auditor mirror for each initialized confidential holder                                           | Sections 3.2.4 and 3.5       |
-| No initialized confidential state  | First `ConfidentialMPTConvert`                                                   | Current issuer key and any configured auditor key are used                   | Mirror ciphertexts are created, mirror epochs are set to the current key epochs, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`                                                                                                                        | Current mirror or mirrors                                                                                 | Section 3.2.6.4 and XLS-0096 |
-| Current mirror                     | Corresponding issuer or auditor key rotation                                     | A different valid key is submitted                                           | The key is replaced and its key epoch increments; a first issuer key rotation also records the replaced key as `InitialIssuerEncryptionKey`; holder mirrors are unchanged                                                                                               | Stale mirror                                                                                              | Section 3.5                  |
-| Stale mirror                       | Another rotation of the corresponding key                                        | Successive rotation is permitted                                             | The key epoch increments again; the holder mirror remains unchanged                                                                                                                                                                                                     | Stale mirror, possibly multiple epochs behind                                                             | Sections 3.2.4 and 6.9       |
-| Stale issuer mirror                | `ConfidentialMPTMirrorUpdate` updates the issuer mirror                          | Required issuer-mode or holder-mode proof succeeds                           | `IssuerEncryptedBalance` is replaced, `IssuerKeyMirrorEpoch` is set to `IssuerKeyEpoch`, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`                                                                                                                | Current issuer mirror                                                                                     | Section 3.6                  |
-| Missing or stale auditor mirror    | `ConfidentialMPTMirrorUpdate` updates the auditor mirror                         | Auditor key is configured and the required proof succeeds                    | `AuditorEncryptedBalance` is created or replaced and `AuditorKeyMirrorEpoch` is set to `AuditorKeyEpoch`                                                                                                                                                                | Current auditor mirror                                                                                    | Section 3.6                  |
-| Current mirrors                    | `ConfidentialMPTConvert`, `ConfidentialMPTSend`, or `ConfidentialMPTConvertBack` | Every required mirror is current                                             | Mirror ciphertexts change under the current keys; mirror epochs do not change                                                                                                                                                                                           | Current mirrors                                                                                           | Sections 3.9 through 3.11    |
-| Any mirror state, current or stale | `ConfidentialMPTClawback`                                                        | Clawback proof succeeds against the key the issuer mirror is encrypted under | Mirror ciphertexts are reset to canonical encrypted zero under the current keys, their epochs are set to the current key epochs, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`; an absent auditor mirror is created when an auditor key is registered | Current issuer mirror encrypting zero, and a current auditor mirror whenever an auditor key is registered | Section 3.12                 |
+| Before                             | Trigger                                                                          | Preconditions                                                                | State Changes                                                                                                                                                                                                                                                           | After                                                                                                     | Reference                                                                                       |
+| :--------------------------------- | :------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| No auditor mirror required         | Initial auditor key registration                                                 | Issuer key is already registered                                             | `AuditorEncryptionKey` is registered; existing holder objects are unchanged                                                                                                                                                                                             | Missing auditor mirror for each initialized confidential holder                                           | Sections 3.2.4 and 3.5                                                                          |
+| No initialized confidential state  | First `ConfidentialMPTConvert`                                                   | Current issuer key and any configured auditor key are used                   | Mirror ciphertexts are created, mirror epochs are set to the current key epochs, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`                                                                                                                        | Current mirror or mirrors                                                                                 | Section 3.2.6.4 and [XLS-0096 §3.6.5](../XLS-0096-confidential-mpt/README.md#365-state-changes) |
+| Current mirror                     | Corresponding issuer or auditor key rotation                                     | A different valid key is submitted                                           | The key is replaced and its key epoch increments; a first issuer key rotation also records the replaced key as `InitialIssuerEncryptionKey`; holder mirrors are unchanged                                                                                               | Stale mirror                                                                                              | Section 3.5                                                                                     |
+| Stale mirror                       | Another rotation of the corresponding key                                        | Successive rotation is permitted                                             | The key epoch increments again; the holder mirror remains unchanged                                                                                                                                                                                                     | Stale mirror, possibly multiple epochs behind                                                             | Sections 3.2.4 and 6.9                                                                          |
+| Stale issuer mirror                | `ConfidentialMPTMirrorUpdate` updates the issuer mirror                          | Required issuer-mode or holder-mode proof succeeds                           | `IssuerEncryptedBalance` is replaced, `IssuerKeyMirrorEpoch` is set to `IssuerKeyEpoch`, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`                                                                                                                | Current issuer mirror                                                                                     | Section 3.6                                                                                     |
+| Missing or stale auditor mirror    | `ConfidentialMPTMirrorUpdate` updates the auditor mirror                         | Auditor key is configured and the required proof succeeds                    | `AuditorEncryptedBalance` is created or replaced and `AuditorKeyMirrorEpoch` is set to `AuditorKeyEpoch`                                                                                                                                                                | Current auditor mirror                                                                                    | Section 3.6                                                                                     |
+| Current mirrors                    | `ConfidentialMPTConvert`, `ConfidentialMPTSend`, or `ConfidentialMPTConvertBack` | Every required mirror is current                                             | Mirror ciphertexts change under the current keys; mirror epochs do not change                                                                                                                                                                                           | Current mirrors                                                                                           | Sections 3.9 through 3.11                                                                       |
+| Any mirror state, current or stale | `ConfidentialMPTClawback`                                                        | Clawback proof succeeds against the key the issuer mirror is encrypted under | Mirror ciphertexts are reset to canonical encrypted zero under the current keys, their epochs are set to the current key epochs, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`; an absent auditor mirror is created when an auditor key is registered | Current issuer mirror encrypting zero, and a current auditor mirror whenever an auditor key is registered | Section 3.12                                                                                    |
 
 ##### 3.2.7.2. Holder Key and Recovery Lifecycle
 
@@ -206,7 +206,7 @@ A proof anchored on the issuer mirror does not bind `ConfidentialBalanceVersion`
 
 ### 3.3. Ledger Entry: `MPTokenIssuance`
 
-The existing `MPTokenIssuance` ledger object is extended with three new fields. All other fields, flags, ownership, reserves, deletion conditions, and the object identifier are unchanged from XLS-0033.
+The existing `MPTokenIssuance` ledger object is extended with three new fields. All other fields, flags, ownership, reserves, deletion conditions, and the object identifier are unchanged from [XLS-0033 §3.1](../XLS-0033-multi-purpose-tokens/README.md#31-ledger-entry-mptokenissuance) and [XLS-0096 §3.4](../XLS-0096-confidential-mpt/README.md#34-ledger-entry-mptokenissuance).
 
 #### 3.3.1. Object Identifier
 
@@ -256,7 +256,7 @@ The deletion rules of this ledger entry do not change.
 
 **Lock Support:** Yes
 
-Setting `lsfMPTLocked` on `MPTokenIssuance` locks the entire issuance. This amendment adds no new lock flag and does not change how the existing one is set, cleared, or enforced, so lock support is unchanged from XLS-0033 and XLS-0096. See Section 3.17 for how a lock interacts with key rotation, mirror migration, and holder key loss recovery.
+Setting `lsfMPTLocked` on `MPTokenIssuance` locks the entire issuance. This amendment adds no new lock flag and does not change how the existing one is set, cleared, or enforced, so lock support is unchanged from [XLS-0033 §3.1.7](../XLS-0033-multi-purpose-tokens/README.md#317-freezelock). See Section 3.17 for how a lock interacts with key rotation, mirror migration, and holder key loss recovery.
 
 #### 3.3.7. Invariants
 
@@ -270,6 +270,8 @@ Setting `lsfMPTLocked` on `MPTokenIssuance` locks the entire issuance. This amen
 - I15: `InitialIssuerEncryptionKey` is present if and only if `IssuerKeyEpoch` is present. It must be a well-formed compressed secp256k1 point (33 bytes).
 - I16: `InitialIssuerEncryptionKey` is immutable once written: if it is present before a transaction, `<MPTokenIssuance>'.InitialIssuerEncryptionKey == <MPTokenIssuance>.InitialIssuerEncryptionKey`. It may differ from the current `IssuerEncryptionKey`, and may also equal it, since nothing prevents an issuer from eventually rotating back to a previously used key.
 
+No invariant checker tests I1 through I7, I15, or I16. The `MPTokenIssuanceSet` checks and state changes in Section 3.5 enforce them. The XLS-0096 issuance invariants ([XLS-0096 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants)) continue to apply.
+
 #### 3.3.8. RPC Name
 
 The RPC name of this ledger entry does not change.
@@ -282,25 +284,25 @@ After issuer and auditor key rotation:
 {
   "LedgerEntryType": "MPTokenIssuance",
   "Flags": 128,
-  "Issuer": "rIssuerAccountAddress",
+  "Issuer": "r3bmF74WayREhyVYaqbu7GqLKvqZvUF3k6",
   "Sequence": 1,
   "OwnerNode": "0",
   "MaximumAmount": "1000000000",
   "OutstandingAmount": "500000000",
   "ConfidentialOutstandingAmount": "250000000",
-  "IssuerEncryptionKey": "02a1b2c3d4e5f6...",
-  "AuditorEncryptionKey": "02b1c2d3e4f5a6...",
+  "IssuerEncryptionKey": "0270FABB35B0CF14E6764472BC11667D23BBF29D08EF7FBB471A5458417C653704",
+  "AuditorEncryptionKey": "025FBE7CB60075674B46F65E521D5B0DCFAEF6632D68EF604423A01DCD81E2B022",
   "IssuerKeyEpoch": 1,
   "AuditorKeyEpoch": 1,
-  "InitialIssuerEncryptionKey": "02b7c8d9e0f1a2...",
-  "PreviousTxnID": "A1B2C3D4...",
+  "InitialIssuerEncryptionKey": "0217399C54A6AFBC829DC180D43949E0D867DE0E9C5AEC1B2A524B064A4D347AA2",
+  "PreviousTxnID": "E2A93AA2E89EB37509553B2EB4A71EB6E5B61460A98E1FE67AF908DC8949F06A",
   "PreviousTxnLgrSeq": 1234567
 }
 ```
 
 ### 3.4. Ledger Entry: `MPToken`
 
-The existing `MPToken` ledger object is extended with four new fields. All other fields, flags, ownership, reserves, and the object identifier are unchanged from XLS-0033.
+The existing `MPToken` ledger object is extended with four new fields. All other fields, flags, ownership, reserves, and the object identifier are unchanged from [XLS-0033 §3.2](../XLS-0033-multi-purpose-tokens/README.md#32-ledger-entry-mptoken) and [XLS-0096 §3.5](../XLS-0096-confidential-mpt/README.md#35-ledger-entry-mptoken).
 
 #### 3.4.1. Object Identifier
 
@@ -353,13 +355,13 @@ The reserves of this ledger entry do not change.
 
 #### 3.4.5. Deletion
 
-Deletion conditions are unchanged from XLS-0033. The `MPToken` deletion question raised by `RecoveryKey` is a non-issue: per XLS-0096 Section 5.2.4, an `MPToken` cannot be deleted once confidential fields have been initialized, even if all balances contain canonical encrypted zero. Since `RecoveryKey` only appears on initialized `MPToken` objects (Invariant I11), an `MPToken` with `RecoveryKey` set can never be deleted. No new deletion concern is introduced by this amendment.
+Deletion conditions are unchanged from [XLS-0096 §3.5.5](../XLS-0096-confidential-mpt/README.md#355-deletion). `RecoveryKey` only appears on an `MPToken` with initialized confidential state (Invariant I11), so the confidential deletion rules always apply to it: the holder cannot delete the `MPToken` with `MPTokenAuthorize` while the issuance's `ConfidentialOutstandingAmount` is non-zero (`tecHAS_OBLIGATIONS`). When `ConfidentialOutstandingAmount` is 0, the holder can delete the `MPToken`, and a pending `RecoveryKey` is removed with it. A `RecoveryKey` does not block deletion by itself.
 
 #### 3.4.6. Freeze/Lock
 
 **Lock Support:** Yes
 
-Setting `lsfMPTLocked` on a holder's `MPToken` locks that holder individually, independently of the issuance-level lock described in Section 3.3.6. This amendment adds no new lock flag and does not change how the existing one is set, cleared, or enforced, so lock support is unchanged from XLS-0033 and XLS-0096. See Section 3.17 for how a lock interacts with key rotation, mirror migration, and holder key loss recovery.
+Setting `lsfMPTLocked` on a holder's `MPToken` locks that holder individually, independently of the issuance-level lock described in Section 3.3.6. This amendment adds no new lock flag and does not change how the existing one is set, cleared, or enforced, so lock support is unchanged from [XLS-0033 §3.2.3](../XLS-0033-multi-purpose-tokens/README.md#323-flags). See Section 3.17 for how a lock interacts with key rotation, mirror migration, and holder key loss recovery.
 
 #### 3.4.7. Invariants
 
@@ -374,7 +376,10 @@ Setting `lsfMPTLocked` on a holder's `MPToken` locks that holder individually, i
 - I18: `IssuerMirrorEncryptionKey`, if present, must be a well-formed compressed secp256k1 point (33 bytes), and `IssuerEncryptedBalance` must also be present.
 - I19: If `IssuerKeyMirrorEpoch` equals the issuance's `IssuerKeyEpoch`, `IssuerMirrorEncryptionKey` must equal the issuance's `IssuerEncryptionKey`. A current mirror is by definition encrypted under the registered key. For a stale mirror the recorded key cannot be checked against ledger state, since the key of an earlier epoch is no longer registered.
 - I20: A transaction that rewrites `IssuerEncryptedBalance` without advancing `IssuerKeyMirrorEpoch` must leave `IssuerMirrorEncryptionKey` unchanged. Such a transaction combines a delta under the current key into a mirror that is already current, so the key it is encrypted under does not change.
-- I21: `ConfidentialMPTMirrorUpdate` and `ConfidentialMPTHolderKeyUpdate` are subject to the XLS-0096 supply invariant for confidential transactions. If such a transaction does not change `ConfidentialOutstandingAmount`, it must not change `MPTAmount` on any `MPToken` or `OutstandingAmount` on the `MPTokenIssuance`.
+- I21: `ConfidentialMPTMirrorUpdate` and `ConfidentialMPTHolderKeyUpdate` are subject to the XLS-0096 supply invariant for confidential transactions ([XLS-0096 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants)). If such a transaction does not change `ConfidentialOutstandingAmount`, it must not change `MPTAmount` on any `MPToken` or `OutstandingAmount` on the `MPTokenIssuance`.
+- I22: The XLS-0096 `MPToken` invariants ([XLS-0096 §3.5.6](../XLS-0096-confidential-mpt/README.md#356-invariants)) apply to both new transactions. The core confidential fields stay all present or all absent. A changed confidential field requires `lsfMPTCanHoldConfidentialBalance` on the issuance. A changed `ConfidentialBalanceSpending` requires a changed `ConfidentialBalanceVersion`, which `ConfidentialMPTHolderKeyUpdate` in rotation mode satisfies by incrementing the version.
+
+The `ValidConfidentialMPToken` invariant checker enforces I21 and I22 for every transaction type in its list of confidential transactions, and both new transactions are in that list. The `ValidMPTBalanceChanges` checker skips the same list. Neither checker has a `ConfidentialMPTKeyRotation` gate; the amendment affects them only because it enables the two transaction types. Neither new transaction has transaction-specific invariants. No invariant checker tests I8 through I14 or I17 through I20. The transactor checks and state changes in Sections 3.6 through 3.12 enforce them.
 
 #### 3.4.8. RPC Name
 
@@ -388,19 +393,19 @@ Fully migrated holder:
 {
   "LedgerEntryType": "MPToken",
   "Flags": 0,
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
-  "Account": "rHolderAccountAddress",
-  "HolderEncryptionKey": "02c1d2e3f4a5b6...",
-  "ConfidentialBalanceSpending": "02d1e2f3a4b5c6...",
-  "ConfidentialBalanceInbox": "02e1f2a3b4c5d6...",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
+  "Account": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
+  "HolderEncryptionKey": "02D85785B413CC830871103CD9A960A856496EC94F92DC7FFC49ADAC335A91D9B9",
+  "ConfidentialBalanceSpending": "0362ABECBBB03D5FFD074F65A68457D637570570CEDDEB03211F19E17FA65F09C703339FC7D3223764B0DE09708CD7BBAE48EE9CF4A98A4EA77BE0F51B1BD05F3DA6",
+  "ConfidentialBalanceInbox": "03FCD0CD34960E9A6712FBF4D4A205D0D79D5DD67D74068893E60FDBD814C0DE6803BE9FFB2C54CD798633C9CFD9B4B1CB0A086D35A3C28397FF9CE621783C393C04",
   "ConfidentialBalanceVersion": 3,
-  "IssuerEncryptedBalance": "02f1a2b3c4d5e6...",
+  "IssuerEncryptedBalance": "02B93EFBC972A2AB5A415441CEBCB15F6F037B9C694B0F5BB3AC87E9931421C54503BF33E0AAA1BB398DBBDF586B3A409CA2404A77C8BE224BD30892396F165E619A",
   "IssuerKeyMirrorEpoch": 1,
-  "IssuerMirrorEncryptionKey": "02a1b2c3d4e5f6...",
-  "AuditorEncryptedBalance": "02a3b4c5d6e7f8...",
+  "IssuerMirrorEncryptionKey": "0270FABB35B0CF14E6764472BC11667D23BBF29D08EF7FBB471A5458417C653704",
+  "AuditorEncryptedBalance": "024076E40E1BCDD72C33D1129AE0638DEB83D737FB9057EF473B54430898869E6A02AFEA584FCE8DC7F219B7FCE25E3B3E2BC460F48D2DE288BB5B7ABE7488C7F1E4",
   "AuditorKeyMirrorEpoch": 1,
   "OwnerNode": "0",
-  "PreviousTxnID": "B2C3D4E5...",
+  "PreviousTxnID": "4243F941BD7018D1037799732F808A42B9495F6D7A516CA6DC8AE14702AE553B",
   "PreviousTxnLgrSeq": 1234568
 }
 ```
@@ -411,18 +416,18 @@ Holder with active recovery authorization:
 {
   "LedgerEntryType": "MPToken",
   "Flags": 0,
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
-  "Account": "rHolderAccountAddress",
-  "HolderEncryptionKey": "02c1d2e3f4a5b6...",
-  "ConfidentialBalanceSpending": "02d1e2f3a4b5c6...",
-  "ConfidentialBalanceInbox": "02e1f2a3b4c5d6...",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
+  "Account": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
+  "HolderEncryptionKey": "02D85785B413CC830871103CD9A960A856496EC94F92DC7FFC49ADAC335A91D9B9",
+  "ConfidentialBalanceSpending": "0362ABECBBB03D5FFD074F65A68457D637570570CEDDEB03211F19E17FA65F09C703339FC7D3223764B0DE09708CD7BBAE48EE9CF4A98A4EA77BE0F51B1BD05F3DA6",
+  "ConfidentialBalanceInbox": "03FCD0CD34960E9A6712FBF4D4A205D0D79D5DD67D74068893E60FDBD814C0DE6803BE9FFB2C54CD798633C9CFD9B4B1CB0A086D35A3C28397FF9CE621783C393C04",
   "ConfidentialBalanceVersion": 3,
-  "IssuerEncryptedBalance": "02f1a2b3c4d5e6...",
+  "IssuerEncryptedBalance": "02B93EFBC972A2AB5A415441CEBCB15F6F037B9C694B0F5BB3AC87E9931421C54503BF33E0AAA1BB398DBBDF586B3A409CA2404A77C8BE224BD30892396F165E619A",
   "IssuerKeyMirrorEpoch": 1,
-  "IssuerMirrorEncryptionKey": "02a1b2c3d4e5f6...",
-  "RecoveryKey": "03a9b8c7d6e5f4...",
+  "IssuerMirrorEncryptionKey": "0270FABB35B0CF14E6764472BC11667D23BBF29D08EF7FBB471A5458417C653704",
+  "RecoveryKey": "038F68F610FAD275C660A474C3EE25ACCDF319DB72C235AEA23663D34A316841A8",
   "OwnerNode": "0",
-  "PreviousTxnID": "C3D4E5F6...",
+  "PreviousTxnID": "95A34F8C6831F00531F2B901368816C1045846CC472B5DA9C612E87AEBFBA416",
   "PreviousTxnLgrSeq": 1234569
 }
 ```
@@ -490,9 +495,9 @@ Rotating the issuer key:
 ```json
 {
   "TransactionType": "MPTokenIssuanceSet",
-  "Account": "rIssuerAccountAddress",
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
-  "IssuerEncryptionKey": "02a1b2c3d4e5f6...",
+  "Account": "r3bmF74WayREhyVYaqbu7GqLKvqZvUF3k6",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
+  "IssuerEncryptionKey": "0270FABB35B0CF14E6764472BC11667D23BBF29D08EF7FBB471A5458417C653704",
   "Fee": "10",
   "Sequence": 42
 }
@@ -503,9 +508,9 @@ Registering an auditor key for the first time on an issuance that already has an
 ```json
 {
   "TransactionType": "MPTokenIssuanceSet",
-  "Account": "rIssuerAccountAddress",
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
-  "AuditorEncryptionKey": "02b3c4d5e6f7a8...",
+  "Account": "r3bmF74WayREhyVYaqbu7GqLKvqZvUF3k6",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
+  "AuditorEncryptionKey": "0300CD18972288B73D26FDCF9158AEA6347C0897F1FA27435E076471ABD307F612",
   "Fee": "10",
   "Sequence": 43
 }
@@ -532,15 +537,15 @@ Re-encrypts a single holder's issuer and/or auditor mirror ciphertext under the 
 
 Whether it is issuer mode or holder mode is determined by `Holder` field's presence. If `Holder` is present, it is issuer mode. If `Holder` is absent, it is holder self-migration mode.
 
-| Field Name               | Required?   | JSON Type | Internal Type | Default Value                 | Description                                                                                                                                                                                                                                                  |
-| :----------------------- | :---------- | :-------- | :------------ | :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TransactionType`        | Yes         | `string`  | `UINT16`      | `ConfidentialMPTMirrorUpdate` | `ConfidentialMPTMirrorUpdate`.                                                                                                                                                                                                                               |
-| `Account`                | Yes         | `string`  | `ACCOUNTID`   | N/A                           | The issuer account in issuer mode, or the holder account in holder mode.                                                                                                                                                                                     |
-| `MPTokenIssuanceID`      | Yes         | `string`  | `UINT192`     | N/A                           | The unique identifier of the MPT issuance.                                                                                                                                                                                                                   |
-| `Holder`                 | Conditional | `string`  | `ACCOUNTID`   | N/A                           | **Required** in issuer mode and **must be absent** in holder mode. Identifies the holder whose mirror(s) are being re-encrypted.                                                                                                                             |
-| `IssuerEncryptedAmount`  | Conditional | `string`  | `BLOB`        | N/A                           | A 66-byte ElGamal ciphertext encrypting the holder's balance under the new issuer key. Reuses `sfIssuerEncryptedAmount` from XLS-0096. Present to migrate holder's issuer mirror. At least one of this field and `AuditorEncryptedAmount` must be present.   |
-| `AuditorEncryptedAmount` | Conditional | `string`  | `BLOB`        | N/A                           | A 66-byte ElGamal ciphertext encrypting the holder's balance under the new auditor key. Reuses `sfAuditorEncryptedAmount` from XLS-0096. Present to migrate holder's auditor mirror. At least one of this field and `IssuerEncryptedAmount` must be present. |
-| `ZKProof`                | Yes         | `string`  | `BLOB`        | N/A                           | A single compact Chaum-Pedersen equality proof proving the new ciphertext(s) encrypt the same value as the on-ledger mirror(s). When both fields are present, the proof covers both statements under one Fiat-Shamir challenge.                              |
+| Field Name               | Required?   | JSON Type | Internal Type | Default Value                 | Description                                                                                                                                                                                                                                                                                                              |
+| :----------------------- | :---------- | :-------- | :------------ | :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TransactionType`        | Yes         | `string`  | `UINT16`      | `ConfidentialMPTMirrorUpdate` | `ConfidentialMPTMirrorUpdate`.                                                                                                                                                                                                                                                                                           |
+| `Account`                | Yes         | `string`  | `ACCOUNTID`   | N/A                           | The issuer account in issuer mode, or the holder account in holder mode.                                                                                                                                                                                                                                                 |
+| `MPTokenIssuanceID`      | Yes         | `string`  | `UINT192`     | N/A                           | The unique identifier of the MPT issuance.                                                                                                                                                                                                                                                                               |
+| `Holder`                 | Conditional | `string`  | `ACCOUNTID`   | N/A                           | **Required** in issuer mode and **must be absent** in holder mode. Identifies the holder whose mirror(s) are being re-encrypted.                                                                                                                                                                                         |
+| `IssuerEncryptedAmount`  | Conditional | `string`  | `BLOB`        | N/A                           | A 66-byte ElGamal ciphertext encrypting the holder's balance under the new issuer key. Reuses `sfIssuerEncryptedAmount` from [XLS-0096 §3.7.2](../XLS-0096-confidential-mpt/README.md#372-fields). Present to migrate holder's issuer mirror. At least one of this field and `AuditorEncryptedAmount` must be present.   |
+| `AuditorEncryptedAmount` | Conditional | `string`  | `BLOB`        | N/A                           | A 66-byte ElGamal ciphertext encrypting the holder's balance under the new auditor key. Reuses `sfAuditorEncryptedAmount` from [XLS-0096 §3.7.2](../XLS-0096-confidential-mpt/README.md#372-fields). Present to migrate holder's auditor mirror. At least one of this field and `IssuerEncryptedAmount` must be present. |
+| `ZKProof`                | Yes         | `string`  | `BLOB`        | N/A                           | A single compact Chaum-Pedersen equality proof proving the new ciphertext(s) encrypt the same value as the on-ledger mirror(s). When both fields are present, the proof covers both statements under one Fiat-Shamir challenge.                                                                                          |
 
 The key the holder's existing `sfIssuerEncryptedBalance` is encrypted under is not carried on the transaction. It is resolved from ledger state, from `IssuerMirrorEncryptionKey` on the holder's `MPToken` or, for a mirror never rewritten since this amendment activated, from `InitialIssuerEncryptionKey` on the issuance. Section 3.6.6 states the rule and Section 4.8 explains why it is resolved rather than submitted.
 
@@ -548,20 +553,21 @@ The key the holder's existing `sfIssuerEncryptedBalance` is encrypted under is n
 
 **Fee Structure:** Custom
 
-This transaction requires 10x the base fee because it carries a 128-byte zero-knowledge proof requiring elliptic curve verification, consistent with the XLS-0096 confidential transactions.
+The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because the transaction carries a 128-byte zero-knowledge proof requiring elliptic curve verification.
 
 #### 3.6.3. Failure Conditions
 
 ##### 3.6.3.1. Data Verification
 
 1. Either the `ConfidentialMPTKeyRotation` or the `ConfidentialTransfer` amendment is not enabled. (`temDISABLED`)
-2. Issuer mode: `Holder` is present but `Account` is not the issuer of the `MPTokenIssuanceID`. (`temMALFORMED`)
-3. Issuer mode(`Holder` is present): `Account` is the same as `Holder`. (`temMALFORMED`)
-4. Holder mode(`Holder` is absent): `Account` is the issuer. (`temMALFORMED`)
-5. Neither `IssuerEncryptedAmount` nor `AuditorEncryptedAmount` is present. (`temMALFORMED`)
-6. Any present `IssuerEncryptedAmount` or `AuditorEncryptedAmount` has an invalid length or represents an invalid elliptic curve point. (`temBAD_CIPHERTEXT`)
-7. `ZKProof` length is not exactly the expected proof size for the detected mode. (128 bytes in every mode - see Section 3.20) (`temMALFORMED`)
-8. Both `IssuerEncryptedAmount` and `AuditorEncryptedAmount` are present, and their first components are not identical; under shared randomness the two ciphertexts must share the same first component. (`temMALFORMED`)
+2. `Flags` has a bit set other than the universal transaction flags. (`temINVALID_FLAG`)
+3. Issuer mode: `Holder` is present but `Account` is not the issuer of the `MPTokenIssuanceID`. (`temMALFORMED`)
+4. Issuer mode(`Holder` is present): `Account` is the same as `Holder`. (`temMALFORMED`)
+5. Holder mode(`Holder` is absent): `Account` is the issuer. (`temMALFORMED`)
+6. Neither `IssuerEncryptedAmount` nor `AuditorEncryptedAmount` is present. (`temMALFORMED`)
+7. Any present `IssuerEncryptedAmount` or `AuditorEncryptedAmount` has an invalid length or represents an invalid elliptic curve point. (`temBAD_CIPHERTEXT`)
+8. `ZKProof` length is not exactly the expected proof size for the detected mode. (128 bytes in every mode - see Section 3.20) (`temMALFORMED`)
+9. Both `IssuerEncryptedAmount` and `AuditorEncryptedAmount` are present, and their first components are not identical; under shared randomness the two ciphertexts must share the same first component. (`temMALFORMED`)
 
 ##### 3.6.3.2. Protocol-Level Failures
 
@@ -605,12 +611,12 @@ Issuer mode:
 ```json
 {
   "TransactionType": "ConfidentialMPTMirrorUpdate",
-  "Account": "rIssuerAccountAddress",
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
-  "Holder": "rHolderAccountAddress",
-  "IssuerEncryptedAmount": "02f3a4b5c6d7e8...",
-  "AuditorEncryptedAmount": "02c3d4e5f6a7b8...",
-  "ZKProof": "a7f3c1d8e2b9...",
+  "Account": "r3bmF74WayREhyVYaqbu7GqLKvqZvUF3k6",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
+  "Holder": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
+  "IssuerEncryptedAmount": "0398F32B4C924D5976DE7F158452C595FCE47AF424AB2E6A134C72CD4491FE5DCB03C7BBD858F97D6B28B1B242A4CD80A43F32CD5C9C44ECFDE175E5AD491B4184D3",
+  "AuditorEncryptedAmount": "032535C69CA65AE2E98E9F2EF47A0EFC86CBF00D5567E10A8578F6CF3B8E9451A3028B7D9FE4248E6DA1B1312D9CC3E9D9D3D6F32FFEF3F4431D3443E0AA9FED8115",
+  "ZKProof": "D69F7DBE3B472CC35CA0993FB5127CC821BC3564FBCA4A4E793C6F567D3F39AF82C667BC325FB37F4723534C7DBB2B03C8B04719BBDAA91890EF8BC8F7BA32A334E51CD16B3A922D85EF82FCA732BC6DBA110F2FD344F86F23E52AF9AC179E8EDDCCBC512EFC8E6BD67A98F9C9D38BE7B254EA72237B469A934129368F9BA529",
   "Fee": "100",
   "Sequence": 44
 }
@@ -621,11 +627,11 @@ Holder mode:
 ```json
 {
   "TransactionType": "ConfidentialMPTMirrorUpdate",
-  "Account": "rHolderAccountAddress",
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
-  "IssuerEncryptedAmount": "02f3a4b5c6d7e8...",
-  "AuditorEncryptedAmount": "02c3d4e5f6a7b8...",
-  "ZKProof": "b8e4d2c9f3a1...",
+  "Account": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
+  "IssuerEncryptedAmount": "0398F32B4C924D5976DE7F158452C595FCE47AF424AB2E6A134C72CD4491FE5DCB03C7BBD858F97D6B28B1B242A4CD80A43F32CD5C9C44ECFDE175E5AD491B4184D3",
+  "AuditorEncryptedAmount": "032535C69CA65AE2E98E9F2EF47A0EFC86CBF00D5567E10A8578F6CF3B8E9451A3028B7D9FE4248E6DA1B1312D9CC3E9D9D3D6F32FFEF3F4431D3443E0AA9FED8115",
+  "ZKProof": "BB0936CC59067210749BE8616395166F736273CF2787677F84A5B1472CAB5A80C96FE9AA9486EDCF5C7E4574ADBFB5BD17074EDCE6FA852BECFBC62C36F16FB1D013557ADB30599EC25D2FFBAD3230710A2412B5C81F7DF3412726CCC805E42EE7E19FCE5EAD14BE9243E130CDEE5A0F180B6421793615B6DE60FE8F9CF70193",
   "Fee": "100",
   "Sequence": 45
 }
@@ -690,21 +696,22 @@ Exactly one of the three flags must be set.
 
 **Fee Structure:** Custom
 
-This transaction requires 10x the base fee, the same multiplier as the XLS-0096 confidential transactions, because rotation and recovery modes carry a zero-knowledge proof requiring elliptic curve verification: 224 bytes and 64 bytes respectively (Section 3.20). Cancel mode carries no proof but pays the same fee, because the fee is set per transaction type rather than per mode.
+The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because rotation and recovery modes carry a zero-knowledge proof requiring elliptic curve verification: 224 bytes and 64 bytes respectively (Section 3.20). Cancel mode carries no proof but pays the same fee, because the fee is set per transaction type rather than per mode.
 
 #### 3.7.4. Failure Conditions
 
 ##### 3.7.4.1. Data Verification
 
 1. Either the `ConfidentialMPTKeyRotation` or the `ConfidentialTransfer` amendment is not enabled. (`temDISABLED`)
-2. Neither `tfHolderKeyRotation`, `tfHolderKeyRecovery`, nor `tfCancelRecovery` is set, or more than one is set. (`temINVALID_FLAG`)
-3. Account is the issuer of `MPTokenIssuanceID` - the issuer cannot hold confidential balances. (`temMALFORMED`)
-4. Rotation or recovery mode: `HolderEncryptionKey` is absent, is not exactly 33 bytes, or is not a well-formed compressed secp256k1 point. (`temMALFORMED`)
-5. Rotation mode: `ConfidentialBalanceSpending` or `ConfidentialBalanceInbox` is missing. (`temMALFORMED`)
-6. Recovery or cancel mode: `ConfidentialBalanceSpending` or `ConfidentialBalanceInbox` is present. (`temMALFORMED`)
-7. Cancel mode: `HolderEncryptionKey` or `ZKProof` is present - cancel mode requires no additional fields beyond `TransactionType`, Account, `MPTokenIssuanceID`, and Flags. (`temMALFORMED`)
-8. Any present `ConfidentialBalanceSpending` or `ConfidentialBalanceInbox` has an invalid length or represents an invalid elliptic curve point. (`temBAD_CIPHERTEXT`)
-9. Rotation or recovery mode: `ZKProof` is absent or its length is not exactly the expected size for the selected mode. (224 bytes in rotation mode, 64 bytes in recovery mode - see Section 3.20) (`temMALFORMED`)
+2. `Flags` has a bit set other than the universal transaction flags and the three mode flags. (`temINVALID_FLAG`)
+3. Neither `tfHolderKeyRotation`, `tfHolderKeyRecovery`, nor `tfCancelRecovery` is set, or more than one is set. (`temINVALID_FLAG`)
+4. Account is the issuer of `MPTokenIssuanceID` - the issuer cannot hold confidential balances. (`temMALFORMED`)
+5. Rotation or recovery mode: `HolderEncryptionKey` is absent, is not exactly 33 bytes, or is not a well-formed compressed secp256k1 point. (`temMALFORMED`)
+6. Rotation mode: `ConfidentialBalanceSpending` or `ConfidentialBalanceInbox` is missing. (`temMALFORMED`)
+7. Recovery or cancel mode: `ConfidentialBalanceSpending` or `ConfidentialBalanceInbox` is present. (`temMALFORMED`)
+8. Cancel mode: `HolderEncryptionKey` or `ZKProof` is present - cancel mode requires no additional fields beyond `TransactionType`, Account, `MPTokenIssuanceID`, and Flags. (`temMALFORMED`)
+9. Any present `ConfidentialBalanceSpending` or `ConfidentialBalanceInbox` has an invalid length or represents an invalid elliptic curve point. (`temBAD_CIPHERTEXT`)
+10. Rotation or recovery mode: `ZKProof` is absent or its length is not exactly the expected size for the selected mode. (224 bytes in rotation mode, 64 bytes in recovery mode - see Section 3.20) (`temMALFORMED`)
 
 ##### 3.7.4.2. Protocol-Level Failures
 
@@ -746,13 +753,13 @@ Rotation mode:
 ```json
 {
   "TransactionType": "ConfidentialMPTHolderKeyUpdate",
-  "Account": "rHolderAccountAddress",
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
+  "Account": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
   "Flags": 65536,
-  "HolderEncryptionKey": "02c7d8e9f0a1b2...",
-  "ConfidentialBalanceSpending": "02d7e8f9a0b1c2...",
-  "ConfidentialBalanceInbox": "02e7f8a9b0c1d2...",
-  "ZKProof": "c9f5e3d1a2b8...",
+  "HolderEncryptionKey": "020076869ED6B8128367CCD551A9DDFDBA2C18D8C6EFFC57EAB9391A1367A1DA64",
+  "ConfidentialBalanceSpending": "03C169E6D89F0324C061D3B2DAB67408A58410ED6F395555495BD1C049E206E0B8028AC9388C8429586E9F272F006573D50ECE45C1C4AF1DBC862FC21C3724AA9E04",
+  "ConfidentialBalanceInbox": "02C10CF28FE8AC8AF06B7C7FEB32782227E10C855399FC3EF4FD46C84B9C66C96502405C4599EBD1BFC02CE4A853EA3149B86B03A6F1E95CCD957482C2222218DE62",
+  "ZKProof": "A92DC4B979A20C072DDBD1990F875714FF969AE0352F80BE581AC8BAA382B24139CE6DBB9B2AD3E2D5ADF209172EAA91A13309689DBD96B33B26311D66E8ADBA8A558FE7DCF7A94FCFCE880184EAF6C11141A3F3EF3B34D55C0B74E643C37C8DF3D2C81195F3B52D90B60549BD2F44B1C8C0E2A36E5C7F6C5476C29B55A3D06304C92E0F76DF824CF73EAF66ACC0EB3634278BCA9839B256ED6B04162B4A85F7AC71BF3C1F3CAB885E88EF85957A193E8931A6614FAEB69A42B54694469CE9753B7E9C63E6CF6B2D36F1D6AAD8012826337F5ABF6CF722C50F1FD386C9DEFDA1",
   "Fee": "100",
   "Sequence": 46
 }
@@ -763,11 +770,11 @@ Recovery mode:
 ```json
 {
   "TransactionType": "ConfidentialMPTHolderKeyUpdate",
-  "Account": "rHolderAccountAddress",
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
+  "Account": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
   "Flags": 131072,
-  "HolderEncryptionKey": "03a9b8c7d6e5f4...",
-  "ZKProof": "d1a6f4e2b3c9...",
+  "HolderEncryptionKey": "038F68F610FAD275C660A474C3EE25ACCDF319DB72C235AEA23663D34A316841A8",
+  "ZKProof": "0EBFEEE844462A839D95ECB39B9581D73D30AFF5E47E2D59EAD9275B061E6255AE1E82D8F9A65999DF1C8D0CC99E22C73727A3FB4304F3E0FF5EA289DAD6B6CA",
   "Fee": "100",
   "Sequence": 47
 }
@@ -778,8 +785,8 @@ Cancel mode:
 ```json
 {
   "TransactionType": "ConfidentialMPTHolderKeyUpdate",
-  "Account": "rHolderAccountAddress",
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
+  "Account": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
   "Flags": 262144,
   "Fee": "100",
   "Sequence": 48
@@ -813,7 +820,7 @@ Completes holder key loss recovery. The issuer re-encrypts the holder's balance 
 | `ConfidentialBalanceSpending` | Yes       | `string`  | `BLOB`        | N/A                             | A 66-byte ElGamal ciphertext: the holder's total confidential balance re-encrypted under `RecoveryKey`. Becomes the new spending balance.   |
 | `ZKProof`                     | Yes       | `string`  | `BLOB`        | N/A                             | Compact Chaum-Pedersen equality proof that `ConfidentialBalanceSpending` encrypts the same value as the on-ledger `IssuerEncryptedBalance`. |
 
-**Note on** `ConfidentialBalanceInbox`: After recovery, `ConfidentialBalanceInbox` is reset to `EncZero`(pk_H'). No value is lost. The issuer mirror `IssuerEncryptedBalance` always reflects the holder's total confidential balance b = b_s + b_in - guaranteed by XLS-0096's equality proof invariant on every transaction. When the issuer completes `ConfidentialMPTRecoverBalance`, they decrypt the mirror to get the full b and re-encrypt it entirely into `ConfidentialBalanceSpending` under pk_H'. The inbox is reset to zero because the full balance - including what was in the inbox - is now consolidated into spending.
+**Note on** `ConfidentialBalanceInbox`: After recovery, `ConfidentialBalanceInbox` is reset to `EncZero`(pk_H'). No value is lost. The issuer mirror `IssuerEncryptedBalance` always reflects the holder's total confidential balance b = b_s + b_in - guaranteed by XLS-0096's equality proof invariant on every transaction ([XLS-0096 §5.4](../XLS-0096-confidential-mpt/README.md#54-confidential-balance-consistency)). When the issuer completes `ConfidentialMPTRecoverBalance`, they decrypt the mirror to get the full b and re-encrypt it entirely into `ConfidentialBalanceSpending` under pk_H'. The inbox is reset to zero because the full balance - including what was in the inbox - is now consolidated into spending.
 
 Additionally, any incoming confidential transfers that arrived in the inbox during the recovery window (between the holder's Step 1 authorization and the issuer's Step 2 completion) are also captured - incoming sends update `IssuerEncryptedBalance` homomorphically, so the issuer mirror at Step 2 already reflects those transfers. The holder effectively receives a free merge as part of recovery.
 
@@ -821,7 +828,7 @@ Additionally, any incoming confidential transfers that arrived in the inbox duri
 
 **Fee Structure:** Custom
 
-This transaction requires 10x the base fee because it carries a 128-byte zero-knowledge proof requiring elliptic curve verification, consistent with the XLS-0096 confidential transactions.
+The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because the transaction carries a 128-byte zero-knowledge proof requiring elliptic curve verification.
 
 #### 3.8.3. Failure Conditions
 
@@ -858,11 +865,11 @@ This transaction requires 10x the base fee because it carries a 128-byte zero-kn
 ```json
 {
   "TransactionType": "ConfidentialMPTRecoverBalance",
-  "Account": "rIssuerAccountAddress",
-  "MPTokenIssuanceID": "000000012A9F1D3C...",
-  "Holder": "rHolderAccountAddress",
-  "ConfidentialBalanceSpending": "02d9e0f1a2b3c4...",
-  "ZKProof": "e2b7a5f3c4d1...",
+  "Account": "r3bmF74WayREhyVYaqbu7GqLKvqZvUF3k6",
+  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
+  "Holder": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
+  "ConfidentialBalanceSpending": "0293EA37017312909DE272BF936EA29F851AE67330B5F9000AFAF66330E14E764A03BBB9A73E35E3A44C558A3A64112599FF426AB685D18DBC12BC8375BD18E06075",
+  "ZKProof": "0AA6F14C69C794E6639AFA63C6B6002C7147D4F608BE22837E0EA2D625221761D1F1F5CD087F2000B769581C4883238F2904A3E5A11835B84AE307B8F3B91B5DCA712F4A7C80F57A8359ACA2F85C7715AE048A8B82F00D73F6694233F5B69EAF79A67D0235CA74DC022CD7612CBD71D5CFE42B4082565DDC471D7C27961E805D",
   "Fee": "100",
   "Sequence": 45
 }
@@ -878,7 +885,7 @@ The proof covers the spending balance only. The inbox is not proved because it i
 
 ### 3.9. Transaction: `ConfidentialMPTConvert`
 
-`ConfidentialMPTConvert` is defined in XLS-0096. This amendment adds a mirror-staleness precondition (Section 3.2.6.1) for holders whose confidential state is already initialized, and specifies the mirror epochs written when a holder initializes confidential state.
+`ConfidentialMPTConvert` is defined in [XLS-0096 §3.6](../XLS-0096-confidential-mpt/README.md#36-transaction-confidentialmptconvert). This amendment adds a mirror-staleness precondition (Section 3.2.6.1) for holders whose confidential state is already initialized, and specifies the mirror epochs written when a holder initializes confidential state.
 
 #### 3.9.1. Fields
 
@@ -899,13 +906,13 @@ This amendment introduces no new data-verification (`tem`) failures.
 1. The holder's confidential state is already initialized and the holder's issuer mirror is not current. (`tecNO_PERMISSION`)
 2. The holder's confidential state is already initialized, an auditor key is configured, and the holder's auditor mirror is not current. (`tecNO_PERMISSION`)
 
-A holder initializing confidential state for the first time cannot be stale, because the mirrors are created under the current keys in the same transaction. These conditions therefore apply only to already-initialized holders.
+A holder initializing confidential state for the first time cannot be stale, because the mirrors are created under the current keys in the same transaction. These conditions therefore apply only to already-initialized holders. A holder counts as already initialized when its `MPToken` has `IssuerEncryptedBalance`. The ledger checks both conditions after the `MPToken` existence check (item 4 of [XLS-0096 §3.6.4.2](../XLS-0096-confidential-mpt/README.md#3642-protocol-level-failures)) and before the lock check (item 5).
 
 #### 3.9.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-All state changes specified in XLS-0096 §7.5 apply unchanged. This amendment adds the following:
+All state changes specified in [XLS-0096 §3.6.5](../XLS-0096-confidential-mpt/README.md#365-state-changes) apply unchanged. This amendment adds the following:
 
 - When confidential state is initialized for the first time, the mirror epochs are set to the corresponding key epochs: `IssuerKeyMirrorEpoch` ← `IssuerKeyEpoch`, and `AuditorKeyMirrorEpoch` ← `AuditorKeyEpoch` when an auditor key is configured. An epoch of 0 is omitted from ledger storage rather than written explicitly.
 - For an already-initialized holder, `IssuerKeyMirrorEpoch` and `AuditorKeyMirrorEpoch` retain their existing values, since both mirrors are current as a precondition of success.
@@ -918,7 +925,7 @@ No changes from XLS-0096.
 
 ### 3.10. Transaction: `ConfidentialMPTSend`
 
-`ConfidentialMPTSend` is defined in XLS-0096. This amendment adds a mirror-staleness precondition (Section 3.2.6.1) for both parties.
+`ConfidentialMPTSend` is defined in [XLS-0096 §3.7](../XLS-0096-confidential-mpt/README.md#37-transaction-confidentialmptsend). This amendment adds a mirror-staleness precondition (Section 3.2.6.1) for both parties.
 
 #### 3.10.1. Fields
 
@@ -941,11 +948,13 @@ This amendment introduces no new data-verification (`tem`) failures.
 3. The destination's issuer mirror is not current. (`tecNO_PERMISSION`)
 4. An auditor key is configured and the destination's auditor mirror is not current. (`tecNO_PERMISSION`)
 
+The ledger checks these conditions after the destination `MPToken` field check (item 12 of [XLS-0096 §3.7.4.2](../XLS-0096-confidential-mpt/README.md#3742-protocol-level-failures)) and before the lock check (item 13).
+
 #### 3.10.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-All state changes specified in XLS-0096 §8.4 apply unchanged. No field introduced by this amendment changes: both parties' mirrors are current as a precondition of success, so `IssuerKeyMirrorEpoch`, `AuditorKeyMirrorEpoch`, and `IssuerMirrorEncryptionKey` retain their existing values on both the sender's and the destination's `MPToken`.
+All state changes specified in [XLS-0096 §3.7.5](../XLS-0096-confidential-mpt/README.md#375-state-changes) apply unchanged. No field introduced by this amendment changes: both parties' mirrors are current as a precondition of success, so `IssuerKeyMirrorEpoch`, `AuditorKeyMirrorEpoch`, and `IssuerMirrorEncryptionKey` retain their existing values on both the sender's and the destination's `MPToken`.
 
 #### 3.10.5. Example JSON
 
@@ -953,7 +962,7 @@ No changes from XLS-0096.
 
 ### 3.11. Transaction: `ConfidentialMPTConvertBack`
 
-`ConfidentialMPTConvertBack` is defined in XLS-0096. This amendment adds a mirror-staleness precondition (Section 3.2.6.1).
+`ConfidentialMPTConvertBack` is defined in [XLS-0096 §3.9](../XLS-0096-confidential-mpt/README.md#39-transaction-confidentialmptconvertback). This amendment adds a mirror-staleness precondition (Section 3.2.6.1).
 
 #### 3.11.1. Fields
 
@@ -974,11 +983,13 @@ This amendment introduces no new data-verification (`tem`) failures.
 1. The holder's issuer mirror is not current. (`tecNO_PERMISSION`)
 2. An auditor key is configured and the holder's auditor mirror is not current. (`tecNO_PERMISSION`)
 
+The ledger checks these conditions after the `MPToken` field check (item 5 of [XLS-0096 §3.9.5.2](../XLS-0096-confidential-mpt/README.md#3952-protocol-level-failures)) and before the `ConfidentialOutstandingAmount` check (item 6).
+
 #### 3.11.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-All state changes specified in XLS-0096 §10.5 apply unchanged. No field introduced by this amendment changes: the holder's mirrors are current as a precondition of success, so `IssuerKeyMirrorEpoch`, `AuditorKeyMirrorEpoch`, and `IssuerMirrorEncryptionKey` retain their existing values.
+All state changes specified in [XLS-0096 §3.9.6](../XLS-0096-confidential-mpt/README.md#396-state-changes) apply unchanged. No field introduced by this amendment changes: the holder's mirrors are current as a precondition of success, so `IssuerKeyMirrorEpoch`, `AuditorKeyMirrorEpoch`, and `IssuerMirrorEncryptionKey` retain their existing values.
 
 #### 3.11.5. Example JSON
 
@@ -986,7 +997,7 @@ No changes from XLS-0096.
 
 ### 3.12. Transaction: `ConfidentialMPTClawback`
 
-`ConfidentialMPTClawback` is defined in XLS-0096. This amendment adds no mirror-staleness precondition. The key against which the clawback proof is verified is resolved from the holder's mirror rather than the currently registered key, and both mirror epochs are rewritten on success.
+`ConfidentialMPTClawback` is defined in [XLS-0096 §3.10](../XLS-0096-confidential-mpt/README.md#310-transaction-confidentialmptclawback). This amendment adds no mirror-staleness precondition. The key against which the clawback proof is verified is resolved from the holder's mirror rather than the currently registered key, and both mirror epochs are rewritten on success.
 
 #### 3.12.1. Fields
 
@@ -1006,13 +1017,13 @@ This amendment introduces no new data-verification (`tem`) failures.
 
 This amendment introduces no new protocol-level (`tec`) failures.
 
-Clawback is not blocked by a stale issuer mirror, nor by an auditor mirror that is stale or absent. An `IssuerEncryptedBalance` must still be present, as XLS-0096 §12.4.2 requires, since the proof has no anchor without it. The clawback proof is verified against the key that mirror is encrypted under, resolved as in Section 3.6.6 rather than taken from the transaction, so a holder who is any number of epochs behind can still be clawed back. Producing the clawed-back amount requires decrypting that mirror, so the issuer needs the secret key for the resolved key, not for the currently registered one; Section 6.9 covers historical key retention and Section 3.18 the issuer key loss case. Whichever mirrors were stale or absent are repaired by the state changes below.
+Clawback is not blocked by a stale issuer mirror, nor by an auditor mirror that is stale or absent. An `IssuerEncryptedBalance` must still be present, as item 7 of [XLS-0096 §3.10.4.2](../XLS-0096-confidential-mpt/README.md#31042-protocol-level-failures) requires, since the proof has no anchor without it. The clawback proof is verified against the key that mirror is encrypted under, resolved as in Section 3.6.6 rather than taken from the transaction, so a holder who is any number of epochs behind can still be clawed back. Producing the clawed-back amount requires decrypting that mirror, so the issuer needs the secret key for the resolved key, not for the currently registered one; Section 6.9 covers historical key retention and Section 3.18 the issuer key loss case. Whichever mirrors were stale or absent are repaired by the state changes below.
 
 #### 3.12.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-All state changes specified in XLS-0096 §11.4 apply unchanged. This amendment adds the following:
+All state changes specified in [XLS-0096 §3.10.5](../XLS-0096-confidential-mpt/README.md#3105-state-changes) apply unchanged. This amendment adds the following:
 
 - `IssuerEncryptedBalance` ← canonical encrypted zero under the currently registered `IssuerEncryptionKey`, `IssuerKeyMirrorEpoch` ← `IssuerKeyEpoch`, and `IssuerMirrorEncryptionKey` ← `IssuerEncryptionKey`. As elsewhere, an epoch of 0 is omitted from ledger storage rather than written explicitly, and the recorded key is omitted with it.
 - When the issuance has a registered `AuditorEncryptionKey`, `AuditorEncryptedBalance` ← canonical encrypted zero under that key, creating the field if the holder did not previously have an auditor mirror, and `AuditorKeyMirrorEpoch` ← `AuditorKeyEpoch` under the same epoch 0 omission convention. Clawback rebuilds the mirrors from a canonical zero rather than combining into them, so it can write one under the registered auditor key whatever state the holder was in. A holder whose confidential balance predates the auditor key registration therefore leaves clawback with an auditor mirror rather than still needing `ConfidentialMPTMirrorUpdate` to obtain one. When the issuance has no auditor key, no auditor mirror is written, since none is required.
@@ -1024,7 +1035,7 @@ No changes from XLS-0096.
 
 ### 3.13. Permission: `ConfidentialMPTMirrorUpdate`
 
-Per XLS-75 permission delegation, an account can grant another account permission to submit specific transaction types on its behalf. This amendment introduces **no new granular permissions**. The transaction-level permissions it introduces or modifies are specified in Sections 3.13 through 3.16.
+Per [XLS-75 §3.2](../XLS-0075-permission-delegation/README.md#32-transaction-delegateset) permission delegation, an account can grant another account permission to submit specific transaction types on its behalf. This amendment introduces **no new granular permissions**. The transaction-level permissions it introduces or modifies are specified in Sections 3.13 through 3.16.
 
 #### 3.13.1. Permission Description
 
@@ -1042,7 +1053,7 @@ Grants the ability to submit `ConfidentialMPTMirrorUpdate` on behalf of the gran
 
 #### 3.14.1. Permission Description
 
-**Not delegable**, so this permission can never be granted. Rotation and recovery modes both register a submitter-chosen holder key, which would let a delegate take over the holder's confidential balance. Cancel mode carries no key, but delegability is set per transaction type and cannot be scoped to a single mode. This matches `ConfidentialMPTConvert`, which XLS-0096 makes non-delegable for the same reason.
+**Not delegable**, so this permission can never be granted. Rotation and recovery modes both register a submitter-chosen holder key, which would let a delegate take over the holder's confidential balance. Cancel mode carries no key, but delegability is set per transaction type and cannot be scoped to a single mode. This matches `ConfidentialMPTConvert`, which [XLS-0096 §3.3.5](../XLS-0096-confidential-mpt/README.md#335-delegate-accounts) makes non-delegable for the same reason.
 
 #### 3.14.2. Transaction Types Affected
 
@@ -1050,7 +1061,7 @@ Grants the ability to submit `ConfidentialMPTMirrorUpdate` on behalf of the gran
 
 #### 3.14.3. Permission Value
 
-94, derived from transaction type 93. The value is reserved but can never be granted.
+94, derived from transaction type 93. The value is reserved but can never be granted: a `DelegateSet` that names it fails with `temMALFORMED` ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)).
 
 ### 3.15. Permission: `ConfidentialMPTRecoverBalance`
 
@@ -1070,7 +1081,7 @@ Grants the ability to submit `ConfidentialMPTRecoverBalance` on behalf of the is
 
 #### 3.16.1. Permission Description
 
-Unchanged by this amendment. It continues to grant the ability to send `MPTokenIssuanceSet` on behalf of delegator, but a delegated submission **MUST NOT** carry `IssuerEncryptionKey` or `AuditorEncryptionKey`, so a delegate cannot rotate or register an issuer or auditor key.
+Unchanged by this amendment. It continues to grant the ability to send `MPTokenIssuanceSet` on behalf of delegator, but a delegated submission **MUST NOT** carry `IssuerEncryptionKey` or `AuditorEncryptionKey`, so a delegate cannot rotate or register an issuer or auditor key. A delegate that holds only the `MPTokenIssuanceLock` or `MPTokenIssuanceUnlock` granular permission already cannot include them, because those permissions allow only the `MPTokenIssuanceID` and `Holder` fields (`terNO_DELEGATE_PERMISSION`, [XLS-75 §3.3.1.2](../XLS-0075-permission-delegation/README.md#3312-granular-permission-checks)).
 
 #### 3.16.2. Transaction Types Affected
 
@@ -1082,7 +1093,7 @@ Unchanged by this amendment. It continues to grant the ability to send `MPTokenI
 
 ### 3.17. Freeze Interactions with Key Rotation
 
-This amendment does not change the lock behavior defined by XLS-0096. A holder-level or issuance-level lock does not prevent key rotation through `MPTokenIssuanceSet` or any transaction introduced by this amendment, because these operations only rotate keys, migrate mirrors, manage recovery authorization, or re-encrypt balances without moving value. They do not clear or otherwise modify the lock, so the holder remains unable to spend while the lock is set. Specifically, holders are allowed to rotate their keys while locked, as a locked account remains vulnerable to key compromise.
+This amendment does not change the lock behavior defined by [XLS-0033 §3.1.7](../XLS-0033-multi-purpose-tokens/README.md#317-freezelock) and the XLS-0096 transactions. A holder-level or issuance-level lock does not prevent key rotation through `MPTokenIssuanceSet` or any transaction introduced by this amendment, because these operations only rotate keys, migrate mirrors, manage recovery authorization, or re-encrypt balances without moving value. They do not clear or otherwise modify the lock, so the holder remains unable to spend while the lock is set. Specifically, holders are allowed to rotate their keys while locked, as a locked account remains vulnerable to key compromise.
 
 ### 3.18. Issuer Key Loss
 
@@ -1148,7 +1159,7 @@ An inactive holder cannot self-migrate their issuer mirror. The issuer may wait 
 
 #### 3.19.1. Migration Throughput
 
-Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext (66 bytes) and a 128-byte compact Chaum-Pedersen equality proof. Fees are 10x base fee. Traversing the entire holders list is done off-chain.
+Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext (66 bytes) and a 128-byte compact Chaum-Pedersen equality proof. The fee is 10 times the base fee for a single-signed transaction. Traversing the entire holders list is done off-chain.
 
 #### 3.19.2. Issuer Recovery Request Detection
 
@@ -1165,7 +1176,7 @@ As a reliability backstop for missed WebSocket events (e.g. connection drops), t
 ```json
 {
   "command": "mpt_holders",
-  "mpt_issuance_id": "000000012A9F1D3C...",
+  "mpt_issuance_id": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
   "ledger_index": "validated"
 }
 ```
@@ -1256,6 +1267,8 @@ Two changes are visible to existing clients:
 - `MPTokenIssuanceSet` carrying `AuditorEncryptionKey` without `IssuerEncryptionKey` previously failed in preflight with `temMALFORMED`. It is now resolved in preclaim (Section 3.5.3.2), so the same submission may succeed, or consume a fee and return `tecNO_PERMISSION`.
 - `MPTokenIssuanceSet` is delegable, so grants made before this amendment would otherwise gain key rotation authority on activation. Section 3.16.1 forbids key fields in a delegated submission, leaving the scope of existing grants unchanged.
 
+Both new transactions can be inner transactions of a `Batch`. They are not in the list of disallowed inner transaction types ([XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification)).
+
 Owner reserves, existing transaction fees, and RPC methods are unchanged.
 
 ## 6. Security Considerations
@@ -1268,7 +1281,7 @@ Owner reserves, existing transaction fees, and RPC methods are unchanged.
 
 ### 6.2. No New Cryptographic Assumptions
 
-The proofs introduced here are new relations over the primitives XLS-0096 already uses, compact Chaum-Pedersen equality proofs and Schnorr proofs of knowledge, and rest on the same discrete logarithm assumption over secp256k1, so no new cryptographic assumption is introduced. Each relation carries its own domain separation, so a proof for one is never accepted for another. No range proofs are required, because no key rotation or recovery transaction changes a balance, each only re-encrypts an existing value under a different key.
+The proofs introduced here are new relations over the primitives XLS-0096 already uses ([XLS-0096 §3.3.4](../XLS-0096-confidential-mpt/README.md#334-proof-system)), compact Chaum-Pedersen equality proofs and Schnorr proofs of knowledge, and rest on the same discrete logarithm assumption over secp256k1, so no new cryptographic assumption is introduced. Each relation carries its own domain separation, so a proof for one is never accepted for another. No range proofs are required, because no key rotation or recovery transaction changes a balance, each only re-encrypts an existing value under a different key.
 
 ### 6.3. Issuer Visibility During Re-encryption
 
@@ -1358,7 +1371,7 @@ The keys are cryptographically independent - no derivation path exists from one 
 
 ### B.2: What happens if I lose my ElGamal key?
 
-You cannot decrypt or spend your confidential balances, but your XRPL signing key is unaffected. Submit `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRecovery` to register a new key, then wait for the issuer to complete recovery. This directly addresses XLS-0096 FAQ A.6.
+You cannot decrypt or spend your confidential balances, but your XRPL signing key is unaffected. Submit `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRecovery` to register a new key, then wait for the issuer to complete recovery. This directly addresses [XLS-0096 Appendix A.6](../XLS-0096-confidential-mpt/README.md#a6-what-happens-if-a-holder-loses-their-elgamal-private-key).
 
 ### B.3: Can I rotate my key while I have pending confidential sends?
 
@@ -1374,7 +1387,7 @@ No. `ConfidentialMPTRecoverBalance` is rejected if `RecoveryKey` is not set on y
 
 ### B.6: How long does bulk mirror re-encryption take at scale?
 
-Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext and compact Chaum-Pedersen equality proof. Fees are 10x base fee. Traversing the entire holders list is done off-chain.
+Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext and compact Chaum-Pedersen equality proof. The fee is 10 times the base fee for a single-signed transaction. Traversing the entire holders list is done off-chain.
 
 ### B.7: Can the issuer rotate keys multiple times in quick succession?
 
