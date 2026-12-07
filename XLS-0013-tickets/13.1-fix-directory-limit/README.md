@@ -3,12 +3,12 @@
   title: Ticket Owner Directory Limit
   description: Removes the owner-directory page limit that can make TicketCreate fail with tecDIR_FULL
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: Nik Bougalis (@nbougalis)
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/18
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-07
 </pre>
 
 # 13.1 Ticket Owner Directory Limit

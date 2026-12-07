@@ -3,12 +3,12 @@
   title: Ticket Sequence in Escrow and PayChannel
   description: Escrow and PayChannel entries store the Sequence or TicketSequence of the transaction that created them
   implementation: https://github.com/XRPLF/rippled/pull/5646
-  author: Nik Bougalis (@nbougalis)
+  author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/18
   created: 2026-12-04
-  updated: 2026-12-04
+  updated: 2026-12-07
 </pre>
 
 # 13.2 Ticket Sequence in Escrow and PayChannel

@@ -3,7 +3,7 @@
   title: Ticket Sequence in PermissionedDomain
   description: A PermissionedDomain that a ticketed PermissionedDomainSet creates uses the TicketSequence for its Sequence and ledger index
   implementation: https://github.com/XRPLF/rippled/pull/7129
-  author: Nik Bougalis (@nbougalis)
+  author: Oleksandr Pidskopnyi (@oleks-rip)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/18

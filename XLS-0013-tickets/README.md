@@ -74,13 +74,15 @@ So Bonnie, Claudine, Prince, Elvis, and Moby could all solve their problems by c
   - `Escrow` and `PayChannel` entries store the `TicketSequence` (or `Sequence`) of the transaction that created them in a `Sequence` field
 - `fixCleanup3_1_3`, as described in [XLS-13.3](./13.3-fix-cleanup-3_1_3/README.md):
   - a `PermissionedDomain` that a ticketed `PermissionedDomainSet` creates uses the `TicketSequence` for its `Sequence` and its ledger index
+- `Cosign` (Draft, not supported in rippled 3.5.0), as described in [XLS-13.4](./13.4-cosign/README.md) and [XLS-103 §3.2.2.1](../XLS-0103-onchain-cosigner/README.md#3221-proposedtransaction):
+  - a `TransactionProposal` reserves a `Ticket` for its proposed transaction; other transactions that use the `Ticket` fail with `terTICKET_RESERVED`
+  - when a `Ticket` is removed, the `TransactionProposal` keyed to it is also removed
 
 Other amendments interact with `Ticket`s but do not change the rules in this document:
 
 - `PermissionDelegationV1_1`: `TicketCreate` is delegable, with no granular permissions ([XLS-75 §3.3](../XLS-0075-permission-delegation/README.md#33-transaction-common-fields)). A delegated transaction uses a `Ticket` of `Account`, not of `Delegate`.
 - `BatchV1_1`: an inner transaction of a `Batch` can use a `TicketSequence`. [XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification) holds the inner transaction rules. With `fixCleanup3_5_0`, an `ALLORNOTHING` `Batch` fails in the open ledger if an inner transaction uses a `Ticket` that is already consumed ([XLS-56 §2.2.4.2](../XLS-0056-batch/README.md#2242-protocol-level-failures)).
 - `Sponsor`: `TicketCreate` is not on the reserve sponsorship allow-list, so a `TicketCreate` with `spfSponsorReserve` fails with `temINVALID_FLAG`, and a `Ticket` cannot get a reserve sponsor later ([XLS-68 §3.6.3.4](../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored)). A sponsor can pay the fee. The reserve check of `TicketCreate` uses the XLS-68 reserve calculation ([XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation)).
-- `Cosign` (not supported in rippled 3.5.0) can reserve a `Ticket` for a `TransactionProposal`. This document does not describe it.
 
 ## 3. Specification
 
@@ -1010,3 +1012,4 @@ Subsequent amendments:
 - [XLS-13.1](./13.1-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit for `TicketCreate`.
 - [XLS-13.2](./13.2-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields`. `Escrow` and `PayChannel` store the `TicketSequence` that created them.
 - [XLS-13.3](./13.3-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A `PermissionedDomain` that a ticketed transaction creates uses the `TicketSequence`.
+- [XLS-13.4](./13.4-cosign/README.md): `Cosign` (Draft). A `TransactionProposal` reserves a `Ticket` and is deleted with it.
