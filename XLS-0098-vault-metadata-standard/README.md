@@ -5,9 +5,10 @@
   author: Ashray Chowdhry (@achowdhry-ripple), Julian Berridi (@julian78780)
   category: Ecosystem
   status: Draft
-  requires: XLS-65
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/456
+  requires: XLS-65
   created: 2026-01-28
+  updated: 2026-11-30
 </pre>
 
 # Standard Metadata for Vaults
