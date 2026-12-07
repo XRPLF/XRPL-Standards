@@ -152,10 +152,10 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 We propose two additional fields:
 
-| Field Name | Constant | Required | Internal Type | Default Value | Description                                                                                                             |
-| ---------- | -------- | -------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Bytecode` | Yes      | No       | `Blob`        | N/A           | Compiled WebAssembly (WASM) code that must execute correctly for the escrow to finish (1 to `BytecodeSizeLimit` bytes). |
-| `Data`     | No       | No       | `Blob`        | N/A           | User-defined extra data that can be accessed and modified by the `Bytecode` (at most 1,024 bytes).                      |
+| Field Name | Constant | Required | Internal Type | Default Value | Description                                                                                                                          |
+| ---------- | -------- | -------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `Bytecode` | Yes      | No       | `Blob`        | N/A           | Compiled WebAssembly (WASM) code that must execute correctly for the escrow to finish (1 to `BytecodeSizeLimit` bytes when created). |
+| `Data`     | No       | No       | `Blob`        | N/A           | User-defined extra data that can be accessed and modified by the `Bytecode` (at most 1,024 bytes).                                   |
 
 ##### 3.2.2.1. `Bytecode`
 
@@ -411,7 +411,7 @@ Conditions 1 to 4 run after the existing destination and token checks (`tecNO_DS
 There are no additional state changes, other than adding the new fields to the `Escrow` object.
 
 1. `Bytecode` and `Data` are copied from the transaction to the `Escrow` entry.
-2. The owner count of the account (or of its sponsor) increases by the owner count of the `Escrow` (see [Reserves](#324-reserves)).
+2. The `OwnerCount` of the account increases by the owner count of the `Escrow` (see [Reserves](#324-reserves)). If a sponsor pays the reserve, the account's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also increase by that number.
 
 #### 3.4.5. Example JSON
 
@@ -493,7 +493,7 @@ When the `SmartEscrow` amendment is enabled, the existing check that the `Escrow
 
 There are no additional state changes.
 
-1. If the transaction succeeds, the owner count of the escrow owner (or of its sponsor) decreases by the owner count of the `Escrow` (see [Reserves](#324-reserves)).
+1. If the transaction succeeds, the `OwnerCount` of the escrow owner decreases by the owner count of the `Escrow` (see [Reserves](#324-reserves)). If a sponsor pays the reserve, the owner's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also decrease by that number.
 2. If the transaction fails with `tecBYTECODE_REJECTED`, and the `Bytecode` set new data, the new data is written to the `Data` field of the `Escrow`. The `Escrow` is not deleted. For all other failures, including `tecOUT_OF_GAS`, `tecFAILED_PROCESSING`, and `tecINTERNAL`, `Data` does not change.
 
 #### 3.5.5. Metadata Fields
