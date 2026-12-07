@@ -470,7 +470,7 @@ A set of flags indicating properties or other options associated with this **`MP
 
 **Reserve Requirement:** Standard
 
-Each **`MPToken`** costs an incremental reserve to the owner account. As for trust lines, the reserve is not checked when the holder owns fewer than two ledger entries. `MPTokenAuthorize` fails with `tecINSUFFICIENT_RESERVE` if the holder owns two or more ledger entries and cannot pay the reserve. Under `Sponsor`, a sponsored `MPToken` always needs the reserve ([XLS-68 §3.15.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3152-reserve-carve-outs)).
+Each **`MPToken`** costs an incremental reserve to the owner account. As for trust lines, the reserve is not checked when the holder owns fewer than two ledger entries. `MPTokenAuthorize` fails with `tecINSUFFICIENT_RESERVE` if the holder owns two or more ledger entries and cannot pay the reserve. Under `Sponsor`, a sponsored `MPToken` always needs the reserve ([XLS-68 §3.14.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3142-reserve-carve-outs)).
 
 #### 3.2.6. Deletion
 
