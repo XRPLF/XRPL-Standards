@@ -3,7 +3,7 @@
   title: Deep Freeze Flag Invariant
   description: The deep-freeze flag invariant checks every changed trust line
   implementation: https://github.com/XRPLF/rippled/pull/6609
-  author: Shawn Xie <shawnxie@ripple.com>
+  author: Vito Tumas <vtumas@ripple.com>, Ed Hennis <ed@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220

@@ -3,7 +3,7 @@
   title: Frozen Transfer Invariant Exemptions
   description: The frozen transfer invariant allows AMMClawback on every frozen AMM trust line and the First-Loss Capital transfer of a loan default
   implementation: https://github.com/XRPLF/rippled/pull/6959, https://github.com/XRPLF/rippled/pull/7932
-  author: Shawn Xie <shawnxie@ripple.com>
+  author: Zhiyuan Wang (@Kassaking7), Timur Yalymov (@tyalymov)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220

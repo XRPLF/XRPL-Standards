@@ -3,7 +3,7 @@
   title: Frozen Transfer Invariant Issuer Groups
   description: The frozen transfer invariant checks the trust lines of an account only if the account is an issuer on one of them
   implementation: https://github.com/XRPLF/rippled/pull/8174, https://github.com/XRPLF/rippled/commit/f9714cc7474adc12082679d43970b5ec5697e09a
-  author: Shawn Xie <shawnxie@ripple.com>
+  author: Zhiyuan Wang (@Kassaking7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220

@@ -3,7 +3,7 @@
   title: NFToken Deep Freeze Checks
   description: NFTokenAcceptOffer checks the deep freeze of each account that receives an IOU
   implementation: https://github.com/XRPLF/rippled/pull/5297
-  author: Shawn Xie <shawnxie@ripple.com>
+  author: Vlad (@vvysokikh1)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/220
