@@ -35,13 +35,13 @@ We will rename the [rippled](https://github.com/XRPLF/rippled) GitHub repository
 
 #### 3.1.2. Binary
 
-We will rename the `rippled` binary to `xrpld`, and add a symlink named `rippled` that points to `xrpld`, so that node operators do not have to change anything on their end initially. We will further remove this symlink six months later to complete the switchover.
+We will rename the `rippled` binary to `xrpld`, and add a symlink named `rippled` that points to `xrpld`, so that node operators do not have to change anything on their end initially. The code has no date to remove this symlink. At 3.5.0, the `.deb` and `.rpm` packages still install it.
 
 The build installs only the `xrpld` binary. The `.deb` and `.rpm` packages install the binary as `/usr/bin/xrpld`, and add the symlink `/usr/local/bin/rippled` that points to it.
 
 #### 3.1.3. Config
 
-We will rename the `rippled.cfg` configuration file to `xrpld.cfg`, and to modify the code to accept both files. As above, we will further remove the old configuration file six months later to complete the switchover.
+We will rename the `rippled.cfg` configuration file to `xrpld.cfg`, and to modify the code to accept both files. The code has no date to remove support for `rippled.cfg`. At 3.5.0, the server still accepts it.
 
 If the `--conf` option does not give a configuration file, the server looks in these directories, in this order, and uses the first one that contains `xrpld.cfg` or `rippled.cfg`. In each directory, `xrpld.cfg` has priority over `rippled.cfg`.
 
@@ -166,7 +166,7 @@ The changes primarily involve renaming references in the codebase and documentat
 A: The change is intended to better reflect the decentralized and diversified nature of the XRPL community.
 
 **Q: I'm a node operator. What do I need to do?**
-A: Initially, nothing. The `rippled` binary (symlink) and `rippled.cfg` configuration file will continue to work as before. Without `--conf`, the server finds `rippled.cfg` only in the directories that [§3.1.3](#313-config) lists, and the symlink is only in the `.deb` and `.rpm` packages. However, within six months after the changes have been made, you will need to switch to using the `xrpld` binary and `xrpld.cfg` configuration file. This may involve updating scripts, automation, and/or monitoring that you use to manage your node.
+A: Initially, nothing. The `rippled` binary (symlink) and `rippled.cfg` configuration file will continue to work as before. Without `--conf`, the server finds `rippled.cfg` only in the directories that [§3.1.3](#313-config) lists, and the symlink is only in the `.deb` and `.rpm` packages. However, the symlink and `rippled.cfg` support have no removal date. You should switch to the `xrpld` binary and the `xrpld.cfg` configuration file. This may involve updating scripts, automation, and/or monitoring that you use to manage your node.
 
 **Q: I'm a developer with an open PR. What do I need to do?**
 A: After the changes have been made, you will need to rebase your PR onto the updated `develop` branch. To assist you with this, we will provide a script that applies all changes to your local branch. Please reach out to us if you need help with this.
