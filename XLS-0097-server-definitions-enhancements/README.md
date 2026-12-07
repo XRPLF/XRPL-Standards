@@ -217,7 +217,7 @@ Here is an excerpt of this field. The full field has one key for each ledger ent
 
 The format of this field is an `object`, with the keys being the transaction type name (e.g. `OfferCreate`) and the values being another `object`. This nested `object`'s keys are the `tf` name (e.g. `tfPassive`), and its values are the corresponding integer values (e.g. `65536`).
 
-Only transaction types that have flags are included in this. The key `universal` holds the flags that apply to all transaction types (`tfFullyCanonicalSig` and `tfInnerBatchTxn`). Values that are not transaction flags, such as `SponsorFlags` (`spf`) values, and the deprecated `NFTokenMint` flag `tfTrustLine` (`0x00000004`) are not included.
+Only transaction types that have flags are included in this. The key `universal` holds the flags in the universal flag mask (`tfFullyCanonicalSig` and `tfInnerBatchTxn`). The flag mask of a transaction type can still reject one of them: `Batch` rejects `tfInnerBatchTxn`. Values that are not transaction flags, such as `SponsorFlags` (`spf`) values, and the deprecated `NFTokenMint` flag `tfTrustLine` (`0x00000004`) are not included.
 
 Here is an excerpt of this field. The full field has one key for each transaction type that has flags:
 
