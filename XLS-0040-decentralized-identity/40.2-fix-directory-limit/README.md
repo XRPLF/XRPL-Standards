@@ -3,12 +3,12 @@
   title: DID Owner Directory Limit
   description: Removes the owner-directory page limit for DID objects
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: Aanchal Malhotra <amalhotra@ripple.com>
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/100
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 40.2 DID Owner Directory Limit

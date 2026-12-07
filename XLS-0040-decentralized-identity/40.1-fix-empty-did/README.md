@@ -3,12 +3,12 @@
   title: Reject Empty DID Creation
   description: Makes DIDSet fail if it would create a DID object that has no URI, DIDDocument, or Data
   implementation: https://github.com/XRPLF/rippled/pull/4950
-  author: Aanchal Malhotra <amalhotra@ripple.com>
+  author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/100
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 40.1 Reject Empty DID Creation
