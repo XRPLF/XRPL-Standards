@@ -52,22 +52,18 @@ Importantly, the KYC documents that Alice sends to Isabel can include personally
 - `Credentials` (`featureCredentials`): the original amendment. It adds the `Credential` ledger entry, the `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` transactions, the `AuthorizeCredentials` and `UnauthorizeCredentials` fields of `DepositPreauth`, and the `CredentialIDs` field. The rules in this document apply under `Credentials` unless they name a later amendment.
 - `fixInvalidTxFlags`, as described in [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md):
   - `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` fail with `temINVALID_FLAG` if a non-universal flag is set
-- `fixDirectoryLimit`, as described in [XLS-70.3](./70.3-fix-directory-limit/README.md):
-  - removes the 262,144-page owner-directory limit that can make `CredentialCreate` and `DepositPreauth` fail with `tecDIR_FULL`
-- `fixCleanup3_1_3`, as described in [XLS-70.4](./70.4-fix-cleanup-3_1_3/README.md):
+- `fixCleanup3_1_3`, as described in [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md):
   - a transaction stops and returns the error if it cannot delete an expired credential
-- `fixCleanup3_3_0`, as described in [XLS-70.5](./70.5-fix-cleanup-3_3_0/README.md):
+- `fixCleanup3_3_0`, as described in [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md):
   - `CredentialCreate` cannot name a pseudo-account as `Subject`, and `DepositPreauth` cannot authorize a pseudo-account
-- `fixCleanup3_4_0`, as described in [XLS-70.7](./70.7-fix-cleanup-3_4_0/README.md):
+- `fixCleanup3_4_0`, as described in [XLS-70.6](./70.6-fix-cleanup-3_4_0/README.md):
   - a zero entry in `CredentialIDs` fails with `temMALFORMED`
-- `fixCleanup3_5_0`, as described in [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md):
-  - an entry of `AuthorizeCredentials` or `UnauthorizeCredentials` that is not a `Credential` object fails with `temMALFORMED`
 - Later feature amendments that have their own XLS and change Credentials behavior:
-  - `Sponsor` ([XLS-68 §3.2](../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)), as described in [XLS-70.6](./70.6-sponsor/README.md): a sponsor can carry the reserve of a `Credential` or a credential `DepositPreauth`
+  - `Sponsor` ([XLS-68 §3.2](../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)), as described in [XLS-70.5](./70.5-sponsor/README.md): a sponsor can carry the reserve of a `Credential` or a credential `DepositPreauth`
   - `PermissionedDomains` ([XLS-80 §3.1.2.2](../XLS-0080-permissioned-domains/README.md#3122-domain-membership)), as described in [XLS-70.2](./70.2-permissioned-domains/README.md): domain membership is a set of accepted credentials, and domain checks delete expired credentials
 - Draft amendments (`Supported::No` in rippled 3.5.0) that change Credentials behavior:
-  - `SmartEscrow` ([XLS-100 §3.5.3.2](../XLS-0100-smart-escrows/README.md#3532-protocol-level-failures)), as described in [XLS-70.9](./70.9-smart-escrow/README.md): `EscrowFinish` runs the credential deletion and preauthorization checks before its crypto-condition check
-  - `LendingProtocolV1_2` ([XLS-66.7.2 §3.3.1](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md#331-failure-conditions)), as described in [XLS-70.10](./70.10-lending-protocol-v1_2/README.md): a `LoanSet` with a private `LoanBroker` deletes expired credentials of the Borrower
+  - `SmartEscrow` ([XLS-100 §3.5.3.2](../XLS-0100-smart-escrows/README.md#3532-protocol-level-failures)), as described in [XLS-70.7](./70.7-smart-escrow/README.md): `EscrowFinish` runs the credential deletion and preauthorization checks before its crypto-condition check
+  - `LendingProtocolV1_2` ([XLS-66.7.2 §3.3.1](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md#331-failure-conditions)), as described in [XLS-70.8](./70.8-lending-protocol-v1_2/README.md): a `LoanSet` with a private `LoanBroker` deletes expired credentials of the Borrower
 
 ## 3. Specification
 
@@ -113,20 +109,20 @@ This ledger object is an on-chain representation of a credential.
 
 #### 3.1.2. Fields
 
-| Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                                                                                                                             |
-| ----------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LedgerEntryType   | Yes      | Yes      | UINT16        | `Credential`  | The ledger object's type (`Credential`).                                                                                                                                                |
-| Flags             | No       | Yes      | UINT32        | `0`           | Flag values associated with this object.                                                                                                                                                |
-| Sponsor           | No       | No       | ACCOUNT       | N/A           | `Sponsor` amendment: the account that carries the reserve of this object. See [XLS-70.6](./70.6-sponsor/README.md).                                                                     |
-| Subject           | Yes      | Yes      | ACCOUNT       | N/A           | The account that the credential is for.                                                                                                                                                 |
-| Issuer            | Yes      | Yes      | ACCOUNT       | N/A           | The issuer of the credential.                                                                                                                                                           |
-| CredentialType    | Yes      | Yes      | BLOB          | N/A           | A (hex-encoded) value to identify the type of credential from the issuer. This field is limited to a maximum length of 64 bytes.                                                        |
-| Expiration        | Yes      | No       | UINT32        | N/A           | Optional credential expiration.                                                                                                                                                         |
-| URI               | Yes      | No       | BLOB          | N/A           | Optional additional data about the credential (such as a link to the VC document). This field isn't checked for validity and is limited to a maximum length of 256 bytes.               |
-| SubjectNode       | No       | No       | UINT64        | N/A           | A hint indicating which page of the subject's owner directory links to this object, in case the directory consists of multiple pages. Not present if `Subject` is the same as `Issuer`. |
-| IssuerNode        | No       | Yes      | UINT64        | N/A           | A hint indicating which page of the issuer's owner directory links to this object, in case the directory consists of multiple pages.                                                    |
-| PreviousTxnID     | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                                                                                                        |
-| PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.                                                                                          |
+| Field Name        | Constant | Required    | Internal Type | Default Value | Description                                                                                                                                                                                   |
+| ----------------- | -------- | ----------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LedgerEntryType   | Yes      | Yes         | UINT16        | `Credential`  | The ledger object's type (`Credential`).                                                                                                                                                      |
+| Flags             | No       | Yes         | UINT32        | `0`           | Flag values associated with this object.                                                                                                                                                      |
+| Sponsor           | No       | No          | ACCOUNT       | N/A           | `Sponsor` amendment: the account that carries the reserve of this object. See [XLS-70.5](./70.5-sponsor/README.md).                                                                           |
+| Subject           | Yes      | Yes         | ACCOUNT       | N/A           | The account that the credential is for.                                                                                                                                                       |
+| Issuer            | Yes      | Yes         | ACCOUNT       | N/A           | The issuer of the credential.                                                                                                                                                                 |
+| CredentialType    | Yes      | Yes         | BLOB          | N/A           | A (hex-encoded) value to identify the type of credential from the issuer. This field is limited to a maximum length of 64 bytes.                                                              |
+| Expiration        | Yes      | No          | UINT32        | N/A           | Optional credential expiration.                                                                                                                                                               |
+| URI               | Yes      | No          | BLOB          | N/A           | Optional additional data about the credential (such as a link to the VC document). This field isn't checked for validity and is limited to a maximum length of 256 bytes.                     |
+| SubjectNode       | No       | Conditional | UINT64        | N/A           | A hint indicating which page of the subject's owner directory links to this object, in case the directory consists of multiple pages. Present if and only if `Subject` differs from `Issuer`. |
+| IssuerNode        | No       | Yes         | UINT64        | N/A           | A hint indicating which page of the issuer's owner directory links to this object, in case the directory consists of multiple pages.                                                          |
+| PreviousTxnID     | No       | Yes         | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                                                                                                              |
+| PreviousTxnLgrSeq | No       | Yes         | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.                                                                                                |
 
 ##### 3.1.2.1. `CredentialType`
 
@@ -160,7 +156,7 @@ This object costs one owner reserve for either the issuer or the subject of the 
 
 #### 3.1.6. Deletion
 
-**Deletion Transactions:** `CredentialDelete` (see [Transaction: `CredentialDelete`](#35-transaction-credentialdelete) for who can send it). An expired credential is also deleted by `CredentialAccept` and by the transactions in [Transaction: Common Fields](#37-transaction-common-fields). These transactions delete the expired credential and fail with `tecEXPIRED`. The deletion stays in the ledger although the transaction fails. Under `PermissionedDomains`, transactions that check domain membership also delete expired credentials (see [XLS-70.2](./70.2-permissioned-domains/README.md)). Under `LendingProtocolV1_2`, a `LoanSet` with a private `LoanBroker` also deletes expired credentials (see [XLS-70.10](./70.10-lending-protocol-v1_2/README.md)).
+**Deletion Transactions:** `CredentialDelete` (see [Transaction: `CredentialDelete`](#35-transaction-credentialdelete) for who can send it). An expired credential is also deleted by `CredentialAccept` and by the transactions in [Transaction: Common Fields](#37-transaction-common-fields). These transactions delete the expired credential and fail with `tecEXPIRED`. The deletion stays in the ledger although the transaction fails. Under `PermissionedDomains`, transactions that check domain membership also delete expired credentials (see [XLS-70.2](./70.2-permissioned-domains/README.md)). Under `LendingProtocolV1_2`, a `LoanSet` with a private `LoanBroker` also deletes expired credentials (see [XLS-70.8](./70.8-lending-protocol-v1_2/README.md)).
 
 **Account Deletion Blocker:** No
 
@@ -181,7 +177,7 @@ These general invariant checkers also apply to `Credential` and `DepositPreauth`
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `LedgerEntryTypesMatch`       | A transaction does not change the type of an entry, and adds only known entry types.                                                                                                        | None                                                                                                           |
 | `AccountRootsDeletedClean`    | A deleted account has a zero owner count and leaves none of the objects that `AccountDelete` must delete.                                                                                   | Enforced with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`; before them, logged only |
-| `SponsorshipOwnerCountsMatch` | The change in the reserve that sponsors carry matches the change in the `Sponsor` fields of objects, including `Credential` and `DepositPreauth`. See [XLS-70.6](./70.6-sponsor/README.md). | `Sponsor` (the field cannot be set before it)                                                                  |
+| `SponsorshipOwnerCountsMatch` | The change in the reserve that sponsors carry matches the change in the `Sponsor` fields of objects, including `Credential` and `DepositPreauth`. See [XLS-70.5](./70.5-sponsor/README.md). | `Sponsor` (the field cannot be set before it)                                                                  |
 | `ValidPseudoAccounts`         | Each new entry in the owner directory of a pseudo-account belongs to its AMM, Vault, or LoanBroker. A `Credential` with a pseudo-account subject fails this check.                          | `fixCleanup3_5_0`. `CredentialCreate` rejects such a subject first, under `fixCleanup3_3_0`.                   |
 | `ValidPermissionedDomain`     | The `AcceptedCredentials` of a domain have 1 to 10 entries, with no duplicates, in sorted order. See [XLS-70.2](./70.2-permissioned-domains/README.md).                                     | `PermissionedDomains`; the checks of failed and unrelated transactions need `fixCleanup3_1_3`                  |
 
@@ -253,7 +249,7 @@ We propose these modifications:
 | -------------------- | -------- | ----------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Authorize            | Yes      | Conditional | ACCOUNT       | N/A           | The account that received the preauthorization (the sender of the preauthorized payments). This field already exists, but is becoming optional. |
 | AuthorizeCredentials | Yes      | Conditional | ARRAY         | N/A           | The credential(s) that received the preauthorization. (Any account with these credentials can send preauthorized payments).                     |
-| Sponsor              | No       | No          | ACCOUNT       | N/A           | `Sponsor` amendment: the account that carries the reserve of this object. See [XLS-70.6](./70.6-sponsor/README.md).                             |
+| Sponsor              | No       | No          | ACCOUNT       | N/A           | `Sponsor` amendment: the account that carries the reserve of this object. See [XLS-70.5](./70.5-sponsor/README.md).                             |
 
 A valid `DepositPreauth` object must have **exactly one of** the `Authorize` field or the `AuthorizeCredentials` field.
 
@@ -349,10 +345,10 @@ The standard transaction fee applies.
 
 1. The account in `Subject` doesn't exist. (`tecNO_TARGET`)
 2. A credential with the same `Subject`, `Issuer`, and `CredentialType` already exists. (`tecDUPLICATE`)
-3. `fixCleanup3_3_0`: the account in `Subject` is a pseudo-account. (`tecPSEUDO_ACCOUNT`) See [XLS-70.5](./70.5-fix-cleanup-3_3_0/README.md).
+3. `fixCleanup3_3_0`: the account in `Subject` is a pseudo-account. (`tecPSEUDO_ACCOUNT`) See [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md).
 4. `Expiration` is present and is less than the parent ledger's close time. (`tecEXPIRED`)
 5. The issuer doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
-6. The object cannot be added to the issuer's or the subject's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.3](./70.3-fix-directory-limit/README.md).
+6. The owner directory of the issuer or of the subject cannot take another entry. (`tecDIR_FULL`)
 
 #### 3.3.4. State Changes
 
@@ -546,16 +542,14 @@ Existing failure conditions for `DepositPreauth` will still be obeyed.
 
 Checks 3 and 4 run first. Then checks 5, 6, and 7 run for each entry in turn.
 
-`fixCleanup3_5_0`: an entry of `AuthorizeCredentials` or `UnauthorizeCredentials` is not a `Credential` object. (`temMALFORMED`) This check runs with the common transaction checks, before the checks in this list. See [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md).
-
 ##### 3.6.3.2. Protocol-Level Failures
 
 1. If `AuthorizeCredentials` is included, the issuer of a credential doesn't exist. (`tecNO_ISSUER`)
 2. If `AuthorizeCredentials` is included, the credentials are already authorized. (`tecDUPLICATE`)
 3. If `UnauthorizeCredentials` is included, the credentials are not currently authorized. (`tecNO_ENTRY`)
 4. If `AuthorizeCredentials` is included, the account doesn't have enough reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
-5. If `AuthorizeCredentials` is included, the object cannot be added to the account's owner directory. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-70.3](./70.3-fix-directory-limit/README.md).
-6. `fixCleanup3_3_0`: if `Authorize` is included, the authorized account is a pseudo-account. (`tecPSEUDO_ACCOUNT`) This check runs after the existing check that the account exists (`tecNO_TARGET`) and before the existing duplicate check (`tecDUPLICATE`). See [XLS-70.5](./70.5-fix-cleanup-3_3_0/README.md).
+5. If `AuthorizeCredentials` is included, the owner directory of the account cannot take another entry. (`tecDIR_FULL`)
+6. `fixCleanup3_3_0`: if `Authorize` is included, the authorized account is a pseudo-account. (`tecPSEUDO_ACCOUNT`) This check runs after the existing check that the account exists (`tecNO_TARGET`) and before the existing duplicate check (`tecDUPLICATE`). See [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md).
 
 #### 3.6.4. State Changes
 
@@ -599,7 +593,7 @@ Later amendments add the same field, with the same rules, to other transactions:
 
 - `VaultWithdraw` (`fixCleanup3_4_0`, [XLS-65.5 §3.3](../XLS-0065-single-asset-vault/65.5-fix-cleanup-3_4_0/README.md#33-transaction-vaultwithdraw))
 - `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5 §3.4](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#34-transaction-loanbrokercoverwithdraw))
-- `ConfidentialMPTSend` (`ConfidentialTransfer`, [XLS-96 §3.7.2](../XLS-0096-confidential-mpt/README.md#372-fields))
+- `ConfidentialMPTSend` (`ConfidentialTransfer`, [XLS-96 §3.7.2](../XLS-0096-confidential-mpt/README.md#372-fields)). It runs check 5 of [§3.7.3.2](#3732-protocol-level-failures) before check 4. Thus, if the destination has not preauthorized the transaction, it fails with `tecNO_PERMISSION` and does not delete expired credentials.
 
 #### 3.7.1. Fields
 
@@ -623,7 +617,7 @@ If a credential isn't valid, the transaction fails.
 
 1. `CredentialIDs` is included and the `Credentials` amendment is not enabled. (`temDISABLED`)
 2. `CredentialIDs` is empty or has more than 8 entries. (`temMALFORMED`)
-3. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.7](./70.7-fix-cleanup-3_4_0/README.md).
+3. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.6](./70.6-fix-cleanup-3_4_0/README.md).
 4. There are duplicates in the list of `CredentialIDs`. (`temMALFORMED`)
 
 ##### 3.7.3.2. Protocol-Level Failures
@@ -636,7 +630,7 @@ These checks run in this order for each entry of `CredentialIDs`:
 
 When the transaction does the transfer, these checks follow:
 
-4. A credential in `CredentialIDs` has expired. Every expired credential in the list is deleted, and the deletions stay in the ledger. (`tecEXPIRED`) `fixCleanup3_1_3`: if a deletion fails, the transaction fails with that error; see [XLS-70.4](./70.4-fix-cleanup-3_1_3/README.md).
+4. A credential in `CredentialIDs` has expired. Every expired credential in the list is deleted, and the deletions stay in the ledger. (`tecEXPIRED`) `fixCleanup3_1_3`: if a deletion fails, the transaction fails with that error; see [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md).
 5. The destination has Deposit Authorization enabled, is not the sender, has not preauthorized the sender's account, and has no `DepositPreauth` object for exactly the set of credentials (`Issuer` and `CredentialType`) in `CredentialIDs`. (`tecNO_PERMISSION`)
 
 There is an [existing exception](https://xrpl.org/docs/concepts/accounts/depositauth#precise-semantics) in the Deposit Auth design to allow an XRP payment to an account with Deposit Auth enabled that has a balance less than or equal to the base reserve requirement. This is to prevent an account from becoming "stuck" by being unable to send transactions but also unable to receive XRP. A direct XRP `Payment` that meets this exception (the amount and the destination's balance are both less than or equal to the base reserve) skips checks 4 and 5. It succeeds if `CredentialIDs` passes checks 1 to 3, even if the destination has not preauthorized those credentials, and it does not delete expired credentials.
@@ -647,10 +641,10 @@ _Note: the transaction will succeed if (non-expired) credentials are included, b
 
 #### 3.7.4. State Changes
 
-1. If a credential is expired, the credential is deleted, and the transaction fails with `tecEXPIRED`.
+1. If the transaction runs check 4 and a credential is expired, the credential is deleted, and the transaction fails with `tecEXPIRED`.
 2. If the transaction is pre-authorized (either via account or via credential), the transaction will succeed.
 
-`PaymentChannelClaim` runs checks 4 and 5 only when it has a `Balance` field. `EscrowFinish` runs them after its time checks and its crypto-condition check (`SmartEscrow` changes this order; see [XLS-70.9](./70.9-smart-escrow/README.md)). A `Payment` runs them only for an XRP payment outside the reserve exception, or for a payment that uses the payment engine or sends an MPT.
+`PaymentChannelClaim` runs checks 4 and 5 only when it has a `Balance` field. `EscrowFinish` runs them after its time checks and its crypto-condition check (`SmartEscrow` changes this order; see [XLS-70.7](./70.7-smart-escrow/README.md)). A `Payment` runs them only for an XRP payment outside the reserve exception, or for a payment that uses the payment engine or sends an MPT.
 
 For `AccountDelete`, with `CredentialIDs` present, the Deposit Authorization check runs when the transaction is applied, not before. Without `CredentialIDs`, the check runs before the transaction is applied, as before this amendment.
 
@@ -903,11 +897,9 @@ No, you have to delete the `DepositPreauth` object and recreate it with the new 
 
 - [XLS-70.1](./70.1-fix-invalid-tx-flags/README.md): `fixInvalidTxFlags`. `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` reject non-universal flags.
 - [XLS-70.2](./70.2-permissioned-domains/README.md): `PermissionedDomains` (XLS-80). Domain membership by credentials, and deletion of expired credentials by domain checks.
-- [XLS-70.3](./70.3-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
-- [XLS-70.4](./70.4-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A failure to delete an expired credential stops the transaction.
-- [XLS-70.5](./70.5-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Pseudo-accounts cannot be a credential subject or a preauthorized account.
-- [XLS-70.6](./70.6-sponsor/README.md): `Sponsor` (XLS-68). Reserve sponsorship of `Credential` and `DepositPreauth` objects.
-- [XLS-70.7](./70.7-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in `CredentialIDs` is malformed.
-- [XLS-70.8](./70.8-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. An entry of `AuthorizeCredentials` or `UnauthorizeCredentials` must be a `Credential` object.
-- [XLS-70.9](./70.9-smart-escrow/README.md): `SmartEscrow` (XLS-100, Draft). `EscrowFinish` check order.
-- [XLS-70.10](./70.10-lending-protocol-v1_2/README.md): `LendingProtocolV1_2` (XLS-66.7.2, Draft). Deletion of expired credentials by `LoanSet` with a private `LoanBroker`.
+- [XLS-70.3](./70.3-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A failure to delete an expired credential stops the transaction.
+- [XLS-70.4](./70.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Pseudo-accounts cannot be a credential subject or a preauthorized account.
+- [XLS-70.5](./70.5-sponsor/README.md): `Sponsor` (XLS-68). Reserve sponsorship of `Credential` and `DepositPreauth` objects.
+- [XLS-70.6](./70.6-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. A zero entry in `CredentialIDs` is malformed.
+- [XLS-70.7](./70.7-smart-escrow/README.md): `SmartEscrow` (XLS-100, Draft). `EscrowFinish` check order.
+- [XLS-70.8](./70.8-lending-protocol-v1_2/README.md): `LendingProtocolV1_2` (XLS-66.7.2, Draft). Deletion of expired credentials by `LoanSet` with a private `LoanBroker`.

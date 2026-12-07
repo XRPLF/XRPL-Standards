@@ -1,5 +1,5 @@
 <pre>
-  xls: 70.4
+  xls: 70.3
   title: Expired Credential Deletion Errors
   description: Makes a transaction stop if it cannot delete an expired credential
   implementation: https://github.com/XRPLF/rippled/pull/6962
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 70.4 Expired Credential Deletion Errors
+# 70.3 Expired Credential Deletion Errors
 
 ## 1. Abstract
 

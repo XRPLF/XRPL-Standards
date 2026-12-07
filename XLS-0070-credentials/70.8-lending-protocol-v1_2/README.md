@@ -1,5 +1,5 @@
 <pre>
-  xls: 70.10
+  xls: 70.8
   title: Private Loan Broker
   description: Adds a private LoanBroker that only lends to members of a Permissioned Domain
   implementation: https://github.com/XRPLF/rippled/pull/6517
@@ -11,7 +11,7 @@
   updated: 2026-12-07
 </pre>
 
-# 70.10 Private Loan Broker
+# 70.8 Private Loan Broker
 
 ## 1. Abstract
 

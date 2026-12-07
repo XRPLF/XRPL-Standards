@@ -1,5 +1,5 @@
 <pre>
-  xls: 70.7
+  xls: 70.6
   title: Zero Credential IDs
   description: Rejects a zero entry in the CredentialIDs field
   implementation: https://github.com/XRPLF/rippled/pull/7971
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 70.7 Zero Credential IDs
+# 70.6 Zero Credential IDs
 
 ## 1. Abstract
 

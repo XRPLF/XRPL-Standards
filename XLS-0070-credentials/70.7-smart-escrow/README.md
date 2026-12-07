@@ -1,5 +1,5 @@
 <pre>
-  xls: 70.9
+  xls: 70.7
   title: Smart Escrows
   description: Custom release conditions for escrows written in WebAssembly (WASM)
   implementation: https://github.com/XRPLF/rippled/pull/8215
@@ -11,7 +11,7 @@
   updated: 2026-12-07
 </pre>
 
-# 70.9 Smart Escrows
+# 70.7 Smart Escrows
 
 ## 1. Abstract
 

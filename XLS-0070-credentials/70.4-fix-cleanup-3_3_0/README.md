@@ -1,5 +1,5 @@
 <pre>
-  xls: 70.5
+  xls: 70.4
   title: Pseudo-Account Credential Checks
   description: Prevents credentials for pseudo-accounts and deposit preauthorization of pseudo-accounts
   implementation: https://github.com/XRPLF/rippled/commit/d569f7db9e5869df2cfa7d365275ac25ef2852b2; https://github.com/XRPLF/rippled/commit/a12ab0496cb450fa6ea235a612cd15d2dc4937bc
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 70.5 Pseudo-Account Credential Checks
+# 70.4 Pseudo-Account Credential Checks
 
 ## 1. Abstract
 
