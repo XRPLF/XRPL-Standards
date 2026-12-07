@@ -1,5 +1,5 @@
 <pre>
-  xls: 7.10
+  xls: 7.8
   title: On-Chain Cosigner
   description: Native on-ledger proposal and multi-signature collection for XRPL transactions.
   implementation: https://github.com/XRPLF/rippled/pull/8205; https://github.com/XRPLF/rippled/pull/8538; https://github.com/XRPLF/rippled/pull/8130
@@ -11,7 +11,7 @@
   updated: 2026-12-07
 </pre>
 
-# 7.10 On-Chain Cosigner
+# 7.8 On-Chain Cosigner
 
 ## 1. Abstract
 

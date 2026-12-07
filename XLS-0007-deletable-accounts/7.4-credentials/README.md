@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2024-06-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 7.4 On-Chain Credentials
@@ -49,7 +49,7 @@ Adds to [XLS-7 §3.2.3.1](../README.md#3231-data-verification):
 - `CredentialIDs` is present and `Credentials` is not enabled. (`temDISABLED`)
 - `CredentialIDs` is empty, has more than 8 entries, or has a duplicate entry. (`temMALFORMED`)
 
-`fixCleanup3_4_0` adds a check for a zero entry ([XLS-7.9](../7.9-fix-cleanup-3_4_0/README.md)).
+`fixCleanup3_4_0` adds a check for a zero entry ([XLS-70.6](../../XLS-0070-credentials/70.6-fix-cleanup-3_4_0/README.md)).
 
 ##### 3.2.2.2. Protocol-Level Failures
 
@@ -59,7 +59,7 @@ Adds to [XLS-7 §3.2.3.2](../README.md#3232-protocol-level-failures), after the 
 
 If `CredentialIDs` is present, the deposit authorization check runs when the transaction is applied, after the owner directory checks:
 
-- One of the credentials is expired. The transaction deletes each expired credential in the list, and this deletion stays in the ledger. (`tecEXPIRED`) For a failed deletion, see [XLS-7.5](../7.5-fix-cleanup-3_1_3/README.md).
+- One of the credentials is expired. The transaction deletes each expired credential in the list, and this deletion stays in the ledger. (`tecEXPIRED`) For a failed deletion, see [XLS-70.3](../../XLS-0070-credentials/70.3-fix-cleanup-3_1_3/README.md).
 - `Destination` has `lsfDepositAuth`, and `Destination` has not preauthorized `Account` or the set of credentials. (`tecNO_PERMISSION`)
 
 #### 3.2.3. State Changes

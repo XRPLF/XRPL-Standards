@@ -1,5 +1,5 @@
 <pre>
-  xls: 7.8
+  xls: 7.7
   title: Sponsored Fees and Reserves
   description: Allow an account to fund fees and reserves on behalf of another account
   implementation: https://github.com/XRPLF/rippled/pull/7350
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 7.8 Sponsored Fees and Reserves
+# 7.7 Sponsored Fees and Reserves
 
 ## 1. Abstract
 
