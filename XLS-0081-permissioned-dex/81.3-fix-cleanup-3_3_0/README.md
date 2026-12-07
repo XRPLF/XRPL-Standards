@@ -1,5 +1,5 @@
 <pre>
-  xls: 81.4
+  xls: 81.3
   title: Permissioned DEX Domain Book Checks
   description: Checks offer owner membership only in domain order books, and excludes AMM liquidity from domain book quality
   implementation: https://github.com/XRPLF/rippled/pull/6843; https://github.com/XRPLF/rippled/pull/6853
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 81.4 Permissioned DEX Domain Book Checks
+# 81.3 Permissioned DEX Domain Book Checks
 
 ## 1. Abstract
 
@@ -54,4 +54,4 @@ The quality estimate must use the same liquidity as the step.
 
 ## 5. Security Considerations
 
-A hybrid offer whose owner is no longer a domain member can still be crossed in the open order book. It is not used in the domain order book. A domain member cannot receive liquidity from a non-member through a domain transaction.
+A hybrid offer whose owner is no longer a domain member can still be crossed in the open order book. It is not used in the domain order book. In a domain transaction, a domain member cannot receive liquidity from the offer of a non-member in a domain order book.

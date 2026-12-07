@@ -1,5 +1,5 @@
 <pre>
-  xls: 81.5
+  xls: 81.4
   title: Permissioned DEX Credential Expiry
   description: Deletes the expired credentials of domain members in OfferCreate and Payment, and adds domain checks to the payment engine and the invariant
   implementation: https://github.com/XRPLF/rippled/pull/6827; https://github.com/XRPLF/rippled/pull/7749; https://github.com/XRPLF/rippled/pull/7387; https://github.com/XRPLF/rippled/pull/6736
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 81.5 Permissioned DEX Credential Expiry
+# 81.4 Permissioned DEX Credential Expiry
 
 ## 1. Abstract
 
@@ -42,8 +42,8 @@ Adds to [XLS-81](../README.md) §3.1.6: with `fixCleanup3_4_0`, before the payme
 
 Replaces check 3 in [XLS-81](../README.md) §3.1.7:
 
-- Without `fixCleanup3_4_0`: each `Offer` and `DirectoryNode` object with a `DomainID` that the transaction creates, modifies, or deletes has the `DomainID` of the transaction.
-- With `fixCleanup3_4_0`: each `Offer` and `DirectoryNode` object with a `DomainID` that the transaction creates or modifies has the `DomainID` of the transaction. A deleted object is not checked.
+- Without `fixCleanup3_4_0`: if the transaction has a `DomainID`, each `Offer` and `DirectoryNode` object with a `DomainID` that the transaction creates, modifies, or deletes has the `DomainID` of the transaction.
+- With `fixCleanup3_4_0`: if the transaction has a `DomainID`, each `Offer` and `DirectoryNode` object with a `DomainID` that the transaction creates or modifies has the `DomainID` of the transaction. A deleted object is not checked.
 
 ### 3.2. Transaction: `OfferCreate`
 

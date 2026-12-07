@@ -1,5 +1,5 @@
 <pre>
-  xls: 81.2
+  xls: 81.1
   title: Permissioned DEX Hybrid Offer Checks
   description: Requires exactly one AdditionalBooks entry on a hybrid offer, in the invariant and in the domain offer check
   implementation: https://github.com/XRPLF/rippled/pull/6716
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 81.2 Permissioned DEX Hybrid Offer Checks
+# 81.1 Permissioned DEX Hybrid Offer Checks
 
 ## 1. Abstract
 

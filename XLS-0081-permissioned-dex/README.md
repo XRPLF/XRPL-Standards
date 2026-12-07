@@ -44,23 +44,21 @@ While these features provide an excellent foundation for compliance, they fall s
 ### 2.2. Amendments
 
 - `PermissionedDEX` (`featurePermissionedDEX`): the original amendment. It adds the `DomainID` field to `OfferCreate`, `Payment`, `Offer`, and offer `DirectoryNode` entries, hybrid offers, and the domain order books. The rules in this document apply under `PermissionedDEX` unless they name a later amendment.
-- `fixDirectoryLimit`, as described in [XLS-81.1](./81.1-fix-directory-limit/README.md):
-  - removes the 262,144-page directory limit that can make `OfferCreate` fail with `tecDIR_FULL` when it places a domain or hybrid offer
-- `fixCleanup3_1_3`, as described in [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md):
+- `fixCleanup3_1_3`, as described in [XLS-81.1](./81.1-fix-cleanup-3_1_3/README.md):
   - a hybrid offer must have exactly one `AdditionalBooks` entry, in the invariant and in the domain offer check
-- `fixCleanup3_2_0`, as described in [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md):
+- `fixCleanup3_2_0`, as described in [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md):
   - `OfferCreate` and `Payment` fail with `temMALFORMED` if `DomainID` is zero
   - a hybrid offer goes into the open book directory at its original quality
   - adds an invariant that the first page of a new domain or hybrid offer book directory has a matching `ExchangeRate`
   - the invariant does not count deleted open offers
-- `fixCleanup3_3_0`, as described in [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md):
+- `fixCleanup3_3_0`, as described in [XLS-81.3](./81.3-fix-cleanup-3_3_0/README.md):
   - the domain membership of an offer owner is checked only in a domain order book
   - AMM liquidity is not used to estimate the quality of a domain order book
-- `fixCleanup3_4_0`, as described in [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md):
+- `fixCleanup3_4_0`, as described in [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md):
   - `OfferCreate` and `Payment` delete the expired credentials of their domain members, and fail with `tecEXPIRED` if no valid credential remains
   - an offer in a domain order book that does not have the `DomainID` of that book makes the strand dry, and the offer is not used
   - the invariant does not count deleted domain offers and directories
-- `MPTokensV2`, as described in [XLS-81.6](./81.6-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md). At rippled 3.5.0 it is not supported (`Supported::No`), and this document does not include its rules:
+- `MPTokensV2`, as described in [XLS-81.5](./81.5-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md). At rippled 3.5.0 it is not supported (`Supported::No`), and this document does not include its rules:
   - a domain offer, a domain order book, and a `Payment` with a `DomainID` can use an MPT
 
 ## 3. Specification
@@ -176,11 +174,11 @@ A permissioned offer on the orderbook can become invalid if:
 
 1. The domain specified by the `DomainID` field is deleted.
 2. The offer's owner is no longer a member of the domain. For example, the credential that allows the owner to be a member expires or is deleted. The domain owner is always a member.
-3. The offer is hybrid and does not have the `AdditionalBooks` field. `fixCleanup3_1_3` changes this rule (see [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md)).
+3. The offer is hybrid and does not have the `AdditionalBooks` field. `fixCleanup3_1_3` changes this rule (see [XLS-81.1](./81.1-fix-cleanup-3_1_3/README.md)).
 
 An invalid offer will be processed similarly to an unfunded offer: the payment engine does not use it, and marks it for removal. A `Payment` removes it only if the payment succeeds. An `OfferCreate` removes it if the transaction succeeds or fails with `tecKILLED` or `tecOVERSIZE`. The check does not change credentials: a transaction does not delete an expired credential when it finds an invalid offer.
 
-Under `PermissionedDEX`, the payment engine checks each offer that has a `DomainID` when it processes the offer, in any order book. A hybrid offer in the open order book is checked as well. `fixCleanup3_3_0` limits the check to domain order books (see [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md)). `fixCleanup3_4_0` adds a check of the offer's `DomainID` against the domain of the book (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+Under `PermissionedDEX`, the payment engine checks each offer that has a `DomainID` when it processes the offer, in any order book. A hybrid offer in the open order book is checked as well. `fixCleanup3_3_0` limits the check to domain order books (see [XLS-81.3](./81.3-fix-cleanup-3_3_0/README.md)). `fixCleanup3_4_0` adds a check of the offer's `DomainID` against the domain of the book (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
 
 #### 3.1.7. Invariants
 
@@ -188,10 +186,10 @@ The order book structure gives these properties: a permissioned offer is in the 
 
 The invariant checks a successful `OfferCreate` or `Payment`. It checks each `Offer` and `DirectoryNode` object that the transaction creates, modifies, or deletes:
 
-1. An `OfferCreate` does not create, modify, or delete a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or has more than 1 entry in `AdditionalBooks`. `fixCleanup3_1_3` requires exactly 1 entry (see [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md)).
+1. An `OfferCreate` does not create, modify, or delete a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or has more than 1 entry in `AdditionalBooks`. `fixCleanup3_1_3` requires exactly 1 entry (see [XLS-81.1](./81.1-fix-cleanup-3_1_3/README.md)).
 2. If the transaction has a `DomainID`, that domain exists after the transaction.
-3. If the transaction has a `DomainID`, each `Offer` and `DirectoryNode` object with a `DomainID` has the `DomainID` of the transaction. This includes deleted objects. `fixCleanup3_4_0` excludes deleted objects (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
-4. If the transaction has a `DomainID`, it does not affect an open offer. This includes deleted offers. `fixCleanup3_2_0` excludes deleted offers (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)).
+3. If the transaction has a `DomainID`, each `Offer` and `DirectoryNode` object with a `DomainID` has the `DomainID` of the transaction. This includes deleted objects. `fixCleanup3_4_0` excludes deleted objects (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
+4. If the transaction has a `DomainID`, it does not affect an open offer. This includes deleted offers. `fixCleanup3_2_0` excludes deleted offers (see [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md)).
 
 A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`.
 
@@ -322,7 +320,7 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.2.6. Invariants
 
-The `Offer` invariant in [§3.1.7](#317-invariants) also checks `DirectoryNode` objects with a `DomainID`. `fixCleanup3_2_0` adds a check that the first page of a new domain or hybrid offer book directory has a matching `ExchangeRate` (see [XLS-81.3 §3.2.1](./81.3-fix-cleanup-3_2_0/README.md#321-invariants)).
+The `Offer` invariant in [§3.1.7](#317-invariants) also checks `DirectoryNode` objects with a `DomainID`. `fixCleanup3_2_0` adds a check that the first page of a new domain or hybrid offer book directory has a matching `ExchangeRate` (see [XLS-81.2 §3.2.1](./81.2-fix-cleanup-3_2_0/README.md#321-invariants)).
 
 #### 3.2.7. RPC Name
 
@@ -400,12 +398,12 @@ The existing set of failure conditions for `OfferCreate` will continue to exist.
 
 1. `DomainID` is included and the `PermissionedDEX` amendment is not enabled. (`temDISABLED`)
 2. A hybrid offer with flag `tfHybrid` is attempted to be created without specifying the `DomainID`. (`temINVALID_FLAG`)
-3. `fixCleanup3_2_0`: `DomainID` is zero (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)). (`temMALFORMED`)
+3. `fixCleanup3_2_0`: `DomainID` is zero (see [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md)). (`temMALFORMED`)
 
 ##### 3.3.4.2. Protocol-Level Failures
 
 1. The domain doesn't exist. (`tecNO_PERMISSION`)
-2. The domain offer creator is neither a member of the domain nor the domain owner. (`tecNO_PERMISSION`) `fixCleanup3_4_0` changes this check (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+2. The domain offer creator is neither a member of the domain nor the domain owner. (`tecNO_PERMISSION`) `fixCleanup3_4_0` changes this check (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
 
 These checks use the membership rules of [§3](#3-specification). They do not delete expired credentials.
 
@@ -416,8 +414,8 @@ The existing set of state changes for `OfferCreate` will continue to exist.
 1. If the `DomainID` is included in the `OfferCreate` transaction, the DEX will use the domain-specific orderbook to process the offer. This applies to hybrid offers as well - hybrid offers will only use the domain-specific order book by default for offer crossing in the execution of that transaction (it can be crossed by open offers later). The offer does not cross AMM liquidity.
 2. If the offer owner is no longer part of the domain, the offer will be treated as "unfunded" whenever it is attempted to be crossed. Like existing unfunded offers, it will be automatically removed.
 3. If the offer is placed in the order book, and `DomainID` is included, the new `Offer` has that `DomainID`. It goes into the domain book directory at the original quality of the offer. If the directory is new, its first page gets the `DomainID`.
-4. If the offer is hybrid, the new `Offer` also has the `lsfHybrid` flag. It also goes into the open book directory, which does not get a `DomainID`. `AdditionalBooks` has 1 entry for the open book directory. Under `PermissionedDEX`, the quality of the open book directory comes from the `TakerPays` and `TakerGets` that remain after crossing. `fixCleanup3_2_0` changes this (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)).
-5. If a book directory is full, the transaction fails with `tecDIR_FULL`. `fixDirectoryLimit` changes when a directory is full (see [XLS-81.1](./81.1-fix-directory-limit/README.md)).
+4. If the offer is hybrid, the new `Offer` also has the `lsfHybrid` flag. It also goes into the open book directory, which does not get a `DomainID`. `AdditionalBooks` has 1 entry for the open book directory. Under `PermissionedDEX`, the quality of the open book directory comes from the `TakerPays` and `TakerGets` that remain after crossing. `fixCleanup3_2_0` changes this (see [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md)).
+5. If a book directory cannot take another entry, the transaction fails with `tecDIR_FULL`.
 
 #### 3.3.6. Example JSON
 
@@ -532,7 +530,7 @@ The `DomainID` can be included if the sender intends it to be a cross-currency p
 
 An existing hybrid offer can be consumed like a regular offer on the ledger. To consume a hybrid offer using the open orderbook, omit the `DomainID` from `Payment` and include a valid `path` involving the hybrid offer. To consume a hybrid offer using domain orderbook, include the `DomainID` in `Payment`.
 
-If `DomainID` is included, each order book step of the payment uses the order book of that domain, and does not use AMM liquidity. `fixCleanup3_3_0` also removes AMM liquidity from the quality estimate of a domain order book step (see [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md)). The domain does not apply to the other steps of a path, for example rippling through a trust line of an intermediate account.
+If `DomainID` is included, each order book step of the payment uses the order book of that domain, and does not use AMM liquidity. `fixCleanup3_3_0` also removes AMM liquidity from the quality estimate of a domain order book step (see [XLS-81.3](./81.3-fix-cleanup-3_3_0/README.md)). The domain does not apply to the other steps of a path, for example rippling through a trust line of an intermediate account.
 
 #### 3.4.2. Transaction Fee
 
@@ -545,14 +543,14 @@ The existing set of failure conditions for `Payment` will continue to exist.
 ##### 3.4.3.1. Data Verification
 
 1. `DomainID` is included and the `PermissionedDEX` amendment is not enabled. (`temDISABLED`)
-2. `fixCleanup3_2_0`: `DomainID` is zero (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)). (`temMALFORMED`)
+2. `fixCleanup3_2_0`: `DomainID` is zero (see [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md)). (`temMALFORMED`)
 
 ##### 3.4.3.2. Protocol-Level Failures
 
 There will also be the following in addition, if the `DomainID` is included. These checks apply to every `Payment` with a `DomainID`, also one that does not use the DEX:
 
 1. The domain doesn't exist. (`tecNO_PERMISSION`)
-2. The `Account` or `Destination` is not a domain member. (`tecNO_PERMISSION`) `fixCleanup3_4_0` changes this check (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+2. The `Account` or `Destination` is not a domain member. (`tecNO_PERMISSION`) `fixCleanup3_4_0` changes this check (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
 
 These checks use the membership rules of [§3](#3-specification). They do not delete expired credentials.
 
@@ -563,7 +561,7 @@ If an offer owner in the domain order book is no longer a member of the domain, 
 The existing set of state changes for a successful `Payment` transaction will continue to exist.
 
 1. This transaction will not delete expired credentials of offer owners as it traverses offers on the permissioned order book.
-2. Under `PermissionedDEX`, it does not delete expired credentials of the `Account` or `Destination`. `fixCleanup3_4_0` changes this (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+2. Under `PermissionedDEX`, it does not delete expired credentials of the `Account` or `Destination`. `fixCleanup3_4_0` changes this (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
 
 #### 3.4.5. Example JSON
 
@@ -961,7 +959,7 @@ No, because they don't go through the DEX. The issuer and destination can be dir
 
 ### A.8: Why doesn't Payment transaction delete expired credentials?
 
-This is about the credentials of offer owners. `fixCleanup3_4_0` makes `OfferCreate` and `Payment` delete the expired credentials of the `Account` and `Destination` (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
+This is about the credentials of offer owners. `fixCleanup3_4_0` makes `OfferCreate` and `Payment` delete the expired credentials of the `Account` and `Destination` (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
 
 Each domain can have up to 10 credentials. This means that when a payment traverses the order book, it could potentially delete up to 10 credential objects for each offer. This would substantially increase the transaction metadata size and could impact ledger throughput. Adding this functionality would require additional performance evaluation.
 
@@ -985,9 +983,8 @@ Each domain can have up to 10 credentials. This means that when a payment traver
 
 ## Appendix C: Changelog
 
-- [XLS-81.1](./81.1-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the book and owner directory page limit for domain and hybrid offers.
-- [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A hybrid offer must have exactly one `AdditionalBooks` entry.
-- [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. Zero `DomainID`, hybrid open-book quality, the `ExchangeRate` check of new domain and hybrid book directories, and deleted open offers in the invariant.
-- [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Domain membership checked only in domain order books, and no AMM liquidity in domain book quality.
-- [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Deletion of expired credentials in `OfferCreate` and `Payment`, the `DomainID` check of offers in domain books, and deleted objects in the invariant.
-- [XLS-81.6](./81.6-mptokens-v2/README.md): `MPTokensV2` (XLS-82, Draft). MPT assets in domain offers, domain order books, and domain payments.
+- [XLS-81.1](./81.1-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A hybrid offer must have exactly one `AdditionalBooks` entry.
+- [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. Zero `DomainID`, hybrid open-book quality, the `ExchangeRate` check of new domain and hybrid book directories, and deleted open offers in the invariant.
+- [XLS-81.3](./81.3-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Domain membership checked only in domain order books, and no AMM liquidity in domain book quality.
+- [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Deletion of expired credentials in `OfferCreate` and `Payment`, the `DomainID` check of offers in domain books, and deleted objects in the invariant.
+- [XLS-81.5](./81.5-mptokens-v2/README.md): `MPTokensV2` (XLS-82, Draft). MPT assets in domain offers, domain order books, and domain payments.
