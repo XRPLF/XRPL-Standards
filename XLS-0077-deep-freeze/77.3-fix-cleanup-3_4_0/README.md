@@ -16,8 +16,8 @@
 
 Under the `fixCleanup3_4_0` amendment, the transfer invariant of the parent [XLS-77](../README.md) allows two more transfers on frozen trust lines:
 
-- A transaction with the `OverrideFreeze` privilege (`AMMClawback`, [XLS-73.5 §3.1.3](../../XLS-0073-amm-clawback/73.5-fix-cleanup-3_4_0/README.md#313-invariants)) can move funds on an AMM trust line that is frozen or deep frozen.
-- A `LoanManage` transaction with `tfLoanDefault` ([XLS-66.5 §3.1.3](../../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#313-invariants)) can move First-Loss Capital through the issuer of the Vault asset, even if that asset is frozen.
+- **Override freeze on AMM lines.** A transaction with the `OverrideFreeze` privilege (`AMMClawback`, [XLS-73.5 §3.1.3](../../XLS-0073-amm-clawback/73.5-fix-cleanup-3_4_0/README.md#313-invariants)) can move funds on an AMM trust line that is frozen or deep frozen.
+- **Loan default through a frozen issuer.** A `LoanManage` transaction with `tfLoanDefault` ([XLS-66.5 §3.1.3](../../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#313-invariants)) can move First-Loss Capital through the issuer of the Vault asset, even if that asset is frozen.
 
 All other parent behavior is unchanged.
 
