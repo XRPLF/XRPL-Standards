@@ -3,7 +3,7 @@
   title: Sponsor Signature Prefixes and End Reserve
   description: Gives SponsorSignature its own signing prefixes, and checks the owner reserve when an object sponsorship ends
   implementation: https://github.com/XRPLF/rippled/pull/8162; https://github.com/XRPLF/rippled/pull/8044
-  author: Mayukha Vadari <mvadari@ripple.com>, Oleksandr Pidskopnyi (@oleks-rip)
+  author: Oleksandr Pidskopnyi (@oleks-rip), Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   created: 2026-12-05
@@ -16,8 +16,8 @@
 
 The `fixCleanup3_4_0` amendment makes two changes to sponsorship:
 
-1. `SponsorSignature` uses its own hash prefixes: `SPN` for a single signature and `SPM` for a multi-signature. A signature made for another role, or for the account itself, does not verify as a sponsor signature.
-2. A `SponsorshipTransfer` with `tfSponsorshipEnd` that ends the sponsorship of an object fails if the owner of the object cannot hold the object reserve on its own.
+- **Signature prefixes.** `SponsorSignature` uses its own hash prefixes: `SPN` for a single signature and `SPM` for a multi-signature. A signature made for another role, or for the account itself, does not verify as a sponsor signature.
+- **End reserve for objects.** A `SponsorshipTransfer` with `tfSponsorshipEnd` that ends the sponsorship of an object fails if the owner of the object cannot hold the object reserve on its own.
 
 This patch changes the parent [XLS-68](../README.md) only. It adds no fields. All other parent behavior is unchanged.
 
