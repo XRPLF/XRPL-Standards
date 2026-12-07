@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/418
   created: 2025-11-25
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # System XLS: Add Formats and Flags to `server_definitions`
@@ -34,7 +34,9 @@ Some of the envisioned benefits of this proposal:
 
 The `server_definitions` RPC [already exists](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/server-info-methods/server_definitions). A sample output is available [here](https://xrpl.org/resources/dev-tools/websocket-api-tool?server=wss%3A%2F%2Fs1.ripple.com%2F&req=%7B%20%20%22command%22%3A%20%22server_definitions%22%0A%7D). This spec proposes some additions.
 
-The `xrpld --definitions` command-line option prints the same object to standard output, and then the server stops.
+Any client can call this RPC (role `USER`). The response comes from the protocol definitions that are compiled into the server: it lists every transaction type, ledger entry type, field, and flag that the build knows, whether or not its amendment is enabled or supported. No amendment changes the response.
+
+The `xrpld --definitions` command-line option prints the same object to standard output and exits. It does not start the server.
 
 #### 3.1.1. Request Fields
 
@@ -49,14 +51,14 @@ There are no changes to the request fields. The current request fields are shown
 
 Current response fields:
 
-| Field Name            | Always Present?                                           | JSON Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| :-------------------- | :-------------------------------------------------------- | :-------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TYPES`               | No, not included if `hash` matches the server's data hash | `object`  | Map of data types to their ["type code"](https://xrpl.org/docs/references/protocol/binary-format#type-codes) for constructing field IDs and sorting fields in canonical order. Codes below 1 should not appear in actual data; codes above 10000 represent special "high-level" object types such as "Transaction" that cannot be serialized inside other objects. See the Type List for details of how to serialize each type.                                                                                   |
-| `LEDGER_ENTRY_TYPES`  | No, not included if `hash` matches the server's data hash | `object`  | Map of ledger entry type names to their numeric type codes. Includes `Invalid` with the value `-1`. These types appear in ledger state data, and in the "affected nodes" section of processed transactions' metadata.                                                                                                                                                                                                                                                                                             |
-| `FIELDS`              | No, not included if `hash` matches the server's data hash | `array`   | An array of tuples representing all fields that may appear in transactions, ledger objects, or other data. The first member of each tuple is the string name of the field and the second member is an object with that field's properties: `nth` (field code), `isVLEncoded`, `isSerialized`, `isSigningField`, and `type` (a key of `TYPES`). The array starts with `Invalid`, `ObjectEndMarker`, `ArrayEndMarker`, `taker_gets_funded`, and `taker_pays_funded`. The other fields follow, sorted by field code. |
-| `TRANSACTION_RESULTS` | No, not included if `hash` matches the server's data hash | `object`  | Map of transaction result codes to their numeric values. Result types not included in ledgers have negative values; tesSUCCESS has numeric value 0; tec-class codes represent failures that are included in ledgers.                                                                                                                                                                                                                                                                                              |
-| `TRANSACTION_TYPES`   | No, not included if `hash` matches the server's data hash | `object`  | Map of all transaction types to their numeric values. Includes `Invalid` with the value `-1`.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `hash`                | Yes                                                       | `string`  | The hash of the `server_definitions` data that the rippled server has. If the request `hash` matches this value, the response contains only `hash`.                                                                                                                                                                                                                                                                                                                                                               |
+| Field Name            | Always Present?                                           | JSON Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| :-------------------- | :-------------------------------------------------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TYPES`               | No, not included if `hash` matches the server's data hash | `object`  | Map of data types to their ["type code"](https://xrpl.org/docs/references/protocol/binary-format#type-codes) for constructing field IDs and sorting fields in canonical order. Codes below 1 should not appear in actual data; codes above 10000 represent special "high-level" object types such as "Transaction" that cannot be serialized inside other objects. See the Type List for details of how to serialize each type.                                                                                                                                                                                                                                                                                                            |
+| `LEDGER_ENTRY_TYPES`  | No, not included if `hash` matches the server's data hash | `object`  | Map of ledger entry type names to their numeric type codes. Includes `Invalid` with the value `-1`. These types appear in ledger state data, and in the "affected nodes" section of processed transactions' metadata.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `FIELDS`              | No, not included if `hash` matches the server's data hash | `array`   | An array of tuples representing all fields that may appear in transactions, ledger objects, or other data. The first member of each tuple is the string name of the field and the second member is an object with that field's properties: `nth` (the field's number within its type), `isVLEncoded`, `isSerialized`, `isSigningField`, and `type` (a key of `TYPES`). The array starts with `Invalid`, `ObjectEndMarker`, `ArrayEndMarker`, `taker_gets_funded`, and `taker_pays_funded`. The other fields follow, sorted by field code (type code multiplied by 65536, plus `nth`). These include `Generic` (field code `0`, `nth` `0`, type `Unknown`), and `hash` and `index` (type `Hash256`, `nth` `257` and `258`, not serialized). |
+| `TRANSACTION_RESULTS` | No, not included if `hash` matches the server's data hash | `object`  | Map of transaction result codes to their numeric values. Result types not included in ledgers have negative values; tesSUCCESS has numeric value 0; tec-class codes represent failures that are included in ledgers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `TRANSACTION_TYPES`   | No, not included if `hash` matches the server's data hash | `object`  | Map of all transaction types to their numeric values. Includes `Invalid` with the value `-1`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `hash`                | Yes                                                       | `string`  | The hash of the `server_definitions` data that the rippled server has: the SHA-512Half of the compact JSON serialization of all the other fields, as 64 hexadecimal characters. If the request `hash` matches this value, the response contains only `hash`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 Proposed additions:
 
@@ -64,9 +66,9 @@ Proposed additions:
 | :--------------------- | :-------------------------------------------------------- | :-------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LEDGER_ENTRY_FORMATS` | No, not included if `hash` matches the server's data hash | `object`  | Detailed format specifications for all ledger entry types (`AccountRoot`, `RippleState`, `Offer`, etc.) - namely, the fields and their optionality. |
 | `TRANSACTION_FORMATS`  | No, not included if `hash` matches the server's data hash | `object`  | Detailed format specifications for all transaction types (`Payment`, `OfferCreate`, `TrustSet`, etc.) - namely, the fields and their optionality.   |
-| `LEDGER_ENTRY_FLAGS`   | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all ledger entry flags with their hexadecimal values.                                                                           |
-| `TRANSACTION_FLAGS`    | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all transaction flags with their hexadecimal values, including the universal flags.                                             |
-| `ACCOUNT_SET_FLAGS`    | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all `AccountSet` flags (`asf` flags) with their hexadecimal values.                                                             |
+| `LEDGER_ENTRY_FLAGS`   | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all ledger entry flags with their integer values.                                                                               |
+| `TRANSACTION_FLAGS`    | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all transaction flags with their integer values, including the universal flags.                                                 |
+| `ACCOUNT_SET_FLAGS`    | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all `AccountSet` flags (`asf` flags) with their integer values.                                                                 |
 
 ##### 3.1.2.1. LEDGER_ENTRY_FORMATS
 
@@ -77,7 +79,7 @@ The format of this field is an `object`. The keys of the `object` are the ledger
 | `name`        | Yes             | `string`  | The name of the field.                                                                                                                                    |
 | `optionality` | Yes             | `number`  | The `SOEStyle` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#31211-optionality-number-text-map). |
 
-Here is an example output for this field:
+Here is an excerpt of this field. The full field has one key for each ledger entry type:
 
 ```json
 {
@@ -123,8 +125,7 @@ Here is an example output for this field:
         "name": "PreviousTxnLgrSeq",
         "optionality": 1
       }
-    ],
-    ...
+    ]
   }
 }
 ```
@@ -149,7 +150,7 @@ The format of this field is an `object`. The keys of the `object` are the transa
 | `name`        | Yes             | `string`  | The name of the field.                                                                                                                                    |
 | `optionality` | Yes             | `number`  | The `SOEStyle` value of the field - one of the following values: [-1, 2] (both inclusive). [More details found here](#31211-optionality-number-text-map). |
 
-Here is an example response for this section:
+Here is an excerpt of this field. The full field has one key for each transaction type:
 
 ```json
 {
@@ -184,9 +185,9 @@ Here is an example response for this section:
 
 The format of this field is an `object`, with the keys being the ledger entry type name (e.g. `Offer`) and the values being another `object`. This nested `object`'s keys are the `lsf` name (e.g. `lsfSell`), and its values are the corresponding integer values (e.g. `131072`).
 
-Only ledger entry types that have flags are included in this.
+Only ledger entry types that have flags are included in this. Most keys are the ledger entry type names. The exception is `DirNode`, which holds the flags of the `DirectoryNode` ledger entry type. `lsfMPTLocked` is in both `MPTokenIssuance` and `MPToken`. Flags of other fields, such as the `ImmutableFlags` (`lsif`) values of `MPTokenIssuance`, are not included.
 
-Here is an example output for this field:
+Here is an excerpt of this field. The full field has one key for each ledger entry type that has flags:
 
 ```json
 {
@@ -207,8 +208,7 @@ Here is an example output for this field:
       "lsfPasswordSpent": 65536,
       "lsfRequireAuth": 262144,
       "lsfRequireDestTag": 131072
-    },
-    ...
+    }
   }
 }
 ```
@@ -217,9 +217,9 @@ Here is an example output for this field:
 
 The format of this field is an `object`, with the keys being the transaction type name (e.g. `OfferCreate`) and the values being another `object`. This nested `object`'s keys are the `tf` name (e.g. `tfPassive`), and its values are the corresponding integer values (e.g. `65536`).
 
-Only transaction types that have flags are included in this. The key `universal` holds the flags that apply to all transaction types (`tfFullyCanonicalSig` and `tfInnerBatchTxn`).
+Only transaction types that have flags are included in this. The key `universal` holds the flags that apply to all transaction types (`tfFullyCanonicalSig` and `tfInnerBatchTxn`). Values that are not transaction flags, such as `SponsorFlags` (`spf`) values, and the deprecated `NFTokenMint` flag `tfTrustLine` (`0x00000004`) are not included.
 
-Here is an example response for this section:
+Here is an excerpt of this field. The full field has one key for each transaction type that has flags:
 
 ```json
 {
@@ -234,8 +234,7 @@ Here is an example response for this section:
       "tfSingleAsset": 524288,
       "tfTwoAsset": 1048576,
       "tfTwoAssetIfEmpty": 8388608
-    },
-    ...
+    }
   }
 }
 ```
@@ -271,7 +270,7 @@ Here is the example response for this section:
 
 #### 3.1.3. Failure Conditions
 
-The RPC returns the `invalidParams` error (error code `31`, message `Invalid field 'hash'.`) if the request contains a `hash` field that is not a string, or is not a 256-bit hexadecimal value.
+The RPC returns the `invalidParams` error (error code `31`, message `Invalid field 'hash'.`) if the request contains a `hash` field that is not a string, or is not a 256-bit hexadecimal value (64 hexadecimal characters). The string `"0"` is valid and does not match any server hash, so the server returns the full response.
 
 There are no changes to the failure conditions of the `server_definitions` RPC. There are no new reasons for the RPC to return failure codes.
 
@@ -285,7 +284,7 @@ There are no changes to the failure conditions of the `server_definitions` RPC. 
 
 #### 3.1.5. Example Response
 
-An example response is available [here](./sample-response.json). It is for illustration only. It came from a rippled server in February 2026, before 3.5.0, so its types, fields, and hash do not match a 3.5.0 server. Use `server_definitions` or `xrpld --definitions` on the target server to get the current values.
+An example response is available [here](./sample-response.json). It is for illustration only. It came from a rippled server in February 2026, before 3.5.0, so its transaction types, ledger entry types, fields, flags, result codes, and hash do not match a 3.5.0 server. Use `server_definitions` or `xrpld --definitions` on the target server to get the current values.
 
 ## 4. Rationale
 
