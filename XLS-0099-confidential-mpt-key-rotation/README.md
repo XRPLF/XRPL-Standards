@@ -2,6 +2,7 @@
   xls: 99
   title: ElGamal Key Rotation for Confidential MPTs
   description: Defines ElGamal key rotation for issuer, auditor, and holder roles in the Confidential MPT protocol, with key loss recovery mechanisms.
+  implementation: https://github.com/XRPLF/rippled/pull/7915; https://github.com/XRPLF/rippled/pull/8210; https://github.com/XRPLF/rippled/pull/8192; https://github.com/XRPLF/rippled/pull/8266; https://github.com/XRPLF/rippled/pull/8325
   author: Aanchal Malhotra <amalhotra@ripple.com>, Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Draft
