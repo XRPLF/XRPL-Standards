@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   requires: XLS-70, XLS-80
   created: 2024-09-12
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # Permissioned DEXes
@@ -58,14 +58,14 @@ While these features provide an excellent foundation for compliance, they fall s
   - AMM liquidity is not used to estimate the quality of a domain order book
 - `fixCleanup3_4_0`, as described in [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md):
   - `OfferCreate` and `Payment` delete the expired credentials of their domain members, and fail with `tecEXPIRED` if no valid credential remains
-  - an offer in a domain order book that does not have the same `DomainID` makes the transaction fail with `tecINTERNAL`
+  - an offer in a domain order book that does not have the `DomainID` of that book makes the strand dry, and the offer is not used
   - the invariant does not count deleted domain offers and directories
 - `fixCleanup3_5_0`, as described in [XLS-81.6](./81.6-fix-cleanup-3_5_0/README.md):
   - `LedgerStateFix` type 2 fails with `temINVALID` if `BookDirectory` is zero
 
 ## 3. Specification
 
-This proposal builds on top of [XLS-80, Permissioned Domains](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0080-permissioned-domains), as Permissioned Domains are needed to handle the permissioning aspect.
+This proposal builds on top of [XLS-80, Permissioned Domains](../XLS-0080-permissioned-domains/README.md#31-ledger-entry-permissioneddomain), as Permissioned Domains are needed to handle the permissioning aspect.
 
 We propose:
 
@@ -75,7 +75,7 @@ We propose:
 
 This feature requires the `PermissionedDEX` amendment. The orderbook and pathing-related RPCs are also updated.
 
-For the transactions in this proposal, an account is a member of a domain if it is the domain owner, or if it has a valid credential for the domain as defined in [XLS-80](../XLS-0080-permissioned-domains/README.md). The domain owner does not need a credential.
+For the transactions in this proposal, an account is a member of a domain if it is the domain owner, or if it has a valid credential for the domain as defined in [XLS-80 §3.1.2.2](../XLS-0080-permissioned-domains/README.md#3122-domain-membership). The domain owner does not need a credential ([XLS-80.1 §3.1.1](../XLS-0080-permissioned-domains/80.1-permissioned-dex/README.md#311-domain-membership)).
 
 **Terminology:**
 
@@ -178,9 +178,9 @@ A permissioned offer on the orderbook can become invalid if:
 2. The offer's owner is no longer a member of the domain. For example, the credential that allows the owner to be a member expires or is deleted. The domain owner is always a member.
 3. The offer is hybrid and does not have the `AdditionalBooks` field. `fixCleanup3_1_3` changes this rule (see [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md)).
 
-An invalid offer will be processed similarly to an unfunded offer, where it is deleted if and when processed/crossed. The check does not change credentials: a transaction does not delete an expired credential when it finds an invalid offer.
+An invalid offer will be processed similarly to an unfunded offer: the payment engine does not use it, and marks it for removal. A `Payment` removes it only if the payment succeeds. An `OfferCreate` removes it if the transaction succeeds or fails with `tecKILLED` or `tecOVERSIZE`. The check does not change credentials: a transaction does not delete an expired credential when it finds an invalid offer.
 
-Under `PermissionedDEX`, the payment engine checks each offer that has a `DomainID` when it processes the offer, in any order book. A hybrid offer in the open order book is checked as well. `fixCleanup3_3_0` limits the check to domain order books (see [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md)).
+Under `PermissionedDEX`, the payment engine checks each offer that has a `DomainID` when it processes the offer, in any order book. A hybrid offer in the open order book is checked as well. `fixCleanup3_3_0` limits the check to domain order books (see [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md)). `fixCleanup3_4_0` adds a check of the offer's `DomainID` against the domain of the book (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
 
 #### 3.1.7. Invariants
 
@@ -188,12 +188,14 @@ The order book structure gives these properties: a permissioned offer is in the 
 
 The invariant checks a successful `OfferCreate` or `Payment`. It checks each `Offer` and `DirectoryNode` object that the transaction creates, modifies, or deletes:
 
-1. An `OfferCreate` does not leave a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or has more than 1 entry in `AdditionalBooks`. `fixCleanup3_1_3` requires exactly 1 entry (see [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md)).
+1. An `OfferCreate` does not create, modify, or delete a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or has more than 1 entry in `AdditionalBooks`. `fixCleanup3_1_3` requires exactly 1 entry (see [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md)).
 2. If the transaction has a `DomainID`, that domain exists after the transaction.
 3. If the transaction has a `DomainID`, each `Offer` and `DirectoryNode` object with a `DomainID` has the `DomainID` of the transaction. This includes deleted objects. `fixCleanup3_4_0` excludes deleted objects (see [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md)).
 4. If the transaction has a `DomainID`, it does not affect an open offer. This includes deleted offers. `fixCleanup3_2_0` excludes deleted offers (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)).
 
 A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`.
+
+The invariant checker is `ValidPermissionedDEX`. It has no amendment gate of its own. `fixCleanup3_1_3`, `fixCleanup3_2_0`, and `fixCleanup3_4_0` change checks 1, 4, and 3.
 
 #### 3.1.8. RPC Name
 
@@ -201,38 +203,39 @@ The RPC name of this ledger entry does not change.
 
 #### 3.1.9. Example JSON
 
-A hybrid offer in Owen's domain (see [§3.3.6](#336-example-json)):
+This is the hybrid offer that the `OfferCreate` in [§3.3.6.1](#3361-placing-a-permissioned-offer) creates with `tfHybrid` if nothing crosses it. The `DomainID` is the domain of [§3.3.6](#336-example-json). `BookDirectory` is the first page of the domain book directory, and `AdditionalBooks` holds the first page of the open book directory. Both keys end in the quality `54204C22370C8BA3` (10 EUR / 11 USD). The `PreviousTxnID` and `PreviousTxnLgrSeq` values are examples.
 
-```typescript
+```json
 {
-  LedgerEntryType: "Offer",
-  Account: "rTRACY......",
-  Flags: 262144, // lsfHybrid
-  Sequence: 8,
-  TakerGets: {
-    currency: "USD",
-    issuer: "rUSDISSUER.......",
-    value: "11"
+  "LedgerEntryType": "Offer",
+  "Flags": 262144,
+  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "Sequence": 8,
+  "TakerGets": {
+    "currency": "USD",
+    "issuer": "rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf",
+    "value": "11"
   },
-  TakerPays: {
-    currency: "EUR",
-    issuer: "rEURISSUER.......",
-    value: "10"
+  "TakerPays": {
+    "currency": "EUR",
+    "issuer": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+    "value": "10"
   },
-  DomainID: "ABCDEF1234567890",
-  BookDirectory: "DOMAINBOOKDIR......",
-  BookNode: "0",
-  AdditionalBooks: [
+  "DomainID": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67",
+  "BookDirectory": "58E155C6E02AA0DAD828305A25602FF3B2ED1276DB9B115654204C22370C8BA3",
+  "BookNode": "0",
+  "AdditionalBooks": [
     {
-      Book: {
-        BookDirectory: "OPENBOOKDIR......",
-        BookNode: "0"
+      "Book": {
+        "BookDirectory": "968421C3671EB919699AC8EE08BFF84419332DE43522612954204C22370C8BA3",
+        "BookNode": "0"
       }
     }
   ],
-  OwnerNode: "0",
-  PreviousTxnID: "TXHASH......",
-  PreviousTxnLgrSeq: 1234
+  "OwnerNode": "0",
+  "PreviousTxnID": "03CCB7EB8A2A5756079FC3CAC0A0EA2D42EB23CF19D4E871CF0FF3EAF8B21AA5",
+  "PreviousTxnLgrSeq": 1234567,
+  "index": "3706C39484205AA357B9E08B78BEBC3A8EE2D5AC59A05744B559EC83A669A2D3"
 }
 ```
 
@@ -284,8 +287,8 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 | ------------------- | --------- | --------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Flags`             | ✔️        | `number`  | `UInt32`      | A bit-map of boolean flags enabled for this object. Currently, the protocol defines no flags for `DirectoryNode` objects. The value is always `0`. |
 | `Indexes`           | ✔️        | `array`   | `Vector256`   | The contents of this directory: an array of IDs of other objects.                                                                                  |
-| `IndexNext`         |           | `number`  | `UInt64`      | If this directory consists of multiple pages, this ID links to the next object in the chain, wrapping around at the end.                           |
-| `IndexPrevious`     |           | `number`  | `UInt64`      | If this directory consists of multiple pages, this ID links to the previous object in the chain, wrapping around at the beginning.                 |
+| `IndexNext`         |           | `string`  | `UInt64`      | If this directory consists of multiple pages, this ID links to the next object in the chain, wrapping around at the end.                           |
+| `IndexPrevious`     |           | `string`  | `UInt64`      | If this directory consists of multiple pages, this ID links to the previous object in the chain, wrapping around at the beginning.                 |
 | `LedgerEntryType`   | ✔️        | `string`  | `UInt16`      | The value `0x0064`, mapped to the string `DirectoryNode`, indicates that this object is part of a directory.                                       |
 | `RootIndex`         | ✔️        | `string`  | `Hash256`     | The ID of root object for this directory.                                                                                                          |
 | `TakerGetsCurrency` | ✔️        | `string`  | `Hash160`     | The currency code of the `TakerGets` amount from the offers in this directory.                                                                     |
@@ -303,7 +306,7 @@ This spec proposes these additions:
 
 ##### 3.2.2.1. `DomainID`
 
-A domain has its own set of orderbooks. `OfferCreate` sets `DomainID` on the first page of a domain offer directory when it creates the directory. The open book directory of a hybrid offer does not have a `DomainID`.
+A domain has its own set of orderbooks. `OfferCreate` sets `DomainID` on each page of a domain offer directory when it creates the page, together with the `TakerPays` and `TakerGets` asset fields and `ExchangeRate`. The pages of the open book directory of a hybrid offer do not have a `DomainID`.
 
 #### 3.2.3. Ownership
 
@@ -319,7 +322,7 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.2.6. Invariants
 
-The `Offer` invariant in [§3.1.7](#317-invariants) also checks `DirectoryNode` objects with a `DomainID`. `fixCleanup3_2_0` adds a book directory invariant (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)).
+The `Offer` invariant in [§3.1.7](#317-invariants) also checks `DirectoryNode` objects with a `DomainID`. `fixCleanup3_2_0` adds a book directory invariant, `ValidBookDirectory` (see [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md)).
 
 #### 3.2.7. RPC Name
 
@@ -327,20 +330,23 @@ The RPC name of this ledger entry does not change.
 
 #### 3.2.8. Example JSON
 
-The first page of a domain offer directory:
+The first page of the domain offer directory that holds the offer in [§3.1.9](#319-example-json). `ExchangeRate` is equal to the lower 64 bits of the ID.
 
-```typescript
+```json
 {
-  LedgerEntryType: "DirectoryNode",
-  Flags: 0,
-  RootIndex: "DOMAINBOOKDIR......",
-  Indexes: ["OFFERID......"],
-  TakerPaysCurrency: "EUR_CURRENCY_HEX......",
-  TakerPaysIssuer: "EUR_ISSUER_HEX......",
-  TakerGetsCurrency: "USD_CURRENCY_HEX......",
-  TakerGetsIssuer: "USD_ISSUER_HEX......",
-  ExchangeRate: "QUALITY_HEX......",
-  DomainID: "ABCDEF1234567890"
+  "LedgerEntryType": "DirectoryNode",
+  "Flags": 0,
+  "RootIndex": "58E155C6E02AA0DAD828305A25602FF3B2ED1276DB9B115654204C22370C8BA3",
+  "Indexes": [
+    "3706C39484205AA357B9E08B78BEBC3A8EE2D5AC59A05744B559EC83A669A2D3"
+  ],
+  "TakerPaysCurrency": "0000000000000000000000004555520000000000",
+  "TakerPaysIssuer": "B5F762798A53D543A014CAF8B297CFF8F2F937E8",
+  "TakerGetsCurrency": "0000000000000000000000005553440000000000",
+  "TakerGetsIssuer": "AA066C988C712815CC37AF71472B7CBBBD4E2A0A",
+  "ExchangeRate": "54204C22370C8BA3",
+  "DomainID": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67",
+  "index": "58E155C6E02AA0DAD828305A25602FF3B2ED1276DB9B115654204C22370C8BA3"
 }
 ```
 
@@ -415,71 +421,75 @@ The existing set of state changes for `OfferCreate` will continue to exist.
 
 #### 3.3.6. Example JSON
 
-These examples will be using the following domain:
+These examples use the domain in the example of [XLS-80 §3.1.8](../XLS-0080-permissioned-domains/README.md#318-example-json). Its owner is Owen (`rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe`), and it accepts one credential: `CredentialType` `4B5943` (`KYC`) from Isabel (`rJbrMBUWTVD2h7zijckhWcPePPUAxk93CA`).
 
-```typescript
+```json
 {
-  Owner: "rOWEN......",
-  Sequence: 5,
-  AcceptedCredentials: [
-    Credential: {
-      Issuer: "rISABEL......",
-      CredentialType: "123ABC"
+  "LedgerEntryType": "PermissionedDomain",
+  "Owner": "rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe",
+  "Sequence": 5,
+  "AcceptedCredentials": [
+    {
+      "Credential": {
+        "Issuer": "rJbrMBUWTVD2h7zijckhWcPePPUAxk93CA",
+        "CredentialType": "4B5943"
+      }
     }
-  ]
+  ],
+  "index": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67"
 }
 ```
 
-The domain ID will be `ABCDEF1234567890`.
+The domain ID is `3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67`.
 
-Both Tracy and Marko have a `123ABC` credential from Isabel.
+Both Tracy (`rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn`) and Marko (`rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY`) have an accepted `KYC` credential from Isabel. The USD issuer is `rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf`, and the EUR issuer is `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh`.
 
 ##### 3.3.6.1. Placing a Permissioned Offer
 
 In this sample `OfferCreate` transaction, Tracy is trading USD for EUR within Owen's domain.
 
-```typescript
+```json
 {
-  TransactionType: "OfferCreate",
-  Account: "rTRACY......",
-  TakerGets: {
-    currency: "USD",
-    issuer: "rUSDISSUER.......",
-    value: "11"
+  "TransactionType": "OfferCreate",
+  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "TakerGets": {
+    "currency": "USD",
+    "issuer": "rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf",
+    "value": "11"
   },
-  TakerPays: {
-    currency: "EUR",
-    issuer: "rEURISSUER......."
-    value: "10"
+  "TakerPays": {
+    "currency": "EUR",
+    "issuer": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+    "value": "10"
   },
-  DomainID: "ABCDEF1234567890",
-  Fee: "12",
-  Sequence: 8
+  "DomainID": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67",
+  "Fee": "12",
+  "Sequence": 8
 }
 ```
 
-To make this offer hybrid, add `Flags: 1048576` (`tfHybrid`).
+To make this offer hybrid, add `"Flags": 1048576` (`tfHybrid`).
 
 ##### 3.3.6.2. Placing an Unpermissioned Offer
 
 In this sample `OfferCreate` transaction, Marko is trading EUR for USD on the open USD-EUR orderbook. This offer **will not cross** Tracy's offer, since Tracy's offer is inside the domain.
 
-```typescript
+```json
 {
-  TransactionType: "OfferCreate",
-  Account: "rMARKO......",
-  TakerGets: {
-    currency: "EUR",
-    issuer: "rEURISSUER.......",
-    value: "10"
+  "TransactionType": "OfferCreate",
+  "Account": "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
+  "TakerGets": {
+    "currency": "EUR",
+    "issuer": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+    "value": "10"
   },
-  TakerPays: {
-    currency: "USD",
-    issuer: "rUSDISSUER......."
-    value: "11"
+  "TakerPays": {
+    "currency": "USD",
+    "issuer": "rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf",
+    "value": "11"
   },
-  Fee: "12",
-  Sequence: 3
+  "Fee": "12",
+  "Sequence": 3
 }
 ```
 
@@ -546,7 +556,7 @@ There will also be the following in addition, if the `DomainID` is included. The
 
 These checks use the membership rules of [§3](#3-specification). They do not delete expired credentials.
 
-If an offer owner in the domain order book is no longer a member of the domain, the payment engine removes the offer and does not use it (see [§3.1.6](#316-deletion)). If no other liquidity is available, the payment fails with the result that the payment engine gives for a dry path, for example `tecPATH_DRY` or `tecPATH_PARTIAL`.
+If an offer owner in the domain order book is no longer a member of the domain, the payment engine does not use the offer (see [§3.1.6](#316-deletion)). If no other liquidity is available, the payment fails with the result that the payment engine gives for a dry path, for example `tecPATH_DRY` or `tecPATH_PARTIAL`. A failed payment does not remove the offer.
 
 #### 3.4.4. State Changes
 
@@ -559,24 +569,24 @@ The existing set of state changes for a successful `Payment` transaction will co
 
 In this sample `Payment` transaction, Tracy pays Marko 10 EUR, and spends up to 11 USD through the order books of Owen's domain (see [§3.3.6](#336-example-json)).
 
-```typescript
+```json
 {
-  TransactionType: "Payment",
-  Account: "rTRACY......",
-  Destination: "rMARKO......",
-  Amount: {
-    currency: "EUR",
-    issuer: "rEURISSUER.......",
-    value: "10"
+  "TransactionType": "Payment",
+  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "Destination": "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
+  "Amount": {
+    "currency": "EUR",
+    "issuer": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+    "value": "10"
   },
-  SendMax: {
-    currency: "USD",
-    issuer: "rUSDISSUER.......",
-    value: "11"
+  "SendMax": {
+    "currency": "USD",
+    "issuer": "rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf",
+    "value": "11"
   },
-  DomainID: "ABCDEF1234567890",
-  Fee: "12",
-  Sequence: 9
+  "DomainID": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67",
+  "Fee": "12",
+  "Sequence": 9
 }
 ```
 
@@ -592,7 +602,7 @@ As a reference, here are the fields that `book_offers` currently accepts:
 | ------------ | -------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | taker_gets   | Yes      | object           | The asset the account taking the Offer would receive, as a currency without an amount.                                                                                                                      |
 | taker_pays   | Yes      | object           | The asset the account taking the Offer would pay, as a currency without an amount.                                                                                                                          |
-| ledger_hash  | No       | string           | A 20-byte hex string for the ledger version to use.                                                                                                                                                         |
+| ledger_hash  | No       | string           | A 32-byte hex string for the ledger version to use.                                                                                                                                                         |
 | ledger_index | No       | number or string | The ledger index of the ledger to use, or a shortcut string to choose a ledger automatically.                                                                                                               |
 | limit        | No       | number           | The maximum number of Offers to return. The response may include fewer results.                                                                                                                             |
 | taker        | No       | string           | The address of an account to use as a perspective. The response includes this account's offers even if they are unfunded. (You can use this to see what offers are above or below yours in the order book.) |
@@ -620,7 +630,7 @@ The response does not check that the owners of the offers are domain members, an
 
 The existing failure conditions of `book_offers` continue to exist. In addition:
 
-1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`)
+1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`) The string `"0"` is accepted and selects the zero domain, which has no offers.
 
 #### 3.5.4. Example Request
 
@@ -629,13 +639,13 @@ The existing failure conditions of `book_offers` continue to exist. In addition:
   "command": "book_offers",
   "taker_gets": {
     "currency": "USD",
-    "issuer": "rUSDISSUER......."
+    "issuer": "rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf"
   },
   "taker_pays": {
     "currency": "EUR",
-    "issuer": "rEURISSUER......."
+    "issuer": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh"
   },
-  "domain": "ABCDEF1234567890"
+  "domain": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67"
 }
 ```
 
@@ -686,7 +696,7 @@ This proposal does not change the response fields. The response does not include
 
 The existing failure conditions of `path_find` continue to exist. In addition:
 
-1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`)
+1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`) The string `"0"` is accepted and selects the zero domain, which has no offers.
 
 #### 3.6.4. Example Request
 
@@ -694,14 +704,14 @@ The existing failure conditions of `path_find` continue to exist. In addition:
 {
   "command": "path_find",
   "subcommand": "create",
-  "source_account": "rTRACY......",
-  "destination_account": "rMARKO......",
+  "source_account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "destination_account": "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
   "destination_amount": {
     "currency": "EUR",
-    "issuer": "rEURISSUER.......",
+    "issuer": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
     "value": "10"
   },
-  "domain": "ABCDEF1234567890"
+  "domain": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67"
 }
 ```
 
@@ -724,7 +734,7 @@ As a reference, here are the fields that `ripple_path_find` currently accepts:
 | destination_amount  | Yes      | string or object | The currency amount that the destination account would receive in a transaction.                                                                                                                                            |
 | send_max            | No       | string or object | The currency amount that would be spent in the transaction. Cannot be used with `source_currencies`.                                                                                                                        |
 | source_currencies   | No       | array            | An array of currencies that the source account might want to spend. Each entry in the array should be a JSON object with a mandatory `currency` field and optional `issuer` field, like how currency amounts are specified. |
-| ledger_hash         | No       | string           | A 20-byte hex string for the ledger version to use.                                                                                                                                                                         |
+| ledger_hash         | No       | string           | A 32-byte hex string for the ledger version to use.                                                                                                                                                                         |
 | ledger_index        | No       | string or number | The ledger index of the ledger to use, or a shortcut string to choose a ledger automatically.                                                                                                                               |
 
 This proposal puts forward the following addition:
@@ -747,21 +757,21 @@ This proposal does not suggest any changes to the response fields. As a referenc
 
 The existing failure conditions of `ripple_path_find` continue to exist. In addition:
 
-1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`)
+1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`) The string `"0"` is accepted and selects the zero domain, which has no offers.
 
 #### 3.7.4. Example Request
 
 ```json
 {
   "command": "ripple_path_find",
-  "source_account": "rTRACY......",
-  "destination_account": "rMARKO......",
+  "source_account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "destination_account": "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
   "destination_amount": {
     "currency": "EUR",
-    "issuer": "rEURISSUER.......",
+    "issuer": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
     "value": "10"
   },
-  "domain": "ABCDEF1234567890"
+  "domain": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67"
 }
 ```
 
@@ -769,7 +779,7 @@ The existing failure conditions of `ripple_path_find` continue to exist. In addi
 
 The response format does not change. `alternatives` holds only paths whose order book steps use the order books of the domain.
 
-The `sign`, `sign_for`, and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. They fail with `domainMalformed` if `DomainID` is not a 64-character hex string.
+The `sign` and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. For a `Payment` in `tx_json`, the `sign`, `sign_for`, `submit`, and `submit_multisigned` methods fail with `domainMalformed` if `DomainID` is not a string or not a 64-character hex string, also without `build_path`.
 
 ### 3.8. RPC: `books` Subscription
 
@@ -783,7 +793,7 @@ As a reference, here are the fields that `books` currently accepts:
 | ---------- | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | taker_gets | Yes      | object    | Specification of which currency the account taking the Offer would receive.                                                   |
 | taker_pays | Yes      | object    | Specification of which currency the account taking the Offer would pay.                                                       |
-| taker      | Yes      | string    | Unique account address to use as a perspective for viewing offers. (This affects the funding status and fees of Offers.)      |
+| taker      | No       | string    | Unique account address to use as a perspective for viewing offers. (This affects the funding status and fees of Offers.)      |
 | snapshot   | No       | boolean   | If `true`, return the current state of the order book once when you subscribe before sending updates. The default is `false`. |
 | both       | No       | boolean   | If `true`, return both sides of the order book. The default is `false`.                                                       |
 
@@ -809,7 +819,14 @@ This proposal does not suggest any changes to the response fields. As a referenc
 | transaction           | Yes             | object    | The definition of the transaction in JSON format.                                                                                                           |
 | validated             | Yes             | boolean   | If `true`, this transaction is included in a validated ledger and its outcome is final. Responses from the `transaction` stream should always be validated. |
 
-With `domain`, the snapshot holds the offers of the domain order book, and the stream sends each transaction that creates, modifies, or deletes an offer with that `DomainID`. Without `domain`, the stream sends each transaction that affects an offer with no `DomainID`. A change to a hybrid offer goes only to the subscribers of its domain book, also if the offer was consumed through the open book. The stream and the snapshot do not check that the owners of the offers are domain members.
+With `domain`, the snapshot holds the offers of the domain order book. Without `domain`, the snapshot holds the offers of the open order book, which include hybrid offers.
+
+The stream finds the book of each changed offer in the transaction metadata: the `NewFields` of a created offer, the `FinalFields` of a deleted offer, and the `PreviousFields` of a modified offer. `DomainID` does not change, so it is never in `PreviousFields`. As a result:
+
+- A transaction that creates or deletes an offer with a `DomainID` goes to the subscribers of that domain book. This includes a hybrid offer that the open book consumed.
+- A transaction that modifies an offer, for example a partial cross, goes to the subscribers of the open book, also if the offer has a `DomainID`.
+
+The stream and the snapshot do not check that the owners of the offers are domain members.
 
 The `unsubscribe` method accepts the same `domain` field in each `books` entry.
 
@@ -817,7 +834,7 @@ The `unsubscribe` method accepts the same `domain` field in each `books` entry.
 
 The existing failure conditions of the `books` subscription continue to exist. In addition:
 
-1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`)
+1. `domain` is not a string, or is not a 64-character hex string. (`domainMalformed`) The string `"0"` is accepted and selects the zero domain, which has no offers.
 
 #### 3.8.4. Example Request
 
@@ -828,13 +845,13 @@ The existing failure conditions of the `books` subscription continue to exist. I
     {
       "taker_gets": {
         "currency": "USD",
-        "issuer": "rUSDISSUER......."
+        "issuer": "rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf"
       },
       "taker_pays": {
         "currency": "EUR",
-        "issuer": "rEURISSUER......."
+        "issuer": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh"
       },
-      "domain": "ABCDEF1234567890",
+      "domain": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67",
       "snapshot": true
     }
   ]
@@ -882,19 +899,19 @@ The request format does not change.
 
 #### 3.9.5. Example Response
 
-An entry of `changes`:
+An entry of `changes` after a domain payment fully consumes the offer in [§3.1.9](#319-example-json). `currency_a` is the asset whose string is lower, and the rates are `volume_a` / `volume_b`.
 
 ```json
 {
-  "currency_a": "rEURISSUER......./EUR",
-  "currency_b": "rUSDISSUER......./USD",
-  "volume_a": "10",
-  "volume_b": "11",
-  "high": "0.9090909090909091",
-  "low": "0.9090909090909091",
-  "open": "0.9090909090909091",
-  "close": "0.9090909090909091",
-  "domain": "ABCDEF1234567890"
+  "currency_a": "rGWrZyQqhTp9Xu7G5Pkayo7bXjH4k4QYpf/USD",
+  "currency_b": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh/EUR",
+  "volume_a": "11",
+  "volume_b": "10",
+  "high": "1.1",
+  "low": "1.1",
+  "open": "1.1",
+  "close": "1.1",
+  "domain": "3C2580B608A67434F32E05517B72C0EF3618F6D7EB7D3F86BCAC62B031E1AF67"
 }
 ```
 
@@ -908,7 +925,7 @@ This was essentially one design considered, which involved all of the offers sta
 
 ## 5. Security Considerations
 
-The trust assumptions are the same as with [permissioned domains](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0080-permissioned-domains#6-security-considerations).
+The trust assumptions are the same as with [permissioned domains](../XLS-0080-permissioned-domains/README.md#6-security-considerations).
 
 # Appendix
 
@@ -972,5 +989,5 @@ Each domain can have up to 10 credentials. This means that when a payment traver
 - [XLS-81.2](./81.2-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A hybrid offer must have exactly one `AdditionalBooks` entry.
 - [XLS-81.3](./81.3-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. Zero `DomainID`, hybrid open-book quality, book directory invariant and `LedgerStateFix` type 2, and deleted open offers in the invariant.
 - [XLS-81.4](./81.4-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Domain membership checked only in domain order books, and no AMM liquidity in domain book quality.
-- [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Deletion of expired credentials in `OfferCreate` and `Payment`, the domain check of offers in domain books, and deleted objects in the invariant.
+- [XLS-81.5](./81.5-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Deletion of expired credentials in `OfferCreate` and `Payment`, the `DomainID` check of offers in domain books, and deleted objects in the invariant.
 - [XLS-81.6](./81.6-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Zero `BookDirectory` in `LedgerStateFix` type 2.

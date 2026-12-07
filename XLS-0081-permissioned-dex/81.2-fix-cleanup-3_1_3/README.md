@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 81.2 Permissioned DEX Hybrid Offer Checks
@@ -34,14 +34,14 @@ Replaces condition 3 in [XLS-81](../README.md) §3.1.6:
 - Without `fixCleanup3_1_3`: a hybrid offer is invalid if it does not have the `AdditionalBooks` field.
 - With `fixCleanup3_1_3`: a hybrid offer is invalid if it does not have the `AdditionalBooks` field, or if `AdditionalBooks` does not have exactly 1 entry.
 
-The payment engine removes an invalid offer when it processes it.
+The payment engine does not use an invalid offer, and marks it for removal (see [XLS-81 §3.1.6](../README.md#316-deletion)).
 
 #### 3.1.2. Invariants
 
 Replaces check 1 in [XLS-81](../README.md) §3.1.7:
 
-- Without `fixCleanup3_1_3`: an `OfferCreate` does not leave a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or has more than 1 entry in `AdditionalBooks`.
-- With `fixCleanup3_1_3`: an `OfferCreate` does not leave a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or does not have exactly 1 entry in `AdditionalBooks`.
+- Without `fixCleanup3_1_3`: an `OfferCreate` does not create, modify, or delete a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or has more than 1 entry in `AdditionalBooks`.
+- With `fixCleanup3_1_3`: an `OfferCreate` does not create, modify, or delete a hybrid offer that has no `DomainID`, has no `AdditionalBooks`, or does not have exactly 1 entry in `AdditionalBooks`.
 
 ## 4. Rationale
 

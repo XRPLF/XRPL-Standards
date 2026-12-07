@@ -2,12 +2,13 @@
   xls: 81.6
   title: Permissioned DEX Zero Book Directory Repair
   description: Rejects a LedgerStateFix book directory repair with a zero BookDirectory
+  implementation: https://github.com/XRPLF/rippled/commit/b397cccaf220ad770fbdadf50c4675d75ba05121
   author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 81.6 Permissioned DEX Zero Book Directory Repair

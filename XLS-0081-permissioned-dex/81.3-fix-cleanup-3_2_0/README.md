@@ -2,13 +2,13 @@
   xls: 81.3
   title: Permissioned DEX Zero Domain and Hybrid Quality
   description: Rejects a zero DomainID, places hybrid offers in the open book at the original quality, and adds book directory checks
-  implementation: https://github.com/XRPLF/rippled/pull/7362; https://github.com/XRPLF/rippled/pull/7087; https://github.com/XRPLF/rippled/pull/7118
+  implementation: https://github.com/XRPLF/rippled/pull/7362; https://github.com/XRPLF/rippled/pull/7087; https://github.com/XRPLF/rippled/pull/7118; https://github.com/XRPLF/rippled/pull/7312
   author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 81.3 Permissioned DEX Zero Domain and Hybrid Quality
@@ -52,7 +52,9 @@ Adds to [XLS-81](../README.md) §3.2.6. With `fixCleanup3_2_0`, these rules appl
 1. A new first page of a book directory has an `ExchangeRate` that is equal to the quality in the lower 64 bits of its ID.
 2. A new `DirectoryNode` page that is not a first page, or a page whose `RootIndex` changes, has a `RootIndex` that names an existing `DirectoryNode`.
 
-A page is a first page of a book directory if its ID is its `RootIndex` and it has one of these fields: `ExchangeRate`, `TakerPaysCurrency`, `TakerPaysIssuer`, `TakerPaysMPT`, `TakerGetsCurrency`, `TakerGetsIssuer`, `TakerGetsMPT`, or `DomainID`. A page that is not new and whose `RootIndex` does not change is not checked. A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`.
+A page is a first page of a book directory if its ID is its `RootIndex` and it has one of these fields: `ExchangeRate`, `TakerPaysCurrency`, `TakerPaysIssuer`, `TakerPaysMPT`, `TakerGetsCurrency`, `TakerGetsIssuer`, `TakerGetsMPT`, or `DomainID`. A page that is not new and whose `RootIndex` does not change is not checked. A deleted page is not checked. The checks apply to every result, also a `tec` result. A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`.
+
+The invariant checker is `ValidBookDirectory`. Without `fixCleanup3_2_0`, it does not fail any transaction.
 
 ### 3.3. Transaction: `OfferCreate`
 
@@ -79,7 +81,7 @@ Adds check 2 in [XLS-81](../README.md) §3.4.3.1: with `fixCleanup3_2_0`, if `Do
 
 ### 3.5. Transaction: `LedgerStateFix`
 
-`LedgerStateFix` exists on the XRPL under `fixNFTokenPageLinks` (see [XLS-20](../../XLS-0020-non-fungible-tokens/README.md)), with `LedgerFixType` 1. With `fixCleanup3_2_0`, it has a second repair type, which corrects the `ExchangeRate` of a book directory that `OfferCreate` placed at the wrong quality before this amendment.
+`LedgerStateFix` exists on the XRPL under `fixNFTokenPageLinks` (see [XLS-20.4 §3.2](../../XLS-0020-non-fungible-tokens/20.4-fix-nftoken-page-links/README.md#32-transaction-ledgerstatefix)), with `LedgerFixType` 1. With `fixCleanup3_2_0`, it has a second repair type, which corrects the `ExchangeRate` of a book directory that `OfferCreate` placed at the wrong quality before this amendment.
 
 #### 3.5.1. Fields
 
@@ -90,7 +92,7 @@ Adds check 2 in [XLS-81](../README.md) §3.4.3.1: with `fixCleanup3_2_0`, if `Do
 
 #### 3.5.2. Transaction Fee
 
-The fee is one owner reserve, the same as for `LedgerFixType` 1.
+The fee is one owner reserve, the same as for `LedgerFixType` 1. The fee is charged also if the transaction fails with a `tec` result.
 
 #### 3.5.3. Failure Conditions
 
@@ -108,17 +110,19 @@ The fee is one owner reserve, the same as for `LedgerFixType` 1.
 
 #### 3.5.4. State Changes
 
-If `LedgerFixType` is 2, the transaction sets the `ExchangeRate` of the `DirectoryNode` to the quality in the lower 64 bits of its ID. It does not move offers.
+If `LedgerFixType` is 2, the transaction sets the `ExchangeRate` of the `DirectoryNode` to the quality in the lower 64 bits of its ID. It does not move offers, and it does not change other pages of the directory.
 
 #### 3.5.5. Example JSON
+
+`BookDirectory` is the open book directory of the hybrid offer in [XLS-81 §3.1.9](../README.md#319-example-json), as an example of a directory with a wrong `ExchangeRate`. `Fee` is one owner reserve at 0.2 XRP.
 
 ```json
 {
   "TransactionType": "LedgerStateFix",
-  "Account": "rANYACCOUNT......",
+  "Account": "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
   "LedgerFixType": 2,
-  "BookDirectory": "OPENBOOKDIR......",
-  "Fee": "2000000",
+  "BookDirectory": "968421C3671EB919699AC8EE08BFF84419332DE43522612954204C22370C8BA3",
+  "Fee": "200000",
   "Sequence": 10
 }
 ```
