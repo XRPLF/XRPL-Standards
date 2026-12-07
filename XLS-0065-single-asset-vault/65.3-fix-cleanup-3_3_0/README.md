@@ -3,7 +3,7 @@
   title: Vault Freeze Checks
   description: Replaces the VaultDeposit and VaultWithdraw freeze checks with checks on every account the asset moves through
   implementation: https://github.com/XRPLF/rippled/pull/7382
-  author: Vito Tumas <vtumas@ripple.com>, Ayaz Salikhov <asalikhov@ripple.com>, Pratik Mankawde <pmankawde@ripple.com>, Shawn Xie <shawnxie@ripple.com>
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   created: 2026-11-25

@@ -3,7 +3,7 @@
   title: Vault Accounting and Cap Invariants
   description: Admits one unit of rounding slack for IOU accounting invariants, requires LossUnrealized to be non-negative, narrows VaultSet cap enforcement, and tightens VaultDeposit, VaultWithdraw and VaultClawback checks
   implementation: https://github.com/XRPLF/rippled/pull/7863; https://github.com/XRPLF/rippled/pull/7950; https://github.com/XRPLF/rippled/pull/7107; https://github.com/XRPLF/rippled/pull/8014; https://github.com/XRPLF/rippled/pull/7977; https://github.com/XRPLF/rippled/pull/8055; https://github.com/XRPLF/rippled/pull/8075; https://github.com/XRPLF/rippled/pull/8111; https://github.com/XRPLF/rippled/pull/8057; https://github.com/XRPLF/rippled/pull/8143; https://github.com/XRPLF/rippled/pull/8141; https://github.com/XRPLF/rippled/pull/8119; https://github.com/XRPLF/rippled/pull/8140; https://github.com/XRPLF/rippled/pull/8153; https://github.com/XRPLF/rippled/pull/8154
-  author: Timur Yalymov (@tyalymov), Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Peter Chen <ychen@ripple.com>, Ayaz Salikhov <asalikhov@ripple.com>
+  author: Timur Yalymov (@tyalymov), Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Peter Chen <ychen@ripple.com>
   category: Amendment
   status: Final
   created: 2026-09-04
@@ -14,15 +14,19 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_4_0` amendment, when the Vault asset is not integral — that is, an `IOU` — the `LossUnrealized` bound and the accounting-delta comparisons made by `VaultDeposit`, `VaultWithdraw` and `VaultClawback` admit one unit of rounding tolerance at their comparison scale; for `XRP` and `MPT` the comparisons stay strict. `LossUnrealized` must also not be negative, for every asset type, and a fully impaired fixed-share withdrawal may redeem shares for zero assets. Separately, `VaultSet` no longer fails the cap check when the transaction omits `AssetsMaximum` and does not otherwise change the cap, so a Vault whose total has grown past its cap through interest can still be updated.
+Under the `fixCleanup3_4_0` amendment:
 
-The amendment also tightens the transactions themselves:
-
-- `VaultWithdraw` and `VaultClawback` truncate the shares they burn instead of rounding to nearest.
-- `VaultClawback` waives `LossUnrealized` for a sole shareholder.
-- `VaultDeposit` rejects a deposit that would leave the depositor's stored balance unchanged.
-- `VaultWithdraw` and `VaultClawback` refuse a pseudo-account as destination or holder.
-- `VaultWithdraw` gains an optional `CredentialIDs` field. It checks that a self-withdrawal can create the holding it needs. It applies a private Vault's permissioned domain to withdrawals paid to a third party.
+- **IOU rounding tolerance.** When the Vault asset is not integral, that is, an `IOU`, the `LossUnrealized` bound and the accounting-delta comparisons made by `VaultDeposit`, `VaultWithdraw` and `VaultClawback` admit one unit of rounding tolerance at their comparison scale. For `XRP` and `MPT` the comparisons stay strict.
+- **Non-negative LossUnrealized.** `LossUnrealized` must not be negative, for every asset type.
+- **Zero-asset redemption.** A fully impaired fixed-share withdrawal may redeem shares for zero assets.
+- **VaultSet cap.** `VaultSet` does not fail the cap check when the transaction omits `AssetsMaximum` and does not otherwise change the cap. A Vault whose total has grown past its cap through interest can still be updated.
+- **No-op deposit.** `VaultDeposit` rejects a deposit that would leave the depositor's stored balance unchanged.
+- **Withdrawal credentials.** `VaultWithdraw` gains an optional `CredentialIDs` field.
+- **Pseudo-account parties.** `VaultWithdraw` and `VaultClawback` refuse a pseudo-account as destination or holder.
+- **Self-withdrawal holding.** `VaultWithdraw` checks that a self-withdrawal can create the holding it needs.
+- **Private Vault domain.** `VaultWithdraw` applies a private Vault's permissioned domain to withdrawals paid to a third party.
+- **Truncated shares.** `VaultWithdraw` and `VaultClawback` truncate the shares they burn instead of rounding to nearest.
+- **Clawback sole shareholder.** `VaultClawback` waives `LossUnrealized` for a sole shareholder.
 
 ## 2. Motivation
 

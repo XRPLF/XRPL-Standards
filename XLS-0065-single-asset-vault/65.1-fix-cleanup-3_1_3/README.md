@@ -14,10 +14,10 @@
 
 ## 1. Abstract
 
-The `fixCleanup3_1_3` amendment makes two corrections to the Single Asset Vault.
+The `fixCleanup3_1_3` amendment makes two corrections to the Single Asset Vault:
 
-1. When `VaultWithdraw.Amount` is in vault shares, the destination's trust-line limit is checked against the asset amount those shares convert to. Before the amendment, a share-denominated withdrawal was never checked against that limit.
-2. A `VaultClawback` with a zero `Amount` is limited to `Vault.AssetsAvailable`, as a non-zero `Amount` already was. Before the amendment, a zero `Amount` paid out the full value of the holder's shares, even when part of that value was lent out.
+- **Share-denominated withdrawal limit.** When `VaultWithdraw.Amount` is in vault shares, the destination's trust-line limit is checked against the asset amount those shares convert to. Before the amendment, a share-denominated withdrawal was never checked against that limit.
+- **Zero-amount clawback.** A `VaultClawback` with a zero `Amount` is limited to `Vault.AssetsAvailable`, as a non-zero `Amount` already was. Before the amendment, a zero `Amount` paid out the full value of the holder's shares, even when part of that value was lent out.
 
 ## 2. Motivation
 

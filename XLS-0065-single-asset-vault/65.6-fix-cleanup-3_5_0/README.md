@@ -3,7 +3,7 @@
   title: Vault Withdrawal Transfer Fee and Input Range Checks
   description: Applies the asset transfer fee to third-party vault withdrawals, rejects out-of-range AssetsMaximum values, and refuses clawback from a missing holder
   implementation: https://github.com/XRPLF/rippled/pull/8267; https://github.com/XRPLF/rippled/pull/8470; https://github.com/XRPLF/rippled/pull/8527; https://github.com/XRPLF/rippled/pull/8181
-  author: Timur Yalymov (@tyalymov), Gregory Tsipenyuk <gtsipenyuk@ripple.com>
+  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>, Timur Yalymov (@tyalymov)
   category: Amendment
   status: Final
   created: 2026-11-25
@@ -14,11 +14,12 @@
 
 ## 1. Abstract
 
-The `fixCleanup3_5_0` amendment makes three changes to the Single Asset Vault:
+The `fixCleanup3_5_0` amendment makes four changes to the Single Asset Vault:
 
-1. `VaultWithdraw` charges the asset's transfer fee when a holder withdraws to a different account and neither account is the asset issuer.
-2. `VaultCreate` and `VaultSet` reject an `AssetsMaximum` that cannot be represented as an amount of the Vault asset.
-3. `VaultClawback` fails early when the `Holder` account does not exist.
+- **AssetsMaximum representable.** `VaultCreate` and `VaultSet` reject an `AssetsMaximum` that cannot be represented as an amount of the Vault asset.
+- **Transfer fee on withdrawal.** `VaultWithdraw` charges the asset's transfer fee when a holder withdraws to a different account and neither account is the asset issuer.
+- **Missing holder.** `VaultClawback` fails early when the `Holder` account does not exist.
+- **Owned entries.** The Vault _pseudo-account_ may own only the share `MPTokenIssuance`, its holding of `Vault.Asset`, and a `LoanBroker` for this Vault.
 
 ## 2. Motivation
 
