@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/100
   created: 2023-03-30
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Decentralized Identity on XRP Ledger
@@ -45,10 +45,8 @@ This proposal chooses to recommend W3C DID identity standard to satisfy the foll
 - `DID` (`featureDID`): the original amendment. It adds the `DID` ledger entry and the `DIDSet` and `DIDDelete` transactions. The rules in this document apply under `DID` unless they name a later amendment.
 - `fixEmptyDID`, as described in [XLS-40.1](./40.1-fix-empty-did/README.md):
   - `DIDSet` fails with `tecEMPTY_DID` if it would create a `DID` object that has no `URI`, `DIDDocument`, or `Data`
-- `fixDirectoryLimit`, as described in [XLS-40.2](./40.2-fix-directory-limit/README.md):
-  - removes the 262,144-page owner-directory limit that can make `DIDSet` fail with `tecDIR_FULL`
 - Later feature amendments that have their own XLS and change DID behavior:
-  - `Sponsor` ([XLS-68 §3.2.3.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types)), as described in [XLS-40.3](./40.3-sponsor/README.md): a `DID` object cannot be reserve-sponsored, and `DIDSet` and `DIDDelete` reject `spfSponsorReserve`
+  - `Sponsor` ([XLS-68 §3.2.3.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types)), as described in [XLS-40.2](./40.2-sponsor/README.md): a `DID` object cannot be reserve-sponsored, and `DIDSet` and `DIDDelete` reject `spfSponsorReserve`
 
 ## 3. Specification
 
@@ -222,7 +220,7 @@ We propose a new ledger object called **`DID`** that holds references to or data
 | PreviousTxnID     | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                  |
 | PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.    |
 
-With the `Sponsor` amendment, the common `Sponsor` field is defined for all ledger entries, but a `DID` object never has it (see [XLS-40.3](./40.3-sponsor/README.md)).
+With the `Sponsor` amendment, the common `Sponsor` field is defined for all ledger entries, but a `DID` object never has it (see [XLS-40.2](./40.2-sponsor/README.md)).
 
 **Field Details:**
 
@@ -338,7 +336,7 @@ The proposal introduces a new transaction type: **`DIDSet`** that can be used to
 1. The `DID` object of `Account` exists, and after the update it has none of `URI`, `DIDDocument`, and `Data`. (`tecEMPTY_DID`)
 2. `fixEmptyDID`: The `DID` object of `Account` does not exist, and the transaction has no non-empty `URI`, `DIDDocument`, or `Data`. (`tecEMPTY_DID`) Without `fixEmptyDID`, the transaction creates a `DID` object that has none of these fields. See [XLS-40.1](./40.1-fix-empty-did/README.md).
 3. The `DID` object of `Account` does not exist, and the XRP balance of `Account`, after the fee, is less than the reserve for its `OwnerCount` plus one. (`tecINSUFFICIENT_RESERVE`)
-4. The `DID` object of `Account` does not exist, and the object cannot be added to the owner directory of `Account`. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-40.2](./40.2-fix-directory-limit/README.md).
+4. The `DID` object of `Account` does not exist, and the owner directory of `Account` cannot take another entry. (`tecDIR_FULL`)
 
 #### 3.3.4. State Changes
 
@@ -482,5 +480,4 @@ A Universal Resolver is an identifier resolver that works with any decentralized
 ## Appendix C: Changelog
 
 - [XLS-40.1](./40.1-fix-empty-did/README.md): `fixEmptyDID`. `DIDSet` cannot create a `DID` object that has no `URI`, `DIDDocument`, or `Data`.
-- [XLS-40.2](./40.2-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit.
-- [XLS-40.3](./40.3-sponsor/README.md): `Sponsor` ([XLS-68 §3.2.3.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types)). A `DID` object cannot be reserve-sponsored.
+- [XLS-40.2](./40.2-sponsor/README.md): `Sponsor` ([XLS-68 §3.2.3.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types)). A `DID` object cannot be reserve-sponsored.
