@@ -6,7 +6,6 @@
   author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
   updated: 2026-12-07
 </pre>
