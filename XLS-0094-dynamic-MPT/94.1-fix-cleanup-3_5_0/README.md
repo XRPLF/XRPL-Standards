@@ -16,7 +16,7 @@
 
 The `fixCleanup3_5_0` amendment adds an invariant: no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked`. This makes the one-way rule for the capability flags that `MPTokenIssuanceSet` sets under `DynamicMPT` a checked property of every transaction.
 
-This patch changes the parent [XLS-94 §2.1.6](../README.md#216-invariants) Invariants only. All other parent behavior is unchanged. The same invariant is in [XLS-33.9 §3.2.2](../../XLS-0033-multi-purpose-tokens/33.9-fix-cleanup-3_5_0/README.md#322-invariants).
+This patch changes the parent [XLS-94 §3.1.6](../README.md#316-invariants) Invariants only. All other parent behavior is unchanged. The same invariant is in [XLS-33.9 §3.2.2](../../XLS-0033-multi-purpose-tokens/33.9-fix-cleanup-3_5_0/README.md#322-invariants).
 
 ## 2. Motivation
 
@@ -32,7 +32,7 @@ No fields are added or removed.
 
 #### 3.1.2. Invariants
 
-This adds invariant 3 to parent [§2.1.6](../README.md#216-invariants):
+This adds invariant 3 to parent [§3.1.6](../README.md#316-invariants):
 
 3. `fixCleanup3_5_0`: if an `MPTokenIssuance` exists before and after the transaction, every flag set before the transaction, other than `lsfMPTLocked`, is also set after it.
 
