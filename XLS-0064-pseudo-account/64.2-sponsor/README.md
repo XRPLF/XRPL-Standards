@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-The `Sponsor` amendment adds sponsored fees and reserves. [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md) is the full specification, including its rules for _pseudo-accounts_ ([XLS-68 §3.15.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts)). This patch lists only the parent [XLS-64](../README.md) sections that `Sponsor` changes.
+The `Sponsor` amendment adds sponsored fees and reserves. [XLS-68](../../XLS-0068-sponsored-fees-and-reserves/README.md) is the full specification, including its rules for _pseudo-accounts_ ([XLS-68 §3.14.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#3143-pseudo-accounts)). This patch lists only the parent [XLS-64](../README.md) sections that `Sponsor` changes.
 
 ## 2. Motivation
 
@@ -35,7 +35,7 @@ When `Sponsor` is enabled, parent §3.1.8 invariant 5 applies: a pseudo-account 
 
 Parent §3.2.2 item 13: `SponsorshipSet` fails with `tecPSEUDO_ACCOUNT` when the sponsor or the sponsee is a pseudo-account.
 
-[XLS-68 §3.15.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts) specifies all other sponsorship rules for pseudo-accounts, including the entries that a reserve sponsor cannot cover.
+[XLS-68 §3.14.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#3143-pseudo-accounts) specifies all other sponsorship rules for pseudo-accounts, including the entries that a reserve sponsor cannot cover.
 
 ## 4. Rationale
 

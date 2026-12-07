@@ -42,7 +42,7 @@ These later amendments change pseudo-accounts:
 - `fixCleanup3_3_0`, as described in [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md):
   - standardizes the freeze and lock checks for assets transferred into or out of pseudo-accounts.
   - refuses a pseudo-account as the subject of a `CredentialCreate` or the `Authorize` account of a `DepositPreauth`, and requires that a deleted AMM, Vault or LoanBroker takes its pseudo-account with it.
-- `Sponsor`, as described in [XLS-64.2](./64.2-sponsor/README.md) and [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts):
+- `Sponsor`, as described in [XLS-64.2](./64.2-sponsor/README.md) and [XLS-68 §3.14.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3143-pseudo-accounts):
   - a pseudo-account must not carry sponsorship fields, and must not take part in a sponsorship.
 - `fixCleanup3_4_0`, as described in [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md):
   - treats a pseudo-account as authorized on an existing trust line for an issuer that requires authorization.
@@ -310,7 +310,7 @@ The design of pseudo-accounts includes several critical security features:
 ## Appendix A: Changelog
 
 - [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md): Introduces common freeze and lock checks for assets transferred into or out of pseudo-accounts.
-- [XLS-64.2](./64.2-sponsor/README.md): Pseudo-account rules of the `Sponsor` amendment, specified in [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-pseudo-accounts).
+- [XLS-64.2](./64.2-sponsor/README.md): Pseudo-account rules of the `Sponsor` amendment, specified in [XLS-68 §3.14.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3143-pseudo-accounts).
 - [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md): Treats a pseudo-account as authorized on an existing trust line.
 - [XLS-64.4](./64.4-fix-cleanup-3_5_0/README.md): Restricts the entries a pseudo-account may own.
 - [XLS-64.5](./64.5-mptokens-v2/README.md) (Draft): Pseudo-account changes of the `MPTokensV2` amendment, specified in [XLS-82](../XLS-0082-mpt-dex/README.md).
