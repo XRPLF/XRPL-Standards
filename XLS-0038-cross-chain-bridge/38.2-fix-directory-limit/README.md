@@ -1,5 +1,5 @@
 <pre>
-  xls: 38.3
+  xls: 38.2
   title: Cross-Chain Owner Directory Limit
   description: Removes the owner-directory page limit for cross-chain bridge ledger entries
   implementation: https://github.com/XRPLF/rippled/pull/5935
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/92
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
-# 38.3 Cross-Chain Owner Directory Limit
+# 38.2 Cross-Chain Owner Directory Limit
 
 ## 1. Abstract
 
