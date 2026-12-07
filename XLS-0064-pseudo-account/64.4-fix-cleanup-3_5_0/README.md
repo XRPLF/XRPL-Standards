@@ -46,6 +46,8 @@ The invariant also fails if the directory links an entry that does not exist.
 
 When the amendment is not enabled, the entries a pseudo-account owns are not checked.
 
+This invariant does not depend on `SingleAssetVault`. Parent Invariants items 1-5 fail the transaction only when `SingleAssetVault` is enabled. The owned-entries check fails the transaction whenever `fixCleanup3_5_0` is enabled.
+
 ## 4. Rationale
 
 The invariant checks only entries added by the transaction. That makes the check cost proportional to the transaction's own changes, not to the size of the directory, and it leaves entries created before activation untouched.
