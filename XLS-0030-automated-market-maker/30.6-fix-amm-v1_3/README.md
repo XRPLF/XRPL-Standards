@@ -1,17 +1,17 @@
 <pre>
-  xls: 30.7
+  xls: 30.6
   title: AMM Rounding and Invariant Enforcement
   description: Rounds AMM deposits and withdrawals in favor of the pool, requires unique AMMBid AuthAccounts, and enforces the AMM invariants
   implementation: https://github.com/XRPLF/rippled/pull/5203
-  author: Aanchal Malhotra <amalhotra@ripple.com>, David J. Schwartz <david@ripple.com>
+  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 30.7 AMM Rounding and Invariant Enforcement
+# 30.6 AMM Rounding and Invariant Enforcement
 
 ## 1. Abstract
 

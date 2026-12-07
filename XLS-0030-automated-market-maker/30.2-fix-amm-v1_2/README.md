@@ -1,17 +1,17 @@
 <pre>
-  xls: 30.3
+  xls: 30.2
   title: AMM Withdrawal Reserve and Maximum Offer
   description: Checks the reserve when AMMWithdraw creates a trust line, and lets a single-path AMM offer fall back to its maximum size
   implementation: https://github.com/XRPLF/rippled/pull/5176
-  author: Aanchal Malhotra <amalhotra@ripple.com>, David J. Schwartz <david@ripple.com>
+  author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 30.3 AMM Withdrawal Reserve and Maximum Offer
+# 30.2 AMM Withdrawal Reserve and Maximum Offer
 
 ## 1. Abstract
 

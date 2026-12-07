@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.9
+  xls: 30.8
   title: Single Asset Tokenized Vault
   description: On-chain primitive for aggregating assets from depositors using Multi-Purpose-Tokens for ownership shares
   implementation: https://github.com/XRPLF/rippled/pull/5224
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2024-04-12
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 30.9 Single Asset Tokenized Vault
+# 30.8 Single Asset Tokenized Vault
 
 ## 1. Abstract
 

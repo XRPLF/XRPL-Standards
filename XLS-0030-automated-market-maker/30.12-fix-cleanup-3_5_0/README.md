@@ -1,9 +1,9 @@
 <pre>
-  xls: 30.1
+  xls: 30.12
   title: AMM Pseudo-Account Owned Entries and LP Token Authorization
   description: Lists the entries an AMM pseudo-account may own, requires authorization for both pool assets to get or bid LP tokens, and adds AMMBid price, burn, and AuthAccounts entry checks
-  implementation: https://github.com/XRPLF/rippled/pull/8181; https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/8181; https://github.com/XRPLF/rippled/commit/9660c6069ac303f9cc7797c9cbdfc55d2e83fc59; https://github.com/XRPLF/rippled/commit/0641a6607abbd11f3a0b30d6b63576b5a1321a79; https://github.com/XRPLF/rippled/commit/f342fbfbf6ba77fdba0f330d3fd057c067e9990b; https://github.com/XRPLF/rippled/commit/291be0270ec5d9f6788d8eadf56934b22ac9215d; https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e
+  author: Timur Yalymov (@tyalymov), Chenna Keshava B S <ckeshavabs@ripple.com>, Gregory Tsipenyuk <gtsipenyuk@ripple.com>, Denis Angell (@dangell7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
@@ -11,13 +11,13 @@
   updated: 2026-12-07
 </pre>
 
-# 30.1 AMM Pseudo-Account Owned Entries and LP Token Authorization
+# 30.12 AMM Pseudo-Account Owned Entries and LP Token Authorization
 
 ## 1. Abstract
 
 The `fixCleanup3_5_0` amendment makes these changes to the parent [XLS-30](../README.md):
 
-- [XLS-64.2 §3.1.1](../../XLS-0064-pseudo-account/64.2-fix-cleanup-3_5_0/README.md#311-invariants) requires every entry that a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. This patch lists the entries an AMM _pseudo-account_ may own.
+- [XLS-64.4 §3.1.1](../../XLS-0064-pseudo-account/64.4-fix-cleanup-3_5_0/README.md#311-invariants) requires every entry that a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. This patch lists the entries an AMM _pseudo-account_ may own.
 - An account must be authorized for both pool assets of an AMM to bid with its LP tokens, to buy them with an offer, to get them from or return them to the AMM account in a payment, or to trade them for an NFT.
 - `AMMBid` fails if the price or the LP tokens to burn round to zero, or if the burn leaves too few LP tokens for the pool.
 - A transaction fails with `temMALFORMED` if an entry of an array field is not the inner object that the array declares. For `AMMBid`, each entry of `AuthAccounts` must be an `AuthAccount` object.

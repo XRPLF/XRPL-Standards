@@ -1,17 +1,17 @@
 <pre>
-  xls: 30.11
+  xls: 30.10
   title: AMM Freeze, Precision, and Deletion Checks
   description: Applies the common pseudo-account freeze checks to AMM deposits and withdrawals, and adds precision loss, division, deletion, and domain book checks
-  implementation: https://github.com/XRPLF/rippled/pull/7382
-  author: Aanchal Malhotra <amalhotra@ripple.com>, David J. Schwartz <david@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/7382; https://github.com/XRPLF/rippled/pull/6989; https://github.com/XRPLF/rippled/pull/7032; https://github.com/XRPLF/rippled/pull/7295; https://github.com/XRPLF/rippled/pull/6853
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Zhiyuan Wang (@Kassaking7)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 30.11 AMM Freeze, Precision, and Deletion Checks
+# 30.10 AMM Freeze, Precision, and Deletion Checks
 
 ## 1. Abstract
 

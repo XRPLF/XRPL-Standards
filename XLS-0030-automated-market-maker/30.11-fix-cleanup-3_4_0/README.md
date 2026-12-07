@@ -1,17 +1,17 @@
 <pre>
-  xls: 30.12
+  xls: 30.11
   title: AMM Bid Price and Amount Overflow
   description: Sets a minimum AMMBid price for zero-fee AMMs, and fails deposits and withdrawals that overflow with tecAMM_FAILED
-  implementation: https://github.com/XRPLF/rippled/pull/7430
-  author: Aanchal Malhotra <amalhotra@ripple.com>, David J. Schwartz <david@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/7430; https://github.com/XRPLF/rippled/pull/7537
+  author: Zhiyuan Wang (@Kassaking7), Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2026-12-04
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 30.12 AMM Bid Price and Amount Overflow
+# 30.11 AMM Bid Price and Amount Overflow
 
 ## 1. Abstract
 

@@ -1,5 +1,5 @@
 <pre>
-  xls: 30.5
+  xls: 30.4
   title: AMMClawback
   description: Amendment to enable token issuers to claw back tokens from AMM pools for regulatory compliance
   implementation: https://github.com/XRPLF/rippled/pull/5142
@@ -8,10 +8,10 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2024-08-02
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
-# 30.5 AMMClawback
+# 30.4 AMMClawback
 
 ## 1. Abstract
 
@@ -39,7 +39,7 @@ Parent [§3.4.3.2](../README.md#3432-protocol-level-failures) check 9 (`tecNO_PE
 
 #### 3.2.1. Failure Conditions
 
-Adds parent [§3.6.4.2](../README.md#3642-protocol-level-failures) check 3, for ledgers without `fixCleanup3_3_0`: for each of the two pool assets, the account is not authorized to hold the asset (weak check: `tecNO_AUTH`, or `tecNO_LINE` if the issuer has `lsfRequireAuth` and the account has no trust line), or the asset is frozen for the account, globally or on its trust line (`tecFROZEN`). With `fixCleanup3_3_0`, the rules of [XLS-30.11](../30.11-fix-cleanup-3_3_0/README.md) apply instead.
+Adds parent [§3.6.4.2](../README.md#3642-protocol-level-failures) check 3, for ledgers without `fixCleanup3_3_0`: for each of the two pool assets, the account is not authorized to hold the asset (weak check: `tecNO_AUTH`, or `tecNO_LINE` if the issuer has `lsfRequireAuth` and the account has no trust line), or the asset is frozen for the account, globally or on its trust line (`tecFROZEN`). With `fixCleanup3_3_0`, the rules of [XLS-30.10](../30.10-fix-cleanup-3_3_0/README.md) apply instead.
 
 ### 3.3. Ledger Entry: `AMM`
 
