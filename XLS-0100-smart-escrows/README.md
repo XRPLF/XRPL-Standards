@@ -8,7 +8,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/270
   created: 2025-02-25
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # Smart Escrows
@@ -110,7 +110,7 @@ An `Int32` will be encoded in standard `int` [two's complement](https://en.wikip
 
 #### 3.1.5. Example JSON and Binary Encoding
 
-`1` will be encoded as `0001`. `-1` will be encoded as `ffff`.
+`1` will be encoded as `00000001`. `-1` will be encoded as `ffffffff`.
 
 ### 3.2. Ledger Entry: `Escrow`
 
