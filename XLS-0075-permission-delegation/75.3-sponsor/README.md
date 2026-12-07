@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 75.3 Sponsored Fees and Reserves
@@ -19,7 +19,7 @@ The `Sponsor` amendment lets a sponsor carry the owner reserve of a `Delegate` o
 
 ## 2. Motivation
 
-XLS-68 changes the reserve rules of the `Delegate` object and the fee rules of delegated transactions. A reader of XLS-75 must know where those rules are.
+[XLS-68 §3.15.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3151-permissioned-delegation) changes the reserve rules of the `Delegate` object and the fee rules of delegated transactions. A reader of XLS-75 must know where those rules are.
 
 ## 3. Specification
 
@@ -27,7 +27,7 @@ XLS-68 changes the reserve rules of the `Delegate` object and the fee rules of d
 
 #### 3.1.1. Fields
 
-The common `Sponsor` field can be present. It names the account that carries the object's reserve (XLS-75 §3.1.2).
+The common `Sponsor` field can be present ([XLS-68 §3.2.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#321-fields)). It names the account that carries the object's reserve (XLS-75 §3.1.2).
 
 #### 3.1.2. Reserves
 
@@ -41,26 +41,26 @@ The `Account` carries the reserve of the object (XLS-75 §3.1.4). With a sponsor
 
 #### 3.2.1. State Changes
 
-If the transaction is reserve-sponsored, the new `Delegate` object gets the `Sponsor` field (XLS-75 §3.2.4). The reserve check uses that sponsor.
+If the transaction is reserve-sponsored, the new `Delegate` object gets the `Sponsor` field (XLS-75 §3.2.4). The reserve check uses that sponsor ([XLS-68 §3.6.3.3.2](./../../XLS-0068-sponsored-fees-and-reserves/README.md#36332-protocol-level-failures)). `DelegateSet` is one of the transaction types that can be reserve-sponsored ([XLS-68 §3.6.3.4](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored)), but only when it has no `Delegate` field.
 
 #### 3.2.2. Failure Conditions
 
-`SponsorshipSet` is delegable. `SponsorshipTransfer` is not delegable (XLS-75 §3.2.3.3).
+`SponsorshipSet` is delegable ([XLS-68 §3.7.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#371-fields)). `SponsorshipTransfer` is not delegable (XLS-75 §3.2.3.3; [XLS-68 §3.8.5](./../../XLS-0068-sponsored-fees-and-reserves/README.md#385-failure-conditions)).
 
 ### 3.3. Transaction: Common Fields
 
 #### 3.3.1. Transaction Fee
 
-The `Delegate` pays the fee of a delegated transaction (XLS-75 §3.3.2). If the transaction is fee-sponsored, the sponsor pays it. Without a sponsor signature, the `Sponsorship` object that applies is the one between the sponsor and the `Delegate`, not the one between the sponsor and the `Account`.
+The `Delegate` pays the fee of a delegated transaction (XLS-75 §3.3.2). If the transaction is fee-sponsored, the sponsor pays it. Without a sponsor signature, the `Sponsorship` object that applies is the one between the sponsor and the `Delegate`, not the one between the sponsor and the `Account` ([XLS-68 §3.15.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3151-permissioned-delegation)).
 
 #### 3.3.2. Failure Conditions
 
-A transaction that has both a `Delegate` field and reserve sponsorship fails with `temINVALID`.
+A transaction that has both a `Delegate` field and reserve sponsorship fails with `temINVALID` ([XLS-68 §3.6.3.3.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#36331-data-verification), item 2).
 
 ## 4. Rationale
 
-The rules are in XLS-68 so that sponsorship has one definition for all the object types that it supports.
+The rules are in [XLS-68](./../../XLS-0068-sponsored-fees-and-reserves/README.md) so that sponsorship has one definition for all the object types that it supports.
 
 ## 5. Security Considerations
 
-See XLS-68.
+See [XLS-68 §8](./../../XLS-0068-sponsored-fees-and-reserves/README.md#8-security-considerations).

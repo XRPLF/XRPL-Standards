@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2023-12-13
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 75.2 Atomic/Batch Transactions
@@ -19,7 +19,7 @@ The `BatchV1_1` amendment adds the `Batch` transaction. An inner transaction of 
 
 ## 2. Motivation
 
-XLS-56 changes how a delegated transaction is signed when it is an inner transaction. A reader of XLS-75 must know where those rules are.
+[XLS-56 §2.2.1.2](./../../XLS-0056-batch/README.md#2212-batchsigners) changes how a delegated transaction is signed when it is an inner transaction. A reader of XLS-75 must know where those rules are.
 
 ## 3. Specification
 
@@ -27,22 +27,22 @@ XLS-56 changes how a delegated transaction is signed when it is an inner transac
 
 #### 3.1.1. Failure Conditions
 
-`Batch` is not delegable (XLS-75 §3.2.3.3). A `DelegateSet` that includes the tx-level permission for `Batch` fails with `temMALFORMED`. A transaction of type `Batch` with a `Delegate` field fails with `temINVALID`.
+`Batch` is not delegable (XLS-75 §3.2.3.3). A `DelegateSet` that includes the tx-level permission for `Batch` fails with `temMALFORMED`. A transaction of type `Batch` with a `Delegate` field fails with `temINVALID` ([XLS-56 §2.2.4.1](./../../XLS-0056-batch/README.md#2241-data-verification), item 2).
 
 ### 3.2. Transaction: Common Fields
 
 #### 3.2.1. Fields
 
-An inner transaction of a `Batch` can include the `Delegate` field (XLS-75 §3.3.1.1). It has no signature of its own. The `Delegate`, not the `Account`, is the account that must sign for it. If the `Delegate` is not the outer `Account` of the `Batch`, it must be in the `BatchSigners` of the `Batch`.
+An inner transaction of a `Batch` can include the `Delegate` field (XLS-75 §3.3.1.1). It has no signature of its own. The `Delegate`, not the `Account`, is the account that must sign for it. If the `Delegate` is not the outer `Account` of the `Batch`, it must be in the `BatchSigners` of the `Batch` ([XLS-56 §2.2.1.2.1](./../../XLS-0056-batch/README.md#22121-account)).
 
 #### 3.2.2. Failure Conditions
 
-The permission checks of XLS-75 §3.3.3.2 apply to a delegated inner transaction in the same way. The signature checks apply to the `BatchSigners` entry of the `Delegate`, as XLS-56 specifies.
+The permission checks of XLS-75 §3.3.3.2 apply to a delegated inner transaction in the same way. The signature checks apply to the `BatchSigners` entry of the `Delegate`, as [XLS-56 §2.2.1.2.3](./../../XLS-0056-batch/README.md#22123-signingpubkey-and-txnsignature) and [§2.2.1.2.4](./../../XLS-0056-batch/README.md#22124-signers) specify.
 
 ## 4. Rationale
 
-The rules are in XLS-56 so that the signing of inner transactions has one definition.
+The rules are in [XLS-56 §2.2.1.2](./../../XLS-0056-batch/README.md#2212-batchsigners) so that the signing of inner transactions has one definition.
 
 ## 5. Security Considerations
 
-See XLS-56.
+See [XLS-56 §5](./../../XLS-0056-batch/README.md#5-security-considerations).

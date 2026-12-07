@@ -2,13 +2,13 @@
   xls: 75
   title: Permission Delegation
   description: Authorization delegation mechanism to enhance flexibility and usability of XRPL accounts
-  implementation: https://github.com/XRPLF/rippled/pull/5354; https://github.com/XRPLF/rippled/pull/5825
+  implementation: https://github.com/XRPLF/rippled/pull/5354; https://github.com/XRPLF/rippled/pull/5825; https://github.com/XRPLF/rippled/pull/6126; https://github.com/XRPLF/rippled/pull/7640
   author: Mayukha Vadari <mvadari@ripple.com>, Yinyi Qian <yqian@ripple.com>, Ed Hennis <ed@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2024-08-21
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # Permission Delegation
@@ -33,7 +33,7 @@ He can authorize:
 - Bob's account for the `TrustSet` transaction permission.
 - Kylie's account for the `TrustlineAuthorize` granular permission.
 
-The full set of available permissions is listed in [XLS-74, Account Permissions](../XLS-0074-account-permissions/README.md)
+The full set of available permissions is listed in [XLS-74 §3.2](../XLS-0074-account-permissions/README.md#32-permissions).
 
 ### 2.2. Amendments
 
@@ -46,6 +46,8 @@ The full set of available permissions is listed in [XLS-74, Account Permissions]
   - a sponsor can carry the reserve of a `Delegate` object and can pay the fee of a delegated transaction; reserve sponsorship of a delegated transaction fails with `temINVALID`
 - `fixCleanup3_4_0`, as described in [XLS-75.4](./75.4-fix-cleanup-3_4_0/README.md):
   - a delegated trust line `Payment` that uses only `PaymentBurn` fails with `terNO_DELEGATE_PERMISSION` if `Amount` is more than the balance that `Account` holds
+- `fixCleanup3_5_0`, as described in [XLS-75.5](./75.5-fix-cleanup-3_5_0/README.md):
+  - a `DelegateSet` with a `Permissions` entry that is not a `Permission` object fails with `temMALFORMED`
 
 ## 3. Specification
 
@@ -90,11 +92,11 @@ The `LedgerEntryType` value of `Delegate` is `0x0083`.
 | PreviousTxnID     | No       | Yes      | HASH256       | N/A           | The identifying hash of the transaction that most recently modified this object.                                                     |
 | PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The index of the ledger that contains the transaction that most recently modified this object.                                       |
 
+With the `Sponsor` amendment, the common `Sponsor` field can also be present (see [XLS-75.3](./75.3-sponsor/README.md)).
+
 ##### 3.1.2.1. `Permissions`
 
-This field is an array of permissions to delegate to the account, as listed in [XLS-74, Account Permissions](../XLS-0074-account-permissions/README.md). The array will have a maximum length of 10. Each element is a `Permission` object with one field, `PermissionValue` (`UINT32`).
-
-With the `Sponsor` amendment, the common `Sponsor` field can also be present (see [XLS-75.3](./75.3-sponsor/README.md)).
+This field is an array of permissions to delegate to the account, as listed in [XLS-74 §3.2](../XLS-0074-account-permissions/README.md#32-permissions). The array will have a maximum length of 10. Each element is a `Permission` object with one field, `PermissionValue` (`UINT32`).
 
 #### 3.1.3. Ownership
 
@@ -123,22 +125,43 @@ The `Delegate` object is not a [deletion blocker](https://xrpl.org/docs/concepts
 
 1. An account should never be able to send a transaction on behalf of another account without a valid `Delegate` object.
 
+The permission checks in [Failure Conditions](#333-failure-conditions) enforce this rule. No invariant checker tests it, and `DelegateSet` has no invariant checker of its own. These general invariant checkers also apply to `Delegate` objects:
+
+- `LedgerEntryTypesMatch`: a modified entry keeps its `LedgerEntryType`, and each new entry has a known type.
+- `AccountRootsDeletedClean`: after `AccountDelete`, the deleted account has no owner directory left, so no `Delegate` object links to it.
+- `SponsorshipOwnerCountsMatch` (with `Sponsor`): the owner counts of the sponsor and the `Account` match the sponsored `Delegate` objects (see [XLS-75.3](./75.3-sponsor/README.md)).
+- `ValidPseudoAccounts` (with `fixCleanup3_5_0`): the owner directory of a pseudo-account does not link a `Delegate` object (see [XLS-75.5](./75.5-fix-cleanup-3_5_0/README.md)).
+
 #### 3.1.7. RPC Name
 
 **RPC Type Name:** `delegate`
 
 The `ledger_entry` RPC accepts `delegate` as the object ID, or as an object with the `account` and `authorize` fields.
 
+The object is in the owner directory of both accounts. So `account_objects` returns it for the `Account` and for the `Authorize` account, and `"type": "delegate"` filters for it.
+
 #### 3.1.8. Example JSON
 
-In this example, Isaac is delegating the `Payment` permission to Alice.
+In this example, Isaac is delegating the `Payment` permission to Alice. The addresses, keys, and hashes in the examples in this document are sample values.
 
 ```json
 {
   "LedgerEntryType": "Delegate",
-  "Account": "rISAAC......",
-  "Authorize": "rALICE......",
-  "Permissions": [{ "Permission": { "PermissionValue": "Payment" } }]
+  "Flags": 0,
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Authorize": "rKmD7Wufby3xLx8MrcVxoLf1Qh98QVatZf",
+  "Permissions": [
+    {
+      "Permission": {
+        "PermissionValue": "Payment"
+      }
+    }
+  ],
+  "OwnerNode": "0",
+  "DestinationNode": "0",
+  "PreviousTxnID": "C4C0B5F2B3A56C0B9D4E0B6F3E1A2D7C8B9A0F1E2D3C4B5A69788796A5B4C3D2",
+  "PreviousTxnLgrSeq": 95123456,
+  "index": "ABB8124473DB83D5A8CB08ADE750F6FA7E628A20929C77C5310972D446A09944"
 }
 ```
 
@@ -168,6 +191,7 @@ This transaction uses the standard transaction fee.
 ##### 3.2.3.1. Data Verification
 
 1. The amendment for this feature is not enabled. (`temDISABLED`)
+   With `fixCleanup3_5_0`, a check runs between item 1 and item 2; see [XLS-75.5](./75.5-fix-cleanup-3_5_0/README.md).
 2. `Permissions` is too long. (the limit is 10) (`temARRAY_TOO_LARGE`)
 3. `Authorize` is the same as `Account`. (`temMALFORMED`)
 4. `Permissions` includes duplicates. (`temMALFORMED`)
@@ -194,6 +218,8 @@ These transactions are not delegable:
 
 Any newly introduced transactions must remain `non-delegable` until they have been fully integrated and tested with the delegation amendment. Currently, the following transactions are not delegable: `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, `LoanPay`, and `SponsorshipTransfer`.
 
+All other transaction types are delegable. A tx-level permission for a transaction type that has its own amendment is accepted only when that amendment is enabled.
+
 A granular permission can apply to a transaction type that is not delegable. For example, `AccountDomainSet` applies to `AccountSet`. `DelegateSet` accepts these granular permissions.
 
 #### 3.2.4. State Changes
@@ -209,8 +235,8 @@ A granular permission can apply to a transaction type that is not delegable. For
 ```json
 {
   "TransactionType": "DelegateSet",
-  "Account": "rISAAC......",
-  "Authorize": "rALICE......",
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Authorize": "rKmD7Wufby3xLx8MrcVxoLf1Qh98QVatZf",
   "Permissions": [
     {
       "Permission": {
@@ -222,21 +248,23 @@ A granular permission can apply to a transaction type that is not delegable. For
         "PermissionValue": "NFTokenMint"
       }
     }
-  ]
+  ],
+  "Fee": "12",
+  "Sequence": 10
 }
 ```
 
 Isaac is delegating the `Payment` and `NFTokenMint` permissions to Alice.
 Then later Alice can send a `Payment` or `NFTokenMint` transaction on behalf of Isaac.
 
-`PermissionValue` can use a number as well, the tx-level permission is tx type plus one, and the granular permission value can be found in [XLS-74, Account Permissions](../XLS-0074-account-permissions/README.md).
+`PermissionValue` can use a number as well, the tx-level permission is tx type plus one, and the granular permission value can be found in [XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions). In ledger and transaction JSON output, `rippled` shows a known value by its name.
 So the json above is equivalent to:
 
 ```json
 {
   "TransactionType": "DelegateSet",
-  "Account": "rISAAC......",
-  "Authorize": "rALICE......",
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Authorize": "rKmD7Wufby3xLx8MrcVxoLf1Qh98QVatZf",
   "Permissions": [
     {
       "Permission": {
@@ -248,7 +276,9 @@ So the json above is equivalent to:
         "PermissionValue": 26
       }
     }
-  ]
+  ],
+  "Fee": "12",
+  "Sequence": 10
 }
 ```
 
@@ -271,18 +301,20 @@ We propose these modifications:
 
 The way the `Delegate` field works is somewhat akin to `RegularKey`. The `Account` field is the delegating account, the `Delegate` field is the delegate, and the `SigningPubKey` and `TxnSignature` is based on the delegate's keys.
 
-If a `Delegate` has [multisign](https://xrpl.org/docs/concepts/accounts/multi-signing) enabled, they can also use that multisign setup on their delegated transactions.
+If a `Delegate` has [multisign](https://xrpl.org/docs/concepts/accounts/multi-signing) enabled, they can also use that multisign setup on their delegated transactions. The signer list of the `Delegate` is used, and the `Delegate` account cannot be one of the `Signers`.
 
 The delegate will pay the fees on the transaction, to prevent a delegate from draining an account's XRP via fees. Only the `Account`'s sequence number is incremented, not the `Delegate`'s.
 
 A transaction with a `Delegate` field cannot be held in the transaction queue. If the open ledger does not accept it, it fails with `telCAN_NOT_QUEUE`.
+
+When the `sign` and `submit` RPCs sign a delegated transaction with a single key, and the request is not `offline`, they check the key against the `Delegate` account, not the `Account`. The key must be the master key of the `Delegate` (if not disabled) or its regular key. If `Delegate` is not a valid address, they fail with `srcActMalformed`. If the `Delegate` account does not exist in the open ledger, they fail with `delegateActNotFound`. If the key does not match, they fail with `badSecret` or `masterDisabled`.
 
 ##### 3.3.1.2. Granular Permission Checks
 
 A delegated transaction is checked in this order:
 
 1. If the `Delegate` object holds the tx-level permission for the transaction type, the transaction is permitted.
-2. If not, the `Delegate` object must hold at least one granular permission for the transaction type. The transaction can set only the flags, and include only the fields, that at least one of the held granular permissions allows (see [XLS-74](../XLS-0074-account-permissions/README.md)). The common fields and the universal flags are always allowed.
+2. If not, the `Delegate` object must hold at least one granular permission for the transaction type. The transaction can set only the flags, and include only the fields, that at least one of the held granular permissions allows (see [XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)). The common fields and the universal flags are always allowed.
 3. Then the semantic checks of the transaction type apply:
    - `TrustSet`: the trust line must already exist, and `LimitAmount` must be equal to the current limit of `Account` on that trust line.
    - `Payment`: `Amount` must not be XRP, and `SendMax`, if present, must be the same asset as `Amount`. For an MPT, `PaymentMint` requires that `Account` is the issuer, and `PaymentBurn` requires that `Destination` is the issuer. For a trust line token, one of `Account` and `Destination` must be the issuer and the trust line between them must exist. `PaymentMint` requires that the `Destination` limit is more than zero and that `Account` does not hold a positive balance. `PaymentBurn` requires that `Account` holds a positive balance. With `fixCleanup3_4_0`, see [XLS-75.4](./75.4-fix-cleanup-3_4_0/README.md).
@@ -319,18 +351,99 @@ The fee for transactions does not change. The `Delegate` account pays it (see [`
 
 ```json
 {
-  "Transaction": "Payment",
-  "Account": "rISAAC......",
+  "TransactionType": "Payment",
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Destination": "rfLWGE3cuXtq2bhDr2h77MT1MwomeNiL2V",
   "Amount": "1000000000",
-  "Destination": "rBOB......",
-  "Delegate": "rALICE......",
-  "SigningPubKey": "ALICE...."
+  "Delegate": "rKmD7Wufby3xLx8MrcVxoLf1Qh98QVatZf",
+  "Fee": "12",
+  "Sequence": 11,
+  "SigningPubKey": "EDDE28C3982C4BC5BD52E1C9BAB77859B2EBC342D3F4CBA6AD4982EF19F907B925"
 }
 ```
 
 Alice is sending a payment to Bob on behalf of Isaac.
 If Alice has the `Payment` permission delegated from Isaac, she can send this transaction successfully.
 The payment happens from Isaac to Bob. Alice will pay the transaction fee and sign the transaction.
+
+### 3.4. RPC: `account_tx`
+
+The `account_tx` RPC has an optional `delegate` field. It returns only the delegated transactions of the account. Transactions with no `Delegate` field are not returned.
+
+#### 3.4.1. Request Fields
+
+All other request fields of `account_tx` do not change.
+
+| Field Name                 | Required | JSON Type | Description                                                                                                                                                                                      |
+| -------------------------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `delegate`                 | No       | object    | The delegate filter.                                                                                                                                                                             |
+| `delegate.delegate_filter` | Yes      | string    | `actor`: transactions where `account` is the `Account` and another account is the `Delegate`. `authorizer`: transactions where `account` is the `Delegate` and another account is the `Account`. |
+| `delegate.counter_party`   | No       | string    | With `actor`, return only transactions with this `Delegate`. With `authorizer`, return only transactions with this `Account`.                                                                    |
+
+To get the next page of a filtered query, send the `marker` from the response and the same `delegate` object.
+
+#### 3.4.2. Response Fields
+
+All response fields of `account_tx` do not change. When the request has a `delegate` field, the `marker` object also has the field `delegate` with the value `true`.
+
+| Field Name        | Always Present? | JSON Type | Description                                                      |
+| ----------------- | --------------- | --------- | ---------------------------------------------------------------- |
+| `marker.delegate` | No              | boolean   | `true` if the marker comes from a query with a `delegate` field. |
+
+#### 3.4.3. Failure Conditions
+
+1. `delegate` is not an object. (`invalidParams`)
+2. `delegate_filter` is missing, is not a string, or is not `actor` or `authorizer`. (`invalidParams`)
+3. `counter_party` is not a string. (`invalidParams`)
+4. `counter_party` is not a valid address. (`actMalformed`)
+5. `marker` has `delegate: true` and the request has no `delegate` field, or the request has a `delegate` field and `marker` does not have `delegate: true`. (`invalidParams`)
+
+#### 3.4.4. Example Request
+
+```json
+{
+  "command": "account_tx",
+  "account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "delegate": {
+    "delegate_filter": "actor",
+    "counter_party": "rKmD7Wufby3xLx8MrcVxoLf1Qh98QVatZf"
+  },
+  "limit": 1
+}
+```
+
+#### 3.4.5. Example Response
+
+```json
+{
+  "status": "success",
+  "account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "ledger_index_min": 95000000,
+  "ledger_index_max": 95123460,
+  "limit": 1,
+  "marker": {
+    "ledger": 95123457,
+    "seq": 3,
+    "delegate": true
+  },
+  "transactions": [
+    {
+      "tx_json": {
+        "TransactionType": "Payment",
+        "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+        "Destination": "rfLWGE3cuXtq2bhDr2h77MT1MwomeNiL2V",
+        "DeliverMax": "1000000000",
+        "Delegate": "rKmD7Wufby3xLx8MrcVxoLf1Qh98QVatZf",
+        "Fee": "12",
+        "Sequence": 11,
+        "SigningPubKey": "EDDE28C3982C4BC5BD52E1C9BAB77859B2EBC342D3F4CBA6AD4982EF19F907B925"
+      },
+      "validated": true
+    }
+  ],
+  "validated": true
+}
+```
 
 ## 4. Rationale
 
@@ -392,7 +505,7 @@ Yes, in certain cases. For example, an account could still be considered "blackh
 
 ### A.3: Can I delegate permissions to a `Batch` transaction ([XLS-56](../XLS-0056-batch/README.md))?
 
-No, delegation will not be allowed on `Batch` transactions. Instead, the inner transactions must include the `Delegate` field. The `Delegate` of each delegated inner transaction signs the `Batch` in `BatchSigners`, unless it is the outer `Account` (see [XLS-75.2](./75.2-batch-v1_1/README.md)).
+No, delegation will not be allowed on `Batch` transactions. Instead, the inner transactions must include the `Delegate` field. The `Delegate` of each delegated inner transaction signs the `Batch` in `BatchSigners`, unless it is the outer `Account` ([XLS-56 §2.2.1.2.1](../XLS-0056-batch/README.md#22121-account); see also [XLS-75.2](./75.2-batch-v1_1/README.md)).
 
 ## Appendix B: Examples
 
@@ -405,9 +518,17 @@ In this example, Isaac is delegating the `Payment` permission to Alice. The resu
 ```json
 {
   "TransactionType": "DelegateSet",
-  "Account": "rISAAC......",
-  "Authorize": "rALICE......",
-  "Permissions": [{ "Permission": { "PermissionValue": "Payment" } }]
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Authorize": "rKmD7Wufby3xLx8MrcVxoLf1Qh98QVatZf",
+  "Permissions": [
+    {
+      "Permission": {
+        "PermissionValue": "Payment"
+      }
+    }
+  ],
+  "Fee": "12",
+  "Sequence": 10
 }
 ```
 
@@ -417,12 +538,14 @@ _Note: the weird format of `Permissions`, with needing an internal object, is du
 
 ```json
 {
-  "Transaction": "Payment",
-  "Account": "rISAAC......",
+  "TransactionType": "Payment",
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Destination": "rNA8Yj7Dso5yVSNLriHNY7xCRZW8h4s8t",
   "Amount": "1000000000",
-  "Destination": "rCHARLIE......",
-  "Delegate": "rALICE......",
-  "SigningPubKey": "ALICE...."
+  "Delegate": "rKmD7Wufby3xLx8MrcVxoLf1Qh98QVatZf",
+  "Fee": "12",
+  "Sequence": 11,
+  "SigningPubKey": "EDDE28C3982C4BC5BD52E1C9BAB77859B2EBC342D3F4CBA6AD4982EF19F907B925"
 }
 ```
 
@@ -435,9 +558,17 @@ In this example, Isaac is delegating the `TrustSet` permission to Bob.
 ```json
 {
   "TransactionType": "DelegateSet",
-  "Account": "rISAAC......",
-  "Authorize": "rBOB......",
-  "Permissions": [{ "Permission": { "PermissionValue": "TrustSet" } }]
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Authorize": "rfLWGE3cuXtq2bhDr2h77MT1MwomeNiL2V",
+  "Permissions": [
+    {
+      "Permission": {
+        "PermissionValue": "TrustSet"
+      }
+    }
+  ],
+  "Fee": "12",
+  "Sequence": 12
 }
 ```
 
@@ -446,9 +577,21 @@ In this example, Isaac is delegating the `TrustSet` permission to Bob.
 ```json
 {
   "LedgerEntryType": "Delegate",
-  "Account": "rISAAC......",
-  "Authorize": "rBOB......",
-  "Permissions": [{ "Permission": { "PermissionValue": "TrustSet" } }]
+  "Flags": 0,
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Authorize": "rfLWGE3cuXtq2bhDr2h77MT1MwomeNiL2V",
+  "Permissions": [
+    {
+      "Permission": {
+        "PermissionValue": "TrustSet"
+      }
+    }
+  ],
+  "OwnerNode": "0",
+  "DestinationNode": "0",
+  "PreviousTxnID": "C4C0B5F2B3A56C0B9D4E0B6F3E1A2D7C8B9A0F1E2D3C4B5A69788796A5B4C3D2",
+  "PreviousTxnLgrSeq": 95123456,
+  "index": "6A80E45E1249DC80DBEB9BD1EA1EFA55381D293565753697EDD3AD1095A5A227"
 }
 ```
 
@@ -458,16 +601,18 @@ In this example, Bob is freezing a trustline from Holden, a USD.Isaac token hold
 
 ```json
 {
-  "Transaction": "TrustSet",
-  "Account": "rISAAC......",
+  "TransactionType": "TrustSet",
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
   "LimitAmount": {
     "currency": "USD",
-    "issuer": "rHOLDEN......",
+    "issuer": "r31NmPtsh35pTBQqF9kUwmGmvd6te7qvE2",
     "value": "0"
   },
   "Flags": 1048576,
-  "Delegate": "rBOB......",
-  "SigningPubKey": "BOB......"
+  "Delegate": "rfLWGE3cuXtq2bhDr2h77MT1MwomeNiL2V",
+  "Fee": "12",
+  "Sequence": 13,
+  "SigningPubKey": "EDB28ADBAAD9DC13EB1285DA3C5274985045BA2457C07087EBD59CAD3E1A0C9879"
 }
 ```
 
@@ -480,9 +625,17 @@ In this example, Isaac is delegating the `TrustlineAuthorize` permission to Kyli
 ```json
 {
   "TransactionType": "DelegateSet",
-  "Account": "rISAAC......",
-  "Authorize": "rKYLIE......",
-  "Permissions": [{ "Permission": { "PermissionValue": "TrustlineAuthorize" } }]
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Authorize": "r9ngANH5c8fzxrXZeEmKeJswCNQeAc3AFL",
+  "Permissions": [
+    {
+      "Permission": {
+        "PermissionValue": "TrustlineAuthorize"
+      }
+    }
+  ],
+  "Fee": "12",
+  "Sequence": 14
 }
 ```
 
@@ -491,9 +644,21 @@ In this example, Isaac is delegating the `TrustlineAuthorize` permission to Kyli
 ```json
 {
   "LedgerEntryType": "Delegate",
-  "Account": "rISAAC......",
-  "Authorize": "rKYLIE......",
-  "Permissions": [{ "Permission": { "PermissionValue": "TrustlineAuthorize" } }]
+  "Flags": 0,
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
+  "Authorize": "r9ngANH5c8fzxrXZeEmKeJswCNQeAc3AFL",
+  "Permissions": [
+    {
+      "Permission": {
+        "PermissionValue": "TrustlineAuthorize"
+      }
+    }
+  ],
+  "OwnerNode": "0",
+  "DestinationNode": "0",
+  "PreviousTxnID": "C4C0B5F2B3A56C0B9D4E0B6F3E1A2D7C8B9A0F1E2D3C4B5A69788796A5B4C3D2",
+  "PreviousTxnLgrSeq": 95123456,
+  "index": "308FF8BEEE3B391F287BDCCD001B2E3F680D82372117577770D1DBF113263B23"
 }
 ```
 
@@ -503,22 +668,25 @@ In this example, Kylie is authorizing Holden's trustline.
 
 ```json
 {
-  "Transaction": "TrustSet",
-  "Account": "rISAAC......",
+  "TransactionType": "TrustSet",
+  "Account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
   "LimitAmount": {
     "currency": "USD",
-    "issuer": "rHOLDEN......",
+    "issuer": "r31NmPtsh35pTBQqF9kUwmGmvd6te7qvE2",
     "value": "0"
   },
   "Flags": 65536,
-  "Delegate": "rKYLIE......",
-  "SigningPubKey": "KYLIE...."
+  "Delegate": "r9ngANH5c8fzxrXZeEmKeJswCNQeAc3AFL",
+  "Fee": "12",
+  "Sequence": 15,
+  "SigningPubKey": "EDFD56FF3B3C8C0562DA30AD564D769CD790D768DB9DAC4F53390D1298C5129510"
 }
 ```
 
 Note that this transaction will fail if:
 
 - The trustline with Holden doesn't exist.
+- `LimitAmount` is not equal to Isaac's current limit on the trustline (here, `0`).
 - Kylie tries to change any trustline setting that isn't just the `tfSetfAuth` flag.
 
 ## Appendix C: rippled Implementation Notes
