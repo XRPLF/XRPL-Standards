@@ -6,7 +6,6 @@
   author: Scott Determan <determan@ripple.com>
   category: Amendment
   status: Deprecated
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/92
   created: 2026-12-05
   updated: 2026-12-07
 </pre>
