@@ -29,11 +29,11 @@ The primary motivation for this design is to enable companies, token issuers, an
 
 ### 2.1. Amendments
 
-- `Sponsor` (`featureSponsor`, [rippled #7350](https://github.com/XRPLF/rippled/pull/7350)): the amendment that enables this specification. It also changes [XLS-56](../XLS-0056-batch/README.md) in [XLS-56.1](../XLS-0056-batch/56.1-sponsor/README.md) and [XLS-39](../XLS-0039-clawback/README.md) in [XLS-39.5](../XLS-0039-clawback/39.5-sponsor/README.md).
+- `Sponsor` (`featureSponsor`, [rippled #7350](https://github.com/XRPLF/rippled/pull/7350)): the amendment that enables this specification. It also changes [XLS-56](../XLS-0056-batch/README.md) in [XLS-56.1](../XLS-0056-batch/56.1-sponsor/README.md) and [XLS-39](../XLS-0039-clawback/README.md) in [XLS-39.4](../XLS-0039-clawback/39.4-sponsor/README.md).
 - `fixCleanup3_4_0`, as described in [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md):
   - gives `SponsorSignature` its own signature prefixes, and makes a `SponsorshipTransfer` that ends the sponsorship of an object check that the owner can hold the object reserve.
 - `fixCleanup3_5_0`, as described in [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md):
-  - rejects weak Ed25519 keys, an empty `SigningPubKey` next to `Signers`, and a `Signers` entry that is not a `Signer` object in `SponsorSignature`, and rejects a `SponsorshipTransfer` with a zero `ObjectID` in preflight.
+  - rejects an empty `SigningPubKey` next to `Signers` in `SponsorSignature`, and rejects a `SponsorshipTransfer` with a zero `ObjectID` in preflight.
 - `Cosign` (`Supported::No`, not enabled on any network), as described in [XLS-68.3](./68.3-cosign/README.md) (Draft):
   - lets a `TransactionProposal` have a sponsored reserve, adds `TransactionProposalCreate` to the `spfSponsorReserve` allow-list, and skips the `SponsorSignature` presence check when `TransactionProposalCreate` checks a proposed `SponsorshipTransfer`. The full specification is [XLS-103 §3.2.4](../XLS-0103-onchain-cosigner/README.md#324-reserves).
 
@@ -607,9 +607,7 @@ These checks run in preflight, in this order, before the checks of the transacti
 6. `Sponsor` is equal to `tx.Account` (an account may not sponsor its own transaction) (`temMALFORMED`).
 7. `fixCleanup3_5_0`: The transaction is not a `Batch` inner transaction, and `SponsorSignature` has a `Signers` field and an empty `SigningPubKey` field (`temBAD_SIGNATURE`). See [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md).
 8. `SponsorSignature.SigningPubKey`, or the `SigningPubKey` of an entry in `SponsorSignature.Signers`, is not empty and is not a valid public key (`temBAD_SIGNATURE`).
-9. `fixCleanup3_5_0`: `SponsorSignature.SigningPubKey`, or the `SigningPubKey` of an entry in `SponsorSignature.Signers`, is a weak Ed25519 key (`temBAD_SIGNATURE`). Items 8 and 9 are checked together for each key. See [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md).
-10. `fixCleanup3_5_0`: An entry in `SponsorSignature.Signers` is not a `Signer` object (`temMALFORMED`). See [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md).
-11. `SponsorSignature.TxnSignature` does not verify, or the signing fields of `SponsorSignature` are not a valid combination (for example, both single-signing and multi-signing fields, or a `Signers` array that is not sorted or has the wrong size). This is checked with the transaction signature, after the checks of the transaction type, so the result is the one for an invalid transaction signature (`temINVALID`). A `Batch` inner transaction skips this check.
+9. `SponsorSignature.TxnSignature` does not verify, or the signing fields of `SponsorSignature` are not a valid combination (for example, both single-signing and multi-signing fields, or a `Signers` array that is not sorted or has the wrong size). This is checked with the transaction signature, after the checks of the transaction type, so the result is the one for an invalid transaction signature (`temINVALID`). A `Batch` inner transaction skips this check.
 
 ###### 3.6.3.1.2. Protocol-Level Failures
 
@@ -1709,7 +1707,7 @@ Before activation, transactions attempting to use these features will be rejecte
 Some behaviors within this feature are additionally gated on separate fix amendments, rather than on `Sponsor` alone. See [section 2.1](#21-amendments):
 
 - `fixCleanup3_4_0` ([XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md)) adds the `SponsorSignature` signature prefixes and the object-level reserve check on the `tfSponsorshipEnd` path of `SponsorshipTransfer` (see [section 3.8.5.2](#3852-protocol-level-failures), item 11). Until then, ending an object's sponsorship does not check whether the sponsee can carry the reserve on its own.
-- `fixCleanup3_5_0` ([XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md)) adds the `SponsorSignature` key and `Signers` checks and the zero `ObjectID` check on `SponsorshipTransfer`.
+- `fixCleanup3_5_0` ([XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md)) adds the empty `SigningPubKey` check on `SponsorSignature` and the zero `ObjectID` check on `SponsorshipTransfer`.
 
 ## 6. Test Plan
 
@@ -1865,9 +1863,7 @@ This section outlines the testing strategy for the sponsored fees and reserves f
 - https://github.com/XRPLF/rippled/pull/8044 (`fixCleanup3_4_0` reserve check when an object sponsorship ends)
 - https://github.com/XRPLF/rippled/pull/7801 (`AccountRootsDeletedClean` enforced with `Sponsor`)
 - https://github.com/XRPLF/rippled/pull/8254 (`fixCleanup3_5_0` zero `ObjectID` check)
-- https://github.com/XRPLF/rippled/commit/ae2c8c62c4dcd0a781e46c31b44c975ec658d28a (`fixCleanup3_5_0` weak Ed25519 key checks)
 - https://github.com/XRPLF/rippled/commit/c2b95e777c6ac8450d5d47bdbd34d2e0e523ec2c (`fixCleanup3_5_0` empty `SigningPubKey` check)
-- https://github.com/XRPLF/rippled/commit/d7560e2c234abaa862e55a4b54f9a5da2a7a9a0e (`fixCleanup3_5_0` array element check)
 
 ## 8. Security Considerations
 
@@ -1976,9 +1972,9 @@ Currently, only the global signer list is supported. Another `SignerListID` valu
 ## Appendix B: Changelog
 
 - [XLS-56.1](../XLS-0056-batch/56.1-sponsor/README.md): `Sponsor`. The sponsor of an inner transaction of a `Batch` signs through `BatchSigners`.
-- [XLS-39.5](../XLS-0039-clawback/39.5-sponsor/README.md): `Sponsor`. Fee sponsorship and the reserve-sponsorship allow-list for `Clawback` and `AccountSet`.
+- [XLS-39.4](../XLS-0039-clawback/39.4-sponsor/README.md): `Sponsor`. Fee sponsorship and the reserve-sponsorship allow-list for `Clawback` and `AccountSet`.
 - [XLS-68.1](./68.1-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. `SponsorSignature` signature prefixes, and the reserve check when a `SponsorshipTransfer` ends the sponsorship of an object.
-- [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. `SponsorSignature` key and `Signers` checks, and the zero `ObjectID` check on `SponsorshipTransfer`.
+- [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. The empty `SigningPubKey` check on `SponsorSignature`, and the zero `ObjectID` check on `SponsorshipTransfer`.
 - [XLS-68.3](./68.3-cosign/README.md): `Cosign` (Draft). Reserve sponsorship of a `TransactionProposal`, and the `SponsorshipTransfer` check of a proposed transaction.
 
 ## Appendix C: Proposed `account_sponsoring` RPC Method
