@@ -140,7 +140,7 @@ The parent protocol is `LendingProtocol` (`featureLendingProtocol`). Amendment c
   - prevents impairing a loan before it is late, stops impairment and unimpairment from rewriting `Loan.NextPaymentDueDate`, and makes the due-date and grace-period boundaries exclusive.
   - removes redundant pseudo-account authorization checks from `LoanPay`, relaxes the holding check in `LoanSet`, adds a holding check to `LoanBrokerCoverWithdraw`, allows `CredentialIDs` on `LoanBrokerCoverWithdraw`, and exempts `LoanManage` default from the freeze invariants.
 - `fixCleanup3_5_0`, as described in [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md):
-  - rejects value fields outside the asset's range, rejects a `LoanSet` whose overpayment rates take the whole overpayment, adds signing-key checks to `CounterpartySignature`, makes `LoanBrokerDelete` check and create the owner's holding for the cover payout, and waives `lsfMPTCanTransfer` in the MPT transfer invariant for a default and a broker deletion.
+  - rejects value fields outside the asset's range, rejects a `LoanSet` whose overpayment rates take the whole overpayment, adds a signing-key check to `CounterpartySignature`, makes `LoanBrokerDelete` check and create the owner's holding for the cover payout, and waives `lsfMPTCanTransfer` in the MPT transfer invariant for a default and a broker deletion.
 - `LendingProtocolV1_2`, as described in [XLS-66.7](./66.7-lending-protocol-v1_2/README.md):
   - [66.7.1 Fixed-Precision Loans](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md): for Vaults with `LEVersion` 2, `LoanBroker` and `Loan` amounts stay on the Vault's fixed precision grid, and new Loans and cover deposits are bounded by the Vault's capacity zones.
   - [66.7.2 Private Loan Broker](./66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md): adds a private `LoanBroker` that only lends to members of a Permissioned Domain.
@@ -978,7 +978,7 @@ This transaction uses the standard transaction fee.
 14. The broker _pseudo-account_ holds less than `Amount` of the asset. A frozen balance counts as zero, except under `fixCleanup3_3_0` when the destination is the `Issuer`. (`tecINSUFFICIENT_FUNDS`)
 15. - Before `fixCleanup3_2_0`: The check does not apply.
     - `fixCleanup3_2_0`: `Amount` is zero, or rounds to zero at the precision of `LoanBroker.CoverAvailable`. (`tecPRECISION_LOSS`) This check runs after check 4. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
-16. `Destination` is a third party other than the `Issuer`, `Vault.Asset` is an `IOU`, and `Amount` exceeds the room left under the destination's trust line limit to the `Issuer`. A destination with no trust line has no room. (`tecNO_LINE`) For `XRP` and `MPT` this check always passes. This check runs after check 8 and before check 9.
+16. `Destination` is a third party other than the `Issuer`, `Vault.Asset` is an `IOU`, and `Amount` exceeds the room left under the destination's trust line limit to the `Issuer`. A destination with no trust line has no room. (`tecNO_LINE`) The check applies only when the destination does not owe the `Issuer` (its balance is zero or positive). For `XRP` and `MPT` this check always passes. This check runs after check 8 and before check 9.
 
 `fixCleanup3_4_0` adds checks for `CredentialIDs` and for a withdrawal to the submitter without a holding; see [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
 
@@ -1238,7 +1238,7 @@ The checks run in this order: 18, 3, 2, 4 to 17, then 1.
 17. The transaction is simulated, and `CounterpartySignature.TxnSignature`, or a `TxnSignature` in `CounterpartySignature.Signers`, is not empty. (`temINVALID`)
 18. The transaction has a `Sponsor` field and its `SponsorFlags` include `spfSponsorReserve`. A `LoanSet` cannot have a reserve sponsor. (`temINVALID_FLAG`) See [XLS-68 §3.6.3.4](../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored).
 
-`fixCleanup3_5_0` adds a check on the overpayment rates and adds signing-key checks to `CounterpartySignature`; see [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
+`fixCleanup3_5_0` adds a check on the overpayment rates and adds a signing-key check to `CounterpartySignature`; see [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
 ##### 3.8.5.2. Protocol-Level Failures
 
@@ -1564,7 +1564,7 @@ The `Loan` invariants of [§3.2.7](#327-invariants) and the `LoanBroker` invaria
 2. `LendingProtocolV1_1`: `lsfLoanDefault` changes only in `LoanManage` and is never cleared, and `lsfLoanImpaired` changes only in `LoanManage` or `LoanPay`. See [XLS-66.4.3](./66.4-lending-protocol-v1_1/66.4.3-loan-invariants.md).
 3. `LendingProtocolV1_2`: For a Vault with `LEVersion` 2, `Vault.AssetsDeployed` and `Vault.YieldUnrealized` change only in `LoanSet`, `LoanPay` and `LoanManage`. See [XLS-66.7.1](./66.7-lending-protocol-v1_2/66.7.1-fixed-precision-loans.md).
 4. `fixCleanup3_4_0`: The freeze and lock invariants exempt the First-Loss Capital transfer of a default. See [XLS-66.5](./66.5-fix-cleanup-3_4_0/README.md).
-5. `fixCleanup3_5_0`: The MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
+5. `fixCleanup3_5_0`: When `fixCleanup3_4_0` is also enabled, the MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
 #### 3.10.7. Example JSON
 

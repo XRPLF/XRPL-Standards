@@ -19,7 +19,7 @@ Under the `fixCleanup3_5_0` amendment:
 - **Pseudo-account ownership.** The `LoanBroker` _pseudo-account_ can own only its Loans and its holding of the `Vault.Asset`.
 - **Value range check.** `LoanBrokerSet` and `LoanSet` reject value fields outside the range of the Vault asset with `tecPRECISION_LOSS`.
 - **Overpayment rate limit.** `LoanSet` rejects a Loan that allows overpayments when its overpayment rates add up to 100% or more.
-- **Signing key checks.** `LoanSet` checks the signing keys in `CounterpartySignature` more strictly.
+- **Signing key checks.** `LoanSet` rejects an empty `CounterpartySignature.SigningPubKey` when `CounterpartySignature` contains `Signers`.
 - **LoanBrokerDelete cover payout.** `LoanBrokerDelete` checks that the remaining first-loss capital can be paid to the broker owner, frees the broker's owner reserve before the payout, and creates the owner's holding of the asset if it has none.
 - **CanTransfer waivers.** The MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default or for the cover payout of `LoanBrokerDelete`.
 
@@ -27,7 +27,7 @@ Under the `fixCleanup3_5_0` amendment:
 
 A value field above the largest amount of the asset (for example, an XRP amount above the maximum number of drops) could not be converted to an amount, and the conversion failed while the transaction was being checked. `LoanBrokerDelete` paid the remaining cover to the owner without the transfer and authorization checks of `LoanBrokerCoverWithdraw`, so an owner that had removed its holding could not delete the broker.
 
-When `OverpaymentInterestRate + OverpaymentFee` is 100% or more, no part of an overpayment can reduce the principal, so `LoanPay` skips every overpayment on that Loan, and `tfLoanOverpayment` has no effect. Some invalid Ed25519 key encodings were accepted as signing keys.
+When `OverpaymentInterestRate + OverpaymentFee` is 100% or more, no part of an overpayment can reduce the principal, so `LoanPay` skips every overpayment on that Loan, and `tfLoanOverpayment` has no effect.
 
 The MPT transfer invariant checked `lsfMPTCanTransfer` on the First-Loss Capital transfer of a default and on the `LoanBrokerDelete` cover payout. An issuer that cleared the flag could make these transactions fail.
 
@@ -59,7 +59,6 @@ When `fixCleanup3_5_0` is enabled, parent §3.8.5.2 check 7 also fails if a valu
 When `fixCleanup3_5_0` is enabled, the following checks are added to parent §3.8.5.1. When it is not enabled, they do not apply.
 
 - `tfLoanOverpayment` is set and `OverpaymentInterestRate + OverpaymentFee >= 100000` (100%). An absent rate counts as `0`. (`temINVALID`) This check runs after parent check 13.
-- Parent check 4 also fails if `CounterpartySignature.SigningPubKey`, or the `SigningPubKey` of an entry in `CounterpartySignature.Signers`, is an invalid Ed25519 encoding: a small-order point, or a y-coordinate that is not fully reduced. (`temBAD_SIGNATURE`)
 - The `LoanSet` is not a `Batch` inner transaction, `CounterpartySignature` contains `Signers`, and `CounterpartySignature.SigningPubKey` is present and empty. (`temBAD_SIGNATURE`) This check runs before parent check 4. It changes parent §3.8.1.1 option 2: `SigningPubKey` must be absent.
 
 ### 3.4. Transaction: `LoanBrokerDelete`
@@ -100,7 +99,7 @@ When `fixCleanup3_5_0` is enabled, the following change parent §3.4.5:
 
 #### 3.5.1. Invariants
 
-When `fixCleanup3_5_0` is enabled, the MPT transfer invariant does not require `lsfMPTCanTransfer` for the `Vault.Asset` of a `LoanManage` with `tfLoanDefault`. The waiver does not apply to another MPT. When `fixCleanup3_5_0` is not enabled, an MPT without `lsfMPTCanTransfer` fails the invariant. This changes parent §3.10.6.
+When both `fixCleanup3_4_0` and `fixCleanup3_5_0` are enabled, the MPT transfer invariant does not require `lsfMPTCanTransfer` for the `Vault.Asset` of a `LoanManage` with `tfLoanDefault`. The waiver does not apply to another MPT. When either amendment is not enabled, an MPT without `lsfMPTCanTransfer` fails the invariant. This changes parent §3.10.6.
 
 ## 4. Rationale
 
@@ -112,4 +111,4 @@ A `LoanSet` with overpayment rates of 100% or more would create a Loan whose `ls
 
 The range check replaces a failed conversion with a defined result code. The `LoanBrokerDelete` checks only add conditions under which the deletion fails before any state changes.
 
-The signing-key checks reject Ed25519 encodings that are not valid public keys before any signature is verified. The default waiver covers only the `Vault.Asset`; another MPT moved by the same `LoanManage` is checked as before. The `LoanBrokerDelete` waiver covers the transaction, which moves only the `Vault.Asset`.
+The default waiver covers only the `Vault.Asset`; another MPT moved by the same `LoanManage` is checked as before. The `LoanBrokerDelete` waiver covers the transaction, which moves only the `Vault.Asset`.
