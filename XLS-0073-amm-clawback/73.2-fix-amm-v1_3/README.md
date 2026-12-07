@@ -16,9 +16,9 @@
 
 The `fixAMMv1_3` amendment makes these changes to the parent [XLS-73](../README.md):
 
-- A withdrawal of all the holder's LP tokens, when the holder does not hold all the LP tokens of the AMM, rounds the asset amounts down.
-- With `Amount`, the LP tokens are not adjusted after the calculation.
-- The AMM invariants fail the transaction when they are broken.
+- **Full withdrawal rounding.** A withdrawal of all the holder's LP tokens, when the holder does not hold all the LP tokens of the AMM, rounds the asset amounts down.
+- **No adjustment with `Amount`.** With `Amount`, the LP tokens are not adjusted after the calculation.
+- **Invariants.** The AMM invariants fail the transaction when they are broken.
 
 These are the `AMMClawback` parts of the changes that [XLS-30.6 §3.2](../../XLS-0030-automated-market-maker/30.6-fix-amm-v1_3/README.md#32-transactions-ammdeposit-and-ammwithdraw) makes to `AMMWithdraw`. All other parent behavior is unchanged.
 
