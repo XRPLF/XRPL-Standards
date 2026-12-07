@@ -6,9 +6,8 @@
   author: Timur Yalymov (@tyalymov)
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/289
   created: 2026-12-05
-  updated: 2026-12-06
+  updated: 2026-12-07
 </pre>
 
 # 94.1 MPT Issuance Flag Invariant
