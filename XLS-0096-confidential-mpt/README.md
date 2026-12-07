@@ -650,6 +650,8 @@ If the transaction is successful:
 - Holder Public Balance: Increases.
 - Holder Confidential Balance: Decreases.
 
+The funds move between two balances of the same account. This transaction has no `CredentialIDs` field, and it does not check Deposit Authorization.
+
 #### 3.9.3. Fields
 
 | Field Name               | Required? | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                                |
