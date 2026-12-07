@@ -3,7 +3,7 @@
   title: NFTokenMint Offer Trust Line Authorization
   description: NFTokenMint with an offer checks that the minter is authorized to hold the IOU of the offer Amount
   implementation: https://github.com/XRPLF/rippled/pull/5297
-  author: tequ (@tequdev)
+  author: Vlad (@vvysokikh1)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147

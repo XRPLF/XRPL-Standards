@@ -3,7 +3,7 @@
   title: NFTokenMint Offer Directory Threading
   description: Adds PreviousTxnID and PreviousTxnLgrSeq to the directories that NFTokenMint with an offer creates or modifies
   implementation: https://github.com/XRPLF/rippled/pull/4751
-  author: tequ (@tequdev)
+  author: Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147

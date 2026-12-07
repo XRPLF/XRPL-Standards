@@ -3,7 +3,7 @@
   title: NFTokenMint Offer Directory Page Limit
   description: Removes the page limit of the owner directory and of the sell offer directory for NFTokenMint with an offer
   implementation: https://github.com/XRPLF/rippled/pull/5935
-  author: tequ (@tequdev)
+  author: Bronek Kozicki (@Bronek)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147

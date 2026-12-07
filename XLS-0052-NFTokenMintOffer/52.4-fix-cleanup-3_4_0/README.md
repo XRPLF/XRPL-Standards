@@ -3,7 +3,7 @@
   title: NFTokenMint Offer Currency and Issuer Freeze
   description: Rejects the currency code XRP for an IOU offer Amount in NFTokenMint, and exempts the IOU issuer from its own freeze check
   implementation: https://github.com/XRPLF/rippled/pull/7749
-  author: tequ (@tequdev)
+  author: Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147

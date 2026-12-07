@@ -3,7 +3,7 @@
   title: NFTokenMint Offer LP Token Authorization
   description: Adds AMM pool asset authorization to the trust-line authorization check of NFTokenMint with an offer
   implementation: https://github.com/XRPLF/rippled/commit/9660c6069ac303f9cc7797c9cbdfc55d2e83fc59
-  author: tequ (@tequdev)
+  author: Chenna Keshava B S <ckeshavabs@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
