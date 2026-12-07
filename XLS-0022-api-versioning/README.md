@@ -116,7 +116,7 @@ For JSON-RPC and WebSocket, when a client requests an invalid API version, rippl
 
 - WebSocket: the response has `"type": "response"`, `"status": "error"`, `"error": "invalid_API_version"`, and the original request in `request`. It also copies the `id` and `api_version` fields of the request, if the request has them.
 - JSON-RPC: rippled returns HTTP status 400 with the body `invalid_API_version`.
-- JSON-RPC `batch` entry: the reply for that entry has an `error` object with `"code": -32606` and `"message": "invalid_API_version"`, and the original entry in `request`. The other entries are processed, unless the malformed-request charge puts the client over the drop threshold. In that case, rippled stops at this entry and does not process the entries after it.
+- JSON-RPC `batch` entry: the reply for that entry has an `error` field that holds an object. The `error` member of that object has `"code": -32606` and `"message": "invalid_API_version"`. The reply also has the original entry in `request`. The other entries are processed, unless the malformed-request charge puts the client over the drop threshold. In that case, rippled stops at this entry and does not process the entries after it.
 
 A method can be available in only part of the supported range. At rippled 3.5.0, `tx_history` and `ledger_header` are available only in API version 1. All other methods are available in all versions in [1, 3]. A request for a method that is not available in the requested API version fails with `unknownCmd`.
 
