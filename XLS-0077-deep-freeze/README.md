@@ -317,7 +317,7 @@ A regular freeze from one side only stops the other side from sending. A deep fr
 
 ## 5. Security Considerations
 
-- **Freeze guarantee.** A deep freeze removes the ability of a holder to get more of the token or to send it to an account other than the issuer. A holder can still pay the issuer, and the issuer can still pay the holder. An issuer that must stop all movement must use a deep freeze, not only a regular freeze.
+- **Freeze guarantee.** A deep freeze removes the ability of a holder to get more of the token or to send it to an account other than the issuer. A holder can still pay the issuer, and the issuer can still pay the holder. An issuer that must stop the holder from receiving the token from, or sending it to, third parties must use a deep freeze, not only a regular freeze.
 - **No Freeze.** An account with `lsfNoFreeze` cannot set a regular freeze or a deep freeze. Holders can rely on `lsfNoFreeze` to know that the issuer cannot freeze or deep-freeze their trust lines.
 - **Order of flags.** A deep freeze needs a regular freeze of the same side, and that regular freeze cannot be cleared while the deep freeze is set. So a side is never deep frozen without being frozen, and every rule that checks the regular freeze of a side also applies when that side has set a deep freeze. The deep-freeze invariant (§3.1.8) makes this a ledger invariant.
 - **Offers.** An offer whose owner is deep frozen cannot be used, and the payment engine removes it. A deep freeze can therefore cause the offers of the holder to be deleted without action from the holder.
