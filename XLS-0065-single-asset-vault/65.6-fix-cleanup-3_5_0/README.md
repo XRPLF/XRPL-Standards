@@ -6,7 +6,6 @@
   author: Timur Yalymov (@tyalymov), Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
   updated: 2026-12-07
 </pre>
