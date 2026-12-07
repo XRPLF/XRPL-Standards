@@ -3,12 +3,12 @@
   title: Cross-Chain Reward Share Rounding
   description: Rounds each witness's share of a cross-chain signature reward down to a whole drop
   implementation: https://github.com/XRPLF/rippled/pull/4933
-  author: Mayukha Vadari <mvadari@ripple.com>, Scott Determan <scott.determan@ripple.com>
+  author: Scott Determan <determan@ripple.com>
   category: Amendment
   status: Deprecated
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/92
   created: 2026-12-05
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # 38.1 Cross-Chain Reward Share Rounding

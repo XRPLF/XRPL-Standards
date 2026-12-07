@@ -2,7 +2,8 @@
   xls: 38.4
   title: Cross-Chain Attestation Key Checks
   description: Rejects a weak Ed25519 public key in cross-chain attestation transactions
-  author: Mayukha Vadari <mvadari@ripple.com>, Scott Determan <scott.determan@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/commit/ae2c8c62c4dcd0a781e46c31b44c975ec658d28a
+  author: mrtcnk (@mrtcnk)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/92
