@@ -172,7 +172,7 @@ Two new flags are introduced for the `MPTokenIssuance` ledger object. Note that 
 | `lsfMPTCanHoldConfidentialBalance`  | `Flags`          | `0x00000080` | Indicates that confidential transfers are enabled for this token issuance.                          |
 | `lsifMPTCanHoldConfidentialBalance` | `ImmutableFlags` | `0x00000080` | If set, the `lsfMPTCanHoldConfidentialBalance` flag can never be changed after the token is issued. |
 
-**Note**: `ImmutableFlags` is introduced in the amendment [`DynamicMPT`](../XLS-0094-dynamic-MPT/README.md#2121-immutableflags) (XLS-94 §2.1.2.1). To use this field, the `DynamicMPT` amendment must be enabled.
+**Note**: `ImmutableFlags` is introduced in the amendment [`DynamicMPT`](../XLS-0094-dynamic-MPT/README.md#3121-immutableflags) (XLS-94 §3.1.2.1). To use this field, the `DynamicMPT` amendment must be enabled.
 
 #### 3.4.4. Managing Confidentiality Settings
 
