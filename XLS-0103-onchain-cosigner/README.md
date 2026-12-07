@@ -173,7 +173,7 @@ Every `Signers` array (top-level or nested in a `BatchSigner`) is kept sorted by
 
 Each increment is the standard owner-reserve amount (currently 0.2 XRP, subject to Fee Voting). There is no separate reserve mechanism: creating a proposal adds 5 (or 10) to the owner's `OwnerCount` instead of 1, and deleting it subtracts the same amount (§3.3.4, §3.4.4, §3.5.5).
 
-The reserve can be sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)). If the `TransactionProposalCreate` is reserve-sponsored, the sponsor's `OwnerCount` increases by 5 (or 10) instead of the `Owner`'s, and the object records the sponsor in its `Sponsor` field. Every deletion path releases the reserve to the account that holds it: the `Sponsor` if the field is present, otherwise the `Owner`.
+The reserve can be sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)). If the `TransactionProposalCreate` is reserve-sponsored, the `Owner`'s `OwnerCount` and `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` each increase by 5 (or 10), and the object records the sponsor in its `Sponsor` field. Every deletion path releases the reserve to the account that holds it: the `Sponsor` if the field is present, otherwise the `Owner`.
 
 #### 3.2.5. Deletion
 
@@ -316,7 +316,7 @@ Except for missing required fields, Data Verification failures return a `tem`-le
 6. A `TransactionProposal` with the same `ProposalID` already exists — i.e. a live proposal (owned by anyone) already targets the same account with the same `TicketSequence` (`tecDUPLICATE`, §3.2.1).
 7. The proposed transaction's `TicketSequence` is not a valid `Ticket` of the target account (`tefNO_TICKET`).
 8. The proposer is neither the target account — or the `Delegate`, when one is present — nor a member of that account's applicable `SignerList` (`tecNO_PERMISSION`).
-9. The proposer's owner directory is full (`tecDIR_FULL`).
+9. The owner directory of the proposer cannot take another entry (`tecDIR_FULL`).
 
 The checks run in this order: 1, 2, 4, 5, 8, 7, 6, 3, 9. If the `TransactionProposalCreate` is reserve-sponsored, check 3 applies to the sponsor, and the common reserve-sponsorship checks apply ([XLS-68 §3.6.3.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3633-reserve-sponsorship-failures)).
 
@@ -325,7 +325,7 @@ The checks run in this order: 1, 2, 4, 5, 8, 7, 6, 3, 9. If the `TransactionProp
 **On Success (`tesSUCCESS`):**
 
 1. Creates a new `TransactionProposal` ledger object whose `Owner` is the sending `Account`. The proposed transaction is stored with no signatures yet.
-2. Increments the `Owner`'s `OwnerCount` by **5**, or by **10** for a `Batch` (§3.2.4), so the standard reserve formula charges the elevated reserve. Every path that deletes the proposal subtracts the same amount. If the transaction is reserve-sponsored, the sponsor's `OwnerCount` is incremented instead (§3.2.4).
+2. Increments the `Owner`'s `OwnerCount` by **5**, or by **10** for a `Batch` (§3.2.4), so the standard reserve formula charges the elevated reserve. Every path that deletes the proposal subtracts the same amount. If the transaction is reserve-sponsored, the `Owner`'s `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also increase by the same amount (§3.2.4).
 3. Adds the object to the `Owner`'s owner directory and sets `OwnerNode`.
 4. If the transaction is reserve-sponsored, sets the object's `Sponsor` field to the sponsor.
 
@@ -890,7 +890,7 @@ Cancellation is only fully effective before a proposal is complete. If a quorum-
 **On Success (`tesSUCCESS`):**
 
 1. Deletes the `TransactionProposal` object and removes it from the `Owner`'s owner directory.
-2. Decrements the `Owner`'s `OwnerCount` by 5, or by 10 for a `Batch` (§3.2.4), releasing the reserve. If the object has a `Sponsor` field, the sponsor's `OwnerCount` is decremented instead.
+2. Decrements the `Owner`'s `OwnerCount` by 5, or by 10 for a `Batch` (§3.2.4), releasing the reserve. If the object has a `Sponsor` field, the `Owner`'s `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also decrease by the same amount.
 
 #### 3.5.6. Example JSON
 
