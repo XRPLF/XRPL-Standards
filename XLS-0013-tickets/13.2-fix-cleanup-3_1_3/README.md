@@ -1,5 +1,5 @@
 <pre>
-  xls: 13.3
+  xls: 13.2
   title: Ticket Sequence in PermissionedDomain
   description: A PermissionedDomain that a ticketed PermissionedDomainSet creates uses the TicketSequence for its Sequence and ledger index
   implementation: https://github.com/XRPLF/rippled/pull/7129
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 13.3 Ticket Sequence in PermissionedDomain
+# 13.2 Ticket Sequence in PermissionedDomain
 
 ## 1. Abstract
 
@@ -22,7 +22,7 @@ Without the amendment, every `PermissionedDomain` that an account creates with a
 
 ## 3. Specification
 
-No fields are added or removed. [XLS-80.3](../../XLS-0080-permissioned-domains/80.3-fix-cleanup-3_1_3/README.md) holds the full specification of the `fixCleanup3_1_3` changes to `PermissionedDomain`. This patch states only the effect on [XLS-13](../README.md).
+No fields are added or removed. [XLS-80.2](../../XLS-0080-permissioned-domains/80.2-fix-cleanup-3_1_3/README.md) holds the full specification of the `fixCleanup3_1_3` changes to `PermissionedDomain`. This patch states only the effect on [XLS-13](../README.md).
 
 ### 3.1. Transaction: Common Fields
 
@@ -30,7 +30,7 @@ No fields are added or removed. [XLS-80.3](../../XLS-0080-permissioned-domains/8
 
 This adds to state change 8 of parent [§3.3.4 State Changes](../README.md#334-state-changes):
 
-8. A `PermissionedDomain` that a `PermissionedDomainSet` creates stores a sequence value in its `Sequence` field and uses it to build its ledger index ([XLS-80.3 §3.1.1](../../XLS-0080-permissioned-domains/80.3-fix-cleanup-3_1_3/README.md#311-fields)). With `fixCleanup3_1_3`, a transaction that uses a `Ticket` uses its `TicketSequence`. Without `fixCleanup3_1_3`, it uses the `Sequence` field of the transaction, which is `0`.
+8. A `PermissionedDomain` that a `PermissionedDomainSet` creates stores a sequence value in its `Sequence` field and uses it to build its ledger index ([XLS-80.2 §3.1.1](../../XLS-0080-permissioned-domains/80.2-fix-cleanup-3_1_3/README.md#311-fields)). With `fixCleanup3_1_3`, a transaction that uses a `Ticket` uses its `TicketSequence`. Without `fixCleanup3_1_3`, it uses the `Sequence` field of the transaction, which is `0`.
 
 ## 4. Rationale
 
@@ -38,4 +38,4 @@ The `TicketSequence` values and `Sequence` values of one account do not overlap,
 
 ## 5. Security Considerations
 
-The amendment does not change which `Ticket`s or sequence values a transaction can use. See [XLS-80.3](../../XLS-0080-permissioned-domains/80.3-fix-cleanup-3_1_3/README.md#5-security-considerations).
+The amendment does not change which `Ticket`s or sequence values a transaction can use. See [XLS-80.2](../../XLS-0080-permissioned-domains/80.2-fix-cleanup-3_1_3/README.md#5-security-considerations).

@@ -68,13 +68,11 @@ So Bonnie, Claudine, Prince, Elvis, and Moby could all solve their problems by c
 ### 2.5. Amendments
 
 - `TicketBatch`: the original amendment. It adds the `Ticket` ledger entry, the `TicketCreate` transaction, the `TicketSequence` common field, and the `TicketCount` field of `AccountRoot`. It replaced the older `Tickets` amendment, which was never enabled and is not in the code. `TicketBatch` is retired, so the rules in this document apply on every ledger unless they name a later amendment.
-- `fixDirectoryLimit`, as described in [XLS-13.1](./13.1-fix-directory-limit/README.md):
-  - removes the 262,144-page owner-directory limit that can make `TicketCreate` fail with `tecDIR_FULL`
-- `fixIncludeKeyletFields`, as described in [XLS-13.2](./13.2-fix-include-keylet-fields/README.md):
+- `fixIncludeKeyletFields`, as described in [XLS-13.1](./13.1-fix-include-keylet-fields/README.md):
   - `Escrow` and `PayChannel` entries store the `TicketSequence` (or `Sequence`) of the transaction that created them in a `Sequence` field
-- `fixCleanup3_1_3`, as described in [XLS-13.3](./13.3-fix-cleanup-3_1_3/README.md):
+- `fixCleanup3_1_3`, as described in [XLS-13.2](./13.2-fix-cleanup-3_1_3/README.md):
   - a `PermissionedDomain` that a ticketed `PermissionedDomainSet` creates uses the `TicketSequence` for its `Sequence` and its ledger index
-- `Cosign` (Draft, not supported in rippled 3.5.0), as described in [XLS-13.4](./13.4-cosign/README.md) and [XLS-103 §3.2.2.1](../XLS-0103-onchain-cosigner/README.md#3221-proposedtransaction):
+- `Cosign` (Draft, not supported in rippled 3.5.0), as described in [XLS-13.3](./13.3-cosign/README.md) and [XLS-103 §3.2.2.1](../XLS-0103-onchain-cosigner/README.md#3221-proposedtransaction):
   - a `TransactionProposal` reserves a `Ticket` for its proposed transaction; other transactions that use the `Ticket` fail with `terTICKET_RESERVED`
   - when a `Ticket` is removed, the `TransactionProposal` keyed to it is also removed
 
@@ -299,7 +297,7 @@ When a transaction that uses a `TicketSequence` is applied to the ledger, with e
 5. The account root `TicketCount` is decremented, and removed if it reaches zero.
 6. Typically the `OwnerCount` field in the account root decreases, but that is not required. If the transaction adds one entry to the account's directory, then the removed `Ticket` is counter-balanced by the added directory entry (say an `Offer`) which could cause the `OwnerCount` field to be left unchanged.
 7. Typically the account root `Balance` field changes due to the fee, but this too is not required. If the transaction does not require a fee (for example, a [Key Reset Transaction](https://xrpl.org/transaction-cost.html#key-reset-transaction)) then no fee is consumed. Or, say with a `CheckCash` transaction, the transaction could bring just enough XRP into the account to counterbalance the fee. If this were to occur, then the `Balance` would not change.
-8. Ledger objects that use the transaction's `Sequence` in their ledger index use the `TicketSequence` in its place. `Offer` and `Check` store the `TicketSequence` in their `Sequence` field and use it to build their ledger index. `Escrow` and `PayChannel` use it to build their ledger index. Without `fixIncludeKeyletFields`, they do not store it. With `fixIncludeKeyletFields`, they store it in their `Sequence` field (see [XLS-13.2](./13.2-fix-include-keylet-fields/README.md)). Entries that later amendments add follow the same rule: `NFTokenOffer` ([XLS-20 §3.2.1](../XLS-0020-non-fungible-tokens/README.md#321-object-identifier)), `MPTokenIssuance` ([XLS-33 §3.1.1](../XLS-0033-multi-purpose-tokens/README.md#311-object-identifier)), `Vault` ([XLS-65 §3.1.1](../XLS-0065-single-asset-vault/README.md#311-object-identifier)), and `LoanBroker` ([XLS-66 §3.1.1](../XLS-0066-lending-protocol/README.md#311-object-identifier)). `PermissionedDomain` follows it only with `fixCleanup3_1_3` (see [XLS-13.3](./13.3-fix-cleanup-3_1_3/README.md)).
+8. Ledger objects that use the transaction's `Sequence` in their ledger index use the `TicketSequence` in its place. `Offer` and `Check` store the `TicketSequence` in their `Sequence` field and use it to build their ledger index. `Escrow` and `PayChannel` use it to build their ledger index. Without `fixIncludeKeyletFields`, they do not store it. With `fixIncludeKeyletFields`, they store it in their `Sequence` field (see [XLS-13.1](./13.1-fix-include-keylet-fields/README.md)). Entries that later amendments add follow the same rule: `NFTokenOffer` ([XLS-20 §3.2.1](../XLS-0020-non-fungible-tokens/README.md#321-object-identifier)), `MPTokenIssuance` ([XLS-33 §3.1.1](../XLS-0033-multi-purpose-tokens/README.md#311-object-identifier)), `Vault` ([XLS-65 §3.1.1](../XLS-0065-single-asset-vault/README.md#311-object-identifier)), and `LoanBroker` ([XLS-66 §3.1.1](../XLS-0066-lending-protocol/README.md#311-object-identifier)). `PermissionedDomain` follows it only with `fixCleanup3_1_3` (see [XLS-13.2](./13.2-fix-cleanup-3_1_3/README.md)).
 9. If the transaction is the first `NFTokenMint` of the issuer, the issuer's `FirstNFTokenSequence` is the account root `Sequence`, because consuming the `Ticket` does not change it ([XLS-20 §3.3.2.4](../XLS-0020-non-fungible-tokens/README.md#3324-firstnftokensequence)).
 
 #### 3.3.5. Example JSON
@@ -363,7 +361,7 @@ The fee for the transaction that creates one or more `Ticket`s is the same fee a
 
 1. The Account would end up with more than 250 `Ticket`s in ledger as a consequence of this `TicketCreate`. The count is the account root `TicketCount`, plus the `TicketCount` of the transaction, minus 1 if the `TicketCreate` uses a `Ticket`. This check is in preclaim. (`tecDIR_FULL`)
 2. The XRP balance of the Account before the fee is paid is less than the reserve for its owner count plus all requested `Ticket`s. If the `TicketCreate` uses a `Ticket`, that `Ticket` is already removed from the owner count. This check is the first check in doApply. Because the check uses the balance before the fee, the fee can use XRP from the reserve. (`tecINSUFFICIENT_RESERVE`)
-3. A `Ticket` cannot be added to the owner directory of the Account. (`tecDIR_FULL`) `fixDirectoryLimit` removes the page limit; see [XLS-13.1](./13.1-fix-directory-limit/README.md).
+3. The owner directory of `Account` cannot take another entry. (`tecDIR_FULL`)
 
 If a `TicketCreate` fails with a `tec` code, it creates no `Ticket`. Like any other `tec` result, it consumes the `Sequence` of the transaction (the account root `Sequence` goes up by one) or the `Ticket` that the transaction uses.
 
@@ -479,7 +477,7 @@ The command also accepts the ledger entry name `"Ticket"`, in any letter case.
 
 #### 3.6.2. Response Fields
 
-There are no new response fields. Each entry in `state` is a `Ticket` in the format of [§3.1.8](#318-example-json).
+There are no new response fields. Each entry in `state` is a `Ticket` in the format of [§3.1.8](#318-example-json). If `binary` is `true`, each entry has `data` and `index` instead.
 
 #### 3.6.3. Failure Conditions
 
@@ -647,7 +645,7 @@ Now that we understand how it can happen, is there any advantage to be gained fr
 
 The same thought process applies to `Check`s with `Ticket`s. Building a `Check` using a `TicketSequence` number in place of a `Sequence` number cannot lead to duplicate ledger indices for `Check`s. And there is absolutely no advantage to be gained by creating `Check`s out of `Sequence` order.
 
-`Escrow` and `PayChannel` use the `Sequence` when constructing their ledger indices. Before `fixIncludeKeyletFields`, they do not store the `Sequence` number in the ledger object ([XLS-13.2](./13.2-fix-include-keylet-fields/README.md)). These two ledger types have the same concerns as `Offer`s in terms of uniqueness, and the answer is also the same. Since there is no overlap between an account's `Sequence` and `TicketSequence` values, the transaction's `TicketSequence` could not have been used to previously create an `Escrow` or a `PayChannel`.
+`Escrow` and `PayChannel` use the `Sequence` when constructing their ledger indices. Before `fixIncludeKeyletFields`, they do not store the `Sequence` number in the ledger object ([XLS-13.1](./13.1-fix-include-keylet-fields/README.md)). These two ledger types have the same concerns as `Offer`s in terms of uniqueness, and the answer is also the same. Since there is no overlap between an account's `Sequence` and `TicketSequence` values, the transaction's `TicketSequence` could not have been used to previously create an `Escrow` or a `PayChannel`.
 
 ### 4.5. Creating Lots of `Ticket`s
 
@@ -1009,7 +1007,6 @@ This spec describes XLS-13 as implemented in rippled 3.5.0. For earlier versions
 
 Subsequent amendments:
 
-- [XLS-13.1](./13.1-fix-directory-limit/README.md): `fixDirectoryLimit`. Removes the owner-directory page limit for `TicketCreate`.
-- [XLS-13.2](./13.2-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields`. `Escrow` and `PayChannel` store the `TicketSequence` that created them.
-- [XLS-13.3](./13.3-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A `PermissionedDomain` that a ticketed transaction creates uses the `TicketSequence`.
-- [XLS-13.4](./13.4-cosign/README.md): `Cosign` (Draft). A `TransactionProposal` reserves a `Ticket` and is deleted with it.
+- [XLS-13.1](./13.1-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields`. `Escrow` and `PayChannel` store the `TicketSequence` that created them.
+- [XLS-13.2](./13.2-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A `PermissionedDomain` that a ticketed transaction creates uses the `TicketSequence`.
+- [XLS-13.3](./13.3-cosign/README.md): `Cosign` (Draft). A `TransactionProposal` reserves a `Ticket` and is deleted with it.

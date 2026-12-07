@@ -1,5 +1,5 @@
 <pre>
-  xls: 13.2
+  xls: 13.1
   title: Ticket Sequence in Escrow and PayChannel
   description: Escrow and PayChannel entries store the Sequence or TicketSequence of the transaction that created them
   implementation: https://github.com/XRPLF/rippled/pull/5646
@@ -10,7 +10,7 @@
   updated: 2026-12-07
 </pre>
 
-# 13.2 Ticket Sequence in Escrow and PayChannel
+# 13.1 Ticket Sequence in Escrow and PayChannel
 
 ## 1. Abstract
 
