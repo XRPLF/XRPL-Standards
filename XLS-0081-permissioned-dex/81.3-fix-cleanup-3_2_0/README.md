@@ -2,7 +2,7 @@
   xls: 81.3
   title: Permissioned DEX Zero Domain and Hybrid Quality
   description: Rejects a zero DomainID, places hybrid offers in the open book at the original quality, and adds book directory checks
-  implementation: https://github.com/XRPLF/rippled/pull/7362; https://github.com/XRPLF/rippled/pull/7087; https://github.com/XRPLF/rippled/pull/7118; https://github.com/XRPLF/rippled/pull/7312
+  implementation: https://github.com/XRPLF/rippled/pull/7362; https://github.com/XRPLF/rippled/pull/7087; https://github.com/XRPLF/rippled/pull/7118
   author: Mayukha Vadari <mvadari@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
@@ -19,7 +19,7 @@ The `fixCleanup3_2_0` amendment makes four changes to [XLS-81](../README.md):
 
 1. `OfferCreate` and `Payment` fail with `temMALFORMED` if `DomainID` is zero.
 2. A hybrid offer goes into the open book directory at the original quality of the offer, the same quality as its domain book directory.
-3. A new invariant checks the `ExchangeRate` and `RootIndex` of book directories.
+3. A new invariant checks that the first page of a new domain book directory, or of the open book directory of a hybrid offer, has an `ExchangeRate` that matches its ID.
 4. The `Offer` invariant does not count an open offer that a domain transaction deletes.
 
 ## 2. Motivation
@@ -47,14 +47,9 @@ Replaces check 4 in [XLS-81](../README.md) §3.1.7:
 
 #### 3.2.1. Invariants
 
-Adds to [XLS-81](../README.md) §3.2.6. With `fixCleanup3_2_0`, these rules apply to every transaction:
+Adds to [XLS-81](../README.md#326-invariants) §3.2.6. With `fixCleanup3_2_0`, when a transaction creates the first page of a domain book directory, or of the open book directory of a hybrid offer, the `ExchangeRate` of that page is equal to the quality in the lower 64 bits of its ID. A page with a `DomainID` is the first page of a domain book directory if its ID is its `RootIndex`. A transaction that breaks this rule fails with `tecINVARIANT_FAILED`, also with a `tec` result.
 
-1. A new first page of a book directory has an `ExchangeRate` that is equal to the quality in the lower 64 bits of its ID.
-2. A new `DirectoryNode` page that is not a first page, or a page whose `RootIndex` changes, has a `RootIndex` that names an existing `DirectoryNode`.
-
-A page is a first page of a book directory if its ID is its `RootIndex` and it has one of these fields: `ExchangeRate`, `TakerPaysCurrency`, `TakerPaysIssuer`, `TakerPaysMPT`, `TakerGetsCurrency`, `TakerGetsIssuer`, `TakerGetsMPT`, or `DomainID`. A page that is not new and whose `RootIndex` does not change is not checked. A deleted page is not checked. The checks apply to every result, also a `tec` result. A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`.
-
-The invariant checker is `ValidBookDirectory`. Without `fixCleanup3_2_0`, it does not fail any transaction.
+The invariant checker is `ValidBookDirectory`. It checks every book directory, not only domain book directories. Without `fixCleanup3_2_0`, it does not fail any transaction.
 
 ### 3.3. Transaction: `OfferCreate`
 
@@ -83,7 +78,7 @@ Adds check 2 in [XLS-81](../README.md) §3.4.3.1: with `fixCleanup3_2_0`, if `Do
 
 The domain book and the open book of a hybrid offer must order the offer at the same quality. The original quality is the quality that the domain book uses.
 
-The book directory invariant stops a new directory with a wrong `ExchangeRate`. Directories that were made before this amendment can have a wrong `ExchangeRate`, so the invariant does not check a page that a transaction only modifies.
+The invariant stops a new hybrid offer directory with a wrong `ExchangeRate`, which is the error that change 2 fixes. Directories that were made before this amendment can have a wrong `ExchangeRate`, so the invariant does not check a page that a transaction only modifies.
 
 ## 5. Security Considerations
 
