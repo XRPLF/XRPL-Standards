@@ -180,14 +180,13 @@ The reserve can be sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/R
 **Terminal proposal:** A proposal is **terminal** when it stops accepting new signatures and becomes permissionlessly cleanable, i.e. when any of the following is true relative to the parent ledger:
 
 - The parent ledger's close time is at or after `Expiration`; or
-- The proposed transaction includes a `LastLedgerSequence` and the current ledger sequence is greater than it; or
-- The proposed transaction's target account no longer exists, having been removed by `AccountDelete`. `AccountDelete` deletes the target's owned objects outright rather than spending them, so it also removes the reserved `TicketSequence` without any transaction ever specifying that ticket as consumed — the automatic cleanup described below, which keys off a consumed `TicketSequence`, never fires, so this condition is what lets the orphaned proposal be cleaned up instead.
+- The proposed transaction includes a `LastLedgerSequence` and the current ledger sequence is greater than it.
 
 A terminal proposal exists in ledger state only until it is cleaned up.
 
-"Terminal" describes the **proposal object**, not the signatures it holds. `Expiration` belongs to the proposal, not to the proposed transaction, so it is not part of what anyone signed and does not bound submission: a proposal that was already complete when it expired still holds a fully signed transaction anyone can copy and submit (§3.6.2, §7.4). Only the proposed transaction's own `LastLedgerSequence`, spending its `TicketSequence`, or deletion of its target account (which removes the `TicketSequence` without spending it), makes it unsubmittable.
+"Terminal" describes the **proposal object**, not the signatures it holds. `Expiration` belongs to the proposal, not to the proposed transaction, so it is not part of what anyone signed and does not bound submission: a proposal that was already complete when it expired still holds a fully signed transaction anyone can copy and submit (§3.6.2, §7.4). Only the proposed transaction's own `LastLedgerSequence`, spending its `TicketSequence`, or deletion of its target account (which deletes the `Ticket` and the proposal, §3.2.5 condition 6), makes it unsubmittable.
 
-**Deletion Transactions:** `TransactionProposalCancel`, `TransactionProposalSign`, and — implicitly — **any transaction of the target account that consumes the proposed transaction's `TicketSequence`** (see below).
+**Deletion Transactions:** `TransactionProposalCancel`, `TransactionProposalSign`, `AccountDelete` of the target account, and — implicitly — **any transaction of the target account that consumes the proposed transaction's `TicketSequence`** (see below).
 
 **Deletion Conditions:** The object is deleted when any one of the following occurs:
 
@@ -196,6 +195,7 @@ A terminal proposal exists in ledger state only until it is cleaned up.
 3. **Permissionless cleanup (terminal):** once the proposal is terminal, **any** account may delete it via `TransactionProposalCancel` (result `tesSUCCESS`, since deletion is that transaction's intended action).
 4. **Incidental cleanup by a late signer:** a `TransactionProposalSign` submitted against a terminal proposal **fails** with `tecEXPIRED` — its intended action (recording a signature) cannot happen — but, as a side effect of that claimed-fee result, it deletes the terminal proposal and releases the reserve (see §3.4.4).
 5. **Automatic cleanup when the proposed transaction executes:** the reserved `TicketSequence` can only be consumed by the proposal's own proposed transaction (§3.2.2.1), so this is the only way a ticket consumption deletes a proposal — running the completed transaction spends the ticket (whether it succeeds or fails with a `tec` result), and the ledger looks up `hash(<space key>, Account, <consumed ticket>)` (§3.2.1) and deletes the matching proposal, releasing the reserve to the account that holds it (§3.2.4).
+6. **Automatic cleanup when the target account is deleted:** `AccountDelete` deletes every `Ticket` of the target account. When it deletes a `Ticket`, the ledger looks up `hash(<space key>, Account, <ticket>)` (§3.2.1) the same way and deletes the matching proposal, releasing the reserve to the account that holds it (§3.2.4). Thus no proposal stays in the ledger after its target account is deleted.
 
 This removes only the leftover object. Signatures already copied off-ledger stay valid and submittable until the `TicketSequence` is consumed (§7.4).
 
