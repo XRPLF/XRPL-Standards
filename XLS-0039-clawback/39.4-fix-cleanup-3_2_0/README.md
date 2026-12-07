@@ -14,9 +14,12 @@
 
 ## 1. Abstract
 
-The `fixCleanup3_2_0` amendment adds a check that runs in the common preflight of every transaction. The check fails the transaction with `temBAD_AMOUNT` if an amount field holds an XRP amount of more than 10<sup>17</sup> drops, or an MPT amount that is negative or more than `0x7FFFFFFFFFFFFFFF`.
+Under the `fixCleanup3_2_0` amendment:
 
-For `Clawback`, the check runs after the `Flags` check and before the checks of parent [XLS-39 §3.3.4.1](../README.md#3341-data-verification). This patch changes that section only. All other parent behavior is unchanged.
+- **Common amount check.** A check runs in the common preflight of every transaction. It fails the transaction with `temBAD_AMOUNT` if an amount field holds an XRP amount of more than 10<sup>17</sup> drops, or an MPT amount that is negative or more than `0x7FFFFFFFFFFFFFFF`. For `Clawback`, the check runs after the `Flags` check and before the checks of parent [XLS-39 §3.3.4.1](../README.md#3341-data-verification).
+- **`ValidAmounts` invariant.** The invariant fails the transaction if a ledger entry that the transaction creates or modifies holds an XRP or MPT amount that is not valid by the same rule. Without the amendment, the violation is only logged.
+
+This patch changes parent XLS-39 §3.3.4.1 only. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
