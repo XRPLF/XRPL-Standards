@@ -7,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/303
   created: 2025-08-08
-  updated: 2026-12-05
+  updated: 2026-12-07
 </pre>
 
 # WASM VM Configuration
@@ -52,7 +52,7 @@ This is a bit of a problem for host functions, since data has to go back and for
 
 WASM code, whether in an extension or a smart contract, needs access to XRPL ledger data in order to be useful. A host function allows that access, in a secure way. Host functions can also be used to save gas/compute in WASM, as they can perform those same functions in C++ code instead, which will likely be more performant.
 
-Some examples from [XLS-100](../XLS-0100-smart-escrows/README.md):
+Some examples from [XLS-100 §2.1](../XLS-0100-smart-escrows/README.md#21-example-use-cases):
 
 - A notary escrow extension needs access to the triggering `EscrowFinish` transaction (to know who is sending the transaction).
 - An escrow checking for KYC needs access to ledger state, to determine if the destination has a given credential.
@@ -82,7 +82,7 @@ This feature does not (directly) involve any new transactions, ledger objects, o
 
 <img width="1020" height="495" alt="image" src="https://github.com/user-attachments/assets/8d8e90f4-cda6-4747-9438-e648bc89378b" />
 
-Using [Smart Escrows](../XLS-0100-smart-escrows/README.md) as an example:
+Using [Smart Escrows](../XLS-0100-smart-escrows/README.md#35-transaction-escrowfinish) (the `EscrowFinish` transaction) as an example:
 
 1. Process the transaction until it has done everything it needs to do before processing anything that requires the WASM engine (in this case, running the `Bytecode` to determine if the escrow is finishable).
 2. Enter the WASM engine, where the WASM environment is set up to run the code.
@@ -96,7 +96,7 @@ All validators MUST run WASM code with the same runtime and configuration: the [
 The runtime accepts only the WebAssembly 1.0 instruction set, without floating point:
 
 - Floating-point instructions and types (`f32`, `f64`) are disabled.
-- These WebAssembly proposals are disabled: import and export of mutable globals, multi-value, sign extension, saturating float-to-int, bulk memory, reference types, tail calls, extended constants, multiple memories, custom page sizes, 64-bit memory, and wide arithmetic.
+- These WebAssembly proposals are disabled: import and export of mutable globals, multi-value, sign extension, saturating float-to-int, bulk memory, reference types, tail calls, extended constants, multiple memories, custom page sizes, 64-bit memory, wide arithmetic, and SIMD.
 - A module MUST NOT have a start function.
 - Custom sections are ignored.
 
@@ -119,7 +119,7 @@ Exceeding the provided gas budget triggers immediate execution halting, with a d
 A transaction that carries WASM code is checked before it is applied. The transaction fails with `temINVALID_BYTECODE` if the module:
 
 - Does not compile with the runtime configuration in [§3.2](#32-vm-runtime). This includes Wasmi's strict limits: at most 1000 globals, 10000 functions, 100 tables, 1000 element segments, 1000 data segments, and 1 memory; at most 32 parameters and 32 results per function; and, when the function bodies total 1000 bytes or more, an average body size of at least 40 bytes.
-- Has more than 2048 entries in its type section, 256 imports, or 256 exports, or an import or export name longer than 256 bytes.
+- Has more than 2048 entries in its type section, 256 imports, or 256 exports, or an import module name, import name, or export name longer than 256 bytes.
 - Imports anything other than a function from the `host_lib` module that is defined in [§3.5](#35-extension-host-functions), or imports a host function with a signature other than the one defined there.
 - Does not export the entry point as a function with no parameters and one `i32` result. The extension defines the name of the entry point.
 - Exports a memory or a table with an initial size over the limits in [§3.4.1](#341-memory-limits).
@@ -132,25 +132,25 @@ If the runtime itself fails while it checks the module, the transaction fails wi
 
 A run that completes gives the `i32` value that the entry point returns, and the gas that the run used. The extension defines what the value means. A run that does not complete gives one of these results:
 
-| Condition                                                                                                                                                                                   | Result                 |
-| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------- |
-| The gas budget is used up, by WASM instructions or by the gas cost of a host function call.                                                                                                 | `tecOUT_OF_GAS`        |
-| The WASM code traps (for example `unreachable`, division by zero, an out-of-bounds memory access, or a `memory.grow` past the limit in [§3.4.1](#341-memory-limits)).                       | `tecFAILED_PROCESSING` |
-| The WASM code calls a host function, and the module does not export a memory (reserved code `NoMemExported`).                                                                               | `tecFAILED_PROCESSING` |
-| The module does not instantiate (see [§3.2.2](#322-module-validation)).                                                                                                                     | `tecFAILED_PROCESSING` |
-| A host function cannot serve the call (reserved codes `InternalFatal` and `Unimplemented`), or the module reaches execution without passing the checks in [§3.2.2](#322-module-validation). | `tecINTERNAL`          |
+| Condition                                                                                                                                                                                                             | Result                 |
+| :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
+| The gas budget is used up, by WASM instructions or by the gas cost of a host function call.                                                                                                                           | `tecOUT_OF_GAS`        |
+| The WASM code traps (for example `unreachable`, division by zero, an out-of-bounds memory access, or a `memory.grow` past the limit in [§3.4.1](#341-memory-limits)).                                                 | `tecFAILED_PROCESSING` |
+| The WASM code calls a host function, and the module does not export a memory (reserved code `NoMemExported`).                                                                                                         | `tecFAILED_PROCESSING` |
+| The module does not instantiate (see [§3.2.2](#322-module-validation)).                                                                                                                                               | `tecFAILED_PROCESSING` |
+| A host function cannot serve the call (reserved codes `InternalFatal` and `Unimplemented`), the module reaches execution without passing the checks in [§3.2.2](#322-module-validation), or the runtime itself fails. | `tecINTERNAL`          |
 
-The gas used is recorded for a completed run, for `tecOUT_OF_GAS`, and for `tecFAILED_PROCESSING`. It is not recorded for `tecINTERNAL`, because that result is a fault in `xrpld`, not in the WASM code.
+The gas used is recorded for a completed run, for `tecOUT_OF_GAS` (as the full gas budget), and for `tecFAILED_PROCESSING`. It is not recorded for `tecINTERNAL`, because that result is a fault in `xrpld`, not in the WASM code.
 
 ### 3.3. Execution Limits
 
-There are three methods of ensuring that the WASM code does not take too many resources. Each is a field of the `FeeSettings` ledger entry defined in [XLS-100](../XLS-0100-smart-escrows/README.md):
+There are three methods of ensuring that the WASM code does not take too many resources. Each is a field of the `FeeSettings` ledger entry defined in [XLS-100 §3.3.2](../XLS-0100-smart-escrows/README.md#332-fields):
 
 - A size limit to the WASM code: `BytecodeSizeLimit`
 - A computation limit: `GasLimit`
 - A price for each unit of gas: `GasPrice`
 
-All of these parameters are UNL-votable (through fee voting), so that they do not need a separate amendment to be modified.
+All of these parameters are UNL-votable (through fee voting), so that they do not need a separate amendment to be modified. A `BytecodeSizeLimit` of `0` stops new uploads of WASM code, and a `GasLimit` of `0` stops both uploads and execution (see [XLS-100 §3.3.2](../XLS-0100-smart-escrows/README.md#332-fields)).
 
 ### 3.4. Memory Management
 
@@ -222,7 +222,7 @@ This section includes ledger header data, amendments, and fees.
 | `amendment_enabled(`<br/>&emsp;`amendment_ptr: i32,`<br/>&emsp;`amendment_len: i32`<br />`)` | Check if a given amendment is enabled.             | 100      |
 | `base_fee(`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`            | Get the current transaction base fee.              | 60       |
 
-`parent_ldgr_hash` writes 32 bytes. `base_fee` writes the base fee in drops.
+`parent_ldgr_hash` writes 32 bytes. `base_fee` writes the base fee in drops. If the base fee does not fit in 32 bits, the run stops with `tecINTERNAL`.
 
 `amendment_enabled` returns `1` if the amendment is enabled and `0` if it is not. The input is the 32-byte amendment ID or the amendment name. A 32-byte input that is not the ID of an enabled amendment is also tried as a name. A name longer than 64 bytes gives `DataFieldTooLarge`. A name that is not a known amendment gives `0`.
 
@@ -254,9 +254,9 @@ The `*_field` and `*_inner` functions write the value of the field in this forma
 | `Issue` that holds an MPT                        | The 24-byte MPT issuance ID                              |
 | All other types (for example `Amount`, `Number`) | The canonical binary serialization, with no field header |
 
-An object, array, or `Vector256` field gives `NotLeafField`. A `Blob` longer than 1024 bytes gives `DataFieldTooLarge`.
+A field that is not present gives `FieldNotFound`. An object, array, or `Vector256` field gives `NotLeafField`. A `Blob` longer than 1024 bytes gives `DataFieldTooLarge`.
 
-The `*_arr_len` and `*_inner_arr_len` functions return the number of elements in an array or `Vector256` field. A field of another type gives `NoArray`.
+The `*_arr_len` and `*_inner_arr_len` functions return the number of elements in an array or `Vector256` field. A field of another type gives `NoArray`, and an array field that is not present gives `FieldNotFound`.
 
 For the functions that read the current ledger object, a current ledger object that does not exist gives `LedgerObjNotFound`.
 
@@ -283,7 +283,7 @@ Fetch data from any other ledger object
 | `le_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`field: i32`<br />`)`                                                                                                 | Get the length of an array field from any ledger object.                                                                                                          | 40       |
 | `le_inner_arr_len(`<br/>&emsp;`cache_num: i32,`<br/>&emsp;`locator_ptr: i32,`<br/>&emsp;`locator_len: i32`<br />`)`                                                       | Get the length of an inner array field from any ledger object.                                                                                                    | 70       |
 
-`cache_le` gives `SlotOutRange` if `cache_num` is less than `0` or more than `256`, `SlotsFull` if `cache_num` is `0` and no slot is free, and `LedgerObjNotFound` if the ledger object does not exist. A non-zero `cache_num` replaces the object in that slot. The other functions give `SlotOutRange` if `cache_num` is not from `1` to `256`, and `EmptySlot` if the slot has no object.
+`cache_le` gives `SlotOutRange` if `cache_num` is less than `0` or more than `256`, `SlotsFull` if `cache_num` is `0` and no slot is free, and `LedgerObjNotFound` if the ledger object does not exist. A non-zero `cache_num` replaces the object in that slot. If the ledger object does not exist, that slot becomes empty. The other functions give `SlotOutRange` if `cache_num` is not from `1` to `256`, and `EmptySlot` if the slot has no object.
 
 #### 3.5.5. Ledger Entry IDs
 
@@ -346,10 +346,10 @@ Fetch information about NFTs.
 
 Miscellaneous utility functions.
 
-| Function Signature                                                                                                                                                                                          | Description                                                                                                              | Gas Cost |
-| :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------- |
-| `check_sig(`<br/>&emsp;`message_ptr: i32,`<br/>&emsp;`message_len: i32,`<br/>&emsp;`signature_ptr: i32,`<br/>&emsp;`signature_len: i32,`<br/>&emsp;`pubkey_ptr: i32,`<br/>&emsp;`pubkey_len: i32,`<br />`)` | Check the validity of a signature. Returns a `0` for invalid and `1` for valid. Supports both `ED25519` and `SECP256K1.` | 35000    |
-| `sha512_half(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                  | Calculate the `sha512` half hash of provided data.                                                                       | 2000     |
+| Function Signature                                                                                                                                                                                         | Description                                                                                                              | Gas Cost |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------- |
+| `check_sig(`<br/>&emsp;`message_ptr: i32,`<br/>&emsp;`message_len: i32,`<br/>&emsp;`signature_ptr: i32,`<br/>&emsp;`signature_len: i32,`<br/>&emsp;`pubkey_ptr: i32,`<br/>&emsp;`pubkey_len: i32`<br />`)` | Check the validity of a signature. Returns a `0` for invalid and `1` for valid. Supports both `ED25519` and `SECP256K1.` | 35000    |
+| `sha512_half(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                 | Calculate the `sha512` half hash of provided data.                                                                       | 2000     |
 
 `check_sig` gives `InvalidParams` if the public key is not a valid `ED25519` or `SECP256K1` key. `sha512_half` writes 32 bytes.
 
@@ -365,7 +365,7 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | `float_from_int(`<br/>&emsp;`in_int: i64,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                                                    | Create a float in xrpld format from a 64-bit signed integer.                                                                                                                                                         | 100      |
 | `float_from_uint(`<br/>&emsp;`in_uint_ptr: i32,`<br/>&emsp;`in_uint_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                | Create a float in xrpld format from a 64-bit unsigned integer with little-endian encoding.                                                                                                                           | 130      |
-| `float_from_stamount(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                      | Create a float in xrpld format from a serialized `STAmount` (XRP, IOU, or MPT). `in_buf` must hold exactly one `STAmount`, else the function returns `InvalidParams`.                                                | 150      |
+| `float_from_stamount(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                      | Create a float in xrpld format from a serialized `STAmount` (XRP, IOU, or MPT). `in_buf` must hold exactly one `STAmount` with a valid XRP or MPT value, else the function returns `InvalidParams`.                  | 150      |
 | `float_from_stnumber(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                      | Create a float in xrpld format from a serialized `STNumber`. `in_buf` must hold exactly the 12-byte `STNumber` value (8-byte mantissa, 4-byte exponent, no field header), else the function returns `InvalidParams`. | 150      |
 | `float_from_mant_exp(`<br/>&emsp;`mantissa: i64,`<br/>&emsp;`exponent: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                  | Create a float in xrpld format from a mantissa and an exponent.                                                                                                                                                      | 100      |
 | `float_to_mant_exp(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`mantissa_out_buf: i32,`<br/>&emsp;`mantissa_out_len: i32,`<br/>&emsp;`exponent_out_buf: i32,`<br/>&emsp;`exponent_out_len: i32`<br />`)` | Extract the mantissa (i64) and exponent (i32) from a float, both little-endian.                                                                                                                                      | 130      |
@@ -449,7 +449,7 @@ The 12-byte XFloat format is strictly an in-memory buffer convention for passing
 
 Output debug info to the `xrpld` debug log (if trace logging is enabled).
 
-`trace` has no return value, so the WASM code is not told of any error. If the message and data together are more than 1024 bytes, nothing is logged. Nothing is logged also if the message is not valid UTF-8, if `data_type` is not in the table below, or if the data does not hold the type that `data_type` names (for example, `data_type` `1` with data that is not 8 bytes). The gas cost is charged in all cases. `data_type` selects how `data` is written to the log:
+`trace` has no return value, so the WASM code is not told of any error. If the message and data together are more than 1024 bytes, nothing is logged. Nothing is logged also if the message is not valid UTF-8, if `data_type` is not in the table below, or if the data does not hold the type that `data_type` names (for example, `data_type` `1` with data that is not 8 bytes). The exception is `data_type` `3`: an `XFloat` that does not decode is logged as `Invalid data:` followed by its bytes in hex. The gas cost is charged in all cases. `data_type` selects how `data` is written to the log:
 
 | `data_type` | Data                                                  |
 | :---------- | :---------------------------------------------------- |
@@ -774,6 +774,8 @@ Use `float_from_stnumber` (see [§3.5.8](#358-floats)):
 
 ### D.1. XFloat Example Usage
 
+This example shows the calls only. It leaves out the `host_lib` import declarations, the `unsafe` blocks around the host calls, and the panic handler that a `no_std` module needs.
+
 ```rust
 #![no_std]
 #![no_main]
@@ -819,8 +821,8 @@ pub extern "C" fn finish() -> i32 {
     return 0;
   }
 
-let mantissa:i64 = i64::from_le_bytes(mantissa_result);
-let exponent:i32 = i32::from_le_bytes(exponent_result);
+  let mantissa: i64 = i64::from_le_bytes(mantissa_result);
+  let exponent: i32 = i32::from_le_bytes(exponent_result);
 
   1 // Success
 }
