@@ -111,4 +111,4 @@ At an integer scale, rounding the target principal to nearest can leave the prin
 
 ## 5. Security Considerations
 
-The `lsfMPTCanTransfer` waiver applies only to `LoanBrokerCoverWithdraw`. Freeze, authorization and other transfer checks still apply. The amortization changes alter how each payment is split, not the total the Borrower owes, and every component remains capped by the outstanding amounts.
+The `lsfMPTCanTransfer` waiver in the failure checks applies only to `LoanBrokerCoverWithdraw`. The invariant waiver also covers `LoanPay`. Freeze, authorization and other transfer checks still apply. The amortization changes alter how each payment is split, not the total the Borrower owes, and every component remains capped by the outstanding amounts.

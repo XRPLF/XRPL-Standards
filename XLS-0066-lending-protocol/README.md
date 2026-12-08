@@ -218,7 +218,7 @@ The `LoanBroker` object costs two owner reserves for the account creating it: on
 1. All Loans associated with the LoanBroker must be deleted first.
 2. The LoanBroker must have no outstanding debt owed to the Vault.
 
-Any remaining First-Loss Capital is automatically transferred back to the broker owner upon deletion. The deletion will fail if the broker owner is deep frozen for the asset, preventing the return of funds.
+Any remaining First-Loss Capital is automatically transferred back to the broker owner upon deletion. The deletion fails if the cover cannot be paid out; see [§3.4.3.2](#3432-protocol-level-failures) checks 5 to 7.
 
 **Account Deletion Blocker:** Yes. This object must be deleted before its owner account can be deleted.
 
@@ -235,15 +235,17 @@ The `LoanBroker` _pseudo-account_ can be frozen or locked by the asset Issuer. T
 
 **Freeze on the _pseudo-account_:**
 
-- Prevents the LoanBroker from creating new Loans (`LoanSet` fails), because the Vault _pseudo-account_ cannot transfer funds through a frozen intermediary.
 - Prevents withdrawing First-Loss Capital (`LoanBrokerCoverWithdraw` fails).
 - Does **not** prevent existing Loans from being paid. Borrower payments flow directly to the Vault _pseudo-account_ and do not require the LoanBroker _pseudo-account_ to send funds.
-- Does **not** prevent depositing additional First-Loss Capital (`LoanBrokerCoverDeposit` succeeds as long as the _pseudo-account_ is not deep frozen).
+- Does **not** prevent the LoanBroker from creating new Loans. The principal goes from the Vault _pseudo-account_ to the Borrower directly.
+- Before `fixCleanup3_3_0`: Does **not** prevent depositing additional First-Loss Capital (`LoanBrokerCoverDeposit` succeeds as long as the _pseudo-account_ is not deep frozen).
+- `fixCleanup3_3_0`: Prevents depositing First-Loss Capital (`LoanBrokerCoverDeposit` fails). See [XLS-66.3](./66.3-fix-cleanup-3_3_0/README.md).
 
 **Deep Freeze on the _pseudo-account_:**
 
 - All effects of a regular freeze, plus:
-- Prevents Loan payments (`LoanPay` fails), because payments cannot be received by the deep-frozen _pseudo-account_ for fee routing.
+- Prevents the LoanBroker from creating new Loans (`LoanSet` fails), because the _pseudo-account_ is the fallback destination for `LoanPay` fees.
+- Prevents Loan payments (`LoanPay` fails) only when the fee goes to the _pseudo-account_: the cover is below the minimum, or the LoanBroker owner is deep frozen or not authorized for the asset. See [§3.11.4.2](#31142-protocol-level-failures) check 10.
   - A Deep Freeze does not affect Loan payment schedule.
 - Prevents depositing First-Loss Capital (`LoanBrokerCoverDeposit` fails), because the _pseudo-account_ cannot receive funds.
 
@@ -255,7 +257,7 @@ The `LoanBroker` _pseudo-account_ can be frozen or locked by the asset Issuer. T
 
 **Global Freeze:**
 
-- Prevents all Loan creation, Loan payments, and First-Loss Capital deposits/withdrawals for the affected asset.
+- Prevents all Loan creation, Loan payments, and First-Loss Capital deposits/withdrawals for the affected asset, except a First-Loss Capital withdrawal to the issuer.
 
 #### 3.1.8. Invariants
 
@@ -986,6 +988,7 @@ This transaction uses the standard transaction fee.
 
 1. Decrease `LoanBroker.CoverAvailable` by `Amount`.
 2. Transfer `Amount` from the broker _pseudo-account_ to the `Destination`, or to the submitting account if `Destination` is not specified (transfer fee waived):
+   - If the funds go to the submitting account and it has no holding of `Vault.Asset`, first create a trust line or `MPToken` for it and increase its `OwnerCount` by 1.
    - If the `Vault(LoanBroker(LoanBrokerID).VaultID).Asset` is `XRP`:
      - Decrease the `Balance` field of `LoanBroker` _pseudo-account_ `AccountRoot` by `Amount`.
      - If `Destination` field is not specified:
@@ -1459,7 +1462,7 @@ This transaction uses the standard transaction fee.
 
 #### 3.10.2. Flags
 
-`LoanManage` transaction `Flags` are mutually exclusive. Any other flag, other than the universal flags, fails with `temINVALID_FLAG`. A `LoanManage` with none of these flags passes the checks and changes nothing.
+`LoanManage` transaction `Flags` are mutually exclusive. Any other flag, other than the universal flags, fails with `temINVALID_FLAG`. A `LoanManage` with none of these flags passes the checks and changes nothing, except the `fixCleanup3_1_3` normalization ([XLS-66.1](./66.1-fix-cleanup-3_1_3/README.md)).
 
 | Flag Name        |  Flag Value  | Description                                    |
 | ---------------- | :----------: | :--------------------------------------------- |
