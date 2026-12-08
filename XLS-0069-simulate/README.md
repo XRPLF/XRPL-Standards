@@ -87,7 +87,7 @@ The server fills in `Sequence` and `Fee` from the current open ledger and the tr
 
 The server applies the transaction to a copy of the current open ledger, in dry-run mode. The server does not change the open ledger, does not add the transaction to the transaction queue, and does not relay the transaction to other servers.
 
-The server runs the same checks as `submit` (preflight, preclaim, and the transactor). It also runs the invariant checks, so the result can be `tecINVARIANT_FAILED` or `tefINVARIANT_FAILED`.
+The server runs the same checks as `submit` (preflight, preclaim, and the transactor), except for the signature rules in §2.1.1. In `LoanSet` with a `CounterpartySignature`, preflight also does not check that `LoanBrokerID` is not zero. The server also runs the invariant checks, so the result can be `tecINVARIANT_FAILED` or `tefINVARIANT_FAILED`.
 
 If preflight fails, the result is the preflight result. Otherwise, if the transaction cannot go directly into the open ledger, the result is `telCAN_NOT_QUEUE`. For example, this occurs if `Account` does not exist in the open ledger, if `Sequence` is not the current `Sequence` of `Account`, or if `Fee` is less than the fee that the open ledger requires.
 
