@@ -332,10 +332,12 @@ The `MPToken` object represents the amount of shares held by a depositor. It is 
 
 The `MPToken` values should be set as per [XLS-33 §3.2.2](../XLS-0033-multi-purpose-tokens/README.md#322-fields).
 
-| **Condition**     | **Transferable**   | **Non-Transferable** |
-| ----------------- | ------------------ | -------------------- |
-| **Public Vault**  | No Flags           | `lsfMPTAuthorized`   |
-| **Private Vault** | `lsfMPTAuthorized` | `lsfMPTAuthorized`   |
+A depositor's `MPToken` is created with no flags, also when a permissioned domain authorizes the depositor. Only the `MPToken` of the `Owner` of a private Vault has `lsfMPTAuthorized` set.
+
+| **Condition**     | **Transferable**                                   | **Non-Transferable**                               |
+| ----------------- | -------------------------------------------------- | -------------------------------------------------- |
+| **Public Vault**  | No Flags                                           | No Flags                                           |
+| **Private Vault** | No Flags; `lsfMPTAuthorized` for the `Vault.Owner` | No Flags; `lsfMPTAuthorized` for the `Vault.Owner` |
 
 #### 3.1.11. Exchange Algorithm
 
@@ -759,6 +761,8 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 4. `Vault.AssetsTotal` is greater than zero. (`tecHAS_OBLIGATIONS`)
 5. `MPTokenIssuance(Vault.ShareMPTID).OutstandingAmount` is greater than zero (outstanding shares remain). (`tecHAS_OBLIGATIONS`)
 6. After the holdings and the share `MPTokenIssuance` are removed, the _pseudo-account_ still has an `OwnerDirectory`, a non-zero XRP `Balance` or a non-zero `OwnerCount`. (`tecHAS_OBLIGATIONS`)
+7. The _pseudo-account_'s `RippleState` or `MPToken` for `Vault.Asset` has a non-zero balance, or its XRP `Balance` is non-zero when `Vault.Asset` is XRP. (`tecHAS_OBLIGATIONS`)
+8. The _pseudo-account_ has no `RippleState` or `MPToken` for `Vault.Asset`, and `Vault.Asset` is not XRP. (`tecOBJECT_NOT_FOUND`)
 
 #### 3.4.4. State Changes
 
@@ -1231,9 +1235,9 @@ _None._
 
    4. If the `Vault.Asset` is an `IOU`:
       1. The `lsfGlobalFreeze` flag is set on the issuing account (the asset is frozen).
-      2. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the payer account.
-      3. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the destination account.
-      4. The `lsfHighFreeze` or `lsfLowFreeze` flag is set on the `RippleState` object between the Asset `Issuer` and the `pseudo-account`.
+      2. The freeze flag of the Asset `Issuer` (`lsfHighFreeze` if the `Issuer` is the high account, else `lsfLowFreeze`) is set on the `RippleState` object between the Asset `Issuer` and the payer account.
+      3. The freeze flag of the Asset `Issuer` (`lsfHighFreeze` if the `Issuer` is the high account, else `lsfLowFreeze`) is set on the `RippleState` object between the Asset `Issuer` and the destination account.
+      4. The freeze flag of the Asset `Issuer` (`lsfHighFreeze` if the `Issuer` is the high account, else `lsfLowFreeze`) is set on the `RippleState` object between the Asset `Issuer` and the `pseudo-account`.
 
    5. The payer or the destination is not authorized for `Vault.Asset`, unless it is the issuer of `Vault.Asset`:
       1. For an `MPT`: the account has no `MPToken` for `Vault.Asset`, or the issuance has `lsfMPTRequireAuth` set and the `MPToken` is not authorized.
