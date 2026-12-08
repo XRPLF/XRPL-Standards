@@ -592,7 +592,7 @@ These fields apply to any transaction affected by Deposit Authorization. The `Cr
 Later amendments add the same field, with the same rules, to other transactions:
 
 - `VaultWithdraw` (`fixCleanup3_4_0`, [XLS-65.5 §3.3](../XLS-0065-single-asset-vault/65.5-fix-cleanup-3_4_0/README.md#33-transaction-vaultwithdraw))
-- `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5 §3.4](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#34-transaction-loanbrokercoverwithdraw))
+- `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5 §3.4](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#34-transaction-loanbrokercoverwithdraw)). It and `VaultWithdraw` run check 5 of [§3.7.3.2](#3732-protocol-level-failures) in preclaim, before check 4. Thus, if the destination has not preauthorized the transaction, it fails with `tecNO_PERMISSION` and does not delete expired credentials. If the destination is the `Account`, checks 4 and 5 do not apply.
 - `ConfidentialMPTSend` (`ConfidentialTransfer`, [XLS-96 §3.7.2](../XLS-0096-confidential-mpt/README.md#372-fields)). It runs check 5 of [§3.7.3.2](#3732-protocol-level-failures) before check 4. Thus, if the destination has not preauthorized the transaction, it fails with `tecNO_PERMISSION` and does not delete expired credentials.
 
 #### 3.7.1. Fields
@@ -615,7 +615,7 @@ If a credential isn't valid, the transaction fails.
 
 ##### 3.7.3.1. Data Verification
 
-1. `CredentialIDs` is included and the `Credentials` amendment is not enabled. (`temDISABLED`)
+1. `CredentialIDs` is included and the `Credentials` amendment is not enabled. For `VaultWithdraw` and `LoanBrokerCoverWithdraw`, also if `fixCleanup3_4_0` is not enabled. (`temDISABLED`)
 2. `CredentialIDs` is empty or has more than 8 entries. (`temMALFORMED`)
 3. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.6](./70.6-fix-cleanup-3_4_0/README.md).
 4. There are duplicates in the list of `CredentialIDs`. (`temMALFORMED`)
