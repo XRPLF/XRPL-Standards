@@ -829,7 +829,7 @@ The `simulate` RPC does not support `Batch` ([XLS-69 §2.1.3](../XLS-0069-simula
 
 - The inner transaction local checks in §2.1.4 are `passesLocalChecks`.
 - The batch hash prefix in §2.2.1.2.2 is `HashPrefix::Batch`, and the multi-signing suffix is `finishMultiSigningData`.
-- In §2.2.4.1, "before any transaction check runs" (items 6.2 to 6.4) means before `preflight`, and an inner transaction's own Data Verification checks (item 8.14) are its `preflight` checks. Item 1 is `invokePreflight`, items 2 to 5 are `preflight1`, items 6 to 9 are `Batch::preflight`, item 10 is `preflight2`, and items 11 and 12 are `preflightSigValidated`.
+- In §2.2.4.1, "before any transaction check runs" (items 6.2 to 6.4) means before `preflight`, and an inner transaction's own Data Verification checks (item 8.14) are its `preflight` checks. Item 1 is `invokePreflight`, items 2 to 4 are `preflight1`, items 5 to 8 are `Batch::preflight`, item 9 is `preflight2`, and items 10 and 11 are `preflightSigValidated`.
 - The Protocol-Level Failures in §2.2.4.2 are `Batch::checkSeqProxy`, `Batch::checkSign`, and `Batch::preclaim` errors. Item 3.1 is a backup to the `preflight` checks.
 - §2.2.3 is `Batch::calculateBaseFee`. §2.2.5 is `applyBatchTransactions` in `apply.cpp`. The open ledger count is `OpenView::addInnerTxCount`.
 - No invariant checker tests `Batch` itself: `Batch::visitInvariantEntry` and `Batch::finalizeInvariants` are empty. Each inner transaction runs the standard invariant checks for its own type. The transactor checks in §2.2.4 enforce the `Batch` rules.
