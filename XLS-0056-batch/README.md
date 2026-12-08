@@ -282,9 +282,9 @@ The checks run in this order. A check that names an amendment applies only when 
    8. It has a `CounterpartySignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`).
    9. It has a `CounterpartySignature` field that includes `Signers` (`temBAD_SIGNER`).
    10. It has a `CounterpartySignature` field with a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-   11. `Sponsor`: It has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`). See [XLS-56.1](./56.1-sponsor/README.md).
+   11. It has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`). This check applies with or without the `Sponsor` amendment. See [XLS-56.1](./56.1-sponsor/README.md).
    12. It has a `Fee` that is not XRP or is not 0 (`temBAD_FEE`).
-   13. `Sponsor`: It has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`). See [XLS-56.1](./56.1-sponsor/README.md).
+   13. It has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`). This check applies with or without the `Sponsor` amendment. See [XLS-56.1](./56.1-sponsor/README.md).
    14. It fails its own Data Verification checks (i.e. is invalid, irrespective of ledger state) (`temINVALID_INNER_BATCH`). This includes a pseudo-transaction, because a pseudo-transaction cannot have the `tfInnerBatchTxn` flag.
    15. It has `TicketSequence` set and a non-zero `Sequence` (`temSEQ_AND_TICKET`).
    16. It has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`). In other words, exactly one of the two must be used: a ticketed inner transaction sets `TicketSequence` and `Sequence: 0`, and a sequence-based inner transaction sets a non-zero `Sequence` and omits `TicketSequence`.
