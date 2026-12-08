@@ -132,7 +132,7 @@ The permission checks in [Failure Conditions](#333-failure-conditions) enforce t
 - `LedgerEntryTypesMatch`: a modified entry keeps its `LedgerEntryType`, and each new entry has a known type.
 - `AccountRootsDeletedClean`: after `AccountDelete`, the deleted account has no owner directory left, so no `Delegate` object links to it.
 - `SponsorshipOwnerCountsMatch` (with `Sponsor`): the owner counts of the sponsor and the `Account` match the sponsored `Delegate` objects (see [XLS-75.2](./75.2-sponsor/README.md)).
-- `ValidPseudoAccounts` (with `fixCleanup3_5_0`): the owner directory of a pseudo-account does not link a `Delegate` object (see [XLS-75.4](./75.4-fix-cleanup-3_5_0/README.md)).
+- `ValidPseudoAccounts` (with `fixCleanup3_5_0`): the transaction cannot add a `Delegate` object to the owner directory of a pseudo-account (see [XLS-75.4](./75.4-fix-cleanup-3_5_0/README.md)).
 
 #### 3.1.7. RPC Name
 
@@ -205,7 +205,7 @@ This transaction uses the standard transaction fee.
 1. `Authorize` account does not exist. (`tecNO_TARGET`)
 2. `Authorize` account is a pseudo-account. (`tecPSEUDO_ACCOUNT`)
 3. `Permissions` is empty (trying to delete the `Delegate` object), but the `Delegate` object does not exist. (`tecNO_ENTRY`)
-4. The `Delegate` object does not exist, and the `Account` does not have the reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
+4. The `Delegate` object does not exist, and the `Account` balance before the transaction fee is less than the reserve for one more owned object. (`tecINSUFFICIENT_RESERVE`)
 5. The `Delegate` object does not exist, and the owner directory of the `Account` or of the `Authorize` account cannot take another entry. (`tecDIR_FULL`)
 
 ##### 3.2.3.3. Non-Delegable Transactions
