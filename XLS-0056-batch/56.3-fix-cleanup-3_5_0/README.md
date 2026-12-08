@@ -37,7 +37,7 @@ In `ALLORNOTHING` mode, one failed inner transaction makes the whole batch fail 
 
 ##### 3.1.1.1. Data Verification
 
-Add to parent [§2.2.4.1](../README.md#2241-data-verification), for each `BatchSigners` entry, as item 11.4:
+Add to parent [§2.2.4.1](../README.md#2241-data-verification), for each `BatchSigners` entry, as item 10.4:
 
 - `BatchV1_1`: The check does not apply.
 - `fixCleanup3_5_0`: The entry has a `Signers` field and a `SigningPubKey` field that is empty (`temBAD_SIGNATURE`). A multi-signing entry must omit `SigningPubKey`.

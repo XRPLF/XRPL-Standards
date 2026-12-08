@@ -29,10 +29,10 @@ Vault and lending workflows combine several transactions, for example creating a
 
 #### 3.1.1. Failure Conditions
 
-Change parent [§2.2.4.1](../README.md#2241-data-verification) item 9.3:
+Change parent [§2.2.4.1](../README.md#2241-data-verification) item 8.3:
 
 - `BatchV1_1`: An inner transaction of type `VaultCreate`, `VaultSet`, `VaultDelete`, `VaultDeposit`, `VaultWithdraw`, `VaultClawback`, `LoanBrokerSet`, `LoanBrokerDelete`, `LoanBrokerCoverDeposit`, `LoanBrokerCoverWithdraw`, `LoanBrokerCoverClawback`, `LoanSet`, `LoanDelete`, `LoanManage`, or `LoanPay` fails the `Batch` with `temINVALID_INNER_BATCH`.
-- `LendingProtocolV1_2`: The check does not apply. These inner transactions go through the other parent item 9 checks, as any other inner transaction does.
+- `LendingProtocolV1_2`: The check does not apply. These inner transactions go through the other parent item 8 checks, as any other inner transaction does.
 
 ## 4. Rationale
 

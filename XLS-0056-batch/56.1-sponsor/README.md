@@ -36,9 +36,9 @@ Add to parent [§2.2.4.1](../README.md#2241-data-verification):
 - `BatchV1_1`: The checks do not apply. Before the `Sponsor` amendment, a transaction with a `Sponsor`, `SponsorFlags`, or `SponsorSignature` field fails with `temDISABLED` (parent item 4.1).
 - `Sponsor`:
   - Item 4.2. The outer transaction has `SponsorFlags` with `spfSponsorReserve` set (`temINVALID_FLAG`). The common sponsor checks reject it, because `Batch` is not a transaction type that allows reserve sponsorship. The `Batch` checks repeat the same check after item 6.
-  - Item 9.11. An inner transaction has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
-  - Item 9.13. An inner transaction has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`).
-  - Items 11.7 and 12. The required signers include the sponsors in §3.1.1.
+  - Item 8.11. An inner transaction has a `SponsorSignature` field that includes `TxnSignature` (`temBAD_SIGNATURE`), includes `Signers` (`temBAD_SIGNER`), or has a non-empty `SigningPubKey` (`temBAD_REGKEY`).
+  - Item 8.13. An inner transaction has a `Sponsor` field and `SponsorFlags` with `spfSponsorFee` set (`temINVALID_FLAG`).
+  - Items 10.6 and 11. The required signers include the sponsors in §3.1.1.
 
 The failure conditions for a sponsored inner transaction are in [XLS-68 §3.11.5](../../XLS-0068-sponsored-fees-and-reserves/README.md#3115-failure-conditions).
 

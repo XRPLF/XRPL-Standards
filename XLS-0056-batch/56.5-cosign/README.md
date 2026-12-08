@@ -33,9 +33,9 @@ When `TransactionProposalCreate` runs the Data Verification checks of a proposed
 
 - `BatchV1_1`: No change. A `Batch` is never checked as a proposed transaction.
 - `Cosign`:
-  - Item 9.14. Each inner transaction runs its own Data Verification checks in the same proposal mode. The checks that require a signature to be present (for example, the `SponsorSignature` of an account-level `SponsorshipTransfer`) do not apply.
-  - Item 10. The outer signature and the `BatchSigners` signatures are not verified.
-  - Items 11 and 12. The checks do not apply. The `BatchSigners` entries are checked when the completed `Batch` is submitted.
+  - Item 8.14. Each inner transaction runs its own Data Verification checks in the same proposal mode. The checks that require a signature to be present (for example, the `SponsorSignature` of an account-level `SponsorshipTransfer`) do not apply.
+  - Item 9. The outer signature and the `BatchSigners` signatures are not verified.
+  - Items 10 and 11. The checks do not apply. The `BatchSigners` entries are checked when the completed `Batch` is submitted.
 
 A completed `Batch` that is submitted from a proposal is an ordinary transaction. All parent checks apply to it.
 
