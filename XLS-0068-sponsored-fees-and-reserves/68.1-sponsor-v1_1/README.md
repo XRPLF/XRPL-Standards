@@ -137,9 +137,58 @@ Creating the optional `Sponsorship` object in the same transaction removes the w
 
 The all-zero `Destination` is rejected with `temDST_NEEDED`, as `Payment` rejects it. An `AccountRoot` at the all-zero address could never submit a transaction, because a transaction with an all-zero `Account` is rejected, so its reserve would be locked permanently.
 
-## 5. Integration Considerations
+## 5. Test Plan
 
-### 5.1. Wallets
+This plan covers `SponsoredAccountCreate` only. The tests for the transactions and ledger entries of the original `Sponsor` amendment are in [XLS-68 §6](../README.md#6-test-plan).
+
+### 5.1. Amendment Gating
+
+- With `Sponsor` or `SponsorV1_1` disabled, the transaction fails with `temDISABLED`.
+
+### 5.2. Data Verification
+
+- Each failure in [§3.1.4.1](#3141-data-verification): an all-zero `Destination` (`temDST_NEEDED`), `Destination` equal to `Account` (`temDST_IS_SRC`), a non-XRP or non-positive `FeeAmount` or `MaxFee` (`temBAD_AMOUNT`), `RemainingOwnerCount` of `0` (`temINVALID`), `MaxFee` without `FeeAmount` or `RemainingOwnerCount` (`temMALFORMED`), and `spfSponsorReserve` in `SponsorFlags` (`temINVALID_FLAG`).
+- An MPT amount in `FeeAmount` or `MaxFee` is rejected.
+
+### 5.3. Account Creation
+
+- Without `FeeAmount` and `RemainingOwnerCount`: the new account has `Balance` `0` and `Sponsor` set to `tx.Account`, the sponsor's `SponsoringAccountCount` increases by one, no `Sponsorship` object is created, and the sponsor's `OwnerCount` is unchanged.
+- With `FeeAmount`, `MaxFee` and `RemainingOwnerCount`: a `Sponsorship` object is also created with those values and `Flags` `0`, in the owner directories of both accounts; the sponsor's `OwnerCount` increases by one and its `Balance` decreases by `FeeAmount` and the transaction fee.
+- The new account, which holds no XRP, submits a fee-sponsored transaction (`spfSponsorFee`) paid from `Sponsorship.FeeAmount`.
+- A `SponsoredAccountCreate` whose own fee is sponsored (`spfSponsorFee`) charges the fee to the fee sponsor and creates the account as above.
+
+### 5.4. Protocol-Level Failures and Reserve Boundaries
+
+- `Destination` already exists: `tecDUPLICATE`.
+- A sponsor with exactly the reserve for one more `SponsoringAccountCount` plus the fee succeeds, and one drop less fails with `tecINSUFFICIENT_RESERVE`.
+- With a `Sponsorship` object, the reserve check also includes one more `OwnerCount` and `FeeAmount`: one drop below the requirement fails with `tecINSUFFICIENT_RESERVE`, and the exact requirement succeeds.
+- On every `tec` failure, only the fee is charged: no account or `Sponsorship` object is created, and the sponsor's counts are unchanged.
+
+### 5.5. Tickets and Transaction Proposals
+
+- A `SponsoredAccountCreate` that uses a ticket reserved by a `TransactionProposal` ([XLS-103](../../XLS-0103-onchain-cosigner/README.md)) deletes the proposal and the ticket, and releases the proposal's reserve against its `Owner` or its reserve sponsor.
+
+### 5.6. Invariants
+
+Each transaction-specific invariant in [§3.1.6](#316-invariants) is tested by changing the ledger state directly, and is expected to fail with `tecINVARIANT_FAILED`:
+
+- No account, an account other than `Destination`, or more than one account is created.
+- The new account's `Sponsor` is not `tx.Account`, or its `Balance` is not `0`.
+- `tx.Account`'s `SponsoringAccountCount` does not increase by one.
+- A `Sponsorship` object is missing when requested, is created when not requested, or does not match the transaction's fields.
+- An `AccountRoot` or `Sponsorship` object is deleted, an existing one other than the submitter's or the fee sponsor's is modified, or a ledger entry of a type outside [§3.1.6](#316-invariants) item 1 is touched.
+- A `TransactionProposal` is modified other than by consuming its ticket.
+- A failed transaction creates an `AccountRoot` or `Sponsorship` object.
+
+The valid outcomes, with and without a `Sponsorship` object, pass the same invariants.
+
+### 5.7. Serialization
+
+- The generated transaction wrapper and builder round-trip every field, and absent optional fields read back as absent.
+
+## 6. Integration Considerations
+
+### 6.1. Wallets
 
 An account created by `SponsoredAccountCreate`, or by a `Payment` with `tfSponsorCreatedAccount`, is sponsored without its owner signing, and can only be deleted to its sponsor ([XLS-68 §3.10](../README.md#310-transaction-accountdelete)). Wallets should:
 
@@ -147,12 +196,12 @@ An account created by `SponsoredAccountCreate`, or by a `Payment` with `tfSponso
 - Before building an `AccountDelete` for a sponsored account, tell the user that the remaining balance will be sent to the sponsor, and offer to move it out first.
 - Not fill in `Destination` from the `Sponsor` field without telling the user, for example by retrying a failed delete with the sponsor's address.
 
-## 6. Security Considerations
+## 7. Security Considerations
 
 At creation, the sponsor takes on one base reserve for the new account and, if a `Sponsorship` object is created, one object reserve for it. `FeeAmount`, if present, is deducted from the sponsor's balance and stored in that object. `MaxFee`, when present, caps what a single sponsored transaction may draw from `FeeAmount`. The reserve check in [§3.1.4.2](#3142-protocol-level-failures) ensures the sponsor meets this creation-time reserve requirement after any transaction fee it pays and `FeeAmount` are deducted.
 
 `RemainingOwnerCount` additionally authorizes up to that many future object reserves. Because the `Sponsorship` object's require-sign flags are unset ([§3.1.5](#315-state-changes)), the new account can use this allowance without further sponsor signatures. Each use increases the sponsor's `SponsoringOwnerCount` ([XLS-68 §3.6.4.2](../README.md#3642-reserve-sponsorship-state-changes)), and therefore its reserve ([XLS-68 §3.4.5](../README.md#345-account-reserve-calculation)). This allowance is not reserved at creation: the sponsor's reserve is checked each time it is used ([XLS-68 §3.6.3.3](../README.md#3633-reserve-sponsorship-failures)). A sponsor should therefore count `RemainingOwnerCount` object reserves, in addition to the creation-time amounts, as XRP the new account may lock.
 
-As with `Payment`, `Destination` does not sign. Any account can create a sponsored account at an unfunded address. The new account's `Sponsor` field binds the reserve to the sponsor: if the account is later deleted, `AccountDelete` must send its remaining XRP to the sponsor ([XLS-68 §3.4.2.1](../README.md#3421-sponsor)). See [§5.1](#51-wallets) for how wallets should present this.
+As with `Payment`, `Destination` does not sign. Any account can create a sponsored account at an unfunded address. The new account's `Sponsor` field binds the reserve to the sponsor: if the account is later deleted, `AccountDelete` must send its remaining XRP to the sponsor ([XLS-68 §3.4.2.1](../README.md#3421-sponsor)). See [§6.1](#61-wallets) for how wallets should present this.
 
 The transaction-specific invariants list every ledger entry the transaction may touch. The only entries outside the new account and `Sponsorship` that it may delete are the consumed `Ticket` and the `TransactionProposal` keyed to that ticket, and the only third-party `AccountRoot`s it may modify are the fee sponsor's and those released by that proposal's deletion. A defect that modified any other account or object fails with `tecINVARIANT_FAILED`.
