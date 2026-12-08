@@ -2,12 +2,13 @@
   xls: 103
   title: On-Chain Cosigner
   description: Native on-ledger proposal and multi-signature collection for XRPL transactions.
+  implementation: https://github.com/XRPLF/rippled/pull/8205; https://github.com/XRPLF/rippled/pull/8538; https://github.com/XRPLF/rippled/pull/8130
   author: Shawn Xie (@shawnxie999), Zhiyuan Wang (@Kassaking7), Chenna Keshava B S (@ckeshava), Mayukha Vadari (@mvadari)
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/589
   created: 2026-07-14
-  updated: 2026-12-02
+  updated: 2026-12-07
 </pre>
 
 # On-Chain Cosigner
@@ -25,7 +26,7 @@ We propose:
 - Creating a `TransactionProposalSign` transaction.
 - Creating a `TransactionProposalCancel` transaction.
 
-This feature will require an amendment, tentatively titled `Cosigner`.
+This feature will require an amendment, tentatively titled `Cosign`.
 
 ## 2. Motivation
 
@@ -42,7 +43,7 @@ On-Chain Cosigner solves both problems by moving signature collection onto the l
 - The completed transaction derives its authority **solely from the signatures collected on-ledger**. Because the signatures accumulate into a standard multi-signed transaction, **anyone** can submit it through the normal transaction path — no coordinator can withhold or alter it.
 - A built-in **expiration** prevents abandoned proposals from accumulating and bounds the collection window, and requiring `TicketSequence` instead of `Sequence` (§4.2) decouples the proposal from the target account's live sequence.
 
-Multi-sign is inherently signature-heavy, and this feature is designed to compose with other signature-heavy XRPL features — [Batch (XLS-56)](../XLS-0056-batch/README.md), sponsored fees & reserves, and lending-protocol origination — where multiple parties across custodians or institutions must co-authorize a single ledger action.
+Multi-sign is inherently signature-heavy, and this feature is designed to compose with other signature-heavy XRPL features — [Batch (XLS-56 §2.2)](../XLS-0056-batch/README.md#22-transaction-batch), sponsored fees & reserves, and lending-protocol origination — where multiple parties across custodians or institutions must co-authorize a single ledger action.
 
 ## 3. Specification
 
@@ -92,9 +93,9 @@ A proposal exists as a ledger object only until it is cancelled or cleaned up. I
 
 #### 3.1.4. Composability
 
-- **Batch (XLS-56):** The proposed transaction may be a `Batch`, enabling multi-account, atomic, multi-signed settlement (e.g. end-of-day repo netting, flash-style capital operations). The outer account is authorized by `SigningFor` = the outer account (into `ProposedTransaction.Signers`); each participant account by `SigningFor` = that participant — single-signature (its own key) or multi-sign (§3.4.1). A signer authorized on several of the batch's accounts produces one `ProposalSignature` per account, since each signature is bound to its owning account. Once every participant's requirement is met the completed batch executes atomically. This is the primary motivating case for On-Chain Cosigner, since multi-account Batches otherwise require the most off-chain signature coordination.
+- **Batch ([XLS-56 §2.2](../XLS-0056-batch/README.md#22-transaction-batch)):** The proposed transaction may be a `Batch`, enabling multi-account, atomic, multi-signed settlement (e.g. end-of-day repo netting, flash-style capital operations). The outer account is authorized by `SigningFor` = the outer account (into `ProposedTransaction.Signers`); each participant account by `SigningFor` = that participant — single-signature (its own key) or multi-sign (§3.4.1). A signer authorized on several of the batch's accounts produces one `ProposalSignature` per account, since each signature is bound to its owning account. Once every participant's requirement is met the completed batch executes atomically. This is the primary motivating case for On-Chain Cosigner, since multi-account Batches otherwise require the most off-chain signature coordination. In the other direction, an ordinary `Batch` can carry a `TransactionProposalCreate` or `TransactionProposalCancel` as an inner transaction; only a _proposed_ `Batch` cannot (§3.3.3.1).
 - **Lending protocols:** A borrower can post a `LoanSet` (or equivalent) as a proposal; the lender signs on-chain as counterparty (`SigningFor` = the lender, §3.4.1) — single-key or multi-signed — which the ledger records in the proposed transaction's own `CounterpartySignature` field, while the borrower's account is authorized through `ProposedTransaction.Signers`. This turns loan origination into a trustless, asynchronous flow with no synchronous coordination.
-- **Sponsored fees & reserves (XLS-68):** A user posts a transaction carrying `Sponsor`/`SponsorFlags`; the sponsor signs on-chain (`SigningFor` = the sponsor, §3.4.1) — single-key or multi-signed — which the ledger records in the proposed transaction's own `SponsorSignature` field, co-authorizing the fee/reserve sponsorship. This is the same auxiliary-co-signature mechanism used for a `LoanSet` counterparty, and the two can be collected on the same proposal (e.g. a sponsored `LoanSet`).
+- **Sponsored fees & reserves ([XLS-68 §3.6.1.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3612-sponsorsignature)):** A user posts a transaction carrying `Sponsor`/`SponsorFlags`; the sponsor signs on-chain (`SigningFor` = the sponsor, §3.4.1) — single-key or multi-signed — which the ledger records in the proposed transaction's own `SponsorSignature` field, co-authorizing the fee/reserve sponsorship. This is the same auxiliary-co-signature mechanism used for a `LoanSet` counterparty, and the two can be collected on the same proposal (e.g. a sponsored `LoanSet`).
 
 ### 3.2. Ledger Entry: `TransactionProposal`
 
@@ -102,7 +103,7 @@ This object represents a pending multi-signature proposal. It holds the unsigned
 
 #### 3.2.1. Object Identifier
 
-**Key Space:** `0x[TBD]`
+**Key Space:** `0x0079` (`'y'`)
 
 **ID Calculation Algorithm:**
 
@@ -120,7 +121,7 @@ The trade-off: only **one** live proposal can exist per `(target account, ticket
 
 | Field Name            | Constant | Required | Internal Type | Default Value         | Description                                                                                                                                                                                                                                            |
 | --------------------- | -------- | -------- | ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LedgerEntryType`     | Yes      | Yes      | UINT16        | `TransactionProposal` | Identifies this as a `TransactionProposal` object.                                                                                                                                                                                                     |
+| `LedgerEntryType`     | Yes      | Yes      | UINT16        | `TransactionProposal` | Identifies this as a `TransactionProposal` object. The entry type value is `0x0091`.                                                                                                                                                                   |
 | `Flags`               | No       | Yes      | UINT32        | `0`                   | Flag values associated with this object. No flags are currently defined.                                                                                                                                                                               |
 | `Owner`               | Yes      | Yes      | ACCOUNT       | N/A                   | The proposer — the account that created and owns this object and pays its reserve.                                                                                                                                                                     |
 | `ProposedTransaction` | No       | Yes      | STOBJECT      | N/A                   | The proposed transaction. Immutable except for its signature fields (`Signers`; `CounterpartySignature`/`SponsorSignature` for a type that requires one; and `BatchSigners` for a `Batch`), into which collected signatures accumulate (see §3.2.2.1). |
@@ -128,6 +129,7 @@ The trade-off: only **one** live proposal can exist per `(target account, ticket
 | `OwnerNode`           | Yes      | Yes      | UINT64        | N/A                   | Hint for which page this object appears on in the owner directory.                                                                                                                                                                                     |
 | `PreviousTxnID`       | No       | Yes      | HASH256       | N/A                   | Hash of the previous transaction that modified this object.                                                                                                                                                                                            |
 | `PreviousTxnLgrSeq`   | No       | Yes      | UINT32        | N/A                   | Ledger sequence of the previous transaction that modified this object.                                                                                                                                                                                 |
+| `Sponsor`             | No       | No       | ACCOUNT       | N/A                   | The account that holds the reserve for this object, if the reserve is sponsored ([XLS-68 §3.2.1](../XLS-0068-sponsored-fees-and-reserves/README.md#321-fields)). See §3.2.4. A `SponsorshipTransfer` can add, change, or remove this field.            |
 
 ##### 3.2.2.1. `ProposedTransaction`
 
@@ -135,9 +137,9 @@ The trade-off: only **one** live proposal can exist per `(target account, ticket
 
 The proposed transaction:
 
-- **Must** be submitted unsigned: at creation its `SigningPubKey` field must be an empty string (`""`), and its `TxnSignature`, `Signers`, `CounterpartySignature`, `SponsorSignature`, and (for a `Batch`) `BatchSigners` fields must be omitted. (Fields that _define_ an auxiliary party — e.g. `Counterparty`, or `Sponsor`/`SponsorFlags` — are ordinary payload fields and must be present at creation if used; only the signature containers are collected on-chain.) This is the exact canonical form over which signers produce their signatures; the ledger populates the signature fields as they arrive. If it is a `Batch`, its `RawTransactions` must follow the XLS-56 rules for inner transactions (each unsigned, with the `tfInnerBatchTxn` flag).
-- **Must** specify a `TicketSequence` for its target account and **must not** specify `Sequence`. Requiring a ticket decouples the proposed transaction from the target account's live sequence, so unrelated target-account activity cannot invalidate the proposal while signatures are being collected (see §4.2). While the proposal exists, that ticket is **reserved**: only the proposed transaction may spend it, and any other transaction that tries fails with `terTICKET_RESERVED`. A transaction counts as the proposed transaction when every field except the signature fields matches `ProposedTransaction`, so the verbatim copy from §3.4.5 qualifies even if the submitter drops surplus signatures. This is distinct from the existing `terPRE_TICKET`, which covers a `TicketSequence` that does not yet exist; here the `Ticket` exists but is temporarily unavailable because a live proposal holds it, so a dedicated code is needed to describe that condition. Deleting the proposal (§3.2.5) lifts the reservation, which is why the code is a retriable `ter`.
-- **Must** carry a `Fee` big enough for all the signatures the proposal will collect. The payload is immutable, so the fee is fixed before anyone signs, but the minimum fee grows with each signature: `(1 + |Signers|) × base_fee` for a multi-signed transaction, plus `max(1, |CounterpartySignature.Signers|) × base_fee` if the transaction has a `Counterparty` ([XLS-66 §3.8.1.1](../XLS-0066-lending-protocol/README.md) — a single-signing counterparty still costs one `base_fee`), plus `|SponsorSignature.Signers| × base_fee` if it has a `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md) — a single-signing sponsor adds nothing, since only the nested `Signers` count toward the minimum), and `(n + 2) × base_fee + Σ inner fees` for a `Batch` carrying `n` signatures ([XLS-56 §2.2.3](../XLS-0056-batch/README.md#223-transaction-fee)). The `Fee` is therefore a **signature budget**: `TransactionProposalSign` rejects any contribution that would push the minimum above it (§3.4.3.2), which is what keeps a complete proposal submittable verbatim (§3.4.5). Declare a larger `Fee` to leave room for extra signers. The fee is paid by the transaction's normal fee payer: usually the **target account** (the proposed transaction's `Account`), but the `Delegate` if the transaction is delegated ([XLS-75](../XLS-0075-permission-delegation/README.md)), or the `Sponsor` if its fee is sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)). See §7.7.
+- **Must** be submitted unsigned: at creation its `SigningPubKey` field must be an empty string (`""`), and its `TxnSignature`, `Signers`, `CounterpartySignature`, `SponsorSignature`, and (for a `Batch`) `BatchSigners` fields must be omitted. (Fields that _define_ an auxiliary party — e.g. `Counterparty`, or `Sponsor`/`SponsorFlags` — are ordinary payload fields and must be present at creation if used; only the signature containers are collected on-chain.) This is the exact canonical form over which signers produce their signatures; the ledger populates the signature fields as they arrive. If it is a `Batch`, its `RawTransactions` must follow the rules for inner transactions in [XLS-56 §2.2.1.1](../XLS-0056-batch/README.md#2211-rawtransactions) (each unsigned, with the `tfInnerBatchTxn` flag).
+- **Must** specify a `TicketSequence` for its target account and **must not** specify `Sequence`. Requiring a ticket decouples the proposed transaction from the target account's live sequence, so unrelated target-account activity cannot invalidate the proposal while signatures are being collected (see §4.2). While the proposal exists, that ticket is **reserved**: only the proposed transaction may spend it, and any other transaction that tries fails with `terTICKET_RESERVED`. A transaction counts as the proposed transaction when every field except the signature fields matches `ProposedTransaction`, so the verbatim copy from §3.4.5 qualifies even if the submitter drops surplus signatures. The comparison ignores `SigningPubKey` and every field that the signing payload excludes: `TxnSignature`, `Signers`, `BatchSigners`, `CounterpartySignature`, `SponsorSignature`, and also `Signature` (used by `PaymentChannelClaim` and the cross-chain attestation transactions), which the account's own signature does not cover. This is distinct from the existing `terPRE_TICKET`, which covers a `TicketSequence` that does not yet exist; here the `Ticket` exists but is temporarily unavailable because a live proposal holds it, so a dedicated code is needed to describe that condition. Deleting the proposal (§3.2.5) lifts the reservation, which is why the code is a retriable `ter`.
+- **Must** carry a `Fee` big enough for all the signatures the proposal will collect. The payload is immutable, so the fee is fixed before anyone signs, but the minimum fee grows with each signature: `(1 + |Signers|) × base_fee` for a multi-signed transaction, plus `max(1, |CounterpartySignature.Signers|) × base_fee` if the transaction has a `Counterparty` ([XLS-66 §3.8.1.1](../XLS-0066-lending-protocol/README.md#3811-counterpartysignature) — a single-signing counterparty still costs one `base_fee`), plus `|SponsorSignature.Signers| × base_fee` if it has a `Sponsor` ([XLS-68 §3.6.2](../XLS-0068-sponsored-fees-and-reserves/README.md#362-transaction-fee) — a single-signing sponsor adds nothing, since only the nested `Signers` count toward the minimum), and `(n + 2) × base_fee + Σ inner fees` for a `Batch` carrying `n` signatures ([XLS-56 §2.2.3](../XLS-0056-batch/README.md#223-transaction-fee)). The `Fee` is therefore a **signature budget**: `TransactionProposalSign` rejects any contribution that would push the minimum above it (§3.4.3.2), which is what keeps a complete proposal submittable verbatim (§3.4.5). Declare a larger `Fee` to leave room for extra signers. The fee is paid by the transaction's normal fee payer: usually the **target account** (the proposed transaction's `Account`), but the `Delegate` if the transaction is delegated ([XLS-75 §3.3.1.1](../XLS-0075-permission-delegation/README.md#3311-delegate)), or the `Sponsor` if its fee is sponsored ([XLS-68 §3.6.4.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3641-fee-sponsorship-state-changes)). See §7.7.
 - **Must** be a transaction that can be independently multi-signed and submitted through the ordinary path. In particular it **must not** be:
   - a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel` (no nesting of proposals);
   - a pseudo-transaction (`EnableAmendment`, `SetFee`, `UNLModify`), which no account originates or signs; or
@@ -151,8 +153,8 @@ The target account is the proposed transaction's `Account` field. It may differ 
 Signatures are stored directly in the proposed transaction's own native signature fields — there is no separate signatures field on the proposal object. This means a **complete** proposal requires no assembly at all: the `ProposedTransaction` field is already a valid, fully-signed transaction that can be copied verbatim and submitted. Where a signature lands depends on the proposed transaction type:
 
 - **Ordinary transaction:** into `ProposedTransaction.Signers`, the [standard multi-sign `Signers` array](https://xrpl.org/docs/references/protocol/transactions/common-fields/#signers-field), authorizing the target account (the transaction's `Account`) — or, if that account signs with its own key, directly into the proposed transaction's top-level `SigningPubKey`/`TxnSignature` (§3.4.1.2).
-- **`Batch` (XLS-56):** authorization of the **outer account** (the Batch's `Account`) goes into `ProposedTransaction.Signers`; each **other participant account** (an account with inner transactions in `RawTransactions`) is authorized by an entry in `ProposedTransaction.BatchSigners`, which holds at most 24 entries. A single-signature participant's entry carries `SigningPubKey`/`TxnSignature` directly; a multi-signing participant's entry carries a nested `Signers` array. This mirrors [XLS-56 §2.2.1.2](../XLS-0056-batch/README.md).
-- **Auxiliary co-signature (e.g. [`LoanSet`, XLS-66](../XLS-0066-lending-protocol/README.md); sponsored transactions, [XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)):** a transaction that requires a second party to co-authorize carries a dedicated signature field for that party — `CounterpartySignature` for the `Counterparty`, `SponsorSignature` for the `Sponsor`. Each party's signature goes into its own field (`SigningPubKey`/`TxnSignature` for a single-signature party, or a nested `Signers` array for a multi-signing one), while the transaction's own `Account` is authorized through `ProposedTransaction.Signers` as above. A transaction may require more than one. See §3.4.1.
+- **`Batch` ([XLS-56 §2.2.1.2](../XLS-0056-batch/README.md#2212-batchsigners)):** authorization of the **outer account** (the Batch's `Account`) goes into `ProposedTransaction.Signers`; each **other participant account** (an account with inner transactions in `RawTransactions`) is authorized by an entry in `ProposedTransaction.BatchSigners`, which holds at most 24 entries. A single-signature participant's entry carries `SigningPubKey`/`TxnSignature` directly; a multi-signing participant's entry carries a nested `Signers` array. This mirrors [XLS-56 §2.2.1.2](../XLS-0056-batch/README.md#2212-batchsigners).
+- **Auxiliary co-signature (e.g. [`LoanSet`, XLS-66 §3.8.1.1](../XLS-0066-lending-protocol/README.md#3811-counterpartysignature); sponsored transactions, [XLS-68 §3.6.1.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3612-sponsorsignature)):** a transaction that requires a second party to co-authorize carries a dedicated signature field for that party — `CounterpartySignature` for the `Counterparty`, `SponsorSignature` for the `Sponsor`. Each party's signature goes into its own field (`SigningPubKey`/`TxnSignature` for a single-signature party, or a nested `Signers` array for a multi-signing one), while the transaction's own `Account` is authorized through `ProposedTransaction.Signers` as above. A transaction may require more than one. See §3.4.1.
 
 Every `Signers` array (top-level or nested in a `BatchSigner`) is kept sorted by `Account` and holds at most 32 entries (the maximum `SignerList` size). `BatchSigners` is also sorted by `Account` and holds at most 24 entries. **Weights are not stored**: a signer's weight and the relevant quorum are always read from the applicable account's `SignerList`, both when a signature is added and when the transaction is finally submitted (see §4.3). Clients compute "remaining weight to quorum" by joining the collected signatures against the relevant `SignerList`(s). §3.4.1 describes how `TransactionProposalSign` routes a signature from its `SigningFor` account and `ProposalSignature.Account`.
 
@@ -171,19 +173,20 @@ Every `Signers` array (top-level or nested in a `BatchSigner`) is kept sorted by
 
 Each increment is the standard owner-reserve amount (currently 0.2 XRP, subject to Fee Voting). There is no separate reserve mechanism: creating a proposal adds 5 (or 10) to the owner's `OwnerCount` instead of 1, and deleting it subtracts the same amount (§3.3.4, §3.4.4, §3.5.5).
 
+The reserve can be sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)). If the `TransactionProposalCreate` is reserve-sponsored, the `Owner`'s `OwnerCount` and `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` each increase by 5 (or 10), and the object records the sponsor in its `Sponsor` field. Every deletion path releases the reserve to the account that holds it: the `Sponsor` if the field is present, otherwise the `Owner`.
+
 #### 3.2.5. Deletion
 
 **Terminal proposal:** A proposal is **terminal** when it stops accepting new signatures and becomes permissionlessly cleanable, i.e. when any of the following is true relative to the parent ledger:
 
 - The parent ledger's close time is at or after `Expiration`; or
-- The proposed transaction includes a `LastLedgerSequence` and the current ledger sequence is greater than it; or
-- The proposed transaction's target account no longer exists, having been removed by `AccountDelete`. `AccountDelete` deletes the target's owned objects outright rather than spending them, so it also removes the reserved `TicketSequence` without any transaction ever specifying that ticket as consumed — the automatic cleanup described below, which keys off a consumed `TicketSequence`, never fires, so this condition is what lets the orphaned proposal be cleaned up instead.
+- The proposed transaction includes a `LastLedgerSequence` and the current ledger sequence is greater than it.
 
 A terminal proposal exists in ledger state only until it is cleaned up.
 
-"Terminal" describes the **proposal object**, not the signatures it holds. `Expiration` belongs to the proposal, not to the proposed transaction, so it is not part of what anyone signed and does not bound submission: a proposal that was already complete when it expired still holds a fully signed transaction anyone can copy and submit (§3.6.2, §7.4). Only the proposed transaction's own `LastLedgerSequence`, spending its `TicketSequence`, or deletion of its target account (which removes the `TicketSequence` without spending it), makes it unsubmittable.
+"Terminal" describes the **proposal object**, not the signatures it holds. `Expiration` belongs to the proposal, not to the proposed transaction, so it is not part of what anyone signed and does not bound submission: a proposal that was already complete when it expired still holds a fully signed transaction anyone can copy and submit (§3.6.2, §7.4). Only the proposed transaction's own `LastLedgerSequence`, spending its `TicketSequence`, or deletion of its target account (which deletes the `Ticket` and the proposal, §3.2.5 condition 6), makes it unsubmittable.
 
-**Deletion Transactions:** `TransactionProposalCancel`, `TransactionProposalSign`, and — implicitly — **any transaction of the target account that consumes the proposed transaction's `TicketSequence`** (see below).
+**Deletion Transactions:** `TransactionProposalCancel`, `TransactionProposalSign`, `AccountDelete` of the target account, and — implicitly — **any transaction of the target account that consumes the proposed transaction's `TicketSequence`** (see below).
 
 **Deletion Conditions:** The object is deleted when any one of the following occurs:
 
@@ -191,11 +194,12 @@ A terminal proposal exists in ledger state only until it is cleaned up.
 2. **Target-account cancellation (any time):** the **target account** may delete any proposal made for it via `TransactionProposalCancel`, whether or not it is terminal and no matter how many signatures have been collected (result `tesSUCCESS`). See §3.5.2.
 3. **Permissionless cleanup (terminal):** once the proposal is terminal, **any** account may delete it via `TransactionProposalCancel` (result `tesSUCCESS`, since deletion is that transaction's intended action).
 4. **Incidental cleanup by a late signer:** a `TransactionProposalSign` submitted against a terminal proposal **fails** with `tecEXPIRED` — its intended action (recording a signature) cannot happen — but, as a side effect of that claimed-fee result, it deletes the terminal proposal and releases the reserve (see §3.4.4).
-5. **Automatic cleanup when the proposed transaction executes:** the reserved `TicketSequence` can only be consumed by the proposal's own proposed transaction (§3.2.2.1), so this is the only way a ticket consumption deletes a proposal — running the completed transaction spends the ticket, and the ledger looks up `hash(<space key>, Account, <consumed ticket>)` (§3.2.1) and deletes the matching proposal, refunding the `Owner`'s reserve.
+5. **Automatic cleanup when the proposed transaction executes:** the reserved `TicketSequence` can only be consumed by the proposal's own proposed transaction (§3.2.2.1), so this is the only way a ticket consumption deletes a proposal — running the completed transaction spends the ticket (whether it succeeds or fails with a `tec` result), and the ledger looks up `hash(<space key>, Account, <consumed ticket>)` (§3.2.1) and deletes the matching proposal, releasing the reserve to the account that holds it (§3.2.4).
+6. **Automatic cleanup when the target account is deleted:** `AccountDelete` deletes every `Ticket` of the target account. When it deletes a `Ticket`, the ledger looks up `hash(<space key>, Account, <ticket>)` (§3.2.1) the same way and deletes the matching proposal, releasing the reserve to the account that holds it (§3.2.4). Thus no proposal stays in the ledger after its target account is deleted.
 
 This removes only the leftover object. Signatures already copied off-ledger stay valid and submittable until the `TicketSequence` is consumed (§7.4).
 
-**Account Deletion Blocker:** Yes. A `TransactionProposal` object must be deleted before its owner account can be deleted.
+**Account Deletion Blocker:** Yes. A `TransactionProposal` object must be deleted before its owner account can be deleted. The `account_objects` RPC with `deletion_blockers_only` includes `TransactionProposal` objects.
 
 #### 3.2.6. Invariants
 
@@ -204,6 +208,15 @@ This removes only the leftover object. Signatures already copied off-ledger stay
 3. Every entry in `ProposedTransaction.BatchSigners`, if present, is unique by `Account`, and the array is sorted by `Account` with at most 24 entries.
 4. Every entry in `ProposedTransaction.Signers` is a signature that was cryptographically valid over the proposed transaction (excluding its `Signers` field) at the time it was added.
 5. Only the proposed transaction's signature fields change over the life of the proposal — its top-level `SigningPubKey`/`TxnSignature` (empty at creation; filled only when the target account signs with its own key, §3.4.1.2), `Signers`, `CounterpartySignature`, `SponsorSignature`, and `BatchSigners`. Every non-signature field is fixed at creation.
+6. Every `Signers` array nested in `ProposedTransaction.CounterpartySignature`, in `ProposedTransaction.SponsorSignature`, or in a `ProposedTransaction.BatchSigners` entry is unique by `Account`, and the array is sorted by `Account` with at most 32 entries.
+7. A `TransactionProposalCreate` that succeeds creates exactly one `TransactionProposal` and does not modify or delete one. A `TransactionProposalCreate` that fails does not change any `TransactionProposal`.
+8. A `TransactionProposalCancel` that succeeds deletes exactly one `TransactionProposal` and does not create or modify one. A `TransactionProposalCancel` that fails does not change any `TransactionProposal`. A `TransactionProposalCancel` never deletes a `TransactionProposal` together with the `Ticket` it is keyed to.
+9. A transaction that is not a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel` does not create a `TransactionProposal`. It deletes a `TransactionProposal` only together with the `Ticket` the proposal is keyed to. It modifies at most one `TransactionProposal`, and only if it is a `SponsorshipTransfer` that succeeds.
+10. When a `Ticket` is deleted, no `TransactionProposal` keyed to that `Ticket` remains.
+
+The `ValidTransactionProposal` invariant checker tests invariants 2, 3, and 6 to 10, only while the `Cosign` amendment is enabled. Invariants 2, 3, and 6 apply to every `TransactionProposal` that a transaction creates or modifies; the checker also requires each array element to be a `Signer` (or `BatchSigner`) object with an `Account`. No invariant checker tests invariants 1, 4, and 5: the transactor checks enforce them (`TransactionProposalCreate` rejects a zero `Expiration`, §3.3.3.1, and `TransactionProposalSign` validates each signature, §3.4.3.2).
+
+The sponsorship owner-count invariants count a sponsored `TransactionProposal` as 5 owner-count units, or 10 for a `Batch` (§3.2.4, [XLS-68 §3.15.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3153-per-object-owner-count-cross-check)).
 
 #### 3.2.7. RPC Name
 
@@ -247,21 +260,23 @@ Creates a `TransactionProposal` object holding an unsigned proposed transaction,
 
 #### 3.3.1. Fields
 
-| Field Name            | Required | JSON Type | Internal Type | Default Value               | Description                                                            |
-| --------------------- | -------- | --------- | ------------- | --------------------------- | ---------------------------------------------------------------------- |
-| `TransactionType`     | Yes      | string    | UINT16        | `TransactionProposalCreate` | Identifies this as a `TransactionProposalCreate` transaction.          |
-| `Account`             | Yes      | string    | ACCOUNT       | N/A                         | The proposer submitting the proposal.                                  |
-| `ProposedTransaction` | Yes      | object    | STOBJECT      | N/A                         | The unsigned proposed transaction (see §3.2.2.1).                      |
-| `Expiration`          | Yes      | number    | UINT32        | N/A                         | Ledger close-time after which the proposal stops accepting signatures. |
+| Field Name            | Required | JSON Type | Internal Type | Default Value               | Description                                                                                       |
+| --------------------- | -------- | --------- | ------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `TransactionType`     | Yes      | string    | UINT16        | `TransactionProposalCreate` | Identifies this as a `TransactionProposalCreate` transaction. The transaction type value is `95`. |
+| `Account`             | Yes      | string    | ACCOUNT       | N/A                         | The proposer submitting the proposal.                                                             |
+| `ProposedTransaction` | Yes      | object    | STOBJECT      | N/A                         | The unsigned proposed transaction (see §3.2.2.1).                                                 |
+| `Expiration`          | Yes      | number    | UINT32        | N/A                         | Ledger close-time after which the proposal stops accepting signatures.                            |
 
 Standard common fields (`Fee`, `Sequence`, `Flags`, `Memos`, `SourceTag`, signing fields) apply. `Memos` and `SourceTag` MAY be used to attach a reason code or reconciliation identifier to the proposal.
+
+`TransactionProposalCreate` is not delegable: a `TransactionProposalCreate` with a `Delegate` field fails with `temINVALID` ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)). This is separate from a `Delegate` field inside `ProposedTransaction` (§3.3.1.1).
 
 ##### 3.3.1.1. Creation authorization
 
 Only the target account, or one of its signers, may create a proposal — and when `ProposedTransaction.Delegate` is present, the `Delegate` and its signers stand in for the target account. The `Account` submitting `TransactionProposalCreate` must therefore be either:
 
 - the target account itself, or a member of the target account's applicable `SignerList`, when `ProposedTransaction.Delegate` is absent; or
-- the `Delegate` account itself, or a member of the `Delegate`'s applicable `SignerList`, when `ProposedTransaction.Delegate` is present.
+- the `Delegate` account itself, or a member of the `Delegate`'s applicable `SignerList`, when `ProposedTransaction.Delegate` is present. This path applies only if the target account has given the `Delegate` permission for the proposed transaction, under the same permission check that submission uses ([XLS-75 §3.3.1.2](../XLS-0075-permission-delegation/README.md#3312-granular-permission-checks)).
 
 Creation authorization is checked against the current ledger when the `TransactionProposalCreate` transaction is applied. It does not add a signature to `ProposedTransaction`; the proposal begins unsigned and still requires the normal signature collection and submission-time authorization checks.
 
@@ -273,21 +288,23 @@ Creation authorization is checked against the current ledger when the `Transacti
 
 ##### 3.3.3.1. Data Verification
 
-Except for missing required fields, Data Verification failures return a `tem`-level error.
+Except for missing required fields, Data Verification failures return a `tem`-level error. The checks run in this order: 7; the well-formed part of 1; the proposed transaction's own stateless checks (2, 5, and the `TxnSignature` and `Signers` cases of 3); the local-checks part of 1; 4; the other cases of 3; 6; 8.
 
-1. If present, `ProposedTransaction` is not a well-formed transaction of a known type (`temMALFORMED`). `ProposedTransaction` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
-2. The proposed transaction fails the **stateless format checks for its own transaction type**. These are the same checks it would receive if submitted directly, except checks that fail because a required signature is **absent** — such as XLS-56 §2.2.4.1 rule 3.6 (a `Batch` missing a `BatchSigners` entry for a required participant) or XLS-66's check that a `LoanSet` outside a `Batch` carries a `CounterpartySignature` — which are skipped, since every signature slot is empty at creation by design (§3.2.2.1). Checks that instead fail because a signature-bearing field is unexpectedly **present** still run unchanged: XLS-56 §2.2.4.1 rules 2.5–2.7 continue to reject an inner transaction carrying `TxnSignature`, a non-empty `SigningPubKey`, or a `Signers` array (`temBAD_SIGNATURE`/`temBAD_REGKEY`/`temBAD_SIGNER`), enforcing that every inner transaction is unsigned per §3.2.2.1. If any check fails, the proposal returns the `tem` code from that transaction type's stateless format checks. Running these checks at creation is cheap and rejects malformed payloads immediately, instead of letting an invalid proposal gather signatures only to fail later. State-dependent checks are **not** run here; they are evaluated when the completed transaction is submitted.
+1. If present, `ProposedTransaction` is not a well-formed transaction of a known type, or it fails the local checks that a directly submitted transaction must pass (for example, the memo limits or the array element types) (`temMALFORMED`). `ProposedTransaction` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
+2. The proposed transaction fails the **stateless format checks for its own transaction type**. These are the same checks it would receive if submitted directly, except checks that fail because a required signature is **absent** — such as the [XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification) check that a `Batch` has a `BatchSigners` entry for every required participant, the [XLS-66 §3.8.5.1](../XLS-0066-lending-protocol/README.md#3851-data-verification) check that a `LoanSet` outside a `Batch` carries a `CounterpartySignature`, or the [XLS-68 §3.8.5.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3851-data-verification) check that an account-level `SponsorshipTransfer` carries a `SponsorSignature` — which are skipped, since every signature slot is empty at creation by design (§3.2.2.1). Checks that instead fail because a signature-bearing field is unexpectedly **present** still run unchanged: the [XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification) checks continue to reject an inner transaction carrying `TxnSignature`, a non-empty `SigningPubKey`, or a `Signers` array (`temBAD_SIGNATURE`/`temBAD_REGKEY`/`temBAD_SIGNER`), enforcing that every inner transaction is unsigned per §3.2.2.1. For a proposed `Batch`, the signature-presence checks are also skipped for each inner transaction. If any check fails, the proposal returns the `tem` code from that transaction type's stateless format checks. Running these checks at creation is cheap and rejects malformed payloads immediately, instead of letting an invalid proposal gather signatures only to fail later. State-dependent checks are **not** run here; they are evaluated when the completed transaction is submitted.
 3. The proposed transaction is not unsigned. The result depends on the signature field and its contents:
    - A non-empty `SigningPubKey` returns `temINVALID`. (At creation the payload must carry no signing key at all; the target account's own key is only filled in later, by `TransactionProposalSign`, §3.4.1.2.)
    - A non-empty `TxnSignature`, or `Signers` entries carrying real signatures, returns `temINVALID`.
    - A proposed `LoanSet` whose `CounterpartySignature` holds a real signature returns `temINVALID`.
    - A non-empty `SponsorSignature` returns `temINVALID`. (A mismatch with the payload's own `Sponsor`/`SponsorFlags` fields is already caught by its stateless format checks, check 2 above.)
-4. The proposed transaction cannot be independently submitted through the ordinary multi-sign path — it is itself a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel`; or a pseudo-transaction (`EnableAmendment`, `SetFee`, `UNLModify`) (`temINVALID`).
+   - A `Signers`, `BatchSigners`, `CounterpartySignature`, or `SponsorSignature` field that is present but holds no signature returns `temBAD_SIGNER`. Each of these fields must be omitted at creation (§3.2.2.1).
+4. The proposed transaction cannot be independently submitted through the ordinary multi-sign path — it is itself a `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel`; or a pseudo-transaction (`EnableAmendment`, `SetFee`, `UNLModify`); or a `Batch` with an inner `TransactionProposalCreate`, `TransactionProposalSign`, or `TransactionProposalCancel` (`temINVALID`).
 5. The proposed transaction carries the `tfInnerBatchTxn` flag:
    1. The `BatchV1_1` amendment is not enabled (`temINVALID_FLAG`).
    2. The `BatchV1_1` amendment is enabled (`temINVALID_INNER_BATCH`).
 6. The proposed transaction does not specify `TicketSequence`, or specifies `Sequence` instead of or in addition to `TicketSequence` (`temSEQ_AND_TICKET`).
 7. `Expiration` is zero (`temBAD_EXPIRATION`). `Expiration` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
+8. The `TransactionProposalCreate` itself uses a `TicketSequence`, its `Account` is the proposed transaction's `Account`, and its `TicketSequence` is the same as the proposed transaction's `TicketSequence` (`temMALFORMED`). Applying the `TransactionProposalCreate` would consume the ticket that the new proposal reserves.
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -299,13 +316,18 @@ Except for missing required fields, Data Verification failures return a `tem`-le
 6. A `TransactionProposal` with the same `ProposalID` already exists — i.e. a live proposal (owned by anyone) already targets the same account with the same `TicketSequence` (`tecDUPLICATE`, §3.2.1).
 7. The proposed transaction's `TicketSequence` is not a valid `Ticket` of the target account (`tefNO_TICKET`).
 8. The proposer is neither the target account — or the `Delegate`, when one is present — nor a member of that account's applicable `SignerList` (`tecNO_PERMISSION`).
+9. The owner directory of the proposer cannot take another entry (`tecDIR_FULL`).
+
+The checks run in this order: 1, 2, 4, 5, 8, 7, 6, 3, 9. If the `TransactionProposalCreate` is reserve-sponsored, check 3 applies to the sponsor, and the common reserve-sponsorship checks apply ([XLS-68 §3.6.3.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3633-reserve-sponsorship-failures)).
 
 #### 3.3.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
 1. Creates a new `TransactionProposal` ledger object whose `Owner` is the sending `Account`. The proposed transaction is stored with no signatures yet.
-2. Increments the `Owner`'s `OwnerCount` by **5**, or by **10** for a `Batch` (§3.2.4), so the standard reserve formula charges the elevated reserve. Every path that deletes the proposal subtracts the same amount.
+2. Increments the `Owner`'s `OwnerCount` by **5**, or by **10** for a `Batch` (§3.2.4), so the standard reserve formula charges the elevated reserve. Every path that deletes the proposal subtracts the same amount. If the transaction is reserve-sponsored, the `Owner`'s `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also increase by the same amount (§3.2.4).
+3. Adds the object to the `Owner`'s owner directory and sets `OwnerNode`.
+4. If the transaction is reserve-sponsored, sets the object's `Sponsor` field to the sponsor.
 
 #### 3.3.5. Example JSON
 
@@ -349,9 +371,9 @@ Appends one signature toward the proposed transaction to the proposal. A single,
 `SigningFor` answers the question: **whose approval is this signature providing?** It must name an account that the **proposed transaction** needs a signature from. In other words, `SigningFor` must point to one of the proposed transaction's signature slots:
 
 - the proposed transaction's own `Account` when no `Delegate` is present, or the `Delegate` **instead of** the `Account` when permission delegation is used — the two are mutually exclusive, matching how a delegated transaction's `Signers` are validated (§3.4.3.2);
-- the `Counterparty`, if that transaction type has one (for example, a [`LoanSet` (XLS-66)](../XLS-0066-lending-protocol/README.md) lender; if omitted, this defaults to the `LoanBroker.Owner`, XLS-66 §3.8);
-- the `Sponsor`, if the transaction is sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md));
-- for a `Batch`, any account the batch needs a signature from — the set [XLS-56 §2.2.1.2.1](../XLS-0056-batch/README.md#22121-account) defines: each inner transaction's `Account`, or its `Delegate` **instead of** that account when the inner transaction is delegated, plus any other account the inner transaction would need, such as a `Counterparty` or a co-signing `Sponsor`. These are the batch **participants**. XLS-56 requires `BatchSigners` to match this set exactly, so an extra entry would make the completed transaction fail with `temBAD_SIGNER`; `TransactionProposalSign` rejects one up front (§3.4.3.2).
+- the `Counterparty`, if that transaction type has one (for example, a [`LoanSet` (XLS-66 §3.8)](../XLS-0066-lending-protocol/README.md#38-transaction-loanset) lender; if omitted, this defaults to the `LoanBroker.Owner`, [XLS-66 §3.8.3](../XLS-0066-lending-protocol/README.md#383-multi-signing));
+- the `Sponsor`, if the transaction is sponsored ([XLS-68 §3.6.1.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3612-sponsorsignature));
+- for a `Batch`, any account the batch needs a signature from — the set [XLS-56 §2.2.1.2.1](../XLS-0056-batch/README.md#22121-account) defines: each inner transaction's `Account`, or its `Delegate` **instead of** that account when the inner transaction is delegated, plus any other account the inner transaction would need, such as a `Counterparty` or a co-signing `Sponsor`. These are the batch **participants**. [XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification) requires `BatchSigners` to match this set exactly, so an extra entry would make the completed transaction fail with `temBAD_SIGNER`; `TransactionProposalSign` rejects one up front (§3.4.3.2).
 
 If `SigningFor` does not match one of these required accounts, the transaction fails with `tecNO_PERMISSION`. When it does match, the ledger records the signature in the location that corresponds to that account's role:
 
@@ -397,7 +419,7 @@ All Data Verification failures return a `tem`-level error.
 
 1. No `TransactionProposal` object exists with the given `ProposalID` (`tecNO_ENTRY`).
 2. The proposal is terminal — its `Expiration` has passed, or the proposed transaction's `LastLedgerSequence` has passed (`tecEXPIRED`). This is a claimed-fee failure: no signature is recorded, but the terminal proposal is deleted as a side effect (see §3.4.4). This condition is checked before the authorization conditions below. See Appendix B.1.
-3. `SigningFor` is not an account the proposed transaction needs a signature from — not its `Account`/`Delegate`, `Counterparty`, or `Sponsor`, and not, for a `Batch`, a participant as defined in §3.4.1.1 (`tecNO_PERMISSION`). This includes the top-level `Account` when the proposed transaction has a `Delegate` (submission validates `Signers` against the `Delegate` alone, so a share for the plain `Account` would never be checked), and an inner account that its `Delegate` replaces: since XLS-56 requires `BatchSigners` to match the required set exactly, both are refused here instead of failing at submission.
+3. `SigningFor` is not an account the proposed transaction needs a signature from — not its `Account`/`Delegate`, `Counterparty`, or `Sponsor`, and not, for a `Batch`, a participant as defined in §3.4.1.1 (`tecNO_PERMISSION`). This includes the top-level `Account` when the proposed transaction has a `Delegate` (submission validates `Signers` against the `Delegate` alone, so a share for the plain `Account` would never be checked), and an inner account that its `Delegate` replaces: since [XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification) requires `BatchSigners` to match the required set exactly, both are refused here instead of failing at submission.
 4. The signer is not authorized: for single-signing, `ProposalSignature.SigningPubKey` is not `SigningFor`'s master or regular key; for multi-signing, `ProposalSignature.Account` is not on `SigningFor`'s applicable `SignerList`, or `ProposalSignature.SigningPubKey` is not valid for `ProposalSignature.Account` under standard multi-sign rules (`tecNO_PERMISSION`).
 5. `ProposalSignature.TxnSignature` is not valid over any signing payload `SigningFor` owes for the stored proposed transaction (§3.4.1.1, §3.4.1.2) (`tefBAD_SIGNATURE`). This is the stateful half of §3.4.3.1.3 — the payload is only available once `ProposalID` has been resolved. The contribution is recorded in the slot whose payload it verifies against.
 6. The contribution duplicates one already recorded in the **same mode**: it is a multi-signature share and `ProposalSignature.Account` is already present in that destination's `Signers` array, or it is a single-signature and a single-signature entry for `SigningFor` already exists (`tecDUPLICATE`). (The same `ProposalSignature.Account` may still sign for a different `SigningFor`, or for a different slot of the same `SigningFor` under a different payload.)
@@ -430,14 +452,17 @@ The existing multi-sign (and, for a `Batch`, `BatchSigners`) validation then che
 
 #### 3.4.6. Example JSON
 
+These examples are illustrative. `TransactionProposalSign` is not in rippled 3.5.0, so they cannot be checked against the code. Addresses such as `rTARGET....` are placeholders, and `...` marks shortened hex. The text above each block names the object or transaction it shows.
+
 The `TransactionProposalSign` transaction is trivial — `SigningFor` plus one signature. What matters is how it mutates the `TransactionProposal` object, so §3.4.6.1 walks through one case with the full object shown **before** and **after** every signature. The remaining variants (§3.4.6.2–§3.4.6.4) show only the `TransactionProposalSign` JSON and the resulting fragment of `ProposedTransaction`, since the routing rules are already covered by §3.4.1.1's table.
 
 ##### 3.4.6.1. Ordinary transaction — multi-sign shares accumulate to quorum
 
 **Setup.** A `Payment` proposal for target account `rTARGET`, whose applicable `SignerList` is `{ rCEO: 4, rCFO: 3 }` with `SignerQuorum` 6. Its `Fee` of 30 drops is the signature budget (§3.2.2.1) — `(1 + 2) × base_fee`, enough for both members to sign. Freshly created, it holds no signatures:
 
+_TransactionProposal — before any signature · status: pending · signed_weight 0 / quorum 6_
+
 ```json
-// TransactionProposal — before any signature   ·   status: pending · signed_weight 0 / quorum 6
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -460,8 +485,9 @@ The `TransactionProposalSign` transaction is trivial — `SigningFor` plus one s
 
 **`rCEO` signs.** `ProposalSignature.Account` (`rCEO`) ≠ `SigningFor` (`rTARGET`) → **multi-sign**:
 
+_TransactionProposalSign carrying rCEO's proposal signature_
+
 ```json
-// TransactionProposalSign carrying rCEO's proposal signature
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rCEO............................",
@@ -479,8 +505,9 @@ The `TransactionProposalSign` transaction is trivial — `SigningFor` plus one s
 
 The object gains one `ProposedTransaction.Signers` entry. Weight 4 < quorum 6, so it stays pending:
 
+_TransactionProposal — after rCEO · status: pending · signed_weight 4 / quorum 6_
+
 ```json
-// TransactionProposal — after rCEO   ·   status: pending · signed_weight 4 / quorum 6
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -512,8 +539,9 @@ The object gains one `ProposedTransaction.Signers` entry. Weight 4 < quorum 6, s
 
 **`rCFO` signs** (same shape, `SigningFor: rTARGET`, `ProposalSignature.Account: rCFO`). The new share is inserted **sorted by `Account`**, and weight 4 + 3 = 7 ≥ 6 → **complete**:
 
+_TransactionProposal — after rCFO · status: complete_
+
 ```json
-// TransactionProposal — after rCFO   ·   status: complete
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -556,8 +584,9 @@ The `ProposedTransaction` field is now a valid multi-signed `Payment`; anyone ca
 
 If `rTARGET` instead authorizes with its **own** key — `ProposalSignature.Account` == `SigningFor` (`rTARGET`) → **single-sign** — the signature fills the proposed transaction's **top-level** `SigningPubKey`/`TxnSignature` (no `Signers` array), and alone completes it:
 
+_TransactionProposalSign carrying rTARGET's proposal signature_
+
 ```json
-// TransactionProposalSign carrying rTARGET's proposal signature
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rTARGET..........................",
@@ -575,8 +604,9 @@ If `rTARGET` instead authorizes with its **own** key — `ProposalSignature.Acco
 
 The proposed transaction's top level gains just the two signature fields — no `Signers` array is used:
 
+_ProposedTransaction fragment — after rTARGET signs for itself · status: complete_
+
 ```json
-// ProposedTransaction fragment — after rTARGET signs for itself   ·   status: complete
 {
   "SigningPubKey": "02FF...",
   "TxnSignature": "3046..."
@@ -585,10 +615,11 @@ The proposed transaction's top level gains just the two signature fields — no 
 
 ##### 3.4.6.3. Auxiliary co-signature — a `LoanSet` counterparty
 
-**Setup.** A `LoanSet` proposal: borrower `rBORROWER` (target account) with the lender `rLENDER` as `Counterparty`. The borrower's account is collected into `ProposedTransaction.Signers`; the lender co-signs into `ProposedTransaction.CounterpartySignature`. Its `Fee` of 30 drops covers the borrower's signature plus the counterparty's ([XLS-66 §3.8.1.1](../XLS-0066-lending-protocol/README.md)). Suppose the borrower's quorum is already met and only the lender is outstanding:
+**Setup.** A `LoanSet` proposal: borrower `rBORROWER` (target account) with the lender `rLENDER` as `Counterparty`. The borrower's account is collected into `ProposedTransaction.Signers`; the lender co-signs into `ProposedTransaction.CounterpartySignature`. Its `Fee` of 30 drops covers the borrower's signature plus the counterparty's ([XLS-66 §3.8.1.1](../XLS-0066-lending-protocol/README.md#3811-counterpartysignature)). Suppose the borrower's quorum is already met and only the lender is outstanding:
+
+_TransactionProposal — before the lender signs · status: pending (CounterpartySignature missing)_
 
 ```json
-// TransactionProposal — before the lender signs   ·   status: pending (CounterpartySignature missing)
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -599,6 +630,7 @@ The proposed transaction's top level gains just the two signature fields — no 
     "Account": "rBORROWER.......................",
     "Counterparty": "rLENDER.........................",
     "LoanBrokerID": "9F1E...",
+    "PrincipalRequested": "1000",
     "TicketSequence": 77,
     "Fee": "30",
     "SigningPubKey": "",
@@ -620,8 +652,9 @@ The proposed transaction's top level gains just the two signature fields — no 
 
 **The lender single-signs** (`SigningFor: rLENDER`, `ProposalSignature.Account: rLENDER`). A new `CounterpartySignature` field appears, and every slot is now satisfied → **complete**:
 
+_TransactionProposalSign carrying rLENDER's proposal signature_
+
 ```json
-// TransactionProposalSign carrying rLENDER's proposal signature
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rLENDER.........................",
@@ -639,8 +672,9 @@ The proposed transaction's top level gains just the two signature fields — no 
 
 The proposed transaction gains a new top-level field for the auxiliary signature, alongside the borrower's existing `Signers`:
 
+_ProposedTransaction fragment — after the lender signs · status: complete_
+
 ```json
-// ProposedTransaction fragment — after the lender signs   ·   status: complete
 {
   "CounterpartySignature": {
     "SigningPubKey": "03CD...",
@@ -653,10 +687,11 @@ A **multi-sign** lender would instead accumulate into `CounterpartySignature.Sig
 
 ##### 3.4.6.4. `Batch` — outer account plus participants
 
-**Setup.** A multi-account `Batch` by outer account `rOUTER`, with inner transactions for `rOUTER`, `rBOB`, and `rCAROL`. Authorizations: the outer account `rOUTER` into `ProposedTransaction.Signers`; each other participant into `ProposedTransaction.BatchSigners[account]`. `SignerList`s: `rOUTER = { rOUTERKEY: 1 }` quorum 1; `rBOB` signs with its own key; `rCAROL = { rCAROLKEY: 1 }` quorum 1. Its `Fee` of 50 drops covers the three signatures it will collect — `(3 + 2) × base_fee`, with no inner fees ([XLS-56 §2.2.3](../XLS-0056-batch/README.md#223-transaction-fee)).
+**Setup.** A multi-account `Batch` by outer account `rOUTER`, with inner transactions for `rOUTER`, `rBOB`, and `rCAROL`. Authorizations: the outer account `rOUTER` into `ProposedTransaction.Signers`; each other participant into `ProposedTransaction.BatchSigners[account]`. `SignerList`s: `rOUTER = { rOUTERKEY: 1 }` quorum 1; `rBOB` signs with its own key; `rCAROL = { rCAROLKEY: 1 }` quorum 1. Its `Fee` of 80 drops covers the three signatures it will collect and the three inner `Payment` transactions — `(3 + 2) × base_fee + 3 × base_fee` ([XLS-56 §2.2.3](../XLS-0056-batch/README.md#223-transaction-fee)).
+
+_TransactionProposal — before any signature · status: pending_
 
 ```json
-// TransactionProposal — before any signature   ·   status: pending
 {
   "LedgerEntryType": "TransactionProposal",
   "Flags": 0,
@@ -667,7 +702,7 @@ A **multi-sign** lender would instead accumulate into `CounterpartySignature.Sig
     "Account": "rOUTER..........................",
     "Flags": 65536,
     "TicketSequence": 500,
-    "Fee": "50",
+    "Fee": "80",
     "SigningPubKey": "",
     "RawTransactions": [
       {
@@ -716,8 +751,9 @@ A **multi-sign** lender would instead accumulate into `CounterpartySignature.Sig
 
 Three signatures arrive — one per account that must authorize:
 
+_1) rOUTERKEY signs for the outer account rOUTER (multi-sign) → ProposedTransaction.Signers_
+
 ```json
-// 1) rOUTERKEY signs for the outer account rOUTER (multi-sign) → ProposedTransaction.Signers
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rOUTERKEY.......................",
@@ -733,8 +769,9 @@ Three signatures arrive — one per account that must authorize:
 }
 ```
 
+_2) rBOB signs for itself (single-sign) → BatchSigners[rBOB]_
+
 ```json
-// 2) rBOB signs for itself (single-sign) → BatchSigners[rBOB]
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rBOB............................",
@@ -750,8 +787,9 @@ Three signatures arrive — one per account that must authorize:
 }
 ```
 
+_3) rCAROLKEY signs for rCAROL (multi-sign) → BatchSigners[rCAROL].Signers_
+
 ```json
-// 3) rCAROLKEY signs for rCAROL (multi-sign) → BatchSigners[rCAROL].Signers
 {
   "TransactionType": "TransactionProposalSign",
   "Account": "rCAROLKEY.......................",
@@ -769,8 +807,9 @@ Three signatures arrive — one per account that must authorize:
 
 After all three, the outer account's quorum is met **and** every participant is authorized → **complete**. `BatchSigners` is sorted by `Account`; `rBOB` is a single-signature entry, `rCAROL` a nested multi-sign one. `RawTransactions` is unchanged from the setup above, so only the new signature fields are shown:
 
+_ProposedTransaction fragment — after all three · status: complete_
+
 ```json
-// ProposedTransaction fragment — after all three   ·   status: complete
 {
   "Signers": [
     {
@@ -813,15 +852,17 @@ Deletes a `TransactionProposal` object and releases the owner's reserve.
 
 #### 3.5.1. Fields
 
-| Field Name        | Required | JSON Type | Internal Type | Default Value               | Description                                                   |
-| ----------------- | -------- | --------- | ------------- | --------------------------- | ------------------------------------------------------------- |
-| `TransactionType` | Yes      | string    | UINT16        | `TransactionProposalCancel` | Identifies this as a `TransactionProposalCancel` transaction. |
-| `Account`         | Yes      | string    | ACCOUNT       | N/A                         | The account requesting cancellation.                          |
-| `ProposalID`      | Yes      | string    | HASH256       | N/A                         | The ID of the `TransactionProposal` to cancel.                |
+| Field Name        | Required | JSON Type | Internal Type | Default Value               | Description                                                                                       |
+| ----------------- | -------- | --------- | ------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `TransactionType` | Yes      | string    | UINT16        | `TransactionProposalCancel` | Identifies this as a `TransactionProposalCancel` transaction. The transaction type value is `94`. |
+| `Account`         | Yes      | string    | ACCOUNT       | N/A                         | The account requesting cancellation.                                                              |
+| `ProposalID`      | Yes      | string    | HASH256       | N/A                         | The ID of the `TransactionProposal` to cancel.                                                    |
+
+`TransactionProposalCancel` is not delegable: a `TransactionProposalCancel` with a `Delegate` field fails with `temINVALID` ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)).
 
 #### 3.5.2. Authorization
 
-- **Non-terminal proposal:** the **owner** (the proposal's `Owner`, i.e. the proposer) or the **target account** (the proposed transaction's `Account` or `Delegate`) may cancel.
+- **Non-terminal proposal:** the **owner** (the proposal's `Owner`, i.e. the proposer) or the **target account** (the proposed transaction's `Account` or `Delegate`) may cancel. The `Delegate` is read from the stored `ProposedTransaction`; the ledger does not check that the delegation exists.
 - **Terminal proposal:** **Any** account may cancel, to clean up the object and release the owner's reserve.
 
 The target account can cancel at any point in the lifecycle — even after the proposal is complete — without owning the object. Since any of its signers — or a `Delegate`, when the proposed transaction has one — can create a proposal against it, and doing so reserves one of that account's tickets (§3.2.2.1), the target account needs a way to refuse; cancelling clears the proposal and frees the ticket.
@@ -837,19 +878,19 @@ Cancellation is only fully effective before a proposal is complete. If a quorum-
 ##### 3.5.4.1. Data Verification
 
 1. `ProposalID` is required by the transaction format, so if it is missing, deserialization fails before any check runs; submission returns a parse error rather than a transaction result, and no fee is charged.
-2. `ProposalID` is present but malformed (`temMALFORMED`).
+2. `ProposalID` is present but malformed (`temMALFORMED`). A `ProposalID` of zero is malformed.
 
 ##### 3.5.4.2. Protocol-Level Failures
 
-1. No `TransactionProposal` object exists with the given `ProposalID` (`tecNO_ENTRY`).
+1. No `TransactionProposal` object exists with the given `ProposalID` (`tecNO_ENTRY`). This includes a `ProposalID` that is the ID of a ledger entry of another type.
 2. The proposal is not terminal and `Account` is neither the `Owner` nor the target account — or its `Delegate`, when the proposed transaction has one — (`tecNO_PERMISSION`).
 
 #### 3.5.5. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-1. Deletes the `TransactionProposal` object.
-2. Decrements the `Owner`'s `OwnerCount` by 5, or by 10 for a `Batch` (§3.2.4), releasing the reserve.
+1. Deletes the `TransactionProposal` object and removes it from the `Owner`'s owner directory.
+2. Decrements the `Owner`'s `OwnerCount` by 5, or by 10 for a `Batch` (§3.2.4), releasing the reserve. If the object has a `Sponsor` field, the `Owner`'s `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also decrease by the same amount.
 
 #### 3.5.6. Example JSON
 
@@ -937,14 +978,14 @@ The computed fields are derived from live ledger state at the queried ledger and
 
 The server derives the set of required authorizations from the stored `ProposedTransaction`, mirroring exactly what submission-time validation will demand. The role names below are descriptive: they label the kinds of authorization and fix the order rows come back in (§3.6.2). They are not a response field.
 
-| Role                | Required when                                                                                                                                                                                                                                                                                               | Signature slot                                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `account`           | Always: the target account — or the transaction's `Delegate`, when present.                                                                                                                                                                                                                                 | Top-level `SigningPubKey`/`TxnSignature`, or `Signers`                |
-| `counterparty`      | The transaction carries a `Counterparty`; or it is a `LoanSet` (XLS-0066) without one, in which case the required co-signer is the owner of the `LoanBroker` it names.                                                                                                                                      | `CounterpartySignature`                                               |
-| `sponsor`           | The transaction carries a `Sponsor` (XLS-0068).                                                                                                                                                                                                                                                             | `SponsorSignature`, or exemption via a `Sponsorship` entry (§3.6.3.2) |
-| `batch_participant` | The transaction is a `Batch` (XLS-0056): one row per account in the XLS-56 required-signer set other than the outer account — each inner transaction's `Account`, or its `Delegate` in its place when the inner transaction is delegated, plus any inner `Counterparty` or co-signing `Sponsor` (§3.4.1.1). | That account's `BatchSigners` entry                                   |
+| Role                | Required when                                                                                                                                                                                                                                                                                                                                                     | Signature slot                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `account`           | Always: the target account — or the transaction's `Delegate`, when present.                                                                                                                                                                                                                                                                                       | Top-level `SigningPubKey`/`TxnSignature`, or `Signers`                |
+| `counterparty`      | The transaction carries a `Counterparty`; or it is a `LoanSet` ([XLS-66 §3.8.3](../XLS-0066-lending-protocol/README.md#383-multi-signing)) without one, in which case the required co-signer is the owner of the `LoanBroker` it names.                                                                                                                           | `CounterpartySignature`                                               |
+| `sponsor`           | The transaction carries a `Sponsor` ([XLS-68 §3.6.1.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3612-sponsorsignature)).                                                                                                                                                                                                                                 | `SponsorSignature`, or exemption via a `Sponsorship` entry (§3.6.3.2) |
+| `batch_participant` | The transaction is a `Batch` ([XLS-56 §2.2.1.2.1](../XLS-0056-batch/README.md#22121-account)): one row per account in the XLS-56 required-signer set other than the outer account — each inner transaction's `Account`, or its `Delegate` in its place when the inner transaction is delegated, plus any inner `Counterparty` or co-signing `Sponsor` (§3.4.1.1). | That account's `BatchSigners` entry                                   |
 
-An inner transaction whose required signer is the outer account adds no row: the outer account authorizes all of its inners by signing the batch. Inner counterparties and inner co-signing sponsors appear as batch participants, not under `counterparty`/`sponsor`, because XLS-56 routes them through `BatchSigners` too; those two roles describe the _proposed transaction itself_, which for a `Batch` is the outer transaction.
+An inner transaction whose required signer is the outer account adds no row: the outer account authorizes all of its inners by signing the batch. Inner counterparties and inner co-signing sponsors appear as batch participants, not under `counterparty`/`sponsor`, because [XLS-56 §2.2.1.2.1](../XLS-0056-batch/README.md#22121-account) routes them through `BatchSigners` too; those two roles describe the _proposed transaction itself_, which for a `Batch` is the outer transaction.
 
 ##### 3.6.3.2. Authorization, Not Cryptography
 
@@ -1108,7 +1149,7 @@ Because signatures are collected directly into the proposed transaction's own `S
 
 ## 5. Backwards Compatibility
 
-This proposal is purely additive: it introduces one new ledger entry type and three new transaction types, all gated behind the `Cosigner` amendment. Existing multi-sign, `SignerListSet`, and off-chain signing workflows are unaffected and continue to function. Because a completed proposal is submitted through the ordinary multi-sign path, the multi-sign validation rules are unchanged. There are two additions to the common path, both about ticket consumption. First, a validation gate: a transaction that would spend a `TicketSequence` reserved by a live `TransactionProposal`, and that is not that proposal's own transaction, fails with `terTICKET_RESERVED` (§3.2.2.1). Only reserved tickets are affected, and the gate goes away as soon as the proposal is deleted. Second, a cleanup check: when a transaction does spend such a ticket, the ledger rebuilds the `ProposalID` and deletes the matching proposal, refunding its reserve (§3.2.5). Accounts that do not use On-Chain Cosigner are not impacted.
+This proposal is purely additive: it introduces one new ledger entry type and three new transaction types, all gated behind the `Cosign` amendment. Existing multi-sign, `SignerListSet`, and off-chain signing workflows are unaffected and continue to function. Because a completed proposal is submitted through the ordinary multi-sign path, the multi-sign validation rules are unchanged. There are two additions to the common path, both about ticket consumption. First, a validation gate: a transaction that would spend a `TicketSequence` reserved by a live `TransactionProposal`, and that is not that proposal's own transaction, fails with `terTICKET_RESERVED` (§3.2.2.1). Only reserved tickets are affected, and the gate goes away as soon as the proposal is deleted. Second, a cleanup check: when a transaction does spend such a ticket, the ledger rebuilds the `ProposalID` and deletes the matching proposal, refunding its reserve (§3.2.5). Accounts that do not use On-Chain Cosigner are not impacted.
 
 ## 6. Open Questions
 
@@ -1153,7 +1194,7 @@ Proposals cannot come from arbitrary accounts: `TransactionProposalCreate` is li
 
 ### 7.7. Fee accountability
 
-On-Chain Cosigner does not redirect fees. The completed transaction is an ordinary transaction, so its fee goes to whoever would normally pay it: usually the target account, whose signers authorized the action; the `Delegate` for a delegated transaction, so a delegate cannot drain the account it acts for ([XLS-75](../XLS-0075-permission-delegation/README.md)); the `Sponsor` when the fee is sponsored ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)).
+On-Chain Cosigner does not redirect fees. The completed transaction is an ordinary transaction, so its fee goes to whoever would normally pay it: usually the target account, whose signers authorized the action; the `Delegate` for a delegated transaction, so a delegate cannot drain the account it acts for ([XLS-75 §3.3.1.1](../XLS-0075-permission-delegation/README.md#3311-delegate)); the `Sponsor` when the fee is sponsored ([XLS-68 §3.6.4.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3641-fee-sponsorship-state-changes)).
 
 That party's own signature is one the proposal must collect (§3.4.1.1), so nobody pays for a payload they did not approve. The one exception is a sponsor exempted by an existing `Sponsorship` entry (§3.6.3.2), which is itself standing consent. And because the payload is immutable and its `Fee` is capped (§3.2.2.1), the payer knows the exact amount before signing. Each `TransactionProposalCreate`, `TransactionProposalSign`, and `TransactionProposalCancel` pays its own fee from its own submitter.
 
@@ -1191,11 +1232,11 @@ Yes, as long as each uses a distinct `TicketSequence`. A proposal's ID is derive
 
 ### A.8: Who pays the proposed transaction's fee?
 
-Whoever would pay it if the transaction had been signed off-ledger and submitted normally — this spec changes nothing about fee accountability. Usually that is the target account, on whose behalf the transaction acts. For a delegated transaction it is the `Delegate` ([XLS-75](../XLS-0075-permission-delegation/README.md)); for a sponsored one, the `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)). Whoever submits the completed transaction pays only their own submission fee. See §7.7.
+Whoever would pay it if the transaction had been signed off-ledger and submitted normally — this spec changes nothing about fee accountability. Usually that is the target account, on whose behalf the transaction acts. For a delegated transaction it is the `Delegate` ([XLS-75 §3.3.1.1](../XLS-0075-permission-delegation/README.md#3311-delegate)); for a sponsored one, the `Sponsor` ([XLS-68 §3.6.4.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3641-fee-sponsorship-state-changes)). Whoever submits the completed transaction pays only their own submission fee. See §7.7.
 
 ### A.9: How does signing work when the proposed transaction is a multi-account Batch?
 
-As described in §3.4.1.1/§3.4.1.2, plus one Batch-specific wrinkle: an XLS-56 batch signature binds the owning account (`message = <batch data> + <owning account> + <signer account>`), so a signer authorized on several participant accounts must submit one `TransactionProposalSign` per account — a distinct signature and `SigningFor` each time. The same signer key can therefore appear across several participants' `BatchSigners`.
+As described in §3.4.1.1/§3.4.1.2, plus one Batch-specific wrinkle: an XLS-56 batch signature ([XLS-56 §2.2.1.2.2](../XLS-0056-batch/README.md#22122-signing-payload)) binds the owning account (`message = <batch data> + <owning account> + <signer account>`), so a signer authorized on several participant accounts must submit one `TransactionProposalSign` per account — a distinct signature and `SigningFor` each time. The same signer key can therefore appear across several participants' `BatchSigners`.
 
 ### A.10: How is a transaction with a second signer — a `LoanSet` counterparty or a sponsor — handled?
 
