@@ -412,7 +412,7 @@ These checks use the membership rules of [§3](#3-specification). They do not de
 The existing set of state changes for `OfferCreate` will continue to exist.
 
 1. If the `DomainID` is included in the `OfferCreate` transaction, the DEX will use the domain-specific orderbook to process the offer. This applies to hybrid offers as well - hybrid offers will only use the domain-specific order book by default for offer crossing in the execution of that transaction (it can be crossed by open offers later). The offer does not cross AMM liquidity.
-2. If the offer owner is no longer part of the domain, the offer will be treated as "unfunded" whenever it is attempted to be crossed. Like existing unfunded offers, it will be automatically removed.
+2. If the offer owner is no longer part of the domain, the offer will be treated as "unfunded" whenever it is attempted to be crossed. Like existing unfunded offers, it will be automatically removed. `fixCleanup3_3_0` limits this to domain order books (see [§3.1.6](#316-deletion)).
 3. If the offer is placed in the order book, and `DomainID` is included, the new `Offer` has that `DomainID`. It goes into the domain book directory at the original quality of the offer. If the directory is new, its first page gets the `DomainID`.
 4. If the offer is hybrid, the new `Offer` also has the `lsfHybrid` flag. It also goes into the open book directory, which does not get a `DomainID`. `AdditionalBooks` has 1 entry for the open book directory. Under `PermissionedDEX`, the quality of the open book directory comes from the `TakerPays` and `TakerGets` that remain after crossing. `fixCleanup3_2_0` changes this (see [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md)).
 5. If a book directory cannot take another entry, the transaction fails with `tecDIR_FULL`.
@@ -672,9 +672,9 @@ As a reference, here are the fields that the `path_find` `create` subcommand cur
 
 This proposal puts forward the following addition:
 
-| Field Name | Required | JSON Type | Description                                                                                                                                                                                             |
-| ---------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, then only valid paths for this domain will be returned. The order book steps of each path use the order books of the domain. |
+| Field Name | Required | JSON Type | Description                                                                                                                                                                                                                                                               |
+| ---------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, the order book steps of each path use the order books of the domain. Pathfinding does not check that the source and destination accounts are members of the domain, or that the domain exists. |
 
 #### 3.6.2. Response Fields
 
@@ -737,9 +737,9 @@ As a reference, here are the fields that `ripple_path_find` currently accepts:
 
 This proposal puts forward the following addition:
 
-| Field Name | Required | JSON Type | Description                                                                                                                                                                                             |
-| ---------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, then only valid paths for this domain will be returned. The order book steps of each path use the order books of the domain. |
+| Field Name | Required | JSON Type | Description                                                                                                                                                                                                                                                               |
+| ---------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| domain     | No       | string    | The object ID of a `PermissionedDomain` object. If this field is included, the order book steps of each path use the order books of the domain. Pathfinding does not check that the source and destination accounts are members of the domain, or that the domain exists. |
 
 #### 3.7.2. Response Fields
 
