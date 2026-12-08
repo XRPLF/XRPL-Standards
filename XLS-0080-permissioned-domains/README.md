@@ -137,7 +137,7 @@ The `PermissionedDomain` object is a [deletion blocker](https://xrpl.org/docs/co
 
 #### 3.1.6. Invariants
 
-Under `PermissionedDomains`, the `ValidPermissionedDomain` invariant checker checks each `PermissionedDomain` object that a successful `PermissionedDomainSet` creates or modifies. If a check fails, the transaction fails with `tecINVARIANT_FAILED`:
+Under `PermissionedDomains`, the `ValidPermissionedDomain` invariant checker checks the first `PermissionedDomain` object that a successful `PermissionedDomainSet` creates or modifies. It does not check other `PermissionedDomain` objects that the transaction changes. If a check fails, the transaction fails with `tecINVARIANT_FAILED`:
 
 1. You cannot have a domain with no rules: `AcceptedCredentials` has at least 1 entry.
 2. `AcceptedCredentials` has at most 10 entries.
