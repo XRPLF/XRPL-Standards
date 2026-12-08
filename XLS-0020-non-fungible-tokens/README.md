@@ -1039,16 +1039,16 @@ The JSON format of this transaction does not change.
 
 #### 3.11.2. Response Fields
 
-| Field Name           | Always Present? | JSON Type | Description                                                                              |
-| -------------------- | --------------- | --------- | ---------------------------------------------------------------------------------------- |
-| account_nfts         | Yes             | array     | The NFTs, in page order. See the table below.                                            |
-| account              | Conditional     | string    | The account. Present only when the response has no `marker`.                             |
-| limit                | Conditional     | number    | The limit that the server used. Present only with `marker`.                              |
-| marker               | Conditional     | string    | The `NFTokenID` of the last NFT in the response. Present only when more NFTs can follow. |
-| ledger_hash          | Conditional     | string    | The hash of the ledger, if it is closed.                                                 |
-| ledger_index         | Conditional     | number    | The sequence of the ledger, if it is closed.                                             |
-| ledger_current_index | Conditional     | number    | The sequence of the ledger, if it is open.                                               |
-| validated            | Yes             | boolean   | `true` if the ledger is validated.                                                       |
+| Field Name           | Always Present? | JSON Type | Description                                                                                                                 |
+| -------------------- | --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| account_nfts         | Yes             | array     | The NFTs, in page order. See the table below.                                                                               |
+| account              | Conditional     | string    | The account. Present only when the response has no `marker`.                                                                |
+| limit                | Conditional     | number    | The limit that the server used. Present only with `marker`.                                                                 |
+| marker               | Conditional     | string    | The `NFTokenID` of the last NFT in the response. Present when the response holds `limit` NFTs, even if no more NFTs follow. |
+| ledger_hash          | Conditional     | string    | The hash of the ledger, if it is closed.                                                                                    |
+| ledger_index         | Conditional     | number    | The sequence of the ledger, if it is closed.                                                                                |
+| ledger_current_index | Conditional     | number    | The sequence of the ledger, if it is open.                                                                                  |
+| validated            | Yes             | boolean   | `true` if the ledger is validated.                                                                                          |
 
 Each entry of `account_nfts` has the fields of the **`NFToken`** object (`NFTokenID` and, if present, `URI`) and these fields, which the server takes from the `NFTokenID`:
 

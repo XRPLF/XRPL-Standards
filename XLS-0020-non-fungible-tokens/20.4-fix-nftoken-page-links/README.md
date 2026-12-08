@@ -70,7 +70,7 @@ The fee is one owner reserve increment, the same as the fee of `AccountDelete`.
 
 ##### 3.2.3.1. Data Verification
 
-1. `LedgerFixType` is not a known value. (`tefINVALID_LEDGER_FIX_TYPE`)
+1. `LedgerFixType` is not 1 or 2. (`tefINVALID_LEDGER_FIX_TYPE`) Value 2 (`BookExchangeRate`) fails with `temDISABLED` before `fixCleanup3_2_0`. This XLS does not specify the `BookExchangeRate` repair.
 2. `LedgerFixType` is 1 and `Owner` is absent. (`temINVALID`)
 3. `LedgerFixType` is 1 and `BookDirectory` is present. (`temINVALID`)
 
