@@ -8,7 +8,7 @@
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
     requires: XLS-33
     created: 2026-01-15
-    updated: 2026-11-30
+    updated: 2026-12-07
 </pre>
 
 # Confidential Transfers for Multi-Purpose Tokens
@@ -41,6 +41,16 @@ The design maintains the standard definition of OutstandingAmount (OA) as the su
 - Flexible Compliance: Enables selective disclosure through a trust-minimized on-chain auditor model.
 - Compatibility: Maintains backward compatibility with XLS-33. The issuer account cannot hold confidential balances; any issuer-controlled dedicated holder account is treated as a standard holder.
 - Enhanced Issuer Control: Provides optional Freeze and a Clawback transaction, giving issuers the tools needed to manage assets and enforce compliance. Clawback burns the holder’s confidential balance.
+
+### 2.2. Amendments
+
+- `ConfidentialTransfer` (`featureConfidentialTransfer`): the original amendment. It adds the confidential fields on `MPTokenIssuance` and `MPToken`, the five confidential MPT transactions, and the confidential checks on `MPTokenIssuanceCreate`, `MPTokenIssuanceSet` and `MPTokenAuthorize`. This is the behavior of the parent specification.
+- `fixCleanup3_5_0`, as described in [XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md):
+  - the confidential `MPToken` deletion invariant no longer rejects the deletion of an `MPToken` that has only a public balance
+- `ConfidentialMPTKeyRotation` (Draft, not supported at rippled 3.5.0), as described in [XLS-96.2](./96.2-confidential-mpt-key-rotation/README.md):
+  - lets the issuer replace `IssuerEncryptionKey` and `AuditorEncryptionKey`, adds the key epoch fields, and rejects a confidential transaction whose mirrors are not current ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md))
+
+The parent specification also uses two earlier amendments. `DynamicMPT` ([XLS-94](../XLS-0094-dynamic-MPT/README.md)) is required for `ImmutableFlags` and to set `tfMPTSetCanHoldConfidentialBalance` in §3.11. It is not required to register keys. `Credentials` ([XLS-70](../XLS-0070-credentials/README.md)) is required for `CredentialIDs` in `ConfidentialMPTSend`.
 
 ## 3. Specification
 
@@ -122,7 +132,7 @@ The protocol relies on a set of ZKPs to validate confidential transactions witho
   - **Compact Clawback sigma proof (64 bytes)**: Used in `ConfidentialMPTClawback`. Proves the issuer's on-ledger encrypted balance mirror contains the plaintext amount being claimed.
 - **Plaintext–ciphertext equality (deterministic):** In `ConfidentialMPTConvert` and `ConfidentialMPTConvertBack`, the disclosed blinding factor allows validators to verify ciphertexts deterministically without a ZKP.
 - **Range proofs (Bulletproofs):** Prove that confidential amounts and post-transfer balances lie within a valid range, enforcing non-negativity and preventing overspending.
-  - **Aggregated Bulletproof (754 bytes)**: Used in `ConfidentialMPTSend`. Proves both the transfer amount and the remaining balance are in [0, 2^64). Note that, while the Bulletproof covers the full 64-bit range, transactors independently reject any amount exceeding the protocol cap `maxMPTokenAmount` (2^63 − 1), so accepted values lie in [0, 2^63 − 1].
+  - **Aggregated Bulletproof (754 bytes)**: Used in `ConfidentialMPTSend`. Proves both the transfer amount and the remaining balance are in [0, 2^64). The Bulletproof covers the full 64-bit range, and the transactor does not compare the amount with `maxMPTokenAmount` (2^63 − 1). The proof shows that the amount is not more than the sender's balance, and `OutstandingAmount ≤ maxMPTokenAmount` caps that balance, so accepted values lie in [0, 2^63 − 1].
   - **Single Bulletproof (688 bytes)**: Used in `ConfidentialMPTConvertBack`. Proves the remaining balance after withdrawal is non-negative.
 
 #### 3.3.5. Delegate Accounts
@@ -130,6 +140,10 @@ The protocol relies on a set of ZKPs to validate confidential transactions witho
 The issuer may designate one or more **delegate accounts** to act on its behalf, for example, to submit `ConfidentialMPTClawback` transactions or to manage the dedicated account (Confidential Vault). Delegate accounts must be considered **fully trusted** by the issuer. A delegate account has complete operational authority within the scope delegated to it, and the protocol does not impose additional on-chain restrictions on delegate actions beyond those that apply to the issuer itself. Issuers should apply the same key-management standards to delegate accounts as to their primary issuer account.
 
 `ConfidentialMPTSend`, `ConfidentialMPTMergeInbox`, `ConfidentialMPTConvertBack`, and `ConfidentialMPTClawback` are delegable. **`ConfidentialMPTConvert` is NOT delegable.** It is the transaction that registers an account's `HolderEncryptionKey`, and that key carries exclusive spending authority over the account's confidential balance — delegating it would let the delegate register a key whose secret it alone controls, and thereby take over the account's confidential funds.
+
+#### 3.3.6. Batch
+
+The five confidential transactions can be inner transactions of a `Batch`. The `Batch` fee includes the minimum fee of each inner transaction, so each inner confidential transaction adds its 9 extra base fees ([XLS-56 §2.2.3](../XLS-0056-batch/README.md#223-transaction-fee)).
 
 ### 3.4. Ledger Entry: `MPTokenIssuance`
 
@@ -145,7 +159,7 @@ The object identifier of this ledger entry does not change.
 | :------------------------------ | :-------- | :-------- | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `IssuerEncryptionKey`           |           | `string`  | `Blob`        | A 33-byte compressed ElGamal public key for the issuer. **Required** to use the confidential transfer feature.                                                                                                                                                              |
 | `AuditorEncryptionKey`          |           | `string`  | `Blob`        | A 33-byte compressed ElGamal public key for an optional on-chain auditor.                                                                                                                                                                                                   |
-| `ConfidentialOutstandingAmount` | (default) | `number`  | `UINT64`      | The total amount of this token that is currently held in confidential balances. This value is adjusted with every `ConfidentialMPTConvert`, `ConfidentialMPTConvertBack`, and `ConfidentialMPTClawback` transaction. **Required** to use the confidential transfer feature. |
+| `ConfidentialOutstandingAmount` | (default) | `string`  | `UINT64`      | The total amount of this token that is currently held in confidential balances. This value is adjusted with every `ConfidentialMPTConvert`, `ConfidentialMPTConvertBack`, and `ConfidentialMPTClawback` transaction. **Required** to use the confidential transfer feature. |
 
 #### 3.4.3. Flags
 
@@ -156,7 +170,7 @@ Two new flags are introduced for the `MPTokenIssuance` ledger object. Note that 
 | `lsfMPTCanHoldConfidentialBalance`  | `Flags`          | `0x00000080` | Indicates that confidential transfers are enabled for this token issuance.                          |
 | `lsifMPTCanHoldConfidentialBalance` | `ImmutableFlags` | `0x00000080` | If set, the `lsfMPTCanHoldConfidentialBalance` flag can never be changed after the token is issued. |
 
-**Note**: `ImmutableFlags` is introduced in the amendment [`DynamicMPT`](../XLS-0094-dynamic-MPT/README.md). To use this field, the `DynamicMPT` amendment must be enabled.
+**Note**: `ImmutableFlags` is introduced in the amendment [`DynamicMPT`](../XLS-0094-dynamic-MPT/README.md#3121-immutableflags) (XLS-94 §3.1.2.1). To use this field, the `DynamicMPT` amendment must be enabled.
 
 #### 3.4.4. Managing Confidentiality Settings
 
@@ -169,14 +183,14 @@ The `lsfMPTCanHoldConfidentialBalance` flag enables the use of confidential tran
 - `Flags`: The prefix `lsf` refers to ledger state flags, while `tf` refers to the transaction flags.
 - `ImmutableFlags`: The prefix `lsif` refers to the immutable ledger state flags.
 
-- **Default Behavior (Mutable):** By default, without setting `tifMPTCanHoldConfidentialBalance`, the issuer retains the ability to enable the confidential balance setting (`lsfMPTCanHoldConfidentialBalance`) via [`MPTokenIssuanceSet`](https://xrpl.org/docs/references/protocol/transactions/types/mptokenissuanceset) transactions. Enabling is one-way; the flag cannot be cleared once set.
-- **Permanent Lock (Immutable):** If the issuer sets the immutable flag `tifMPTCanHoldConfidentialBalance` through [`MPTokenIssuanceCreate`](https://xrpl.org/docs/references/protocol/transactions/types/mptokenissuancecreate) transaction, the `lsfMPTCanHoldConfidentialBalance` can never be changed after issuance.
+- **Default Behavior (Mutable):** By default, without setting `tifMPTCanHoldConfidentialBalance`, the issuer retains the ability to enable the confidential balance setting (`lsfMPTCanHoldConfidentialBalance`) via [`MPTokenIssuanceSet`](../XLS-0033-multi-purpose-tokens/README.md#35-transaction-mptokenissuanceset) (XLS-33 §3.5) transactions. Enabling is one-way; the flag cannot be cleared once set.
+- **Permanent Lock (Immutable):** If the issuer sets the immutable flag `tifMPTCanHoldConfidentialBalance` through an [`MPTokenIssuanceCreate`](../XLS-0033-multi-purpose-tokens/README.md#33-transaction-mptokenissuancecreate) (XLS-33 §3.3) or `MPTokenIssuanceSet` transaction, the `lsfMPTCanHoldConfidentialBalance` flag can never be changed after that.
 
 ##### 3.4.4.2. Enabling Confidentiality
 
 There are two ways to enable the `lsfMPTCanHoldConfidentialBalance` flag:
 
-- **At Creation:** The issuer can enable the `tfMPTCanHoldConfidentialBalance` flag directly within the `MPTokenIssuanceCreate` transaction at the time the token is issued.
+- **At Creation:** The issuer can set the `tfMPTCanHoldConfidentialBalance` flag (`0x00000080`) in the `MPTokenIssuanceCreate` transaction at the time the token is issued. If the `ConfidentialTransfer` amendment is not enabled, an `MPTokenIssuanceCreate` that sets this flag, or that sets `tifMPTCanHoldConfidentialBalance` in `ImmutableFlags`, fails with `temDISABLED`.
 - **Post-Creation (Update):** If the issuance was created with confidential mutability allowed (that is, `lsifMPTCanHoldConfidentialBalance` was not set — which is the default behavior), the issuer may later submit an `MPTokenIssuanceSet` transaction to activate the `lsfMPTCanHoldConfidentialBalance` flag.
 
 ##### 3.4.4.3. Disabling Confidentiality
@@ -187,7 +201,7 @@ Enabling confidentiality is **one-way**. Once `lsfMPTCanHoldConfidentialBalance`
 
 Confidential MPTs are incompatible with non-zero `TransferFee`. An `MPTokenIssuance` MUST NOT have both a non-zero `TransferFee` and `lsfMPTCanHoldConfidentialBalance` enabled.
 
-This restriction exists because XLS-33 transfer fees are percentage-based while `ConfidentialMPTSend` hides the transferred amount; see §4.4.
+This restriction exists because [XLS-33 §3.1.2.6](../XLS-0033-multi-purpose-tokens/README.md#3126-transferfee) transfer fees are percentage-based while `ConfidentialMPTSend` hides the transferred amount; see §4.4.
 
 The following cases are invalid:
 
@@ -212,11 +226,11 @@ The reserves of this ledger entry do not change.
 
 **Deletion Conditions:**
 
-- All XLS-33 conditions continue to apply unchanged, in particular `OutstandingAmount == 0`.
+- All [XLS-33 §3.1.6](../XLS-0033-multi-purpose-tokens/README.md#316-deletion) conditions continue to apply unchanged, in particular `OutstandingAmount == 0`.
 - The issuance can only be destroyed while `ConfidentialOutstandingAmount` is 0, but this requires no confidential-specific condition on `MPTokenIssuanceDestroy`. Because `ConfidentialOutstandingAmount <= OutstandingAmount` holds at all times (§3.4.9), the existing XLS-33 requirement already implies it.
 - Registered encryption keys (`IssuerEncryptionKey`, `AuditorEncryptionKey`) do not block destruction; they are removed with the issuance.
 
-**Account Deletion Blocker:** Yes. This is unchanged from XLS-33: an `MPTokenIssuance` must be deleted before its issuer account can be deleted, and this amendment adds no new exemption.
+**Account Deletion Blocker:** Yes. This is unchanged from [XLS-33 §3.1.6](../XLS-0033-multi-purpose-tokens/README.md#316-deletion): an `MPTokenIssuance` must be deleted before its issuer account can be deleted, and this amendment adds no new exemption.
 
 #### 3.4.9. Invariants
 
@@ -225,6 +239,8 @@ In the rules below, `ΔCOA` and `ΔOA` denote a transaction's net change to this
 - `ConfidentialOutstandingAmount` <= `OutstandingAmount`. Since `ConfidentialOutstandingAmount` is an unsigned 64-bit field, this also catches any underflow: a subtraction below zero wraps to a value that necessarily exceeds `OutstandingAmount`.
 - Whenever `ΔCOA != 0`, the identity `ΔMPTAmount + ΔCOA = ΔOA` MUST hold.
 - Whenever `ΔCOA = 0` and the transaction is one of the five confidential MPT transaction types, both `ΔMPTAmount = 0` and `ΔOA = 0` MUST hold. Besides `ConfidentialMPTSend` and `ConfidentialMPTMergeInbox`, this case also covers a zero-amount `ConfidentialMPTConvert` submitted purely to register a `HolderEncryptionKey`.
+
+The `ValidConfidentialMPToken` invariant checker enforces these rules and the rules in §3.5.6. It checks only a transaction that succeeds, and it skips an issuance that does not exist after the transaction. The general MPT balance checker (`ValidMPTBalanceChanges`) does not check the five confidential transaction types.
 
 #### 3.4.10. RPC Name
 
@@ -236,17 +252,21 @@ The RPC name of this ledger entry does not change.
 {
   "LedgerEntryType": "MPTokenIssuance",
   "Flags": 128,
-  "Issuer": "rf1BiGeXwwQoi8Z2ueOMErvmAzyxw",
+  "Issuer": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "Sequence": 1234,
+  "OwnerNode": "0",
   "OutstandingAmount": "1000000",
   "MaximumAmount": "5000000",
   "ConfidentialOutstandingAmount": "500000",
   "IssuerEncryptionKey": "028d...",
   "AuditorEncryptionKey": "037c...",
-  "PreviousTxnID": "5DFD494A15AED58DE4335DAEDD3E1EEFECE...",
+  "PreviousTxnID": "5DFD494A15AED58DE4335DAEDD3E1EEFECE6D3F3A0D21A0AB6E3B8A7C9D1E2F3",
   "PreviousTxnLgrSeq": 1234567,
-  "index": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864"
+  "index": "711C927BA7EBD34148563F0C6ACEC5562082B38C6BF48BDF46DA2496D5823AD5"
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger. The `index` is the key of the `MPTokenIssuance` with `MPTokenIssuanceID` `000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9`.
 
 ### 3.5. Ledger Entry: `MPToken`
 
@@ -281,11 +301,11 @@ The reserves of this ledger entry do not change.
 
 **Deletion Conditions:**
 
-- All XLS-33 conditions continue to apply unchanged, including a zero public `MPTAmount`.
-- **Holder-initiated deletion:** An `MPToken` that carries confidential balance fields cannot be deleted while the issuance's `ConfidentialOutstandingAmount` is non-zero, because the ledger cannot tell from the ciphertexts alone whether that particular holder's balance is zero. The attempt fails with `tecHAS_OBLIGATIONS`. Once `ConfidentialOutstandingAmount` reaches 0, every holder's confidential balance is necessarily zero and the `MPToken` may be deleted normally, even if the confidential fields are still present on it.
+- All [XLS-33 §3.2.6](../XLS-0033-multi-purpose-tokens/README.md#326-deletion) conditions continue to apply unchanged, including a zero public `MPTAmount`.
+- **Holder-initiated deletion:** An `MPToken` that carries confidential balance fields cannot be deleted while the issuance's `ConfidentialOutstandingAmount` is non-zero, because the ledger cannot tell from the ciphertexts alone whether that particular holder's balance is zero. The attempt fails with `tecHAS_OBLIGATIONS` ([XLS-33 §3.7.4.2](../XLS-0033-multi-purpose-tokens/README.md#3742-protocol-level-failures) item 5). Once `ConfidentialOutstandingAmount` reaches 0, every holder's confidential balance is necessarily zero and the `MPToken` may be deleted normally, even if the confidential fields are still present on it.
 - **Implicit deletion:** Deletion performed implicitly by one of the vault or loan-broker transactions above is blocked whenever the `MPToken` still carries any confidential balance field (`ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`), irrespective of `ConfidentialOutstandingAmount`, and fails with `tecHAS_OBLIGATIONS`. This is deliberately stricter than the holder-initiated rule, as defense in depth: objects reachable through those paths cannot acquire confidential fields in the first place — vault share issuances are created without `lsfMPTCanHoldConfidentialBalance`, and a vault or loan-broker pseudo-account cannot submit the `ConfidentialMPTConvert` that would register the fields — so the two rules never disagree on a state the protocol can actually produce.
 
-**Account Deletion Blocker:** This is unchanged from XLS-33: an `MPToken` must be deleted before its owner account can be deleted, and this amendment adds no new exemption.
+**Account Deletion Blocker:** This is unchanged from [XLS-33 §3.2.6](../XLS-0033-multi-purpose-tokens/README.md#326-deletion): an `MPToken` must be deleted before its owner account can be deleted, and this amendment adds no new exemption.
 
 #### 3.5.6. Invariants
 
@@ -293,7 +313,9 @@ The reserves of this ledger entry do not change.
 - `AuditorEncryptedBalance` may be present only if the three core fields are present.
 - If a transaction creates or modifies any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`, then the corresponding `MPTokenIssuance` MUST have the `lsfMPTCanHoldConfidentialBalance` flag enabled. The converse is deliberately not required: these fields may remain on an `MPToken` after all confidential balances have returned to zero, so merely carrying them is not constrained — only changing them is.
 - If a transaction changes the value of `ConfidentialBalanceSpending` on an existing `MPToken`, then `ConfidentialBalanceVersion` MUST also change. Initial creation of `ConfidentialBalanceSpending` by the holder's first `ConfidentialMPTConvert` is exempt, since there is no prior value to invalidate.
-- While the issuance's `ConfidentialOutstandingAmount` is greater than 0, no `MPToken` may be removed from the ledger if, immediately before removal, it had a non-zero `MPTAmount` or carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`. This holds regardless of which transaction attempts the removal (§3.5.5).
+- While the issuance's `ConfidentialOutstandingAmount` is greater than 0, an `MPToken` may not be removed from the ledger in these cases. This holds regardless of which transaction attempts the removal (§3.5.5).
+  - `ConfidentialTransfer`: before the transaction, the `MPToken` had a non-zero `MPTAmount` or carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`.
+  - `fixCleanup3_5_0`: before the transaction, the `MPToken` carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`. A non-zero `MPTAmount` is not part of this check ([XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md)).
 
 #### 3.5.7. RPC Name
 
@@ -304,8 +326,8 @@ The RPC name of this ledger entry does not change.
 ```json
 {
   "LedgerEntryType": "MPToken",
-  "Account": "rHolderAccountAddress",
-  "MPTokenIssuanceID": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
   "MPTAmount": "500000",
   "Flags": 0,
   "HolderEncryptionKey": "038d...",
@@ -314,12 +336,14 @@ The RPC name of this ledger entry does not change.
   "ConfidentialBalanceVersion": 7,
   "IssuerEncryptedBalance": "02c3...",
   "AuditorEncryptedBalance": "03d4...",
-  "OwnerNode": "0000000000000000",
-  "PreviousTxnID": "5DFD494A15AED58DE4335DAEDD3E1EEFECE...",
+  "OwnerNode": "0",
+  "PreviousTxnID": "5DFD494A15AED58DE4335DAEDD3E1EEFECE6D3F3A0D21A0AB6E3B8A7C9D1E2F3",
   "PreviousTxnLgrSeq": 1234567,
-  "index": "36D91DEE5EFE4A93119A8B84C944A528F2B444B3F3EC6D64C1F9D2FE9F1E5EB4"
+  "index": "7F3B79471AD011793B3339AACA897FBA8953A9E7310EC06E8BFB6A9039BBB2BB"
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger.
 
 ### 3.6. Transaction: `ConfidentialMPTConvert`
 
@@ -344,13 +368,13 @@ This transaction is a **self-conversion only**. The issuer account itself **cann
 | `TransactionType`        | Yes       | `string`  | `UINT16`      | N/A           | Identifies this as a `ConfidentialMPTConvert`, which is 85.                                                                                                                                                                |
 | `Account`                | Yes       | `string`  | `ACCOUNTID`   | N/A           | The account initiating the conversion.                                                                                                                                                                                     |
 | `MPTokenIssuanceID`      | Yes       | `string`  | `UINT192`     | N/A           | The unique identifier for the MPT issuance.                                                                                                                                                                                |
-| `MPTAmount`              | Yes       | `number`  | `UINT64`      | N/A           | The public plaintext amount $inline$m$inline$ to convert.                                                                                                                                                                  |
-| `HolderEncryptionKey`    | No        | `string`  | `BLOB`        | N/A           | The holder's ElGamal public key ($inline$pk_A$inline$). **Required** if initializing (no key registered). **Forbidden** if key already registered.                                                                         |
+| `MPTAmount`              | Yes       | `string`  | `UINT64`      | N/A           | The public plaintext amount $inline$m$inline$ to convert.                                                                                                                                                                  |
+| `HolderEncryptionKey`    | No        | `string`  | `BLOB`        | N/A           | The holder's 33-byte compressed ElGamal public key ($inline$pk_A$inline$). **Required** if initializing (no key registered). **Forbidden** if key already registered.                                                      |
 | `HolderEncryptedAmount`  | Yes       | `string`  | `BLOB`        | N/A           | A 66-byte ElGamal ciphertext credited to the holder's $inline$CB\_{IN}$inline$.                                                                                                                                            |
 | `IssuerEncryptedAmount`  | Yes       | `string`  | `BLOB`        | N/A           | A 66-byte ElGamal ciphertext credited to the issuer's mirror balance.                                                                                                                                                      |
 | `AuditorEncryptedAmount` | No        | `string`  | `BLOB`        | N/A           | A 66-byte ElGamal Ciphertext for the auditor. **Required** if `AuditorEncryptionKey` is present on the issuance.                                                                                                           |
 | `BlindingFactor`         | Yes       | `string`  | `UINT256`     | N/A           | The scalar value used to encrypt the amount. Used by validators to verify the ciphertexts match the plaintext `MPTAmount`. Its length is fixed at 32 bytes by the `UINT256` encoding, so no separate length check applies. |
-| `ZKProof`                | No        | `string`  | `BLOB`        | N/A           | A Schnorr Proof of Knowledge (PoK). **Required** only when `HolderEncryptionKey` is present. **MUST** be absent when `HolderEncryptionKey` is absent.                                                                      |
+| `ZKProof`                | No        | `string`  | `BLOB`        | N/A           | A 64-byte Schnorr Proof of Knowledge (PoK). **Required** only when `HolderEncryptionKey` is present. **MUST** be absent when `HolderEncryptionKey` is absent.                                                              |
 
 **Notes:**
 
@@ -361,7 +385,7 @@ This transaction is a **self-conversion only**. The issuer account itself **cann
 
 **Fee Structure:** Custom
 
-This transaction requires 10 times the standard base fee because zero-knowledge proof verification costs validators significantly more than processing a public MPT transaction.
+The minimum fee is the standard transaction fee plus 9 times the base fee. For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because zero-knowledge proof verification costs validators significantly more than processing a public MPT transaction.
 
 #### 3.6.4. Failure Conditions
 
@@ -369,25 +393,25 @@ This transaction requires 10 times the standard base fee because zero-knowledge 
 
 1. The `ConfidentialTransfer` feature is not enabled on the ledger. (`temDISABLED`)
 2. `Account` is the Issuer. (`temMALFORMED`)
-3. `HolderEncryptionKey` is present but `ZKProof` is missing. (`temMALFORMED`)
-4. `HolderEncryptionKey` is absent but `ZKProof` is present. (`temMALFORMED`)
-5. The length of `HolderEncryptionKey` is not exactly 33 bytes. (`temMALFORMED`)
-6. The length of `ZKProof` is not exactly 64 bytes. (`temMALFORMED`)
-7. Any provided ciphertext (`Holder`, `Issuer`, or `Auditor`) has an invalid length or represents an invalid elliptic curve point. (`temBAD_CIPHERTEXT`)
-8. `MPTAmount` exceeds the maximum allowable MPT amount. (`temBAD_AMOUNT`)
+3. `MPTAmount` exceeds the maximum allowable MPT amount (`0x7FFFFFFFFFFFFFFF`). (`temBAD_AMOUNT`)
+4. `HolderEncryptionKey` is present and is not a valid 33-byte compressed elliptic curve point. (`temMALFORMED`)
+5. `HolderEncryptionKey` is present but `ZKProof` is missing. (`temMALFORMED`)
+6. `HolderEncryptionKey` is present and the length of `ZKProof` is not exactly 64 bytes. (`temMALFORMED`)
+7. `HolderEncryptionKey` is absent but `ZKProof` is present. (`temMALFORMED`)
+8. Any provided ciphertext (`HolderEncryptedAmount`, `IssuerEncryptedAmount`, or `AuditorEncryptedAmount`) is not exactly 66 bytes or does not hold two valid elliptic curve points. (`temBAD_CIPHERTEXT`)
 
 ##### 3.6.4.2. Protocol-Level Failures
 
-1. The `MPTokenIssuance` or the holder's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
+1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
 2. The issuance does not have the `lsfMPTCanHoldConfidentialBalance` flag set, or has no registered `IssuerEncryptionKey`. (`tecNO_PERMISSION`)
 3. The issuance has `AuditorEncryptionKey` set but the transaction does not include `AuditorEncryptedAmount`, or the issuance has no auditor key but the transaction includes `AuditorEncryptedAmount`. (`tecNO_PERMISSION`)
-4. The holder's `MPToken` is locked, or the entire issuance is locked. (`tecLOCKED`)
-5. The issuance requires authorization (`lsfMPTRequireAuth`) and the holder's `MPToken` is not authorized (`lsfMPTAuthorized` is not set). (`tecNO_AUTH`)
-6. The holder does not have sufficient public MPT balance to cover the `MPTAmount`. (`tecINSUFFICIENT_FUNDS`)
-7. No `HolderEncryptionKey` is provided in the transaction and the account does not have a registered `HolderEncryptionKey` on ledger. (`tecNO_PERMISSION`)
-8. A public key is provided in the transaction, but the account already has a registered key. (`tecDUPLICATE`)
-9. The `BlindingFactor` fails to reconstruct the provided ciphertexts given the plaintext `MPTAmount`. (`tecBAD_PROOF`)
-10. The Schnorr `ZKProof` fails to verify the holder's knowledge of the secret key. (`tecBAD_PROOF`)
+4. The holder's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
+5. The holder's `MPToken` is locked, or the entire issuance is locked. (`tecLOCKED`)
+6. The issuance requires authorization (`lsfMPTRequireAuth`) and the holder is not authorized (`lsfMPTAuthorized` is not set on the holder's `MPToken`, and the holder is not a member of the issuance's `DomainID`). (`tecNO_AUTH`)
+7. The holder does not have sufficient public MPT balance to cover the `MPTAmount`. (`tecINSUFFICIENT_FUNDS`)
+8. No `HolderEncryptionKey` is provided in the transaction and the account does not have a registered `HolderEncryptionKey` on ledger. (`tecNO_PERMISSION`)
+9. A public key is provided in the transaction, but the account already has a registered key. (`tecDUPLICATE`)
+10. The `BlindingFactor` fails to reconstruct the provided ciphertexts given the plaintext `MPTAmount`, or the Schnorr `ZKProof` fails to verify the holder's knowledge of the secret key. The ledger verifies both before it returns the result. (`tecBAD_PROOF`)
 
 #### 3.6.5. State Changes
 
@@ -396,32 +420,37 @@ If the transaction is successful:
 1. The holder's public **`MPTAmount`** is decreased by the converted amount.
 2. The **`ConfidentialOutstandingAmount`** on the `MPTokenIssuance` object is increased by the converted amount.
 3. The holder's **`HolderEncryptionKey`** is registered on their `MPToken` object if it was not already present.
-4. The **`ConfidentialBalanceInbox`** and **`IssuerEncryptedBalance`** are updated by homomorphically adding the provided ciphertexts.
-5. If the issuance has an auditor configured (`AuditorEncryptionKey` present), **`AuditorEncryptedBalance`** is likewise updated by homomorphically adding `AuditorEncryptedAmount`.
+4. The **`ConfidentialBalanceInbox`** and **`IssuerEncryptedBalance`** are updated by homomorphically adding `HolderEncryptedAmount` and `IssuerEncryptedAmount`. On the first conversion, they are set to these ciphertexts.
+5. If the issuance has an auditor configured (`AuditorEncryptionKey` present), **`AuditorEncryptedBalance`** is likewise updated by homomorphically adding `AuditorEncryptedAmount`, or set to it on the first conversion.
 6. If initializing confidential state for the first time, **`ConfidentialBalanceSpending`** is initialized with an encrypted zero and the version counter is set to 0.
 
 #### 3.6.6. Example JSON
 
 ```json
 {
-  "Account": "rBob...",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
   "TransactionType": "ConfidentialMPTConvert",
-  "MPTokenIssuanceID": "610F33...",
-  "MPTAmount": 1000,
+  "Fee": "100",
+  "Sequence": 5,
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
+  "MPTAmount": "1000",
   "HolderEncryptionKey": "038d...",
   "HolderEncryptedAmount": "AD3F...",
   "IssuerEncryptedAmount": "BC2E...",
+  "AuditorEncryptedAmount": "C1A9...",
   "BlindingFactor": "EE21...",
   "ZKProof": "ABCD..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger. The issuance has an `AuditorEncryptionKey`, so `AuditorEncryptedAmount` is present. The `Fee` is the minimum for a single-signed transaction at a base fee of 10 drops.
 
 ### 3.7. Transaction: `ConfidentialMPTSend`
 
 **Purpose:**
 Performs a confidential transfer of MPT value between accounts while keeping the transfer amount hidden. The transferred amount is credited to the receiver’s confidential inbox balance (`CB_IN`) to avoid proof staleness; the receiver may later merge these funds into the spending balance (`CB_S`) via `ConfidentialMPTMergeInbox`.
 
-This transaction honors **Deposit Authorization** and **Credentials** (XLS-70), ensuring that confidential transfers respect the same authorization requirements as standard MPT payments.
+This transaction honors **Deposit Authorization** and **Credentials** ([XLS-70 §3.7](../XLS-0070-credentials/README.md#37-transaction-common-fields)), ensuring that confidential transfers respect the same authorization requirements as standard MPT payments.
 
 #### 3.7.1. Use Cases
 
@@ -439,57 +468,67 @@ This transaction honors **Deposit Authorization** and **Credentials** (XLS-70), 
 | `Destination`                | Yes       | `string`  | `ACCOUNTID`   | N/A           | The receiver's XRPL account.                                                                                                                                                                                                                                                                                                                   |
 | `DestinationTag`             | No        | `number`  | `UINT32`      | N/A           | Arbitrary tag identifying the reason for the transfer, or a hosted recipient at the destination. **Required** if the destination account has `lsfRequireDestTag` set.                                                                                                                                                                          |
 | `MPTokenIssuanceID`          | Yes       | `string`  | `UINT192`     | N/A           | Identifier of the MPT issuance being transferred.                                                                                                                                                                                                                                                                                              |
-| `SenderEncryptedAmount`      | Yes       | `string`  | `BLOB`        | N/A           | Ciphertext used to homomorphically debit the sender's spending balance.                                                                                                                                                                                                                                                                        |
-| `DestinationEncryptedAmount` | Yes       | `string`  | `BLOB`        | N/A           | Ciphertext credited to the receiver's inbox balance.                                                                                                                                                                                                                                                                                           |
-| `IssuerEncryptedAmount`      | Yes       | `string`  | `BLOB`        | N/A           | Ciphertext used to update the issuer mirror balance.                                                                                                                                                                                                                                                                                           |
+| `SenderEncryptedAmount`      | Yes       | `string`  | `BLOB`        | N/A           | A 66-byte ciphertext used to homomorphically debit the sender's spending balance.                                                                                                                                                                                                                                                              |
+| `DestinationEncryptedAmount` | Yes       | `string`  | `BLOB`        | N/A           | A 66-byte ciphertext credited to the receiver's inbox balance.                                                                                                                                                                                                                                                                                 |
+| `IssuerEncryptedAmount`      | Yes       | `string`  | `BLOB`        | N/A           | A 66-byte ciphertext used to update the issuer mirror balance.                                                                                                                                                                                                                                                                                 |
 | `ZKProof`                    | Yes       | `string`  | `BLOB`        | N/A           | A 946-byte bundle containing a **compact sigma proof** (192 bytes, proving ciphertext consistency across all recipients, amount linkage to `AmountCommitment`, and balance linkage to `BalanceCommitment`) and an **aggregated Bulletproof range proof** (754 bytes, proving both the transfer amount and remaining balance are non-negative). |
-| `BalanceCommitment`          | Yes       | `string`  | `BLOB`        | N/A           | A cryptographic commitment to the user's confidential spending balance.                                                                                                                                                                                                                                                                        |
-| `AmountCommitment`           | Yes       | `string`  | `BLOB`        | N/A           | A cryptographic commitment to the amount being transferred.                                                                                                                                                                                                                                                                                    |
-| `AuditorEncryptedAmount`     | No        | `string`  | `BLOB`        | N/A           | Ciphertext for the auditor. **Required** if `AuditorEncryptionKey` is present on the issuance.                                                                                                                                                                                                                                                 |
-| `CredentialIDs`              | No        | `array`   | `Vector256`   | N/A           | Credential(s) to attach to the transaction for authorization purposes (XLS-70).                                                                                                                                                                                                                                                                |
+| `BalanceCommitment`          | Yes       | `string`  | `BLOB`        | N/A           | A 33-byte Pedersen commitment to the user's confidential spending balance.                                                                                                                                                                                                                                                                     |
+| `AmountCommitment`           | Yes       | `string`  | `BLOB`        | N/A           | A 33-byte Pedersen commitment to the amount being transferred.                                                                                                                                                                                                                                                                                 |
+| `AuditorEncryptedAmount`     | No        | `string`  | `BLOB`        | N/A           | A 66-byte ciphertext for the auditor. **Required** if `AuditorEncryptionKey` is present on the issuance.                                                                                                                                                                                                                                       |
+| `CredentialIDs`              | No        | `array`   | `Vector256`   | N/A           | 1 to 8 credential(s) to attach to the transaction for authorization purposes ([XLS-70 §3.7.1.1](../XLS-0070-credentials/README.md#3711-credentialids)).                                                                                                                                                                                        |
 
 #### 3.7.3. Transaction Fee
 
 **Fee Structure:** Custom
 
-This transaction requires 10 times the standard base fee because zero-knowledge proof verification costs validators significantly more than processing a public MPT transaction.
+The minimum fee is the standard transaction fee plus 9 times the base fee. For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because zero-knowledge proof verification costs validators significantly more than processing a public MPT transaction.
 
 #### 3.7.4. Failure Conditions
 
 ##### 3.7.4.1. Data Verification
 
 1. The `ConfidentialTransfer` feature is not enabled on the ledger. (`temDISABLED`)
-2. The sender is the issuer of the MPT. (`temMALFORMED`)
-3. The destination is the issuer of the MPT. (`temMALFORMED`)
+2. `CredentialIDs` is present and the `Credentials` amendment is not enabled. (`temDISABLED`)
+3. The sender is the issuer of the MPT. (`temMALFORMED`)
 4. The sender and destination accounts are the same. (`temMALFORMED`)
-5. The `ZKProof` is not exactly 946 bytes. (`temMALFORMED`)
-6. The `BalanceCommitment` or `AmountCommitment` is not a valid 33-byte compressed elliptic curve point. (`temMALFORMED`)
-7. Any required encrypted amount (`SenderEncryptedAmount`, `DestinationEncryptedAmount`, or `IssuerEncryptedAmount`) has an invalid length or represents an invalid elliptic curve point. (`temBAD_CIPHERTEXT`)
-8. The `AuditorEncryptedAmount` (if present) has an invalid length or represents an invalid elliptic curve point. (`temBAD_CIPHERTEXT`)
+5. The destination is the issuer of the MPT. (`temMALFORMED`)
+6. Any required encrypted amount (`SenderEncryptedAmount`, `DestinationEncryptedAmount`, or `IssuerEncryptedAmount`), or the `AuditorEncryptedAmount` if present, is not exactly 66 bytes. (`temBAD_CIPHERTEXT`)
+7. The `ZKProof` is not exactly 946 bytes. (`temMALFORMED`)
+8. The `BalanceCommitment` or `AmountCommitment` is not a valid 33-byte compressed elliptic curve point. (`temMALFORMED`)
+9. Any required encrypted amount, or the `AuditorEncryptedAmount` if present, does not hold two valid elliptic curve points. (`temBAD_CIPHERTEXT`)
+10. `CredentialIDs` is present and is empty or has more than 8 entries. (`temMALFORMED`)
+11. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.6 §3.1.1.1](../XLS-0070-credentials/70.6-fix-cleanup-3_4_0/README.md#3111-data-verification).
+12. `CredentialIDs` contains a duplicate. (`temMALFORMED`)
 
 ##### 3.7.4.2. Protocol-Level Failures
 
 1. The destination account does not exist. (`tecNO_TARGET`)
 2. The destination account has `lsfRequireDestTag` set, but the transaction does not include a `DestinationTag`. (`tecDST_TAG_NEEDED`)
-3. The `MPTokenIssuance`, or the sender's or destination's `MPToken` object, does not exist. (`tecOBJECT_NOT_FOUND`)
+3. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
 4. The issuance does not have the `lsfMPTCanTransfer` flag set. (`tecNO_AUTH`)
 5. The issuance does not support confidential balance (`lsfMPTCanHoldConfidentialBalance` is not set). (`tecNO_PERMISSION`)
 6. The issuance has a non-zero `TransferFee`. (`tecNO_PERMISSION`)
 7. The issuance has no registered `IssuerEncryptionKey`. (`tecNO_PERMISSION`)
 8. The issuance has `AuditorEncryptionKey` set but the transaction does not include `AuditorEncryptedAmount`, or the issuance has no auditor key but the transaction includes `AuditorEncryptedAmount`. (`tecNO_PERMISSION`)
-9. One of the participating accounts lacks a registered ElGamal public key or the confidential fields required for its role: the sender needs `HolderEncryptionKey`, `ConfidentialBalanceSpending`, and `IssuerEncryptedBalance`; the destination needs `HolderEncryptionKey`, `ConfidentialBalanceInbox`, and `IssuerEncryptedBalance`. (`tecNO_PERMISSION`)
-10. Either the sender's or receiver's balance is currently locked. (`tecLOCKED`)
-11. The issuance requires authorization (`lsfMPTRequireAuth`) and either the sender's or the destination's `MPToken` is not authorized (`lsfMPTAuthorized` is not set). (`tecNO_AUTH`)
-12. The provided Zero-Knowledge Proof fails to verify equality or range constraints. (`tecBAD_PROOF`)
+9. The sender's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
+10. The sender's `MPToken` lacks `HolderEncryptionKey`, `ConfidentialBalanceSpending`, or `IssuerEncryptedBalance`. (`tecNO_PERMISSION`)
+11. The destination's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
+12. The destination's `MPToken` lacks `HolderEncryptionKey`, `ConfidentialBalanceInbox`, or `IssuerEncryptedBalance`. (`tecNO_PERMISSION`)
+13. The sender's balance is locked, or the destination's balance is locked. This includes a lock on the entire issuance. (`tecLOCKED`)
+14. The issuance requires authorization (`lsfMPTRequireAuth`) and the sender, or the destination, is not authorized (`lsfMPTAuthorized` is not set on its `MPToken`, and it is not a member of the issuance's `DomainID`). (`tecNO_AUTH`)
+15. The authorization checks in §3.7.4.2.1 fail.
+16. The provided Zero-Knowledge Proof fails to verify equality or range constraints. (`tecBAD_PROOF`)
 
 ###### 3.7.4.2.1. Authorization Failures
 
-1. The destination account has Deposit Authorization enabled (`lsfDepositAuth`), and the sender is not preauthorized. (`tecNO_PERMISSION`)
-2. The destination account requires credentials (via `DepositPreauth` with `AuthorizeCredentials`), but the transaction does not include valid matching credentials in the `CredentialIDs` field. (`tecNO_PERMISSION`)
-3. A credential ID specified in `CredentialIDs` does not exist, does not belong to the sender, or is not accepted: (`tecBAD_CREDENTIALS`)
-4. A credential in CredentialIDs is expired:
-   - If deposit-preauth otherwise passes and doApply runs, cleanupExpiredCredentials deletes it and returns `tecEXPIRED`.
-   - If deposit-preauth fails first because the credential issuer/type is not authorized, preclaim returns `tecNO_PERMISSION`, and cleanup does not run.
+The ledger runs items 1 to 3, and the `tecNO_PERMISSION` part of item 4, after items 1 to 14 above and before it verifies the proof. It deletes expired credentials with `tecEXPIRED` only after the proof passes.
+
+1. A credential ID specified in `CredentialIDs` does not exist, does not belong to the sender, or is not accepted. (`tecBAD_CREDENTIALS`)
+2. The destination account has Deposit Authorization enabled (`lsfDepositAuth`), the sender is not preauthorized, and the transaction has no `CredentialIDs`. (`tecNO_PERMISSION`)
+3. The destination account has Deposit Authorization enabled (`lsfDepositAuth`), the sender is not preauthorized, and the credentials in `CredentialIDs` do not match a `DepositPreauth` entry of the destination. (`tecNO_PERMISSION`)
+4. A credential in `CredentialIDs` is expired:
+   - If deposit authorization otherwise passes and the proof passes, the ledger deletes the expired credentials and the transaction fails with `tecEXPIRED`. If the proof does not pass, the transaction fails with `tecBAD_PROOF` and the ledger deletes no credential.
+   - If deposit authorization fails first because the credential issuer or type is not authorized, the transaction fails with `tecNO_PERMISSION` before the proof check, and the expired credentials are not deleted.
 
 #### 3.7.5. State Changes
 
@@ -500,6 +539,7 @@ If the transaction is successful:
 - **Receiver Balance**: The receiver's `ConfidentialBalanceInbox` is homomorphically incremented by the **re-randomized** `DestinationEncryptedAmount`.
 - **Issuer Mirrors**: The sender's `IssuerEncryptedBalance` is homomorphically decremented by `IssuerEncryptedAmount`, and the receiver's `IssuerEncryptedBalance` is homomorphically incremented by the **re-randomized** `IssuerEncryptedAmount`.
 - **Auditor Mirrors**: If the issuance has an auditor configured (`AuditorEncryptionKey` present), the sender's `AuditorEncryptedBalance` is homomorphically decremented by `AuditorEncryptedAmount`, and the receiver's `AuditorEncryptedBalance` is homomorphically incremented by the **re-randomized** `AuditorEncryptedAmount`.
+- **Expired Credentials**: If `CredentialIDs` names an expired credential, the ledger deletes it after the proof passes, and the transaction fails with `tecEXPIRED`. No confidential balance changes. If the proof does not pass, the transaction fails with `tecBAD_PROOF` and the ledger deletes no credential.
 - **Receiver Versioning**: The receiver's `ConfidentialBalanceVersion` is **not** modified. Incoming transfers land in the inbox and therefore cannot invalidate proofs bound to the receiver's spending balance.
 - **Global Supply**: Plaintext supply fields (`OA` and `COA`) remain unchanged.
 
@@ -507,21 +547,26 @@ If the transaction is successful:
 
 #### 3.7.6. Example JSON
 
-```javascript
+```json
 {
-  "Account": "rSenderAccount...",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
   "TransactionType": "ConfidentialMPTSend",
-  "Destination": "rReceiverAccount...",
-  "MPTokenIssuanceID": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864",
+  "Fee": "100",
+  "Sequence": 6,
+  "Destination": "rBT9cUqK6UvpvZhPFNQ2qpUTin8rDokBeL",
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
   "SenderEncryptedAmount": "AD3F...",
   "DestinationEncryptedAmount": "DF4E...",
   "BalanceCommitment": "038A...",
   "AmountCommitment": "049B...",
   "IssuerEncryptedAmount": "BC2E...",
-  "CredentialIDs": ["DD40031C6C21164E7673...17D467CEEE9"],  // Optional: for credential-based authorization
+  "AuditorEncryptedAmount": "C1A9...",
+  "CredentialIDs": ["DD40031C6C21164E7673...17D467CEEE9"],
   "ZKProof": "84af..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger. `CredentialIDs` is optional.
 
 Net effect: Public balances unchanged; confidential balance is redistributed (sender CB_S ↓, receiver CB_IN ↑). OA (plaintext) unchanged; COA (plaintext) unchanged.
 
@@ -549,7 +594,7 @@ This transaction respects **authorization** and **lock** constraints, ensuring t
 
 **Fee Structure:** Custom
 
-This transaction requires 10 times the standard base fee because it performs homomorphic operations on the holder's, issuer's, and auditor's ciphertext balances. It carries no zero-knowledge proof, but pays the same fee as the other confidential MPT transactions.
+The minimum fee is the standard transaction fee plus 9 times the base fee. For a single-signed transaction, this is 10 times the base fee. This transaction performs homomorphic operations on the holder's ciphertext balances. It carries no zero-knowledge proof, but pays the same fee as the other confidential MPT transactions.
 
 #### 3.8.4. Failure Conditions
 
@@ -560,13 +605,12 @@ This transaction requires 10 times the standard base fee because it performs hom
 
 ##### 3.8.4.2. Protocol-Level Failures
 
-1. The `MPTokenIssuance` or the user's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
+1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
 2. The issuance does not have the `lsfMPTCanHoldConfidentialBalance` flag set. (`tecNO_PERMISSION`)
-3. The user's `MPToken` object has not been initialized (missing `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, or `HolderEncryptionKey`). (`tecNO_PERMISSION`)
-4. The issuance requires authorization (`lsfMPTRequireAuth`) and the holder's `MPToken` is not authorized (`lsfMPTAuthorized` is not set). (`tecNO_AUTH`)
-5. The holder's `MPToken` is **locked** at the individual level (the `lsfMPTLocked` flag is set on the `MPToken`). (`tecLOCKED`)
-6. The entire token issuance is **locked** (the `lsfMPTLocked` flag is set on the `MPTokenIssuance`). (`tecLOCKED`)
-7. A system invariant failure where the issuer attempts to merge. (`tefINTERNAL`)
+3. The user's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
+4. The user's `MPToken` object has not been initialized (missing `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, or `HolderEncryptionKey`). (`tecNO_PERMISSION`)
+5. The holder's `MPToken` is **locked** at the individual level (the `lsfMPTLocked` flag is set on the `MPToken`), or the entire token issuance is **locked** (the `lsfMPTLocked` flag is set on the `MPTokenIssuance`). (`tecLOCKED`)
+6. The issuance requires authorization (`lsfMPTRequireAuth`) and the holder is not authorized (`lsfMPTAuthorized` is not set on the holder's `MPToken`, and the holder is not a member of the issuance's `DomainID`). (`tecNO_AUTH`)
 
 #### 3.8.5. State Changes
 
@@ -582,9 +626,11 @@ If the transaction is successful:
 
 ```json
 {
-  "Account": "rUserAccount...",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
   "TransactionType": "ConfidentialMPTMergeInbox",
-  "MPTokenIssuanceID": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864"
+  "Fee": "100",
+  "Sequence": 7,
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9"
 }
 ```
 
@@ -602,6 +648,8 @@ If the transaction is successful:
 - Holder Public Balance: Increases.
 - Holder Confidential Balance: Decreases.
 
+The funds move between two balances of the same account. This transaction has no `CredentialIDs` field, and it does not check Deposit Authorization.
+
 #### 3.9.3. Fields
 
 | Field Name               | Required? | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                                |
@@ -609,7 +657,7 @@ If the transaction is successful:
 | `TransactionType`        | Yes       | `string`  | `UINT16`      | N/A           | Identifies this as a `ConfidentialMPTConvertBack`, which is 87.                                                                                                                                                            |
 | `Account`                | Yes       | `string`  | `ACCOUNTID`   | N/A           | The account performing the conversion.                                                                                                                                                                                     |
 | `MPTokenIssuanceID`      | Yes       | `string`  | `UINT192`     | N/A           | The unique identifier for the MPT issuance.                                                                                                                                                                                |
-| `MPTAmount`              | Yes       | `number`  | `UINT64`      | N/A           | The plaintext amount to credit to the public balance.                                                                                                                                                                      |
+| `MPTAmount`              | Yes       | `string`  | `UINT64`      | N/A           | The plaintext amount to credit to the public balance.                                                                                                                                                                      |
 | `HolderEncryptedAmount`  | Yes       | `string`  | `BLOB`        | N/A           | A 66-byte ciphertext to be subtracted from the holder's `ConfidentialBalanceSpending`.                                                                                                                                     |
 | `IssuerEncryptedAmount`  | Yes       | `string`  | `BLOB`        | N/A           | A 66-byte ciphertext to be subtracted from the issuer's mirror balance.                                                                                                                                                    |
 | `BlindingFactor`         | Yes       | `string`  | `UINT256`     | N/A           | The scalar value used to encrypt the amount. Used by validators to verify the ciphertexts match the plaintext `MPTAmount`. Its length is fixed at 32 bytes by the `UINT256` encoding, so no separate length check applies. |
@@ -621,7 +669,7 @@ If the transaction is successful:
 
 **Fee Structure:** Custom
 
-This transaction requires 10 times the standard base fee because zero-knowledge proof verification costs validators significantly more than processing a public MPT transaction.
+The minimum fee is the standard transaction fee plus 9 times the base fee. For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because zero-knowledge proof verification costs validators significantly more than processing a public MPT transaction.
 
 #### 3.9.5. Failure Conditions
 
@@ -629,23 +677,22 @@ This transaction requires 10 times the standard base fee because zero-knowledge 
 
 1. The `ConfidentialTransfer` feature is not enabled. (`temDISABLED`)
 2. The account submitting the transaction is the Issuer. (`temMALFORMED`)
-3. Ciphertext lengths or formats are invalid. (`temBAD_CIPHERTEXT`)
-4. `MPTAmount` is zero or greater than the maximum allowable supply. (`temBAD_AMOUNT`)
-5. The `BalanceCommitment` is not a valid 33-byte compressed elliptic curve point. (`temMALFORMED`)
+3. `MPTAmount` is zero or greater than the maximum allowable MPT amount (`0x7FFFFFFFFFFFFFFF`). (`temBAD_AMOUNT`)
+4. The `BalanceCommitment` is not a valid 33-byte compressed elliptic curve point. (`temMALFORMED`)
+5. Any provided ciphertext (`HolderEncryptedAmount`, `IssuerEncryptedAmount`, or `AuditorEncryptedAmount`) is not exactly 66 bytes or does not hold two valid elliptic curve points. (`temBAD_CIPHERTEXT`)
 6. The `ZKProof` is not exactly 816 bytes. (`temMALFORMED`)
 
 ##### 3.9.5.2. Protocol-Level Failures
 
-1. The `MPToken` or `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
 2. The issuance does not have the `lsfMPTCanHoldConfidentialBalance` flag set, or has no registered `IssuerEncryptionKey`. (`tecNO_PERMISSION`)
-3. The user's `MPToken` is missing the `ConfidentialBalanceSpending`, `HolderEncryptionKey`, or `IssuerEncryptedBalance` fields. (`tecNO_PERMISSION`)
-4. The issuance has `AuditorEncryptionKey` set but the transaction does not include `AuditorEncryptedAmount`, or the issuance has no auditor key but the transaction includes `AuditorEncryptedAmount`. (`tecNO_PERMISSION`)
-5. The global `ConfidentialOutstandingAmount` is less than the requested `MPTAmount`. (`tecINSUFFICIENT_FUNDS`)
-6. The holder's `MPToken` is locked, or the entire issuance is locked. (`tecLOCKED`)
-7. The issuance requires authorization (`lsfMPTRequireAuth`) and the holder's `MPToken` is not authorized (`lsfMPTAuthorized` is not set). (`tecNO_AUTH`)
-8. The `BlindingFactor` fails to verify the integrity of the ciphertexts. (`tecBAD_PROOF`)
-9. The `ZKProof` fails the **compact sigma proof** check. (`tecBAD_PROOF`)
-10. The `ZKProof` fails the **Bulletproof range proof** check. (`tecBAD_PROOF`)
+3. The issuance has `AuditorEncryptionKey` set but the transaction does not include `AuditorEncryptedAmount`, or the issuance has no auditor key but the transaction includes `AuditorEncryptedAmount`. (`tecNO_PERMISSION`)
+4. The user's `MPToken` does not exist. (`tecOBJECT_NOT_FOUND`)
+5. The user's `MPToken` is missing the `ConfidentialBalanceSpending`, `HolderEncryptionKey`, or `IssuerEncryptedBalance` fields. (`tecNO_PERMISSION`)
+6. The global `ConfidentialOutstandingAmount` is less than the requested `MPTAmount`. (`tecINSUFFICIENT_FUNDS`)
+7. The holder's `MPToken` is locked, or the entire issuance is locked. (`tecLOCKED`)
+8. The issuance requires authorization (`lsfMPTRequireAuth`) and the holder is not authorized (`lsfMPTAuthorized` is not set on the holder's `MPToken`, and the holder is not a member of the issuance's `DomainID`). (`tecNO_AUTH`)
+9. The `BlindingFactor` fails to verify the integrity of the ciphertexts, or the `ZKProof` fails the **compact sigma proof** check or the **Bulletproof range proof** check. The ledger verifies all of them before it returns the result. (`tecBAD_PROOF`)
 
 #### 3.9.6. State Changes
 
@@ -662,10 +709,12 @@ If the transaction is successful:
 
 ```json
 {
-  "Account": "rUserAccount...",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
   "TransactionType": "ConfidentialMPTConvertBack",
-  "MPTokenIssuanceID": "610F33...",
-  "MPTAmount": 500,
+  "Fee": "100",
+  "Sequence": 8,
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
+  "MPTAmount": "500",
   "HolderEncryptedAmount": "AD3F...",
   "IssuerEncryptedAmount": "BC2E...",
   "AuditorEncryptedAmount": "C1A9...",
@@ -674,6 +723,8 @@ If the transaction is successful:
   "ZKProof": "ABCD..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger.
 
 #### 3.9.8. Edge Case Analysis (Low-Volume Transaction Flow):
 
@@ -737,7 +788,7 @@ This issuer-only transaction is designed to forcibly burn a holder's entire conf
 | `Account`           | Yes       | `string`  | `ACCOUNTID`   | N/A           | The **Issuer** account sending the transaction.                                                                                       |
 | `Holder`            | Yes       | `string`  | `ACCOUNTID`   | N/A           | The account from which funds are being clawed back.                                                                                   |
 | `MPTokenIssuanceID` | Yes       | `string`  | `UINT192`     | N/A           | The unique identifier for the MPT issuance.                                                                                           |
-| `MPTAmount`         | Yes       | `number`  | `UINT64`      | N/A           | The plaintext total amount being removed.                                                                                             |
+| `MPTAmount`         | Yes       | `string`  | `UINT64`      | N/A           | The plaintext total amount being removed.                                                                                             |
 | `ZKProof`           | Yes       | `string`  | `BLOB`        | N/A           | A 64-byte **AND-composed compact Clawback sigma proof** proving that the `IssuerEncryptedBalance` encrypts the plaintext `MPTAmount`. |
 
 This single transaction securely and verifiably burns the holder's confidential balance, removing the tokens from circulation without crediting them to any account, while ensuring the integrity of the ledger's public accounting is perfectly maintained.
@@ -746,7 +797,7 @@ This single transaction securely and verifiably burns the holder's confidential 
 
 **Fee Structure:** Custom
 
-This transaction requires 10 times the standard base fee because zero-knowledge proof verification costs validators significantly more than processing a public MPT transaction.
+The minimum fee is the standard transaction fee plus 9 times the base fee. For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because zero-knowledge proof verification costs validators significantly more than processing a public MPT transaction.
 
 #### 3.10.4. Failure Conditions
 
@@ -755,30 +806,31 @@ This transaction requires 10 times the standard base fee because zero-knowledge 
 1. The `ConfidentialTransfer` feature is not enabled. (`temDISABLED`)
 2. The `Account` is not the issuer of the `MPTokenIssuanceID`. (`temMALFORMED`)
 3. The `Account` is attempting to claw back from itself (`Account` == `Holder`). (`temMALFORMED`)
-4. The `ZKProof` is not exactly 64 bytes. (`temMALFORMED`)
-5. `MPTAmount` is zero or exceeds the maximum limits. (`temBAD_AMOUNT`)
+4. `MPTAmount` is zero or greater than the maximum allowable MPT amount (`0x7FFFFFFFFFFFFFFF`). (`temBAD_AMOUNT`)
+5. The `ZKProof` is not exactly 64 bytes. (`temMALFORMED`)
 
 ##### 3.10.4.2. Protocol-Level Failures
 
 1. The `Holder` account does not exist. (`tecNO_TARGET`)
-2. The `MPTokenIssuance` or the holder's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
-3. The issuance does not have the `lsfMPTCanClawback` flag set. (`tecNO_PERMISSION`)
-4. The issuance is missing the `IssuerEncryptionKey`. (`tecNO_PERMISSION`)
+2. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+3. The issuance is missing the `IssuerEncryptionKey`. (`tecNO_PERMISSION`)
+4. The issuance does not have the `lsfMPTCanClawback` flag set. (`tecNO_PERMISSION`)
 5. The issuance does not have the `lsfMPTCanHoldConfidentialBalance` flag set. (`tecNO_PERMISSION`)
-6. The holder's `MPToken` is missing the `IssuerEncryptedBalance`. (`tecNO_PERMISSION`)
-7. The holder's `MPToken` is missing the `HolderEncryptionKey`. (`tecNO_PERMISSION`)
-8. The `MPTAmount` exceeds the global `ConfidentialOutstandingAmount`, or exceeds the global `OutstandingAmount`. (`tecINSUFFICIENT_FUNDS`)
-9. The ZKP fails to prove that the `IssuerEncryptedBalance` (the mirror balance) encrypts the plaintext `MPTAmount`. (`tecBAD_PROOF`)
+6. The holder's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
+7. The holder's `MPToken` is missing the `IssuerEncryptedBalance`. (`tecNO_PERMISSION`)
+8. The holder's `MPToken` is missing the `HolderEncryptionKey`. (`tecNO_PERMISSION`)
+9. The `MPTAmount` exceeds the global `ConfidentialOutstandingAmount`, or exceeds the global `OutstandingAmount`. (`tecINSUFFICIENT_FUNDS`)
+10. The ZKP fails to prove that the `IssuerEncryptedBalance` (the mirror balance) encrypts the plaintext `MPTAmount`. (`tecBAD_PROOF`)
 
 #### 3.10.5. State Changes
 
 If the transaction is successful, the holder's confidential state is reset, and the tokens are removed from the total supply:
 
 - **Holder State Reset:**
-  - `ConfidentialBalanceInbox` is set to **Encrypted Zero**.
-  - `ConfidentialBalanceSpending` is set to **Encrypted Zero**.
-  - `IssuerEncryptedBalance` is set to **Encrypted Zero**.
-  - `AuditorEncryptedBalance` (if present) is set to **Encrypted Zero** (using the Auditor's public key).
+  - `ConfidentialBalanceInbox` is set to the canonical **Encrypted Zero** under `HolderEncryptionKey`.
+  - `ConfidentialBalanceSpending` is set to the canonical **Encrypted Zero** under `HolderEncryptionKey`.
+  - `IssuerEncryptedBalance` is set to the canonical **Encrypted Zero** under `IssuerEncryptionKey`.
+  - `AuditorEncryptedBalance` (if present) is set to the canonical **Encrypted Zero** under `AuditorEncryptionKey`.
   - `ConfidentialBalanceVersion` is **incremented by 1**.
 - **Supply Reduction:**
   - The global `ConfidentialOutstandingAmount` (COA) is decreased by `MPTAmount`.
@@ -788,14 +840,18 @@ If the transaction is successful, the holder's confidential state is reset, and 
 
 ```json
 {
-  "Account": "rIssuerAccount...",
+  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
   "TransactionType": "ConfidentialMPTClawback",
-  "Holder": "rMaliciousHolder...",
-  "MPTokenIssuanceID": "610F33B8EBF7EC795F822A454FB852156AEFE50BE0CB8326338A81CD74801864",
-  "MPTAmount": 1000,
+  "Fee": "100",
+  "Sequence": 1240,
+  "Holder": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
+  "MPTAmount": "1000",
   "ZKProof": "a1b2..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger.
 
 ### 3.11. Transaction: `MPTokenIssuanceSet`
 
@@ -803,7 +859,7 @@ The existing `MPTokenIssuanceSet` transaction is extended to manage the confiden
 
 #### 3.11.1. Usage & Mutability
 
-This transaction is the only method to register keys or enable the confidential balance status (via the `Flags` field with the `tfMPTSetCanHoldConfidentialBalance` bit flag) of an issuance. However, these actions are subject to strict state constraints to prevent funds from becoming locked or un-auditable.
+This transaction is the only method to register keys, and the only method to enable the confidential balance status (via the `Flags` field with the `tfMPTSetCanHoldConfidentialBalance` bit flag) of an issuance after it is created. `MPTokenIssuanceCreate` can enable the status at creation (§3.4.4.2). However, these actions are subject to strict state constraints to prevent funds from becoming locked or un-auditable.
 
 **Key Registration:** Encryption keys (`IssuerEncryptionKey` and `AuditorEncryptionKey`) can be set in the same transaction that enables the `lsfMPTCanHoldConfidentialBalance` flag using `tfMPTSetCanHoldConfidentialBalance`, allowing issuers to enable confidential transfers and register keys in a single atomic operation.
 
@@ -844,28 +900,29 @@ The fee for this transaction does not change.
 
 ##### 3.11.5.1. Data Verification
 
-1. The `ConfidentialTransfer` feature is not enabled and the transaction supplies `IssuerEncryptionKey` or `AuditorEncryptionKey`, sets `tfMPTSetCanHoldConfidentialBalance`, or sets `lsifMPTCanHoldConfidentialBalance` in `ImmutableFlags`. (`temDISABLED`)
-2. The provided Public Key is not a valid 33-byte (`ecPubKeyLength`) compressed elliptic curve point. (`temMALFORMED`)
+1. The transaction sets `tfMPTSetCanHoldConfidentialBalance` or `lsifMPTCanHoldConfidentialBalance` while the `DynamicMPT` amendment is not enabled. (`temDISABLED`)
+2. The `ConfidentialTransfer` feature is not enabled and the transaction supplies `IssuerEncryptionKey` or `AuditorEncryptionKey`, sets `tfMPTSetCanHoldConfidentialBalance`, or sets `lsifMPTCanHoldConfidentialBalance` in `ImmutableFlags`. (`temDISABLED`)
 3. The transaction attempts to mutate confidential amount fields while also acting as a Holder, that is, it includes `Holder` together with `IssuerEncryptionKey`, `AuditorEncryptionKey`, or `tfMPTSetCanHoldConfidentialBalance`. (`temMALFORMED`)
-4. The transaction contains `AuditorEncryptionKey` but does **not** contain `IssuerEncryptionKey`. (`temMALFORMED`)
-5. The transaction sets `tfMPTSetCanHoldConfidentialBalance` or `lsifMPTCanHoldConfidentialBalance` while the `DynamicMPT` amendment is not enabled. (`temDISABLED`)
-6. The transaction sets a non-zero `TransferFee` and `tfMPTSetCanHoldConfidentialBalance` in the same transaction (see §3.4.5). (`temBAD_TRANSFER_FEE`)
+4. The transaction sets a non-zero `TransferFee` and `tfMPTSetCanHoldConfidentialBalance` in the same transaction (see §3.4.5). (`temBAD_TRANSFER_FEE`)
+5. The transaction contains `AuditorEncryptionKey` but does **not** contain `IssuerEncryptionKey`. (`temMALFORMED`)
+6. The provided `IssuerEncryptionKey` or `AuditorEncryptionKey` is not a valid 33-byte compressed elliptic curve point. (`temMALFORMED`)
 
 ##### 3.11.5.2. Protocol-Level Failures
 
-1. The transaction attempts to use `tfMPTSetCanHoldConfidentialBalance`, but the `lsifMPTCanHoldConfidentialBalance` flag is set in `ImmutableFlags`. (`tecNO_PERMISSION`)
-2. The transaction provides a `IssuerEncryptionKey` (or Auditor Key), but the issuance object **already** has one. (`tecNO_PERMISSION`)
-3. The transaction provides a `IssuerEncryptionKey` or `AuditorEncryptionKey`, but the issuance does not have the `lsfMPTCanHoldConfidentialBalance` flag enabled.
+1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+2. The transaction attempts to use `tfMPTSetCanHoldConfidentialBalance`, but the `lsifMPTCanHoldConfidentialBalance` flag is set in `ImmutableFlags`. (`tecNO_PERMISSION`)
+3. The transaction sets a non-zero `TransferFee` while the issuance already has `lsfMPTCanHoldConfidentialBalance` (see §3.4.5). (`tecNO_PERMISSION`)
+4. The transaction provides a `IssuerEncryptionKey` (or Auditor Key), but the issuance object **already** has one. (`tecNO_PERMISSION`)
+5. The transaction sets `tfMPTSetCanHoldConfidentialBalance` while the issuance already has a non-zero `TransferFee` (see §3.4.5). (`tecNO_PERMISSION`)
+6. The transaction provides a `IssuerEncryptionKey` or `AuditorEncryptionKey`, but the issuance does not have the `lsfMPTCanHoldConfidentialBalance` flag enabled.
    - **Exception:** Keys can be set if the `lsfMPTCanHoldConfidentialBalance` flag is being enabled in the same transaction via `tfMPTSetCanHoldConfidentialBalance`. (`tecNO_PERMISSION`)
-4. The transaction attempts to upload keys or set `tfMPTSetCanHoldConfidentialBalance`, but `ConfidentialOutstandingAmount` is greater than zero (tokens are already in confidential circulation). (`tecNO_PERMISSION`)
-5. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
-6. The transaction sets a non-zero `TransferFee` while the issuance already has `lsfMPTCanHoldConfidentialBalance`, or sets `tfMPTSetCanHoldConfidentialBalance` while the issuance already has a non-zero `TransferFee` (see §3.4.5). (`tecNO_PERMISSION`)
+7. The transaction attempts to upload keys or set `tfMPTSetCanHoldConfidentialBalance`, but `ConfidentialOutstandingAmount` is greater than zero (tokens are already in confidential circulation). (`tecNO_PERMISSION`)
 
 #### 3.11.6. State Changes
 
 If successful:
 
-- **Flags:** The `lsfMPTCanHoldConfidentialBalance` flag is updated (if mutable).
+- **Flags:** If `tfMPTSetCanHoldConfidentialBalance` is set, the `lsfMPTCanHoldConfidentialBalance` flag is set. The flag is never cleared.
 - **Keys:** The `IssuerEncryptionKey` and/or `AuditorEncryptionKey` are stored on the `MPTokenIssuance` ledger entry.
 
 #### 3.11.7. Example JSON
@@ -874,14 +931,18 @@ If successful:
 
 ```json
 {
-  "Account": "rIssuerAccount...",
+  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
   "TransactionType": "MPTokenIssuanceSet",
-  "MPTokenIssuanceID": "610F33...",
-  "Flags": 256, // tfMPTSetCanHoldConfidentialBalance
+  "Fee": "10",
+  "Sequence": 1236,
+  "MPTokenIssuanceID": "000004D24B4E9C06F24296074F7BC48F92A97916C6DC5EA9",
+  "Flags": 256,
   "IssuerEncryptionKey": "028d...",
   "AuditorEncryptionKey": "037c..."
 }
 ```
+
+Hex values that end in `...` are shortened. A real value has the size that the field table gives. This is an example. It is not taken from a ledger. `Flags` 256 is `tfMPTSetCanHoldConfidentialBalance`.
 
 This transaction enables the confidential balance feature by setting the `tfMPTSetCanHoldConfidentialBalance` bit flag in the `Flags` field, and simultaneously registers the encryption keys in the same atomic operation. This demonstrates that keys can be set when the `lsfMPTCanHoldConfidentialBalance` flag is being enabled in the same transaction.
 
@@ -913,7 +974,7 @@ Revealing the amount ruins privacy, and adding complex zero-knowledge proofs isn
 
 ### 4.5. A Flat Fee Multiplier
 
-Every confidential transaction pays 10 times the standard base fee. Pricing each transaction type in proportion to its actual verification cost was considered and rejected as unnecessary complexity, with the consequence that `ConfidentialMPTMergeInbox`, which carries no proof at all, pays the same multiplier as `ConfidentialMPTSend`.
+Every confidential transaction pays the standard transaction fee plus 9 times the base fee, which is 10 times the base fee for a single-signed transaction. Pricing each transaction type in proportion to its actual verification cost was considered and rejected as unnecessary complexity, with the consequence that `ConfidentialMPTMergeInbox`, which carries no proof at all, pays the same multiplier as `ConfidentialMPTSend`.
 
 ### 4.6. Proof System
 
@@ -973,7 +1034,7 @@ On-chain selective disclosure provides cryptographically enforced auditability d
 
 - Auditor-Specific Encryption: When an auditor is set, each confidential balance is dually encrypted under the designated auditor's public key and stored in the AuditorEncryptedBalance field on the ledger.
 - Independent Verification: This allows the auditor to use their own private key to independently decrypt and verify any holder's balance at any time, without needing cooperation from the issuer or the holder.
-- Adding or Replacing an Auditor After Issuance: This is not possible with this amendment. [XLS-99 Confidential MPT Key Rotation](../XLS-0099-confidential-mpt-key-rotation/README.md) addresses this.
+- Adding or Replacing an Auditor After Issuance: This is not possible with this amendment. [XLS-99 §3.2.4](../XLS-0099-confidential-mpt-key-rotation/README.md#324-key-rotation-model) (Confidential MPT Key Rotation, a Draft) addresses this.
 
 #### 5.2.2. Foundational Elements for Public Integrity
 
@@ -1047,7 +1108,7 @@ This section addresses common questions about Confidential MPTs and their design
 
 ### A.1 Can confidential and public balances coexist?
 
-Yes, both issuers and holders may simultaneously maintain both public and confidential balances of the same MPT, fully supporting hybrid ecosystems with explicit conversions between the two using ConfidentialMPTConvert transactions.
+Yes, holders, including any issuer-controlled dedicated account, may simultaneously maintain both public and confidential balances of the same MPT, fully supporting hybrid ecosystems with explicit conversions between the two using ConfidentialMPTConvert transactions.
 
 ### A.2 Why introduce a separate Merge transaction?
 
@@ -1071,7 +1132,7 @@ If a holder loses their ElGamal private key, they will be unable to decrypt or s
 
 ### A.7 What prevents replay or proof reuse?
 
-Replay and proof reuse are prevented because all ZKPs are transcript-bound with domain separation, meaning the binding includes transaction type, issuer, currency, and version counters, so attempting to replay a proof in another context will result in a failed verification.
+Replay and proof reuse are prevented because all ZKPs are transcript-bound with domain separation, meaning the binding includes the transaction type, the submitting account, the `MPTokenIssuanceID`, and the transaction sequence or ticket number. A `ConfidentialMPTSend` proof also binds the destination and the sender's `ConfidentialBalanceVersion`, a `ConfidentialMPTConvertBack` proof binds the `ConfidentialBalanceVersion`, and a `ConfidentialMPTClawback` proof binds the `Holder`, so attempting to replay a proof in another context will result in a failed verification.
 
 ### A.8 Are confidential transactions more expensive than standard MPT transactions?
 
@@ -1118,7 +1179,7 @@ We assume the common configuration where the transfer amount is encrypted under 
 
 ### B.1 Cryptographic Payload Structure (Nciphers = 4)
 
-Each EC–ElGamal ciphertext contains two compressed curve points, giving 66 bytes per ciphertext and 4 × 66 = 264 bytes in total. Two Pedersen commitments are included, one for the transfer amount m and one for the balance b, contributing 2 × 33 = 66 bytes. The compact sigma proof (`ZKProof` prefix) is a fixed 192 bytes regardless of recipient count, replacing the legacy shared-randomness equality proof. An aggregated Bulletproof proves that both the transfer amount and the post-spend remainder lie in [0, 2^64), though transactors cap accepted amounts at `maxMPTokenAmount` (2^63 − 1); for two aggregated 64-bit values, the proof size is 754 bytes. The `ZKProof` field therefore carries 192 + 754 = 946 bytes total. Combining all components:
+Each EC–ElGamal ciphertext contains two compressed curve points, giving 66 bytes per ciphertext and 4 × 66 = 264 bytes in total. Two Pedersen commitments are included, one for the transfer amount m and one for the balance b, contributing 2 × 33 = 66 bytes. The compact sigma proof (`ZKProof` prefix) is a fixed 192 bytes regardless of recipient count, replacing the legacy shared-randomness equality proof. An aggregated Bulletproof proves that both the transfer amount and the post-spend remainder lie in [0, 2^64), though the transfer amount is bounded by the sender's balance, which `OutstandingAmount ≤ maxMPTokenAmount` (2^63 − 1) caps; for two aggregated 64-bit values, the proof size is 754 bytes. The `ZKProof` field therefore carries 192 + 754 = 946 bytes total. Combining all components:
 
 Total crypto size = 264 bytes (ciphertexts) + 66 bytes (Pedersen commitments) + 946 bytes (ZKProof: 192-byte compact sigma proof + 754 aggregated Bulletproof)
 = 1276 bytes (with auditor). Without auditor (Nciphers = 3): 198 + 66 + 946 = 1210 bytes. Ledger metadata and transaction headers are excluded from this estimate, as the goal is to isolate the cryptographic overhead.
@@ -1128,6 +1189,11 @@ Total crypto size = 264 bytes (ciphertexts) + 66 bytes (Pedersen commitments) + 
 For `ConfidentialMPTSend`, the dominant cost is verification of the aggregated Bulletproof, whose work grows linearly with the total bit length being proved: the verifier derives a scalar per bit and folds the generator vectors, both proportional to that length. `ConfidentialMPTConvertBack` carries a single Bulletproof over one 64-bit value rather than two, and behaves the same way. The remaining transaction types carry no range proof, and `ConfidentialMPTMergeInbox` carries no proof at all.
 
 The compact sigma proof adds only a small overhead compared to Bulletproof verification: its size is fixed regardless of recipient count, and its verification is constant work apart from a few point operations per recipient ciphertext, of which there are three or four. Ledger execution following proof validation performs deterministic homomorphic ciphertext updates and version checks, which add negligible computational overhead relative to proof verification.
+
+## Appendix C: Changelog
+
+- [XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. The confidential `MPToken` deletion invariant ignores the public balance.
+- [XLS-96.2](./96.2-confidential-mpt-key-rotation/README.md): `ConfidentialMPTKeyRotation` (Draft). Confidential MPT key rotation ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md)).
 
 # Acknowledgements
 
