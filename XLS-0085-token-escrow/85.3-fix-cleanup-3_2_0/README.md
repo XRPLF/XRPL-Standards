@@ -24,7 +24,7 @@ This patch changes the parent [XLS-85](../README.md) §2.5.3 and §2.7.3 Failure
 
 ## 2. Motivation
 
-A source can pay out its IOU balance and delete its trust line while its escrow is open. Before the amendment, `EscrowCancel` passed the `Escrow` entry, not the source's `AccountRoot`, to the code that creates the trust line. The transaction failed with `tefINTERNAL`, and the escrowed value could not return to the source.
+A source can pay out its IOU balance and delete its trust line while its escrow is open. Before the amendment, `EscrowCancel` passed the `Escrow` entry, not the source's `AccountRoot`, to the reserve check for the new trust line. The transaction failed with `tefINTERNAL`, and the escrowed value could not return to the source.
 
 Before the amendment, `EscrowCreate` checked `MPTokensV1` only in the MPT-specific preflight step, and the error code depended on the order of other checks. The amendment makes the check the same as the other amendment checks.
 
@@ -60,7 +60,7 @@ No fields are added or removed.
 
 This changes parent [§2.7.3.2](../README.md#2732-protocol-level-failures) checks 3 and 4:
 
-- `TokenEscrow`: if the source submits the transaction and has no trust line, the transaction fails with `tefINTERNAL`.
+- `TokenEscrow`: if the source submits the transaction and has no trust line, the reserve check for the new trust line reads the `Escrow` entry and fails with `tefINTERNAL`.
 - `fixCleanup3_2_0`: if the source submits the transaction, has no trust line, and cannot pay the reserve for a new one, the transaction fails with `tecNO_LINE_INSUF_RESERVE`. The reserve check uses the source's `AccountRoot`.
 
 The same change applies to parent §2.7.3.2 check 4 for an MPT escrow: before the amendment, the reserve check for a new `MPToken` reads the `Escrow` entry and fails with `tefINTERNAL`. Under the amendment, it reads the source's `AccountRoot`. The parent rules that follow the reserve check do not change.
