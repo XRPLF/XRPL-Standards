@@ -222,8 +222,8 @@ The `AMM` entry, the AMM `AccountRoot`, and its owner directory are deleted toge
 
 The AMM account follows the _pseudo-account_ invariants in [XLS-64 §3.1.8](../XLS-0064-pseudo-account/README.md#318-invariants). These invariant checkers test the AMM account:
 
-- `ValidNewAccountRoot`: only `AMMCreate` (and the other transactions that make a _pseudo-account_) can create it. With `SingleAssetVault` or `LendingProtocol`, its `Sequence` is 0 and its flags are exactly `lsfDisableMaster`, `lsfDefaultRipple`, and `lsfDepositAuth`.
-- `ValidPseudoAccounts`: it has exactly one _pseudo-account_ field (`AMMID`), its `Sequence` does not change, it has the three flags above, it has no `RegularKey`, and it has no sponsorship fields. A violation fails the transaction only with `SingleAssetVault`. With `fixCleanup3_5_0`, it may own only the entries listed in [XLS-30.11](./30.11-fix-cleanup-3_5_0/README.md).
+- `ValidNewAccountRoot`: with `SingleAssetVault` or `LendingProtocol`, only `AMMCreate` (and the other transactions that make a _pseudo-account_) can create it, its `Sequence` is 0 and its flags are exactly `lsfDisableMaster`, `lsfDefaultRipple`, and `lsfDepositAuth`.
+- `ValidPseudoAccounts`: it has exactly one _pseudo-account_ field (`AMMID`), its `Sequence` does not change, it has the three flags above, it has no `RegularKey`, and it has no sponsorship fields. A violation fails the transaction only with `SingleAssetVault`. With `fixCleanup3_5_0`, each entry that a transaction adds to its owner directory must be one of the entries listed in [XLS-30.11](./30.11-fix-cleanup-3_5_0/README.md).
 - `AccountRootsNotDeleted`: a successful `AMMDelete` deletes exactly one `AccountRoot`. A successful `AMMWithdraw` or `AMMClawback` can delete one. No other AMM transaction can delete one.
 - `AccountRootsDeletedClean`: when the AMM account is deleted, the `AMM` entry that `AMMID` names is also deleted. A violation fails the transaction only with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`.
 
@@ -1172,7 +1172,7 @@ The checks in `preclaim` run in this order:
 4. The account holds no LP tokens of the AMM. LP tokens on a frozen trust line count as zero. (`tecAMM_INVALID_TOKENS`)
 5. `fixCleanup3_5_0`: the account is not authorized for both pool assets. (`tecNO_AUTH`, `tecNO_LINE`, or `tecNO_ISSUER`) See [XLS-30.11](./30.11-fix-cleanup-3_5_0/README.md).
 6. `BidMin` or `BidMax` is not the AMM's LP token. (`temBAD_AMM_TOKENS`)
-7. `BidMin` or `BidMax` is more than the account holds, or is not less than `LPTokenBalance`. (`tecAMM_INVALID_TOKENS`)
+7. `BidMin` or `BidMax` is more than the account holds, or is not less than `LPTokenBalance`. (`tecAMM_INVALID_TOKENS`) Checks 6 and 7 run for `BidMin` first, then for `BidMax`.
 8. `BidMin` is more than `BidMax`. (`tecAMM_INVALID_TOKENS`)
 
 During `doApply`:
@@ -1398,7 +1398,7 @@ The patches in [Amendments](#22-amendments) name the pull requests for each late
 - **Invariants:** The checks in [Invariants](#336-invariants) stop a transaction that would make $\sqrt{\Gamma_{A} * \Gamma_{B}}$ less than the `LPTokenBalance`, or change the pool when it must not change.
 - **Freeze and authorization:** A frozen pool asset cannot be deposited or withdrawn, and LP tokens on a frozen trust line count as zero. `fixFrozenLPTokenTransfer` stops an account that is frozen for a pool asset from sending its LP tokens back to the AMM; `fixCleanup3_5_0` requires authorization for both pool assets to get LP tokens by an offer, a payment, an NFT offer, or a bid.
 - **Unsolicited LP tokens:** The AMM's trust lines have a zero limit on the AMM side, and a new trust line to the AMM account is allowed only for its LP token.
-- **Deletion:** An AMM with many LP trust lines is deleted in steps of 512 trust lines, so one transaction does a limited amount of work.
+- **Deletion:** An AMM with many LP trust lines is deleted in steps of 512 owner-directory entries (the `AMM` entry counts as one), so one transaction does a limited amount of work.
 - **Auction slot:** The refund to the earlier slot holder is never more than the price paid. `fixCleanup3_4_0` and `fixCleanup3_5_0` stop the slot from being bought for zero or nearly zero LP tokens.
 
 # Appendix

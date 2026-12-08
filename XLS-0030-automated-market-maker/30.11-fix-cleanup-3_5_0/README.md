@@ -37,13 +37,13 @@ In an AMM with a very small `LPTokenBalance` compared to its pool, the `AMMBid` 
 
 #### 3.1.1. Invariants
 
-When the amendment is enabled, the AMM _pseudo-account_ (the `AccountRoot` with `AMMID`) may own only:
+When the amendment is enabled, each entry that a transaction adds to the owner directory of the AMM _pseudo-account_ (the `AccountRoot` with `AMMID`) must be one of these:
 
 - the `AMM` entry identified by `AMMID`;
 - its holding of `AMM.Asset` or `AMM.Asset2`: the `RippleState` for an IOU. XRP has no holding entry;
 - a `RippleState` for the AMM's LP token in which the _pseudo-account_ is one side.
 
-When the amendment is not enabled, the entries the AMM _pseudo-account_ owns are not checked.
+Entries that are already in the owner directory are not checked. When the amendment is not enabled, the entries the AMM _pseudo-account_ owns are not checked.
 
 ### 3.2. LP Token Authorization
 

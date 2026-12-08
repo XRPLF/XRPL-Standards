@@ -53,7 +53,7 @@ Replaces the freeze checks in parent [§3.7.4.2](../README.md#3742-protocol-leve
 
 Adds, during `doApply`:
 
-- With `tfLimitLPToken`, $\Gamma_{LPTokens} * TFee - \Gamma_{B} * EPrice$ is zero. (`tecAMM_FAILED`) When the amendment is not enabled, the division by zero makes the transaction fail with `tefEXCEPTION`.
+- With `tfLimitLPToken`, $\Gamma_{LPTokens} * TFee - \Gamma_{B} * EPrice$ is zero. (`tecAMM_FAILED`) When the amendment is not enabled, the division by zero makes the transaction fail with `tefEXCEPTION`, or with `tecAMM_FAILED` if `fixCleanup3_4_0` is enabled.
 - When `fixAMMv1_3` is also enabled: the new `LPTokenBalance` is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`)
 
 #### 3.2.2. State Changes
@@ -69,6 +69,7 @@ Adds to parent [§3.3.6](../README.md#336-invariants):
 1. Only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry.
 2. `AMMDelete` deletes the `AMM` entry if and only if it returns `tesSUCCESS`, and only if the `LPTokenBalance` was 0.
 3. An `AMMWithdraw` or `AMMClawback` that deletes the `AMM` entry passes the withdrawal rule.
+4. A deleted `AMM` entry has an `Account` field, and the AMM `AccountRoot` that it names does not exist after the transaction. The `ObjectHasPseudoAccount` invariant checker tests this rule.
 
 These rules fail the transaction even when `fixAMMv1_3` is not enabled.
 

@@ -37,7 +37,7 @@ No fields are added or removed.
 
 Adds to parent [§3.7.4.2](../README.md#3742-protocol-level-failures), during `doApply`, before each asset is sent:
 
-- The asset is a token, the account has no trust line for it, and the account does not have the reserve for one more object. The account's XRP balance before the transaction fee, or its current balance if that is larger, is compared with the reserve. An account that owns fewer than two objects needs no reserve. (`tecINSUFFICIENT_RESERVE`)
+- The asset is a token, the account has no trust line for it (always true when the account is the token's issuer, although then no trust line is created), and the account does not have the reserve for one more object. The account's XRP balance before the transaction fee, or its current balance if that is larger, is compared with the reserve. An account that owns fewer than two objects needs no reserve. (`tecINSUFFICIENT_RESERVE`)
 
 When the amendment is not enabled, the withdrawal creates the trust line without a reserve check.
 
