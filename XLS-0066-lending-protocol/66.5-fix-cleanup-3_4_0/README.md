@@ -2,21 +2,29 @@
   xls: 66.5
   title: Lending Protocol Cleanup 3.4.0
   description: Lending Protocol changes of the fixCleanup3_4_0 amendment, including late-only impairment, exclusive due-date boundaries, and relaxed authorization and holding checks
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/6557; https://github.com/XRPLF/rippled/pull/7107; https://github.com/XRPLF/rippled/pull/7932; https://github.com/XRPLF/rippled/pull/8013; https://github.com/XRPLF/rippled/pull/8154; https://github.com/XRPLF/rippled/commit/b60636169a6dfe6977f85fb840922e92c4820683; https://github.com/XRPLF/rippled/commit/f6c80fef683aedfac382b5334263da5f6c0e4351
+  author: Timur Yalymov (@tyalymov), Shawn Xie <shawnxie@ripple.com>, Peter Chen <ychen@ripple.com>, Vito Tumas <vtumas@ripple.com>, Jingchen Wu (@a1q123456)
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-09-04
-  updated: 2026-11-30
+  updated: 2026-12-07
 </pre>
 
 # 66.5 Lending Protocol Cleanup 3.4.0
 
 ## 1. Abstract
 
-Under the `fixCleanup3_4_0` amendment, a Loan can be impaired only after its payment is already overdue; impairing and unimpairing leave `Loan.NextPaymentDueDate` unchanged, and the payment due-date and default grace-period boundaries are exclusive: a payment is late only when the current ledger close time is greater than `Loan.NextPaymentDueDate`, and default is allowed only when it is greater than `Loan.NextPaymentDueDate + Loan.GracePeriod`. Equality at either boundary is not expired.
+Under the `fixCleanup3_4_0` amendment:
 
-`fixCleanup3_4_0` also removes the authorization checks on the pseudo-accounts that receive a `LoanPay`, runs the `LoanSet` holding check only when a holding must be created, allows `CredentialIDs` on `LoanBrokerCoverWithdraw`, checks that a holding can be created for a cover withdrawal to the submitter, and exempts the First-Loss Capital transfer of a `LoanManage` default from the freeze invariants.
+- **Late-only impairment.** A Loan can be impaired only after its payment is already overdue. Impairing and unimpairing leave `Loan.NextPaymentDueDate` unchanged.
+- **Exclusive boundaries.** The payment due-date and default grace-period boundaries are exclusive: a payment is late only when the current ledger close time is greater than `Loan.NextPaymentDueDate`, and default is allowed only when it is greater than `Loan.NextPaymentDueDate + Loan.GracePeriod`. Equality at either boundary is not expired.
+- **Default and freeze invariants.** The First-Loss Capital transfer of a `LoanManage` default is exempt from the freeze invariants.
+- **LoanPay authorization.** The authorization checks on the pseudo-accounts that receive a `LoanPay` are removed.
+- **LoanPay fee.** If `Amount` is zero or less, the fee is the standard transaction fee.
+- **LoanSet holding check.** It runs only when a holding must be created.
+- **LoanSet MPToken limit.** A `LoanSet` can create two `MPToken` entries.
+- **Cover withdrawal credentials.** `LoanBrokerCoverWithdraw` allows `CredentialIDs`.
+- **Cover withdrawal holding.** A cover withdrawal to the submitter checks that a holding can be created.
 
 ## 2. Motivation
 
@@ -82,6 +90,10 @@ When `fixCleanup3_4_0` is enabled:
 #### 3.3.1. Failure Conditions
 
 When `fixCleanup3_4_0` is enabled, parent §3.8.5.2 check 8 (cannot add asset holding) runs only if the Borrower has no holding of the `Vault.Asset`, or if `LoanOriginationFee` is non-zero and the `LoanBroker.Owner` has no holding of the `Vault.Asset`. When `fixCleanup3_4_0` is not enabled, the check always runs.
+
+#### 3.3.2. Invariants
+
+When `fixCleanup3_4_0` is enabled, the MPT invariants allow a `LoanSet` to create at most two `MPToken` entries (the holdings of the Borrower and the `LoanBroker.Owner`) and to delete none. This changes parent [§3.8.7](../README.md#387-invariants) item 2. When `fixCleanup3_4_0` is not enabled, a `LoanSet` may create or delete at most one `MPToken` in total.
 
 ### 3.4. Transaction: `LoanBrokerCoverWithdraw`
 

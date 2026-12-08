@@ -2,12 +2,12 @@
   xls: 66.2
   title: Lending Protocol Cleanup 3.2.0
   description: Lending Protocol changes of the fixCleanup3_2_0 amendment to first-loss capital precision, minimum cover rounding, cover transfers and amortization rounding
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/7116; https://github.com/XRPLF/rippled/pull/7033; https://github.com/XRPLF/rippled/pull/7050; https://github.com/XRPLF/rippled/pull/7093; https://github.com/XRPLF/rippled/pull/7274; https://github.com/XRPLF/rippled/pull/7125; https://github.com/XRPLF/rippled/pull/7360; https://github.com/XRPLF/rippled/pull/7039; https://github.com/XRPLF/rippled/pull/7040; https://github.com/XRPLF/rippled/pull/7077
+  author: Vito Tumas <vtumas@ripple.com>, Gregory Tsipenyuk <gtsipenyuk@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Jingchen Wu (@a1q123456)
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-12-02
+  updated: 2026-12-07
 </pre>
 
 # 66.2 Lending Protocol Cleanup 3.2.0
@@ -111,4 +111,4 @@ At an integer scale, rounding the target principal to nearest can leave the prin
 
 ## 5. Security Considerations
 
-The `lsfMPTCanTransfer` waiver applies only to `LoanBrokerCoverWithdraw`. Freeze, authorization and other transfer checks still apply. The amortization changes alter how each payment is split, not the total the Borrower owes, and every component remains capped by the outstanding amounts.
+The `lsfMPTCanTransfer` waiver in the failure checks applies only to `LoanBrokerCoverWithdraw`. The invariant waiver also covers `LoanPay`. Freeze, authorization and other transfer checks still apply. The amortization changes alter how each payment is split, not the total the Borrower owes, and every component remains capped by the outstanding amounts.
