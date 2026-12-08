@@ -7,7 +7,7 @@
   status: Living
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/340
   created: 2025-09-22
-  updated: 2026-11-30
+  updated: 2026-12-07
 </pre>
 
 # XLS Process and Guidelines
@@ -398,6 +398,10 @@ Either way, a feature amendment has one authoritative home: its own XLS, or an `
 ##### 4.4.4.2. Parent Selection
 
 When a change touches several XLSs, nest it under the primitive whose capability grows, usually the noun in the title.
+
+An amendment that changes only shared base protocol code gets no patch in any XLS, even when it changes a result code that a spec lists. Shared base protocol code includes directory pages, the common preflight checks in `Transactor.cpp`, and signing key checks. A spec states such a failure without the amendment, for example "The owner directory of `Account` cannot take another entry (`tecDIR_FULL`)."
+
+A rule that one XLS owns is stated only in that XLS, for example the checks on `CredentialIDs` in [XLS-70 §3.7.1.1](../XLS-0070-credentials/README.md#3711-credentialids). Other specs link to the section that states it.
 
 ##### 4.4.4.3. Layout and Numbering
 
