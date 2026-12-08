@@ -1,16 +1,16 @@
 <pre>
-  xls: 64.2
+  xls: 64.4
   title: Pseudo-Account Owned Entries
   description: Restricts the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/8181
+  author: Timur Yalymov (@tyalymov)
   category: Amendment
-  status: Draft
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
+  status: Final
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-07
 </pre>
 
-# 64.2 Pseudo-Account Owned Entries
+# 64.4 Pseudo-Account Owned Entries
 
 ## 1. Abstract
 
@@ -34,17 +34,19 @@ For each entry that the transaction adds to the owner directory of an `AccountRo
 
 Each specification lists its entries under `fixCleanup3_5_0`:
 
-| Pseudo-account field | Owned entries specified in                                                          |
-| :------------------- | :---------------------------------------------------------------------------------- |
-| `AMMID`              | [XLS-30.1](../../XLS-0030-automated-market-maker/30.1-fix-cleanup-3_5_0/README.md)  |
-| `VaultID`            | [XLS-65.6](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md) §3.5 |
-| `LoanBrokerID`       | [XLS-66.6](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md) §3.1   |
+| Pseudo-account field | Owned entries specified in                                                                                 |
+| :------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `AMMID`              | [XLS-30.11 §3.1.1](../../XLS-0030-automated-market-maker/30.11-fix-cleanup-3_5_0/README.md#311-invariants) |
+| `VaultID`            | [XLS-65.6 §3.5.1](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md#351-owned-entries)    |
+| `LoanBrokerID`       | [XLS-66.6 §3.1.1](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md#311-pseudo-account)     |
 
 A _holding_ is the `RippleState` (for an IOU) or the `MPToken` (for an MPT) through which the pseudo-account holds the asset. XRP has no holding entry.
 
 The invariant also fails if the directory links an entry that does not exist.
 
 When the amendment is not enabled, the entries a pseudo-account owns are not checked.
+
+This invariant does not depend on `SingleAssetVault`. Parent Invariants items 1-5 fail the transaction only when `SingleAssetVault` is enabled. The owned-entries check fails the transaction whenever `fixCleanup3_5_0` is enabled.
 
 ## 4. Rationale
 

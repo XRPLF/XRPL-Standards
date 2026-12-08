@@ -1,21 +1,26 @@
 <pre>
   xls: 64.1
-  title: Pseudo-Account Freeze Checks
-  description: Introduces common freeze and lock checks for assets transferred into or out of pseudo-accounts
-  implementation: https://github.com/XRPLF/rippled/pull/7382
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  title: Pseudo-Account Freeze and Account Checks
+  description: Adds common freeze checks for pseudo-account transfers, and refuses pseudo-accounts in credentials and preauthorization
+  implementation: https://github.com/XRPLF/rippled/pull/7382; https://github.com/XRPLF/rippled/pull/7445; https://github.com/XRPLF/rippled/commit/d569f7db9e5869df2cfa7d365275ac25ef2852b2; https://github.com/XRPLF/rippled/commit/a12ab0496cb450fa6ea235a612cd15d2dc4937bc; https://github.com/XRPLF/rippled/pull/6446
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Mayukha Vadari <mvadari@ripple.com>, Denis Angell (@dangell7)
   category: Amendment
-  status: Draft
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/191
+  status: Final
   created: 2026-09-04
-  updated: 2026-11-30
+  updated: 2026-12-07
 </pre>
 
-# 64.1 Pseudo-Account Freeze Checks
+# 64.1 Pseudo-Account Freeze and Account Checks
 
 ## 1. Abstract
 
-Under the `fixCleanup3_3_0` amendment, every transaction that moves an asset into or out of a pseudo-account applies the same freeze and lock checks, instead of the transaction-specific checks each protocol defines for itself. A deposit is rejected when the asset is globally frozen, when the depositor is locally frozen for it and is not its issuer, or when the pseudo-account is locally frozen for it. A withdrawal is rejected when the asset is globally frozen, when the pseudo-account is locally frozen for it, when the submitter is locally frozen for it and is not the destination, or when the destination is deep frozen for it; a withdrawal to the issuer of the asset is always allowed.
+Under the `fixCleanup3_3_0` amendment:
+
+- **Common freeze checks.** Every transaction that moves an asset into or out of a pseudo-account applies the same freeze and lock checks, instead of the transaction-specific checks each protocol defines for itself. A deposit is rejected when the asset is globally frozen, when the depositor is locally frozen for it and is not its issuer, or when the pseudo-account is locally frozen for it. A withdrawal is rejected when the asset is globally frozen, when the pseudo-account is locally frozen for it, when the submitter is locally frozen for it and is not the destination, or when the destination is deep frozen for it; a withdrawal to the issuer of the asset is always allowed.
+- **MPT authorization order.** A pseudo-account is authorized for an MPT before the authorization of the underlying asset of a Vault share is checked.
+- **Pseudo-account deleted with its object.** A transaction that deletes an `AMM`, `Vault` or `LoanBroker` must also delete its pseudo-account.
+- **Pseudo-accounts in credentials and preauthorization.** The checks that `CredentialCreate` and `DepositPreauth` add for a pseudo-account are specified in [XLS-70.4](../../XLS-0070-credentials/70.4-fix-cleanup-3_3_0/README.md).
+- **Early signature rejection.** The amendment is one of the three amendments that make a signature from a pseudo-account fail with `tefBAD_AUTH`.
 
 Stating the checks this way names each of the three accounts involved in a transfer — the submitter, the pseudo-account, and the destination — exactly once, so that a freeze on the pseudo-account blocks the transfer in both directions while a regular freeze does not stop an account from recovering its own funds.
 
@@ -29,9 +34,9 @@ The consequences of getting that wrong run in both directions. Omitting the pseu
 
 Throughout this section, an asset is _globally frozen_ when its issuance is frozen or locked, and an account is _locally frozen_ for an asset when it is individually frozen for that asset. A local freeze is a regular freeze; deep freeze is called out explicitly where it applies. For a Multi-Purpose Token, `lsfMPTLocked` on the `MPTokenIssuance` is a global freeze/lock of the issuance. `lsfMPTLocked` on the holder's `MPToken` satisfies both a local-freeze check and a deep-freeze check for that holder, so the “locally frozen” rows in the tables below include a locked MPT holder and return `tecLOCKED`.
 
-The checks operate on the asset transferred into or out of the pseudo-account. For `VaultDeposit` and `VaultWithdraw`, that asset is the Vault's underlying asset. Those transactions still apply their own Vault Share freeze and lock checks from XLS-65.
+The checks operate on the asset transferred into or out of the pseudo-account. For `VaultDeposit` and `VaultWithdraw`, that asset is the Vault's underlying asset.
 
-When the amendment is enabled, these rules take precedence over conflicting freeze or lock rules in a transaction specification that moves an asset into or out of a pseudo-account, including XLS-30, XLS-65, and XLS-66. Transaction-specific checks continue to apply and can reject a transaction before or after these checks pass; an “allowed” result in this section therefore means that these checks pass, not that the complete transaction must succeed. When the amendment is not enabled, the pre-amendment, transaction-specific checks recorded in the parent specification continue to apply.
+When the amendment is enabled, these rules take precedence over conflicting freeze or lock rules in a transaction specification that moves an asset into or out of a pseudo-account, including [XLS-30 §3.6](../../XLS-0030-automated-market-maker/README.md#36-transaction-ammdeposit) and [§3.7](../../XLS-0030-automated-market-maker/README.md#37-transaction-ammwithdraw), [XLS-65 §3.5](../../XLS-0065-single-asset-vault/README.md#35-transaction-vaultdeposit) and [§3.6](../../XLS-0065-single-asset-vault/README.md#36-transaction-vaultwithdraw), and [XLS-66 §3.5](../../XLS-0066-lending-protocol/README.md#35-transaction-loanbrokercoverdeposit) and [§3.6](../../XLS-0066-lending-protocol/README.md#36-transaction-loanbrokercoverwithdraw). Transaction-specific checks continue to apply and can reject a transaction before or after these checks pass; an “allowed” result in this section therefore means that these checks pass, not that the complete transaction must succeed. When the amendment is not enabled, the pre-amendment, transaction-specific checks recorded in the parent specification continue to apply.
 
 ### 3.1. Ledger Entry: `AccountRoot`
 
@@ -64,11 +69,33 @@ The submitter check is skipped when the submitter and the destination are the sa
 
 The destination is checked for a deep freeze rather than a regular freeze, because a regular freeze on the destination does not prevent it from receiving.
 
+#### 3.1.2. MPT Authorization
+
+This changes the order of the check in parent §3.2.3.
+
+When the amendment is enabled, a pseudo-account is authorized for an MPT immediately after the issuer check. The authorization of the underlying asset of a Vault share, the `DomainID` of the issuance, and the `MPToken` of the pseudo-account are not checked.
+
+When the amendment is not enabled and `SingleAssetVault` is enabled, the pseudo-account exemption applies only after those checks pass. A failed `DomainID` check is ignored if the pseudo-account has an `MPToken`. A strong authorization check can therefore fail for a pseudo-account that has no `MPToken`, or that does not hold the underlying asset of a Vault share that requires authorization.
+
+#### 3.1.3. Invariants
+
+The following invariant is added to parent §3.1.8 as invariant 9:
+
+9. A transaction that deletes an `AMM`, `Vault` or `LoanBroker` entry must also delete the `AccountRoot` that the `Account` field of that entry names. The deleted entry must have an `Account` field.
+
+When the amendment is not enabled, this invariant is not checked.
+
+### 3.2. Signing
+
+The parent §3.2.1 lists the amendments that make the signature check of a pseudo-account fail with `tefBAD_AUTH` before the keys are examined. `fixCleanup3_3_0` is one of them. When any one of `LendingProtocol`, `BatchV1_1` or `fixCleanup3_3_0` is enabled, the early check applies.
+
 ## 4. Rationale
 
 The checks are stated as an ordered list of conditions rather than as a single predicate so that each account involved is named exactly once, and so that the code returned for each case is unambiguous.
 
 Naming the two cases where a check is skipped — the issuer as destination, and the submitter as their own destination — was preferred to expressing them as additional freeze conditions. Both are exemptions from an otherwise general rule, and writing them as such keeps the general rule short.
+
+An object and its pseudo-account form one unit. If the object is deleted and the pseudo-account stays, the account and any balance it holds can never be reached.
 
 ## 5. Backwards Compatibility
 
@@ -80,7 +107,11 @@ The reference implementation tests IOU and MPT deposits and withdrawals for AMMs
 
 ## 7. Reference Implementation
 
-[XRPLF/rippled#7382](https://github.com/XRPLF/rippled/pull/7382)
+- [XRPLF/rippled#7382](https://github.com/XRPLF/rippled/pull/7382): common freeze checks and MPT authorization order.
+- [XRPLF/rippled#7445](https://github.com/XRPLF/rippled/pull/7445): invariant that the pseudo-account is deleted with its object.
+- Commit [d569f7db9e5](https://github.com/XRPLF/rippled/commit/d569f7db9e5869df2cfa7d365275ac25ef2852b2): `CredentialCreate` refuses a pseudo-account `Subject`.
+- Commit [a12ab0496cb](https://github.com/XRPLF/rippled/commit/a12ab0496cb450fa6ea235a612cd15d2dc4937bc): `DepositPreauth` refuses a pseudo-account `Authorize`.
+- [XRPLF/rippled#6446](https://github.com/XRPLF/rippled/pull/6446): `fixCleanup3_3_0` as a gate of the early `tefBAD_AUTH` check.
 
 ## 8. Security Considerations
 
