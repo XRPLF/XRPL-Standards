@@ -35,7 +35,7 @@ rippled offers an API (application programming interface) that apps use to integ
 
 **JSON-RPC responses do not include the API version number.** A WebSocket response includes the `api_version` field of the request, if the request has that field.
 
-**When a client sends multiple requests over a persistent connection (e.g. WebSockets), each request may use a different API version number.** Subscription streams are an exception: a `subscribe` or `path_find` request sets the API version of all stream messages that rippled sends on that connection, and a later `subscribe` or `path_find` request replaces it.
+**When a client sends multiple requests over a persistent connection (e.g. WebSockets), each request may use a different API version number.** Subscription streams are an exception: a `subscribe` or `path_find` request sets the API version of all stream messages that rippled sends on that connection, and a later `subscribe` or `path_find` request replaces it. A `subscribe` request with `url` sets the API version of the subscription for that URL, not of the connection.
 
 **The rippled command line interface uses a fixed API version, which is API version 1.** The command line version is in the supported range, and it is not always the maximum supported version. The commands in the `[rpc_startup]` configuration section are different: they use the maximum supported version, which is API version 2.
 
@@ -114,7 +114,7 @@ The `api_version` field must be a JSON integer. A negative integer, a value of a
 
 For JSON-RPC and WebSocket, when a client requests an invalid API version, rippled rejects the request with the error `invalid_API_version`. The error does not include the requested version or the bounds of the supported range:
 
-- WebSocket: the response has `"type": "response"`, `"status": "error"`, `"error": "invalid_API_version"`, and the original request in `request`. It also copies the `id` and `api_version` fields of the request, if the request has them.
+- WebSocket: the response has `"type": "response"`, `"status": "error"`, `"error": "invalid_API_version"`, and the original request in `request`. It also copies the `id`, `jsonrpc`, `ripplerpc`, and `api_version` fields of the request, if the request has them.
 - JSON-RPC: rippled returns HTTP status 400 with the body `invalid_API_version`.
 - JSON-RPC `batch` entry: the reply for that entry has an `error` field that holds an object. The `error` member of that object has `"code": -32606` and `"message": "invalid_API_version"`. The reply also has the original entry in `request`. The other entries are processed, unless the malformed-request charge puts the client over the drop threshold. In that case, rippled stops at this entry and does not process the entries after it.
 
