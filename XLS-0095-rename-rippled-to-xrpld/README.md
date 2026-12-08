@@ -95,7 +95,7 @@ The root of the repository contains a [LICENSE.md](https://github.com/XRPLF/ripp
 
 Going forward, unless the copyright notices in individual files reference public code used from external projects (e.g. Bitcoin), such notices will be removed and the license file in the root of the repo will consistently apply throughout.
 
-The notices that remain in `include/` and `src/` name code from other projects (Bitcoin, JUCE, clio, and a Base64 implementation by René Nyffenegger), and code that its authors contributed under their own copyright (Dev Null Productions, Nikolaos D. Bougalis, and Tom Ritchford). The `copyright.sh` script ([§3.2.2](#322-script)) removes the other notices and adds back these ones.
+The notices that remain in `include/` and `src/` name code from other projects (Bitcoin, JUCE, clio, and a Base64 implementation by René Nyffenegger), and code that its authors contributed under their own copyright (Dev Null Productions, Nikolaos D. Bougalis, and Tom Ritchford). The `copyright.sh` script ([§3.2.2](#322-script)) removes the other notices. It removes and then adds back the JUCE, Dev Null Productions, Bougalis, and Ritchford notices. It does not change the Bitcoin, clio, and Base64 notices.
 
 #### 3.1.10. Ripple epoch
 
