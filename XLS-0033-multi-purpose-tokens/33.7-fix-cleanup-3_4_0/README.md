@@ -46,7 +46,7 @@ This changes parent [§3.2.7](../README.md#327-invariants) invariant 4 and [§3.
 1. A violation fails the transaction with `tecINVARIANT_FAILED`.
 2. The invariants are also checked for a transaction that fails with a `tec` code. For such a transaction:
    1. The change in `OutstandingAmount` must be equal to the sum of the changes in the holder balances, as for a successful transaction.
-   2. No holder balance of an MPT changes.
+   2. For each MPT, the sum of the changes in `MPTAmount` and `LockedAmount` of all `MPToken` entries is 0.
    3. No `MPToken` is deleted.
 
 ### 3.2. Transaction: `MPTokenAuthorize`

@@ -306,7 +306,7 @@ These invariants are checked after each transaction:
 5. A successful `MPTokenAuthorize` creates and deletes no `MPTokenIssuance`.
 6. A successful transaction of another type creates and deletes no `MPTokenIssuance`, unless a later amendment allows it (for example `VaultCreate` and `VaultDelete`, [XLS-65 §3.2.5](../XLS-0065-single-asset-vault/README.md#325-state-changes) and [§3.4.4](../XLS-0065-single-asset-vault/README.md#344-state-changes)).
 7. A failed transaction creates and deletes no `MPTokenIssuance`.
-8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. This invariant is checked for every transaction, also a failed one.
+8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. Before `fixCleanup3_1_3`, the result of this `LockedAmount` check replaces the earlier results of this invariant for the same transaction, so a pass can hide an earlier violation. This invariant is checked for every transaction, also a failed one.
 
 Enforcement of invariants 1 and 2 depends on the amendment:
 
