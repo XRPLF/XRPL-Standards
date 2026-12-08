@@ -69,6 +69,9 @@ List each amendment the spec or its patches describe, and read its entry in `fea
 - An amendment at the ref with `Supported::no` is still specified, but the report says it is not supported at the ref.
 - If the code at the ref is gated by an amendment that came after the target XLS (a `fix*` amendment, or a later feature amendment such as `LendingProtocolV1_1`), the edit is a nested patch under that XLS, not a rewrite of the parent. Read [XLS-1 §4.4.4 Subsequent amendments](../../../XLS-0001-xls-process/README.md#444-subsequent-amendments) and follow it. It is the source of truth for patch layout, numbering, parent updates, and the fix-versus-feature split.
 - In audit mode, also check the reverse: text in the parent that describes behavior gated by a later amendment belongs in a patch. Report it as a `move-to-patch` finding. Do not move it unless the user asks.
+- When a Final spec's code has a gate for a `Supported::no` amendment that another XLS owns, the Final text does not describe the gated behavior. Add a feature patch with `status: Draft` that states only the change to this spec, links to the exact section of the owning XLS, and mirrors that XLS's preamble. Name it in the parent's Amendments list. Add a patch only where the gate changes behavior that this spec describes.
+- Number the new patches of one run in the order of the rippled release in which each amendment first became `Supported::yes` (read `features.macro` at each release tag). Patches for `Supported::no` amendments go last.
+- Once the PR that adds a patch is open, the patch keeps its number ([XLS-1 §4.4.4.3](../../../XLS-0001-xls-process/README.md#4443-layout-and-numbering)). If a later pass removes a patch, leave the gap. Do not renumber the later patches.
 
 ## 3. Map code to spec sections
 
@@ -92,7 +95,19 @@ For each mapped section:
 2. Decide whether the spec is correct, wrong, incomplete, or describes behavior the code does not have. Say so for each. "Correct" is a useful result.
 3. Propose the smallest edit that fixes it, quoting the rippled `path:line` at the ref that justifies it.
 
+Where the spec and the code differ, the spec's `status:` decides the edit:
+
+- **Final** (and Deprecated): the spec states what the code does. Change the text to the code behavior and report it as `edited`. Do not add text about the old wording or ask the author which is intended. If the code looks like a bug, still state the code, and list it under "Possible rippled bugs" in the report.
+- **Draft** (the amendment is not yet `Supported::yes`): the spec states the intended design. Leave the text as-is unless the fix is certain (a plain typo or a wrong constant), and report the difference as `spec-only` or `code-only`.
+
 Do not restructure sections the code does not touch. Formatting belongs to `xls-template-conformity`. Do not infer a failure condition, a default value, or an invariant that you did not read in the code.
+
+- Fill each `TODO` section from the code and the existing text.
+- Behavior that no XLS owns (for example the generic payment engine or fee voting) goes in no spec, not even the nearest one. Report it as `unmapped` with the reason "no parent XLS".
+- An amendment that changes shared base protocol code (directory pages, the common preflight in `Transactor.cpp`, signing key checks) gets no patch in any spec, even when it changes a failure code that a spec lists. State such a failure without the amendment, for example "the owner directory cannot take another entry (`tecDIR_FULL`)".
+- A rule that one XLS owns (for example a check on `CredentialIDs`, which XLS-70 owns) is stated only in that XLS. Other specs link to it.
+- A mention of another XLS links to the exact section, not to the top of the spec.
+- If an edit renumbers sections or moves a patch folder, find every link to the old number or path in the other specs (`git grep`, including open PR branches that add links) and fix them, or list them for the author.
 
 Each nested patch is a delta. Edit the patch for behavior its amendment gates, and edit the parent only for behavior of the original amendment. Keep the parent's amendment-split text in step with the patch (XLS-1 §4.4.4.7).
 
@@ -100,7 +115,12 @@ Each nested patch is a delta. Edit the patch for behavior its amendment gates, a
 
 - Bump `updated:` to today's date in every file you edit.
 - `implementation:` names the PR that implemented this XLS's amendment. Add or fix it only if it is missing or wrong. Never set it to a release tag or to the ref you audited against.
+  - Cite a merged PR. If the PR was closed without merge, or the code came through a release PR or has no public PR, cite the commit: `https://github.com/XRPLF/rippled/commit/<full sha>`. Check each link: `gh pr view <n> --repo XRPLF/rippled --json state` is `MERGED`, or `git merge-base --is-ancestor <sha> <ref>` succeeds.
+  - A PR that only renames, enables, or releases the amendment is not the implementation. It may appear only next to the commit that wrote the behavior.
+- The `author:` of a fix patch lists the people who wrote the fix, not the parent's authors. For each gated behavior, find the commit that wrote the fixed behavior. The gate helps to find it (`git -C <rippled> log <sha> -S'<gate condition>' -- <file>`, then `-G`, then the old gate name if the amendment was renamed), but the commit that added or moved the gate is not always the fix commit. Read the diff and confirm that it writes the fix. Skip rename, enable, and release commits. The authors are the fix commit's author and its human `Co-authored-by` trailers. A trailer counts only if that person has a non-merge commit in the PR (`gh pr view <n> --repo XRPLF/rippled --json commits`) that is not from another PR brought in by merging the base branch. List the authors in the order of their first fix commit. Skip bots and AI tools.
+- In a fix patch that makes two or more changes, the Abstract lists each change as its own bullet (`- **Short label.** One or two sentences.`), in the order of the Specification sections.
 - Do not change `status:`. Reaching `Final` is a separate decision.
+- A fix patch (`x.y-fix-*`) has `proposal-from:` only if the fix has its own Proposal discussion. Never copy the parent's link into it. A feature patch keeps the preamble of the feature XLS it mirrors.
 
 ## 6. Verify
 
@@ -130,8 +150,8 @@ Mode: audit | diff. Ref: <ref as given> (<full sha>).
 
 - `edited`: the spec was wrong or incomplete, and you changed it.
 - `correct`: the spec matches the code. List each section you checked. Do not list every correct line.
-- `spec-only`: the spec says X, and the code at the ref does not. Not edited. The author decides.
+- `spec-only`: the spec says X, and the code at the ref does not. Not edited (Draft specs only; in a Final spec this is an `edited` row). The author decides.
 - `code-only`: the code does X, and no section covers it. Not edited unless the section exists and is incomplete.
 - `move-to-patch`: parent text that a later amendment gates.
 - `unmapped`: a changed rippled file (diff mode) or a code path (audit mode) you could not tie to a section, with a one-line reason. Some are spec-invisible (refactors, build files, logging). Others mean the spec is missing a section. That call belongs to the author.
-- `question`: a design or intent question for the author. State it. Do not answer it.
+- `question`: a design or intent question for the author that the code cannot settle (scope, naming, which spec owns a behavior). State it. Do not answer it. A spec/code difference in a Final spec is not a question.
