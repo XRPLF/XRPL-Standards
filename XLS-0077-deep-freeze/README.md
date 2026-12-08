@@ -107,7 +107,7 @@ A transaction that breaks one of these invariants fails with `tecINVARIANT_FAILE
    2. Otherwise, a line of the group fails if `X` has `lsfGlobalFreeze`, if the line has the deep-freeze flag of the side of `X`, or if the line is a sender and has the regular freeze flag of the side of `X`.
    3. A line that fails is allowed if the transaction has the `OverrideFreeze` privilege (only `AMMClawback` has it), and the line does not have `lsfAMMNode` or `X` has `lsfGlobalFreeze`. With `fixCleanup3_4_0`, more transfers are allowed; see [XLS-77.3](./77.3-fix-cleanup-3_4_0/README.md).
 
-   A line that fails, fails the transaction. With `fixCleanup3_5_0`, the invariant skips some groups; see [XLS-77.4](./77.4-fix-cleanup-3_5_0/README.md).
+   A line that fails, fails the transaction. If the issuer of the currency does not exist, the transaction also fails. Before `DeepFreeze`, the invariant only logs these violations, and the transaction does not fail. With `fixCleanup3_5_0`, the invariant skips some groups; see [XLS-77.4](./77.4-fix-cleanup-3_5_0/README.md).
 
 #### 3.1.9. RPC Name
 

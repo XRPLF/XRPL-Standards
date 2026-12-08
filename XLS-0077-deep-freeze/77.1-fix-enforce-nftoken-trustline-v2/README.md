@@ -32,7 +32,7 @@ No fields are added or removed.
 
 ##### 3.1.1.1. Protocol-Level Failures
 
-The deep-freeze check of an account `A` for an IOU passes if `A` is the IOU issuer, or if `A` has no trust line for the IOU. Otherwise, it fails if the IOU issuer does not exist (`tecNO_ISSUER`), or if the trust line of `A` for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze` (`tecFROZEN`).
+The deep-freeze check of an account `A` for an IOU passes if `DeepFreeze` is not enabled. Otherwise, it fails if the IOU issuer does not exist (`tecNO_ISSUER`). Then it passes if `A` is the IOU issuer, or if `A` has no trust line for the IOU. Otherwise, it fails if the trust line of `A` for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze` (`tecFROZEN`).
 
 Adds to parent [§3.5.3.1 Protocol-Level Failures](../README.md#3531-protocol-level-failures):
 
