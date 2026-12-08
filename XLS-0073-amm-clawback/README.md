@@ -26,7 +26,7 @@ This proposal introduces new improvements on how AMM interacts with frozen asset
 
 Currently if an asset in the AMM pool is frozen for the depositor (the issuer set `lsfGlobalFreeze`, or froze the depositor's trust line for the asset), we can still deposit the paired token into the AMM pool (if the paired asset is not frozen). This proposal introduces:
 
-- Prohibit a wallet from depositing new tokens (single-sided and double-sided) into an AMM pool if at least one of the tokens the wallet owns is frozen for the wallet: the issuer set `lsfGlobalFreeze`, or froze the wallet's trust line for the token. A freeze of the AMM account's trust line stops a deposit only with `fixCleanup3_3_0` ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
+- Prohibit a wallet from depositing new tokens (single-sided and double-sided) into an AMM pool if at least one of the tokens the wallet owns is frozen for the wallet: the issuer set `lsfGlobalFreeze`, or froze the wallet's trust line for the token. Before `fixCleanup3_3_0`, a freeze of the AMM account's trust line for an asset stops only a deposit of that asset (both assets with `tfLPToken`). With `fixCleanup3_3_0`, it stops every deposit ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
 
 ### 2.2. AMM and Unauthorized Asset
 
