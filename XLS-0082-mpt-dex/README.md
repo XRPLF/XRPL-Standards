@@ -2,20 +2,21 @@
   xls: 82
   title: MPT Integration into DEX
   description: Adds Multi-Purpose Token (MPT) support for XRPL DEX
+  implementation: https://github.com/XRPLF/rippled/pull/5285
   author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   requires: XLS-33, XLS-30
   created: 2024-09-19
-  updated: 2026-11-30
+  updated: 2026-12-07
 </pre>
 
 # MPT Integration into DEX
 
 ## 1. Abstract
 
-This proposal introduces a new amendment `MPTVersion2` as an extension to [XLS-33 Multi-Purpose Tokens](../XLS-0033-multi-purpose-tokens/README.md). `MPTVersion2` amendment enables Multi-purpose token (MPT) support on the XRPL DEX, including offers, cross-currency payments, checks, and AMM.
+This proposal introduces a new amendment `MPTokensV2` as an extension to [XLS-33 Multi-Purpose Tokens](../XLS-0033-multi-purpose-tokens/README.md). `MPTokensV2` amendment enables Multi-purpose token (MPT) support on the XRPL DEX, including offers, cross-currency payments, checks, and AMM.
 
 ## 2. Specification
 
@@ -35,7 +36,7 @@ Current transactions, which interact with XRPL DEX are:
 - `OfferCreate`: An OfferCreate transaction places an Offer in the decentralized exchange.
 - `Payment`: A Payment transaction represents a transfer of value from one account to another.
 
-MPT supports all of the above transactions. MPT can be combined with IOU and XRP tokens in the transactions. For instance, a Payment could be a cross-token payment from MPT token to IOU token; AMM can be created for XRP and MPT token-pair; an order book offer can be created to buy some MPT token and to sell another MPT token. MPT doesn't modify the transactions fields, flags, and functionality. However, the JSON of the MPT amount field differs from the JSON of the IOU amount field. Instead of `currency` and `issuer`, MPT is identified by `mpt_issuance_id`. MPT amount `value` is INT or UINT, which must be less or equal to $63^2 - 1$. Below are the examples of JSON MPT amount and JSON MPT asset:
+MPT supports all of the above transactions. MPT can be combined with IOU and XRP tokens in the transactions. For instance, a Payment could be a cross-token payment from MPT token to IOU token; AMM can be created for XRP and MPT token-pair; an order book offer can be created to buy some MPT token and to sell another MPT token. MPT doesn't modify the transactions fields, flags, and functionality. However, the JSON of the MPT amount field differs from the JSON of the IOU amount field. Instead of `currency` and `issuer`, MPT is identified by `mpt_issuance_id`. MPT amount `value` is INT or UINT, which must be less or equal to $2^{63} - 1$. Below are the examples of JSON MPT amount and JSON MPT asset:
 
 ```json
 {
@@ -49,10 +50,36 @@ MPT supports all of the above transactions. MPT can be combined with IOU and XRP
 }
 ```
 
-Any transaction with MPT `Amount` or `Asset` have to use JSON format as described above. For any transaction, which uses MPT token, the token has to be created first by an issuer with `MPTokenIssuanceCreate` transaction and in most cases, except for `AMMCreate`, `AMMWithdraw`, `AMMClawback`, `CheckCash`, and `OfferCreate`, the token has to be authorized by the holder account with `MPTokenAuthorize` transaction as described in [XLS-33d](../XLS-0033d-multi-purpose-tokens/README.md). `MPTokenAuthorize` creates `MPToken` object, owned by a holder account. In addition, `MPTokenIssuanceCreate` must have the following flags set:
+Any transaction with MPT `Amount` or `Asset` have to use JSON format as described above. For any transaction, which uses MPT token, the token has to be created first by an issuer with `MPTokenIssuanceCreate` transaction and in most cases, except for `AMMCreate`, `AMMWithdraw`, `AMMClawback`, `CheckCash`, and `OfferCreate`, the token has to be authorized by the holder account with `MPTokenAuthorize` transaction as described in [XLS-33 §3.7](../XLS-0033-multi-purpose-tokens/README.md#37-transaction-mptokenauthorize). `MPTokenAuthorize` creates `MPToken` object, owned by a holder account. In addition, `MPTokenIssuanceCreate` must have the following flags set:
 
 - `lsfMPTCanTrade`, in order for individual holders to trade their balances using the XRP Ledger DEX or AMM.
 - `lsfMPTCanTransfer`, in order for the tokens held by non-issuers to be transferred to other accounts.
+
+These rules apply to all of the AMM transactions:
+
+- `AMMBid` and `AMMVote` also accept an MPT in `Asset` or `Asset2`. If `featureMPTokensV2` is not enabled, an `AMMBid` or `AMMVote` with an MPT in `Asset` or `Asset2` fails with `temDISABLED`.
+- In `AMMCreate`, `AMMDeposit`, `AMMWithdraw`, `AMMBid`, and `AMMVote`, an MPT in an asset or amount field whose `mpt_issuance_id` has a zero issuer account fails with `temBAD_MPT`.
+- The AMM account holds each MPT pool asset in an `MPToken`. The `OwnerCount` of the AMM account does not change for it. When the AMM is deleted, its `MPToken` entries are deleted after all of its trust lines.
+- If a pool asset is an MPT without `lsfMPTCanTransfer`, the LP token cannot move between two accounts that are not the issuer of that MPT. The payment engine does not use such an LP token, and the LP token balance that an account can spend is zero.
+
+#### 2.1.1. Amendments
+
+This specification describes the `MPTokensV2` amendment. At rippled 3.5.0, `MPTokensV2` is not supported (`Supported::No`).
+
+These later amendments change the behavior in this specification:
+
+- `fixAMMv1_2`, as described in [XLS-82.1](./82.1-fix-amm-v1_2/README.md):
+  - `AMMWithdraw` checks the reserve for an `MPToken` that the withdrawal must create.
+- `fixCleanup3_2_0`, as described in [XLS-82.2](./82.2-fix-cleanup-3_2_0/README.md):
+  - `CheckCash` fails with `tefBAD_LEDGER` if the `SendMax` of the `Check` is not a valid MPT amount.
+- `fixCleanup3_5_0`, as described in [XLS-82.3](./82.3-fix-cleanup-3_5_0/README.md):
+  - the AMM account may own the `MPToken` of each MPT pool asset; an account must be authorized for each MPT pool asset to bid with, buy, or get the LP token.
+
+Other amendments change behavior that this document uses, but their own specifications hold the rules:
+
+- `SingleAssetVault` ([XLS-65 §3.1.10](../XLS-0065-single-asset-vault/README.md#3110-vault-shares)) and `fixCleanup3_2_0` ([XLS-65.2 §3.2.2](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#322-share-transferability-and-tradability)): a vault share inherits the freeze, transfer, and trade checks of the vault's asset.
+- `AMMClawback` ([XLS-73 §3.3](../XLS-0073-amm-clawback/README.md#33-transaction-ammclawback)): the issuer of an MPT pool asset can claw it back from the AMM.
+- `fixCleanup3_4_0` ([XLS-33.7 §3.1.3](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md#313-invariants)): the MPT invariants fail the transaction on a violation.
 
 ### 2.2. Transaction: `AMMCreate`
 
@@ -73,11 +100,14 @@ We extend the `AMMCreate` with the following failure conditions, where `MPTokenI
 1. `Amount` or `Amount2` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 2. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`.
 3. `MPToken` object doesn't exist and AMM creator is not the issuer of MPT, fail with `tecNO_AUTH`.
-4. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecFROZEN`.
-5. `MPTLock` flag is set on `MPToken`, fail for holder with `tecFROZEN`.
+4. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`.
+5. `MPTLock` flag is set on `MPToken`, fail for holder with `tecLOCKED`.
 6. `MPTRequireAuth` flag is set and AMM creator is not authorized, fail with `tecNO_AUTH`.
-7. `MPTCanTransfer` flag is not set and AMM creator is not the issuer of MPT, with `tecNO_PERMISSION`.
+7. `MPTCanTransfer` flag is not set and AMM creator is not the issuer of MPT, fail with `tecNO_AUTH`.
 8. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
+9. `Amount` or `Amount2` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_MPT`.
+10. `SingleAssetVault`: the issuer of an MPT in `Amount` or `Amount2` is a _pseudo-account_ (the MPT is a vault share), fail with `tecWRONG_ASSET`.
+11. Without `AMMClawback`: `lsfMPTCanClawback` flag is set, fail with `tecNO_PERMISSION`. With `AMMClawback`, this check does not apply.
 
 #### 2.2.4. State Changes
 
@@ -132,11 +162,14 @@ We extend the `AMMDeposit` with the following failure conditions, where `MPToken
 1. `Asset`, `Asset2`, `Amount`, or `Amount2` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 2. `MPTokenIssuance` object doesn't exist, fail with `terNO_AMM`.
 3. `MPToken` object doesn't exist and the account is not the issuer of MPT, fail with `tecNO_AUTH`.
-4. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecFROZEN`.
-5. `MPTLock` flag is set on `MPToken`, fail for holder with `tecFROZEN`.
+4. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`.
+5. `MPTLock` flag is set on `MPToken`, fail for holder with `tecLOCKED`.
 6. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`.
-7. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`.
+7. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_AUTH`.
 8. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
+9. `Asset`, `Asset2`, `Amount`, or `Amount2` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_MPT`.
+
+When `featureMPTokensV2` is enabled, the asset of `EPrice` is not checked against the asset of `Amount`. When it is not enabled, an `EPrice` in a different asset than `Amount` fails with `temBAD_AMM_TOKENS`.
 
 #### 2.3.4. State Changes
 
@@ -185,15 +218,19 @@ We extend the `AMMWithdraw` with the following failure conditions, where `MPToke
 
 1. `Asset`, `Asset2`, `Amount`, or `Amount2` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 2. `MPTokenIssuance` object doesn't exist, fail with `terNO_AMM`.
-3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecFROZEN`. Can withdraw another asset.
-4. `MPTLock` flag is set on `MPToken`, fail for holder with `tecFROZEN`. Can withdraw another asset.
+3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`. Can withdraw another asset.
+4. `MPTLock` flag is set on `MPToken`, fail for holder with `tecLOCKED`. Can withdraw another asset.
 5. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`. Can withdraw another asset.
 6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`. Can withdraw another asset.
 7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
+8. `Asset`, `Asset2`, `Amount`, or `Amount2` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_MPT`.
+9. After the withdrawal, a pool balance or the `LPTokenBalance` is zero and another one is not zero, fail with `tecAMM_BALANCE`. For a withdrawal of one asset, only the balance of that asset and the `LPTokenBalance` are compared.
 
 #### 2.4.4. State Changes
 
 On success `AMMWithdraw` creates and authorizes `MPToken` object if Liquidity Provider doesn't own `MPToken` object for a withdrawn token.
+
+The new `MPToken` increases the `OwnerCount` of the Liquidity Provider by 1. The withdrawal creates the `MPToken`, and first checks the reserve for it, only with `fixAMMv1_2` ([XLS-82.1](./82.1-fix-amm-v1_2/README.md)).
 
 #### 2.4.5. MPToken Ledger Object
 
@@ -289,10 +326,15 @@ We extend the `AMMClawback` transaction with the following failure conditions, w
 1. `Asset`, `Asset2`, or `Amount` hold MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
 2. `MPTokenIssuance` object doesn't exist, fail with `terNO_AMM`.
 3. `lsfMPTCanClawback` flag is not set on `MPTokenIssuance`, fail with `tecNO_PERMISSION`.
+4. `tfClawTwoAssets` is set, `Asset2` is an MPT, and `lsfMPTCanClawback` is not set on its `MPTokenIssuance`, fail with `tecNO_PERMISSION`.
+
+For an MPT asset, the `lsfAllowTrustLineClawback` and `lsfNoFreeze` flags of the issuer's `AccountRoot` are not checked.
 
 #### 2.6.4. State Changes
 
 On success `AMMClawback` creates and authorizes `MPToken` object if Liquidity Provider doesn't own `MPToken` object for a clawbacked token.
+
+`AMMClawback` does not check the authorization of the holder. If the other pool asset is an MPT of a different issuer and the holder has no `MPToken` for it, the new `MPToken` for that asset does not have `lsfMPTAuthorized`.
 
 #### 2.6.5. MPToken Ledger Object
 
@@ -342,10 +384,12 @@ The fee for this transaction does not change.
 We extend the `CheckCreate` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `SendMax`; and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
 1. `SendMax` holds MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
-2. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NO_FOUND`.
-3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecFROZEN`.
-4. `MPTLock` flag is set on `MPToken`, fail for holder as source and destination with `tecFROZEN`.
+2. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`.
+3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`.
+4. `MPTLock` flag is set on `MPToken`, fail for holder as source and destination with `tecLOCKED`.
 5. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
+6. `MPTCanTransfer` flag is not set and neither the source nor the destination is the issuer of MPT, fail with `tecNO_AUTH`.
+7. `SendMax` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
 
 #### 2.7.4. State Changes
 
@@ -385,18 +429,25 @@ The fee for this transaction does not change.
 
 We extend the `CheckCash` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `DeliverMin` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
-1. `MPTokenIssuance` object doesn't exist, fail with `tecNO_ENTRY`.
-2. `MPToken` object doesn't exist and the account is not the issuer of MPT, fail with `tecPATH_PARTIAL`.
-3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecPATH_PARTIAL` if source and destination are holders.
-   Fail with `tecFROZEN` if source is issuer and destination is holder.
-4. `MPTLock` flag is set on `MPToken`, fail for issuer and holder as destination with `tecPATH_PARTIAL`. Fail for holder as source with `tecFROZEN`.
+1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`. A `Check` that doesn't exist fails with `tecNO_ENTRY`.
+2. The source is not the issuer of MPT and has no `MPToken` object, fail with `tecPATH_PARTIAL`. A destination without an `MPToken` object does not fail, unless `MPTRequireAuth` is set (see items 5 and 10).
+3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecLOCKED` if the destination is a holder. Otherwise the source has no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
+4. `MPTLock` flag is set on `MPToken`, fail with `tecLOCKED` if the destination is the locked holder. If the source is the locked holder, it has no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
 5. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`.
-6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecPATH_PARTIAL`.
+6. `MPTCanTransfer` flag is not set and neither the source nor the destination is the issuer of MPT, fail with `tecNO_AUTH`.
 7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
+8. `Amount` or `DeliverMin` holds MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
+9. The account is not the issuer of MPT and the issuer account does not exist, fail with `tecNO_ISSUER`.
+10. The account must get a new `MPToken` and does not have the reserve for one more object, fail with `tecINSUFFICIENT_RESERVE`.
+11. `Amount` or `DeliverMin` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
 
 #### 2.8.4. State Changes
 
 On success `CheckCash` creates and authorizes `MPToken` object if the account doesn't own `MPToken` object.
+
+The new `MPToken` increases the `OwnerCount` of the account by 1.
+
+With `DeliverMin` in an MPT, the payment engine is asked to deliver the `SendMax` of the `Check`. If neither the source nor the destination is the issuer of the MPT, it is asked to deliver `SendMax` divided by the transfer rate, rounded down, so that the source does not pay more than `SendMax`.
 
 #### 2.8.5. MPToken Ledger Object
 
@@ -462,10 +513,37 @@ We extend the `OfferCreate` with the following failure conditions, where `MPToke
 4. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecUNFUNDED_OFFER`.
 5. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT. `OfferCreate` succeeds but doesn't cross other offers owned by holders. It crosses offers owned by an issuer. If `MPTCanTransfer` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
 6. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`. If `MPTCanTrade` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
+7. `TakerPays` or `TakerGets` holds MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
+8. No part of the offer crossed, and the remainder cannot be placed in the order book, fail with `tecKILLED`. See [State Changes](#294-state-changes).
+9. `TakerPays` or `TakerGets` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
+
+The issuer of the MPT in `TakerGets` can create the offer even if it cannot issue more of the MPT, because its `OutstandingAmount` is equal to its `MaximumAmount`.
 
 #### 2.9.4. State Changes
 
 On success `OfferCreate` creates and authorizes `MPToken` object for the offer's owner account if the offer is consumed, the offer's owner is not `MPToken` issuer, and `MPToken` object doesn't exist for `TakerPays`'s `mpt_issuance_id`.
+
+The remainder of the offer is not placed in the order book if:
+
+1. The quality of the offer cannot be represented, or
+2. `TakerPays` holds an MPT with a transfer fee, and `TakerPays` multiplied by the transfer rate cannot be represented as an MPT amount.
+
+If some of the offer crossed, the transaction succeeds without the remainder.
+
+##### 2.9.4.1. Order Book Directory
+
+The `DirectoryNode` of an order book with an MPT side stores the MPT in the `TakerPaysMPT` or `TakerGetsMPT` field (`UINT192`, the `mpt_issuance_id`). It does not have the `TakerPaysCurrency` and `TakerPaysIssuer`, or `TakerGetsCurrency` and `TakerGetsIssuer`, fields for that side.
+
+The order book base key is the `SHA512-Half` of the `BookDir` key space (`B`) followed by the values in this table. For a domain order book, the `DomainID` follows them. The last 8 bytes of the hash are then set to zero (quality 0).
+
+| `TakerPays` | `TakerGets` | Values after the key space                                 |
+| ----------- | ----------- | ---------------------------------------------------------- |
+| XRP or IOU  | XRP or IOU  | pays currency, gets currency, pays issuer, gets issuer     |
+| XRP or IOU  | MPT         | `0x01`, pays currency, gets `mpt_issuance_id`, pays issuer |
+| MPT         | XRP or IOU  | `0x02`, pays `mpt_issuance_id`, gets currency, gets issuer |
+| MPT         | MPT         | `0x03`, pays `mpt_issuance_id`, gets `mpt_issuance_id`     |
+
+The one-byte tag makes sure that two different order books cannot have the same key.
 
 #### 2.9.5. MPToken Ledger Object
 
@@ -500,9 +578,13 @@ On success `OfferCreate` creates and authorizes `MPToken` object for the offer's
 
 `Payment` can have any cross-token payment combination. I.e., in addition to the current combination of XRP/IOU and IOU/IOU cross-token payment, `Payment` can have XRP/MPT, IOU/MPT, and MPT/MPT cross-token payment. MPT can be used to specify `Paths`, in which case `mpt_issuance_id` should be used instead of `currency` and `issuer` as shown in the `JSON` example below. MPT doesn't support payment rippling. `mpt_issuance_id` identifies a unique MPT. It's impossible to reference the same MPT with different issuer. If `Amount`, `DeliverMax`, `DeliverMin`, or `SendMax` fields are MPT then they are identified by `mpt_issuance_id`.
 
+When `featureMPTokensV2` is enabled, the payment engine processes every `Payment` that delivers an MPT, also a payment of one MPT with no `Paths`. An MPT `Payment` can then use `Paths`, `tfNoRippleDirect`, and `tfLimitQuality`. In a path, an MPT step between two accounts can only be the first or the last step, and one of the two accounts must be the issuer of the MPT. An order book step with an MPT side can be at any position in the path.
+
 #### 2.10.1. Fields
 
 We do not introduce new fields.
+
+A path element for an MPT has the type bit `0x40` followed by the `mpt_issuance_id`.
 
 #### 2.10.2. Transaction Fee
 
@@ -512,17 +594,36 @@ The fee for this transaction does not change.
 
 We extend the `Payment` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `SendMax` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
-1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NO_FOUND`.
+1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`.
 2. `MPToken` object doesn't exist and the account is not the issuer of MPT, fail with `tecNO_AUTH`.
 3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecPATH_DRY`.
 4. `MPTLock` flag is set on `MPToken`, fail with `tecPATH_DRY`.
 5. `MPTRequireAuth` flag is set and the account is not authorized. Any transfer between unauthorized accounts fail with `tecNO_AUTH`.
 6. `MPTCanTransfer` flag is not set. Any transfer between unauthorized accounts fail with `tecPATH_PARTIAL`.
 7. `MPTCanTrade` is not set, fail with `tecPATH_DRY`.
+8. `featureMPTokensV2` amendment is not enabled, and `Amount` holds MPT with `Paths`, or with a `SendMax` in a different asset, fail with `temMALFORMED`. `featureMPTokensV2` amendment is not enabled, `Amount` does not hold MPT, and `SendMax` holds MPT, fail with `temMALFORMED`.
+9. A path element has the MPT type bit and also the currency or account type bit, fail with `temBAD_PATH`.
+10. A path element has the MPT type bit and an issuer that is not the issuer of the MPT, fail with `temBAD_PATH`.
+11. A path element follows an MPT path element and has an account, or has an issuer with no currency or MPT, fail with `temBAD_PATH`.
+12. `Amount` or `SendMax` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
+13. An MPT step between two accounts is not the first or the last step, or neither account of the step is the issuer of the MPT, fail with `temBAD_PATH`.
+14. The MPT is a vault share, and the vault's asset is frozen or locked for the vault account or for the holder of the step. This check applies to the first and the last step of a path with more than one step. The payment engine does not use the path, and the payment fails with `tecPATH_DRY` if no other path can deliver.
+15. The issuer pays with its own MPT into the first order book of a path, and a later order book in the same path gets that MPT, fail with `temBAD_PATH_LOOP`.
+16. The payment makes the issuer issue more of the MPT than its `MaximumAmount`, fail with `tecPATH_DRY`.
 
 #### 2.10.4. State Changes
 
 We do not introduce new state changes.
+
+The transfer fee of an MPT applies in an order book step, except when the MPT is the delivered asset and the destination is the issuer.
+
+The payment engine removes an order book offer, and does not use it, if:
+
+1. The offer's owner is not authorized to hold the asset that the offer gets. The `MPToken` does not have to exist.
+2. `MPTCanTrade` is not set for an asset of the offer.
+3. `MPTCanTransfer` is not set for an MPT of the offer, the offer's owner is not the issuer, and the MPT does not come from or go to the issuer at the start or the end of the path. This rule does not apply to the MPT that the offer gets if the previous step is an order book step.
+4. The amounts of the offer, after the transfer fee, round to zero.
+5. A calculation with the amounts of the offer cannot be represented.
 
 #### 2.10.5. Example JSON
 
@@ -573,7 +674,8 @@ We do not introduce new fields.
 
 #### 2.11.3. Failure Conditions
 
-There is no new failure conditions.
+1. An entry of `source_currencies` has an `mpt_issuance_id` that is not a valid 192-bit hex string. (`srcCurMalformed`)
+2. An entry of `source_currencies` has both `mpt_issuance_id` and `issuer`. (`srcIsrMalformed`)
 
 #### 2.11.4. Example Request
 
@@ -646,7 +748,8 @@ We do not introduce new fields.
 
 #### 2.12.3. Failure Conditions
 
-There is no new failure conditions.
+1. An entry of `source_currencies` has an `mpt_issuance_id` that is not a valid 192-bit hex string. (`srcCurMalformed`)
+2. An entry of `source_currencies` has both `mpt_issuance_id` and `issuer`. (`srcIsrMalformed`)
 
 #### 2.12.4. Example Request
 
@@ -718,7 +821,7 @@ We do not introduce new fields.
 
 #### 2.13.3. Failure Conditions
 
-There is no new failure conditions.
+1. `asset` or `asset2` is not a valid asset, for example an `mpt_issuance_id` that is not a valid 192-bit hex string. (`issueMalformed`)
 
 #### 2.13.4. Example Request
 
@@ -799,7 +902,9 @@ We do not introduce new fields.
 
 #### 2.14.3. Failure Conditions
 
-There is no new failure conditions.
+1. `taker_pays` or `taker_gets` has `mpt_issuance_id` and also `currency` or `issuer`. (`invalidParams`)
+2. `taker_pays` has an `mpt_issuance_id` that is not a valid 192-bit hex string. (`srcCurMalformed`)
+3. `taker_gets` has an `mpt_issuance_id` that is not a valid 192-bit hex string. (`dstAmtMalformed`)
 
 #### 2.14.4. Example Request
 
@@ -853,6 +958,18 @@ There is no new failure conditions.
 }
 ```
 
+### 2.15. Invariants
+
+When `featureMPTokensV2` is enabled, these invariant checks apply. A violation fails the transaction with `tecINVARIANT_FAILED`.
+
+1. In `AMMCreate`, `AMMDeposit`, `OfferCreate`, and a `Payment` whose `SendMax` is in a different asset than `Amount`, an MPT moves from one holder to another only if `lsfMPTCanTrade` is set.
+2. An MPT moves from one holder to another only if `lsfMPTCanTransfer` is set, and each account that sends or gets it is authorized and not locked. A _pseudo-account_, such as the AMM account, counts as authorized. `AMMWithdraw` does not need `lsfMPTCanTransfer`. Rules 1 and 2 do not apply to `AMMClawback`.
+3. The change in `OutstandingAmount` is equal to the sum of the changes in the holder balances, and `OutstandingAmount` does not overflow.
+4. `AMMWithdraw` and `AMMClawback` create at most two `MPToken` entries and delete at most two `MPToken` entries. These checks also apply when the transaction result is `tecINCOMPLETE`.
+5. The AMM invariants of [XLS-30 §3.3.6](../XLS-0030-automated-market-maker/README.md#336-invariants) count a change to an `MPToken` with `lsfMPTAMM` as a change to the AMM pool.
+6. A `Clawback` of an MPT changes only the `MPToken` of the `Holder` for that MPT. Its `MPTAmount` decreases by the smaller of `Amount` and the balance before the transaction. A `Clawback` does not change both a trust line and an `MPToken`.
+7. A successful `AMMCreate` creates at most two `MPToken` entries, and a successful `CheckCash` creates at most one. `AMMCreate`, `CheckCash`, `OfferCreate`, and `Payment` do not delete an `MPToken`, and do not create or delete an `MPTokenIssuance`. A successful `AMMDelete` deletes at most two `MPToken` entries and creates none.
+
 ## 3. Rationale
 
 The primary motivation for integrating Multi-Purpose Tokens (MPTs) into the XRPL’s Decentralized Exchange (DEX) is to ensure that the ledger’s next-generation token standard is not siloed from its existing liquidity ecosystem. While MPTs were designed to offer a more compact, scalable, and compliant alternative to traditional Trust Line-based tokens (IOUs), their utility is fundamentally capped if they cannot interact with Automated Market Makers (AMMs) or order books. By enabling MPTs as native trading assets, the ledger provides institutional issuers with a high-performance "Version 2" fungible token that retains the XRPL's core value proposition: atomic, cross-currency settlement. Unlike other blockchains that rely on smart contract standards like ERC-20, where DEX integration requires a wrapper or a complex external contract audit, the XRPL MPT/DEX integration is embedded at the protocol level. This ensures that compliance features—such as individual locks, global freezes, and clawbacks—are automatically enforced during trading without adding the latency or security risks associated with application-layer logic.
@@ -873,9 +990,15 @@ While Multipurpose Tokens (MPT) inherit the core security model of the XRPL (inc
 
 - Break down `mpt_issuance_id` into its sequence number and account.
 - The account is serialized in the first 160 bits, followed by a dedicated black hole account in the next 160 bits.
-- Finally, the sequence number (32 bits) is serialized last.
+- Finally, the sequence number (32 bits) is serialized last, in little-endian byte order. This is the reverse of its byte order in `mpt_issuance_id`.
 - Deserialization method reads 320-bit `currency` and `account`. If `account` is the black hole account then additional 32 bits have to be read and deserialized into a sequence number.
 - This method maintains backward compatibility, doesn’t require a separate amendment, but adds 32 extra bits compared to the current format, or adds 160 bits compared to 192 bits required for serializing `mpt_issuance_id`.
 
 | 160 bits MPT issuer account | 160 bits black-hole account | 32 bits sequence |
 | --------------------------- | --------------------------- | ---------------- |
+
+## Appendix B: Changelog
+
+- [XLS-82.1](./82.1-fix-amm-v1_2/README.md): `fixAMMv1_2`. `AMMWithdraw` checks the reserve for a new `MPToken`.
+- [XLS-82.2](./82.2-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `CheckCash` rejects a `Check` with an MPT `SendMax` that is not valid.
+- [XLS-82.3](./82.3-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. AMM owned entries and LP token authorization for MPT pool assets.
