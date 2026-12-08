@@ -1440,7 +1440,7 @@ The transaction-level delta of `SponsoringAccountCount` (summed across all accou
 
 #### 3.15.5. `OwnerCount` Covers `SponsoredOwnerCount`
 
-For every `AccountRoot` that a transaction creates or modifies (and does not delete), `OwnerCount` must be greater than or equal to `SponsoredOwnerCount`.
+For every `AccountRoot` that a transaction creates, modifies, or deletes, `OwnerCount` must be greater than or equal to `SponsoredOwnerCount`. For a deleted `AccountRoot`, the check uses its last state.
 
 #### 3.15.6. Pseudo-Accounts and Deleted Accounts
 
