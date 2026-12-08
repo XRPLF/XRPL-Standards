@@ -281,7 +281,7 @@ No invariant checks are specific to this object.
 
 #### 3.2.7. RPC Name
 
-The `snake_case` name is `bridge`. Use it to filter `account_objects` and `ledger_data`. To get the object from `ledger_entry`, give `bridge_account` (the door account on this chain) and `bridge` (the `XChainBridge` object), or give the object ID in `bridge`. If `bridge_account` is not `LockingChainDoor` or `IssuingChainDoor`, the request fails with `malformedRequest`. `account_objects` with `deletion_blockers_only` returns this object.
+The `snake_case` name is `bridge`. Use it to filter `account_objects` and `ledger_data`. To get the object from `ledger_entry`, give `bridge_account` (the door account on this chain) and `bridge` (the `XChainBridge` object), or give the object ID in `index`. A string in `bridge` returns `malformedRequest`. If `bridge_account` is not `LockingChainDoor` or `IssuingChainDoor`, the request fails with `malformedRequest`. `account_objects` with `deletion_blockers_only` returns this object.
 
 #### 3.2.8. Example JSON
 
