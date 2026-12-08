@@ -138,6 +138,7 @@ The server returns these errors, in this order:
 | ----------------------------------------------------------------------------------------------- | ------------------- |
 | The server does not keep transaction tables.                                                    | `notEnabled`        |
 | The request contains both `transaction` and `ctid`.                                             | `invalidParams`     |
+| The `transaction` value is not a valid 64-character hex hash.                                   | `notImpl`           |
 | The request contains neither `transaction` nor `ctid`.                                          | `invalidParams`     |
 | The `ctid` value does not decode (§3.4).                                                        | `invalidParams`     |
 | The network ID in the CTID is not the network ID of the server.                                 | `wrongNetwork`      |
