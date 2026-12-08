@@ -62,6 +62,7 @@ The JSON output is a string:
 
 - `"XRP"` for the all-zero value.
 - A 3-character code (for example `"USD"`) for a standard currency code whose 3 characters are in the set `A`-`Z`, `a`-`z`, `0`-`9`, and `<>(){}[]|?!@#$%^&*`, other than `XRP`.
+- `"1"` for the value `0000000000000000000000000000000000000001`. `OracleSet` does not reject this value in binary input.
 - A 40-character uppercase hexadecimal string for all other values.
 
 A JSON input must be a string. These inputs are accepted:
@@ -489,8 +490,8 @@ The price data to aggregate is selected based on specific criteria:
 1. For each oracle in `oracles`, the `PriceOracle` object is read from the requested ledger. An oracle that does not exist adds no data.
 2. If the object has a `PriceData` with the `base_asset`/`quote_asset` pair and an `AssetPrice`, that price and the object's `LastUpdateTime` are added to the data set.
 3. If not, the server reads the metadata of up to three transactions in the `PreviousTxnID` chain of the object, starting with the transaction in the object's `PreviousTxnID`. For each transaction, it examines the object fields after that transaction (`FinalFields`, or `NewFields` for the transaction that created the object). The first version that has the pair with an `AssetPrice` adds its price and `LastUpdateTime`. The search stops after the version that created the object, or if a transaction or ledger is not available on the server. If the object's `PreviousTxnID` transaction created the object, there is no earlier version to examine.
-   A `PriceData` matches if the text form of its `BaseAsset` and `QuoteAsset` is equal to `base_asset` and `quote_asset`. The text form is the JSON output of the `CURRENCY` type ([§3.1.2](#312-json-representation)): `XRP`, a 3-character code, or 40 uppercase hexadecimal characters. Thus a request value that is valid but is not in the text form matches no `PriceData`, for example `"0"`, a lowercase hexadecimal value, or the 40-character hexadecimal form of a standard code.
-4. Each oracle adds at most one price to the data set. Each price is `AssetPrice` × 10<sup>-`Scale`</sup> (an omitted `Scale` is 0).
+   A `PriceData` matches if the text form of its `BaseAsset` and `QuoteAsset` is equal to `base_asset` and `quote_asset`. The text form is the JSON output of the `CURRENCY` type ([§3.1.2](#312-json-representation)): `XRP`, a 3-character code, `1`, or 40 uppercase hexadecimal characters. Thus a request value that is valid but is not in the text form matches no `PriceData`, for example `"0"`, a lowercase hexadecimal value, or the 40-character hexadecimal form of a standard code.
+4. Each oracle adds at most one price to the data set. Each price is `AssetPrice` × 10<sup>-`Scale`</sup> (an omitted `Scale` is 0). The server holds the price as an IOU amount with a 16-digit mantissa, so an `AssetPrice` with more than 16 significant digits loses precision.
 5. If `time_threshold` is greater than 0, let _latest_ be the most recent `LastUpdateTime` in the data set. Prices with a `LastUpdateTime` less than _latest_ - `time_threshold` are removed. If `time_threshold` is not less than _latest_, no prices are removed.
 
 ##### 3.6.1.3. Statistics
