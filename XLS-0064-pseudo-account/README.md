@@ -195,7 +195,7 @@ The issuer exemption applies to MPTs in the same way as IOUs — a withdrawal to
 
 #### 3.1.8. Invariants
 
-The following invariants are checked for every `AccountRoot` that a transaction creates or modifies, if it is a pseudo-account or its `Sequence` is `0`:
+Invariants 1 to 5 are checked for every `AccountRoot` that a transaction creates or modifies, if it is a pseudo-account or its `Sequence` is `0`. Invariant 6 is checked only for pseudo-accounts, for every entry that a transaction adds to the owner directory, also if the transaction does not change the `AccountRoot`. The invariants are:
 
 1. Exactly one `<Object>ID` field must be present on the `AccountRoot` (e.g., an account cannot be linked to both an `AMMID` and a `VaultID`).
 2. The `Sequence` number must not change.
