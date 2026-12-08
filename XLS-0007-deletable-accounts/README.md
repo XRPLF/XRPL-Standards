@@ -389,7 +389,7 @@ The JSON format of this transaction does not change.
 
 ### 3.6. RPC: `account_objects`
 
-The `account_objects` RPC command can return only those objects that block account deletion. This helps users find what they must remove before they can delete an account.
+The `account_objects` RPC command can return only those objects that block account deletion. This helps users find what they must remove before they can delete an account. `LoanBroker` and `Loan` entries also block deletion, but the command does not return them with `deletion_blockers_only`.
 
 #### 3.6.1. Request Fields
 
@@ -397,7 +397,7 @@ The `account_objects` RPC command can return only those objects that block accou
 | ---------------------- | -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | deletion_blockers_only | No       | boolean   | If `true`, the response has only the objects of the account that block deletion. If `type` is also present, the response has only the blocking objects of that type. |
 
-With `deletion_blockers_only`, the command returns objects of these types: `check`, `escrow`, `nft_page`, `payment_channel`, `state`, `xchain_owned_claim_id`, `xchain_owned_create_account_claim_id`, `bridge`, `mpt_issuance`, `mptoken`, `permissioned_domain`, `vault`, and `sponsorship`. If `type` is not one of these, the response has no objects. The `Cosign` amendment adds `transaction_proposal` (see [XLS-7.8](./7.8-cosign/README.md)).
+With `deletion_blockers_only`, the command returns objects of these types: `check`, `escrow`, `nft_page`, `payment_channel`, `state`, `xchain_owned_claim_id`, `xchain_owned_create_account_claim_id`, `bridge`, `mpt_issuance`, `mptoken`, `permissioned_domain`, `vault`, `sponsorship`, and `transaction_proposal`. If `type` is not one of these, the response has no objects. `TransactionProposal` entries can exist only when the `Cosign` amendment is enabled (see [XLS-7.8](./7.8-cosign/README.md)).
 
 #### 3.6.2. Response Fields
 
