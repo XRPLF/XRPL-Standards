@@ -2,12 +2,13 @@
   xls: 33
   title: Multi-Purpose Tokens (MPTs)
   description: Extensions to the XRP Ledger to support a more multi-purpose token type as an alternative to trust lines
+  implementation: https://github.com/XRPLF/rippled/pull/5143
   author: David Fuelling <fuelling@ripple.com>, Nikolaos Bougalis <nikb@bougalis.net>, Greg Weisbrod <gweisbrod@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2022-08-05
-  updated: 2026-12-02
+  updated: 2026-12-07
 </pre>
 
 # Multi-Purpose Tokens (MPTs)
@@ -44,6 +45,32 @@ XLS-33 will only cover the addition of the new data structures for MPTs, integra
 - MPTs would introduce a third asset type on the ledger after XRP and IOUs, which complicates the Payment Engine implementation.
 - New transaction and data types require new implementation code from client libraries and wallets to read, display, and transact.
 - MPTs will represent a smaller overall balance amount as compared to trust lines (Trustlines can represent an enormous range, roughly between 10^-96 to 10^80).
+
+### 2.2. Amendments
+
+- `MPTokensV1`: the original MPT amendment. It introduced the `MPTokenIssuance` and `MPToken` ledger entries, the `MPTokenIssuanceCreate`, `MPTokenIssuanceDestroy`, `MPTokenIssuanceSet` and `MPTokenAuthorize` transactions, and MPT support in `Payment` and `Clawback`. That behavior is the parent of the patches below. The `Clawback` changes in this specification need the `Clawback` amendment, which is retired and always active.
+- `TokenEscrow`, as described in [XLS-33.1](./33.1-token-escrow/README.md):
+  - lets holders lock MPT balances in an `Escrow` ([XLS-85](../XLS-0085-token-escrow/README.md)), and adds `LockedAmount` to both MPT ledger entries
+- `fixMPTDeliveredAmount`, as described in [XLS-33.2](./33.2-fix-mpt-delivered-amount/README.md):
+  - records `DeliveredAmount` in the metadata of a direct MPT `Payment` that delivers less than `Amount`
+- `SingleAssetVault`, as described in [XLS-33.3](./33.3-single-asset-vault/README.md):
+  - changes `MPTokenIssuanceSet`, `MPTokenAuthorize` and `Clawback` checks for every MPT, and makes the invariant against an issuer `MPToken` enforcing ([XLS-65](../XLS-0065-single-asset-vault/README.md))
+- `PermissionedDomains` and `SingleAssetVault` together, as described in [XLS-33.4](./33.4-permissioned-domains/README.md):
+  - adds `DomainID` to `MPTokenIssuance`, so that a permissioned domain can authorize holders ([XLS-90](../XLS-0090-multi-purpose-token-domain/README.md))
+- `DynamicMPT`, as described in [XLS-33.5](./33.5-dynamic-mpt/README.md):
+  - lets the issuer change `MPTokenMetadata`, `TransferFee` and the capability flags after creation, and adds `ImmutableFlags` ([XLS-94](../XLS-0094-dynamic-MPT/README.md))
+- `ConfidentialTransfer`, as described in [XLS-33.6](./33.6-confidential-transfer/README.md):
+  - adds confidential balances and the `lsfMPTCanHoldConfidentialBalance` flag ([XLS-96](../XLS-0096-confidential-mpt/README.md))
+- `fixCleanup3_4_0`, as described in [XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md):
+  - refuses a holder's `MPTokenAuthorize` deletion of a locked `MPToken`, and makes the MPT balance and transfer invariants enforcing
+- `fixCleanup3_5_0`, as described in [XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md):
+  - computes the direct MPT `Payment` transfer fee in exact integer arithmetic, and adds invariants that issuance flags other than `lsfMPTLocked` are never cleared and that an `MPToken` is never deleted with a non-zero balance
+- `MPTokensV2` (Draft, not supported at rippled 3.5.0), as described in [XLS-33.9](./33.9-mptokens-v2/README.md):
+  - lets MPTs trade on the DEX and the AMM, sends every MPT `Payment` through the payment engine, and makes the MPT balance and transfer invariants enforcing ([XLS-82](../XLS-0082-mpt-dex/README.md))
+- `ConfidentialMPTKeyRotation` (Draft, not supported at rippled 3.5.0), as described in [XLS-33.10](./33.10-confidential-mpt-key-rotation/README.md):
+  - lets the issuer replace `IssuerEncryptionKey` and `AuditorEncryptionKey`, and adds the key epoch and recovery fields ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md))
+
+Some later amendments change MPT behavior only for the MPTs and accounts that their own ledger entries use. Their own XLS specifies that behavior: `SingleAssetVault` for vault shares and _pseudo-account_ holders ([XLS-65 §3.1.10](../XLS-0065-single-asset-vault/README.md#3110-vault-shares), [XLS-64 §3.2.3](../XLS-0064-pseudo-account/README.md#323-authorization)), `LendingProtocol` for the MPTs that Lending transactions move ([XLS-66](../XLS-0066-lending-protocol/README.md)), and `Sponsor` for sponsored reserves ([XLS-68 §3.2](../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)).
 
 ## 3. Specification
 
@@ -100,17 +127,29 @@ and `issuer` address.**
 | LedgerEntryType   | Yes         | Yes      | UINT16        | `0x007E`                | Identifies this as a `MPTokenIssuance` object.                                                    |
 | Flags             | Conditional | Yes      | UINT32        | N/A                     | Flags for this issuance. See [Flags](#313-flags).                                                 |
 | Issuer            | Yes         | Yes      | ACCOUNT       | N/A                     | The account that issues the MPT.                                                                  |
-| AssetScale        | TODO        | No       | UINT8         | `0`                     | The number of orders of magnitude between a standard unit and an MPT unit.                        |
-| MaximumAmount     | TODO        | No       | UINT64        | `0x7FFF'FFFF'FFFF'FFFF` | The maximum number of MPTs that can be distributed to non-issuing accounts.                       |
-| OutstandingAmount | No          | No       | UINT64        | `0`                     | The sum of all token amounts that have been minted to all token holders.                          |
-| TransferFee       | TODO        | No       | UINT16        | `0`                     | The fee, in tenths of a basis point, charged by the issuer for secondary sales.                   |
-| MPTokenMetadata   | TODO        | No       | BLOB          | N/A                     | Arbitrary metadata about this issuance, in hex format.                                            |
+| AssetScale        | Yes         | No       | UINT8         | `0`                     | The number of orders of magnitude between a standard unit and an MPT unit.                        |
+| MaximumAmount     | Yes         | No       | UINT64        | `0x7FFF'FFFF'FFFF'FFFF` | The maximum number of MPTs that can be distributed to non-issuing accounts.                       |
+| OutstandingAmount | No          | Yes      | UINT64        | `0`                     | The sum of all token amounts that have been minted to all token holders.                          |
+| TransferFee       | Conditional | No       | UINT16        | `0`                     | The fee, in tenths of a basis point, charged by the issuer for secondary sales.                   |
+| MPTokenMetadata   | Conditional | No       | BLOB          | N/A                     | Arbitrary metadata about this issuance, in hex format.                                            |
 | PreviousTxnID     | No          | Yes      | HASH256       | N/A                     | Identifies the transaction that most recently modified this object.                               |
 | PreviousTxnLgrSeq | No          | Yes      | UINT32        | N/A                     | The sequence of the ledger that contains the transaction that most recently modified this object. |
-| OwnerNode         | No          | No       | UINT64        | `0`                     | Identifies the page in the owner's directory where this item is referenced.                       |
+| OwnerNode         | No          | Yes      | UINT64        | N/A                     | Identifies the page in the owner's directory where this item is referenced.                       |
 | Sequence          | Yes         | Yes      | UINT32        | N/A                     | The `Sequence` of the `MPTokenIssuanceCreate` transaction that created the issuance.              |
 
-`Issuer` and `Sequence` are inputs to the object key (see [Object Identifier](#311-object-identifier)). `Flags` is constant except for `lsfMPTLocked` (see [Flags](#313-flags)).
+`Issuer` and `Sequence` are inputs to the object key (see [Object Identifier](#311-object-identifier)). Under `MPTokensV1`, `Flags` is constant except for `lsfMPTLocked`, and `TransferFee` and `MPTokenMetadata` are constant (see [Flags](#313-flags)). Under `DynamicMPT`, the issuer can change `TransferFee`, `MPTokenMetadata` and some flags ([XLS-33.5](./33.5-dynamic-mpt/README.md)).
+
+Later amendments add these fields. Each one is specified in the linked XLS:
+
+| Field Name                                                                     | Amendment                                    | Specified in                                                                                                                                  |
+| ------------------------------------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LockedAmount`                                                                 | `TokenEscrow`                                | [XLS-33.1](./33.1-token-escrow/README.md), [XLS-85 §2.3.2](../XLS-0085-token-escrow/README.md#232-fields)                                     |
+| `DomainID`                                                                     | `PermissionedDomains` and `SingleAssetVault` | [XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-90 §3.1.2.1](../XLS-0090-multi-purpose-token-domain/README.md#3121-domainid)          |
+| `ImmutableFlags`                                                               | `DynamicMPT`                                 | [XLS-33.5](./33.5-dynamic-mpt/README.md), [XLS-94 §3.1.2.1](../XLS-0094-dynamic-MPT/README.md#3121-immutableflags)                            |
+| `IssuerEncryptionKey`, `AuditorEncryptionKey`, `ConfidentialOutstandingAmount` | `ConfidentialTransfer`                       | [XLS-33.6](./33.6-confidential-transfer/README.md), [XLS-96 §3.4.2](../XLS-0096-confidential-mpt/README.md#342-fields)                        |
+| `IssuerKeyEpoch`, `AuditorKeyEpoch`, `InitialIssuerEncryptionKey`              | `ConfidentialMPTKeyRotation` (Draft)         | [XLS-33.10](./33.10-confidential-mpt-key-rotation/README.md), [XLS-99 §3.3.2](../XLS-0099-confidential-mpt-key-rotation/README.md#332-fields) |
+| `ReferenceHolding`                                                             | `fixCleanup3_2_0`                            | [XLS-65.2 §3.2.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#321-fields). Set only on vault share issuances.             |
+| `Sponsor`                                                                      | `Sponsor`                                    | [XLS-68 §3.2.1](../XLS-0068-sponsored-fees-and-reserves/README.md#321-fields). Set only if a sponsor pays the reserve.                        |
 
 ##### 3.1.2.1. `LedgerEntryType`
 
@@ -159,13 +198,19 @@ future, so issuers that require a specific limit should always specify a custom 
 ##### 3.1.2.5. `OutstandingAmount`
 
 An unsigned 64-bit number that specifies the sum of all token amounts that have been minted to all token holders. This
-value can be stored on ledger as a `default` type so that when its value is 0, it takes up less space on ledger. This
+field is always present. `MPTokenIssuanceCreate` sets it to 0. This
 value is increased whenever an issuer pays MPTs to a non-issuer account, and decreased whenever a non-issuer pays MPTs
-into the issuing account. The maximum value of this field is `0x7FFF'FFFF'FFFF'FFFF`.
+into the issuing account. The value of this field never exceeds `MaximumAmount`, or `0x7FFF'FFFF'FFFF'FFFF` if
+`MaximumAmount` is absent.
 
 ##### 3.1.2.6. `TransferFee`
 
-This value specifies the fee, in tenths of a [basis point](https://en.wikipedia.org/wiki/Basis_point), charged by the issuer for secondary sales of the token, if such sales are allowed at all. Valid values for this field are between 0 and 50,000 inclusive. A value of 1 is equivalent to 1/10 of a basis point or 0.001%, allowing transfer rates between 0% and 50%. A `TransferFee` of 50,000 corresponds to 50%. The default value for this field is 0. Any decimals in the transfer fee will be rounded down to the nearest whole value if the fraction is less than 0.5, and rounded up to the nearest whole value if the fraction is greater than or equal to 0.5. Therefore, this fee may be rounded down to zero if the payment is very small. Issuers should make sure that their MPT's `AssetScale` is large enough to properly accommodate expected fee values.
+This value specifies the fee, in tenths of a [basis point](https://en.wikipedia.org/wiki/Basis_point), charged by the issuer for secondary sales of the token, if such sales are allowed at all. Valid values for this field are between 0 and 50,000 inclusive. A value of 1 is equivalent to 1/10 of a basis point or 0.001%, allowing transfer rates between 0% and 50%. A `TransferFee` of 50,000 corresponds to 50%. The default value for this field is 0. The fee applies only to a payment between two accounts that are not the issuer. The rounding of a fee that is not a whole number of MPT units depends on the amendment:
+
+- `MPTokensV1`: the amount that the sender pays is rounded to the nearest whole value. Therefore, this fee may be rounded down to zero if the payment is very small.
+- `fixCleanup3_5_0`: the amount that the sender pays is rounded up, and the amount that a partial payment delivers is rounded down ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
+
+Issuers should make sure that their MPT's `AssetScale` is large enough to properly accommodate expected fee values.
 
 ##### 3.1.2.7. `PreviousTxnID`
 
@@ -212,8 +257,10 @@ A set of flags indicating properties or other options associated with this **`MP
 | `lsfMPTCanTransfer` | `0x0020`   | If set, indicates that tokens held by non-issuers may be transferred to other accounts. If not set, indicates that tokens held by non-issuers may not be transferred except back to the issuer; this enables use-cases like store credit. |
 | `lsfMPTCanClawback` | `0x0040`   | If set, indicates that the issuer may use the `Clawback` transaction to clawback value from _individual_ holders.                                                                                                                         |
 
-Except for `lsfMPTLocked`, which can be mutated via the **`MPTokenIssuanceSet`** transaction, these flags are
-**immutable** and can only be set once, at issuance creation, using the **`MPTokenIssuanceCreate`** transaction.
+The `ConfidentialTransfer` amendment adds `lsfMPTCanHoldConfidentialBalance` (`0x0080`) ([XLS-33.6](./33.6-confidential-transfer/README.md)). The `lsfMPTCanEscrow` flag has an effect only under the `TokenEscrow` amendment ([XLS-33.1](./33.1-token-escrow/README.md)). The `lsfMPTCanTrade` flag has no effect on the transactions in this specification, because no enabled amendment lets an MPT trade on the DEX or AMM.
+
+- `MPTokensV1`: except for `lsfMPTLocked`, which can be mutated via the **`MPTokenIssuanceSet`** transaction, these flags are **immutable** and can only be set once, at issuance creation, using the **`MPTokenIssuanceCreate`** transaction.
+- `DynamicMPT`: the issuer can also set, but never clear, the other flags with `MPTokenIssuanceSet`, unless `ImmutableFlags` prevents it ([XLS-33.5](./33.5-dynamic-mpt/README.md)).
 
 #### 3.1.4. Ownership
 
@@ -227,7 +274,7 @@ Any account may issue any number of Multi-Purpose Tokens.
 
 **Reserve Requirement:** Standard
 
-Each **`MPTokenIssuance`** costs an incremental reserve to the owner account.
+Each **`MPTokenIssuance`** costs an incremental reserve to the owner account. `MPTokenIssuanceCreate` fails with `tecINSUFFICIENT_RESERVE` if the issuer cannot pay it.
 
 #### 3.1.6. Deletion
 
@@ -236,6 +283,7 @@ Each **`MPTokenIssuance`** costs an incremental reserve to the owner account.
 **Deletion Conditions:**
 
 1. The **`OutstandingAmount`** is equal to 0.
+2. `TokenEscrow`: `LockedAmount` is absent or 0 ([XLS-33.1](./33.1-token-escrow/README.md)).
 
 **Account Deletion Blocker:** Yes. Accounts that have `MPTokenIssuance`s may not be deleted. These accounts will need to destroy each of their `MPTokenIssuances` using `MPTokenIssuanceDestroy` first before being able to delete their account.
 
@@ -249,7 +297,27 @@ Locking an entire MPT without locking other assets issued by an issuer is a new 
 
 #### 3.1.8. Invariants
 
-TODO: content pass.
+These invariants are checked after each transaction:
+
+1. `OutstandingAmount` is not greater than `MaximumAmount`, or `0x7FFF'FFFF'FFFF'FFFF` if `MaximumAmount` is absent.
+2. For each MPT, the change in `OutstandingAmount` is equal to the sum of the changes in `MPTAmount` of all `MPToken` entries for that MPT. Under `TokenEscrow`, the sum also includes the changes in `LockedAmount`. Under `ConfidentialTransfer`, this invariant does not apply to the confidential MPT transaction types, which use the rules in [XLS-96 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants) instead ([XLS-33.6](./33.6-confidential-transfer/README.md)).
+3. A successful `MPTokenIssuanceCreate` creates exactly one `MPTokenIssuance` and deletes none.
+4. A successful `MPTokenIssuanceDestroy` deletes exactly one `MPTokenIssuance` and creates none.
+5. A successful `MPTokenAuthorize` creates and deletes no `MPTokenIssuance`.
+6. A successful transaction of another type creates and deletes no `MPTokenIssuance`, unless a later amendment allows it (for example `VaultCreate` and `VaultDelete`, [XLS-65 §3.2.5](../XLS-0065-single-asset-vault/README.md#325-state-changes) and [§3.4.4](../XLS-0065-single-asset-vault/README.md#344-state-changes)).
+7. A failed transaction creates and deletes no `MPTokenIssuance`.
+8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. Before `fixCleanup3_1_3`, the result of this `LockedAmount` check replaces the earlier results of this invariant for the same transaction, so a pass can hide an earlier violation. This invariant is checked for every transaction, also a failed one.
+
+Enforcement of invariants 1 and 2 depends on the amendment:
+
+- `MPTokensV1`: they are checked only for a successful transaction. A violation is logged, but the transaction does not fail.
+- `fixCleanup3_4_0`: they are also checked for a failed transaction, and a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+
+A violation of invariants 3 to 8 always fails the transaction.
+
+`fixCleanup3_5_0` adds an invariant that no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
+
+No invariant checks the fields that are marked `Constant` in [Fields](#312-fields). The transactors in this specification do not change them.
 
 #### 3.1.9. RPC Name
 
@@ -257,7 +325,9 @@ TODO: content pass.
 
 The `type` field of the `account_objects` or `ledger_data` command can filter results by this value.
 
-A `mpt_issuance_id` field is provided in JSON `MPTokenIssuance` objects (not available for binary). The following APIs are impacted: `ledger_data` and `account_objects`.
+A `mpt_issuance_id` field is provided in JSON `MPTokenIssuance` objects (not available for binary). Every API that returns an `MPTokenIssuance` in JSON has it, for example `account_objects`, `ledger_data` and `ledger_entry`.
+
+With `deletion_blockers_only`, `account_objects` returns `MPTokenIssuance` entries, because they block account deletion.
 
 Example of an `account_objects` response:
 
@@ -292,14 +362,17 @@ Example of an `account_objects` response:
 ```json
 {
   "LedgerEntryType": "MPTokenIssuance",
-  "Flags": 131072,
+  "Flags": 96,
   "Issuer": "rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW",
-  "AssetScale": "2",
+  "Sequence": 303,
+  "AssetScale": 2,
   "MaximumAmount": "100000000",
   "OutstandingAmount": "5",
   "TransferFee": 50000,
-  "MPTokenMetadata": "",
-  "OwnerNode": "74"
+  "MPTokenMetadata": "464F4F",
+  "OwnerNode": "74",
+  "PreviousTxnID": "BDC5ECA6B115C74BF4DA83E36325A2F55DF9E2C968A5CC15EB4D009D87D5C7CA",
+  "PreviousTxnLgrSeq": 308
 }
 ```
 
@@ -311,12 +384,12 @@ transactions.
 
 #### 3.2.1. Object Identifier
 
-**Key Space:** `0x007F`
+**Key Space:** `0x0074`
 
 **ID Calculation Algorithm:** The Key of an MPToken object is computed using the SHA512-Half of the following values, concatenated in order:
 
-- The `MPToken` space key (0x007F).
-- The `MPTokenIssuanceID` for the issuance being held.
+- The `MPToken` space key (0x0074).
+- The 256-bit key of the `MPTokenIssuance` object of the issuance being held (see [Object Identifier](#311-object-identifier)). This is not the 192-bit `MPTokenIssuanceID`.
 - The `AccountID` of the token holder.
 
 #### 3.2.2. Fields
@@ -329,12 +402,21 @@ A **`MPToken`** object can have the following fields.
 | Account           | Yes      | Yes      | ACCOUNT       | N/A           | The owner of the `MPToken`.                                                                       |
 | MPTokenIssuanceID | Yes      | Yes      | UINT192       | N/A           | The `MPTokenIssuance` identifier.                                                                 |
 | MPTAmount         | No       | No       | UINT64        | `0`           | The amount of tokens currently held by the owner.                                                 |
-| Flags             | No       | No       | UINT32        | `0`           | Flags for this `MPToken`. See [Flags](#323-flags).                                                |
+| Flags             | No       | Yes      | UINT32        | `0`           | Flags for this `MPToken`. See [Flags](#323-flags).                                                |
 | PreviousTxnID     | No       | Yes      | HASH256       | N/A           | Identifies the transaction that most recently modified this object.                               |
 | PreviousTxnLgrSeq | No       | Yes      | UINT32        | N/A           | The sequence of the ledger that contains the transaction that most recently modified this object. |
 | OwnerNode         | No       | Yes      | UINT64        | N/A           | Identifies the page in the owner's directory where this item is referenced.                       |
 
 `Account` and `MPTokenIssuanceID` are inputs to the object key (see [Object Identifier](#321-object-identifier)).
+
+Later amendments add these fields. Each one is specified in the linked XLS:
+
+| Field Name                                                                                                                                                          | Amendment                            | Specified in                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LockedAmount`                                                                                                                                                      | `TokenEscrow`                        | [XLS-33.1](./33.1-token-escrow/README.md), [XLS-85 §2.2.2](../XLS-0085-token-escrow/README.md#222-fields)                                     |
+| `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, `ConfidentialBalanceVersion`, `IssuerEncryptedBalance`, `AuditorEncryptedBalance`, `HolderEncryptionKey` | `ConfidentialTransfer`               | [XLS-33.6](./33.6-confidential-transfer/README.md), [XLS-96 §3.5.2](../XLS-0096-confidential-mpt/README.md#352-fields)                        |
+| `IssuerKeyMirrorEpoch`, `AuditorKeyMirrorEpoch`, `IssuerMirrorEncryptionKey`, `RecoveryKey`                                                                         | `ConfidentialMPTKeyRotation` (Draft) | [XLS-33.10](./33.10-confidential-mpt-key-rotation/README.md), [XLS-99 §3.4.2](../XLS-0099-confidential-mpt-key-rotation/README.md#342-fields) |
+| `Sponsor`                                                                                                                                                           | `Sponsor`                            | [XLS-68 §3.2.1](../XLS-0068-sponsored-fees-and-reserves/README.md#321-fields). Set only if a sponsor pays the reserve.                        |
 
 ##### 3.2.2.1. `LedgerEntryType`
 
@@ -352,7 +434,8 @@ The `MPTokenIssuance` identifier.
 
 An unsigned 64-bit number that specifies a positive amount of tokens currently held by the owner. This value can be
 stored on ledger as a `default` type so that when its value is 0, it takes up less space on ledger. The maximum value of
-this field is `0xFFFF'FFFF'FFFF'FFFF`.
+this field is `0x7FFF'FFFF'FFFF'FFFF`, because the sum of all `MPTAmount` values of an MPT is equal to its
+`OutstandingAmount`.
 
 ##### 3.2.2.5. `PreviousTxnID`
 
@@ -368,11 +451,11 @@ Identifies the page in the owner's directory where this item is referenced.
 
 #### 3.2.3. Flags
 
-A set of flags indicating properties or other options associated with this **`MPTokenIssuance`** object. The type specific flags are:
+A set of flags indicating properties or other options associated with this **`MPToken`** object. The type specific flags are:
 
 | Flag Name          | Flag Value | Description                                                                                                                                                                                                                                                                      |
 | ------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lsfMPTLocked`     | `0x0001`   | If set, indicates that the MPT owned by this account is currently locked and cannot be used in any transactions other than sending value back to the issuer.                                                                                                                     |
+| `lsfMPTLocked`     | `0x0001`   | If set, indicates that the MPT owned by this account is currently locked. The holder cannot send it to or receive it from another holder. Payments to and from the issuer, and `Clawback`, are still allowed.                                                                    |
 | `lsfMPTAuthorized` | `0x0002`   | (Only applicable for allow-listing) If set, indicates that the issuer has authorized the holder for the MPT. This flag can be set using a `MPTokenAuthorize` transaction; it can also be "un-set" using a `MPTokenAuthorize` transaction specifying the `tfMPTUnauthorize` flag. |
 
 #### 3.2.4. Ownership
@@ -385,7 +468,7 @@ A set of flags indicating properties or other options associated with this **`MP
 
 **Reserve Requirement:** Standard
 
-Each **`MPToken`** costs an incremental reserve to the owner account.
+Each **`MPToken`** costs an incremental reserve to the owner account. As for trust lines, the reserve is not checked when the holder owns fewer than two ledger entries. `MPTokenAuthorize` fails with `tecINSUFFICIENT_RESERVE` if the holder owns two or more ledger entries and cannot pay the reserve. Under `Sponsor`, a sponsored `MPToken` always needs the reserve ([XLS-68 §3.14.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3142-reserve-carve-outs)).
 
 #### 3.2.6. Deletion
 
@@ -393,22 +476,44 @@ Each **`MPToken`** costs an incremental reserve to the owner account.
 
 **Deletion Conditions:**
 
-1. The `MPToken` has a zero balance.
+1. The `MPToken` has a zero `MPTAmount`.
+2. `TokenEscrow`: `LockedAmount` is absent or 0 ([XLS-33.1](./33.1-token-escrow/README.md)).
+3. The `MPToken` is not locked (`lsfMPTLocked`). This condition depends on the amendment:
+   - `MPTokensV1`: not checked.
+   - `SingleAssetVault`: checked ([XLS-33.3](./33.3-single-asset-vault/README.md)).
+   - `fixCleanup3_4_0`: checked only if the `MPTokenIssuance` exists ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+4. `ConfidentialTransfer`: the `MPToken` holds no confidential balance while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-33.6](./33.6-confidential-transfer/README.md)).
 
 Destroying an `MPTokenIssuance` does not remove associated `MPToken` objects from accounts that have held a
 deleted token. These can instead be removed using an `MPTokenAuthorize` transaction.
 
-**Account Deletion Blocker:** TODO: content pass.
+**Account Deletion Blocker:** Yes. An account that owns an `MPToken` cannot be deleted. The holder must delete each `MPToken` with `MPTokenAuthorize` first.
 
 #### 3.2.7. Invariants
 
-TODO: content pass.
+These invariants are checked after each transaction:
+
+1. A successful transaction creates no `MPToken` for the issuer of its MPT. Under `MPTokensV1`, a violation is logged, but the transaction does not fail. Under `SingleAssetVault` or `LendingProtocol`, a violation fails the transaction ([XLS-33.3](./33.3-single-asset-vault/README.md)).
+2. A successful `MPTokenAuthorize` submitted by the issuer (with `Holder`) creates and deletes no `MPToken`.
+3. A successful `MPTokenAuthorize` submitted by a holder (without `Holder`) creates or deletes exactly one `MPToken`.
+4. If a transaction moves an MPT from one holder to another, each holder whose balance changes is not locked and is authorized, and the issuance has `lsfMPTCanTransfer` set. A _pseudo-account_ is always authorized. If the `MPTokenIssuance` does not exist, no `MPTAmount` of that MPT changes. A transaction that has the override-freeze privilege is not checked. No transaction in this specification has that privilege.
+5. A successful `Payment` deletes no `MPToken`. A successful `MPTokenIssuanceSet`, `Clawback` or `AccountDelete` creates and deletes no `MPToken`. A failed transaction creates and deletes no `MPToken`.
+6. A successful `Clawback` changes at most one `MPToken`. A failed `Clawback` changes no `MPToken`.
+
+Enforcement of invariant 4 depends on the amendment:
+
+- `MPTokensV1`: a violation is logged, but the transaction does not fail.
+- `fixCleanup3_4_0`: a violation fails the transaction. Also, a failed transaction must not delete an `MPToken` or change an `MPTAmount` ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+
+A violation of invariants 2, 3, 5 and 6 always fails the transaction.
+
+`fixCleanup3_5_0` adds an invariant that no `MPToken` is deleted with a non-zero `MPTAmount` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)). Later amendments relax invariant 4 for the MPTs that their own transactions move, for example `VaultWithdraw` ([XLS-65.2 §3.5.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#351-failure-conditions)).
 
 #### 3.2.8. RPC Name
 
 **RPC Type Name:** `mptoken`
 
-The `type` field of the `account_objects` or `ledger_data` command can filter results by this value.
+The `type` field of the `account_objects` or `ledger_data` command can filter results by this value. With `deletion_blockers_only`, `account_objects` returns `MPToken` entries, because they block account deletion.
 
 #### 3.2.9. Example JSON
 
@@ -419,7 +524,9 @@ The `type` field of the `account_objects` or `ledger_data` command can filter re
   "MPTokenIssuanceID": "000004C463C52827307480341125DA0577DEFC38405B0E3E",
   "Flags": 0,
   "MPTAmount": "100000000",
-  "OwnerNode": 1
+  "OwnerNode": "0",
+  "PreviousTxnID": "BDC5ECA6B115C74BF4DA83E36325A2F55DF9E2C968A5CC15EB4D009D87D5C7CA",
+  "PreviousTxnLgrSeq": 308
 }
 ```
 
@@ -431,12 +538,14 @@ The **`MPTokenIssuanceCreate`** transaction creates a **`MPTokenIssuance`** obje
 
 | Field Name      | Required | JSON Type | Internal Type | Default Value           | Description                                                                                          |
 | --------------- | -------- | --------- | ------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| TransactionType | Yes      | object    | UINT16        | `MPTokenIssuanceCreate` | Indicates the new transaction type **`MPTokenIssuanceCreate`**. The integer value is `54`.           |
-| Flags           | No       | number    | UINT16        | N/A                     | Specifies the flags for this transaction. See [Flags](#332-flags).                                   |
+| TransactionType | Yes      | string    | UINT16        | `MPTokenIssuanceCreate` | Indicates the new transaction type **`MPTokenIssuanceCreate`**. The integer value is `54`.           |
+| Flags           | No       | number    | UINT32        | `0`                     | Specifies the flags for this transaction. See [Flags](#332-flags).                                   |
 | AssetScale      | No       | number    | UINT8         | `0`                     | The difference, in orders of magnitude, between a standard unit and a corresponding fractional unit. |
 | TransferFee     | No       | number    | UINT16        | `0`                     | The fee to charged by the issuer for secondary sales of the Token.                                   |
 | MaximumAmount   | No       | string    | UINT64        | `0x7FFF'FFFF'FFFF'FFFF` | The maximum number of this token's units that should ever be issued.                                 |
 | MPTokenMetadata | No       | string    | BLOB          | N/A                     | Arbitrary metadata about this issuance, in hex format. The limit for this field is 1024 bytes.       |
+
+`PermissionedDomains` and `SingleAssetVault` together add the optional `DomainID` field ([XLS-33.4](./33.4-permissioned-domains/README.md)). `DynamicMPT` adds the optional `ImmutableFlags` field ([XLS-33.5](./33.5-dynamic-mpt/README.md)).
 
 ##### 3.3.1.1. `AssetScale`
 
@@ -446,13 +555,13 @@ An asset scale is the difference, in orders of magnitude, between a standard uni
 
 The value specifies the fee to charged by the issuer for secondary sales of the Token, if such sales are allowed. Valid values for this field are between 0 and 50,000 inclusive, allowing transfer rates of between 0.000% and 50.000% in increments of 0.001. The default value is 0 if this field is not specified.
 
-The field MUST NOT be present if the `tfMPTCanTransfer` flag is not set.
+A non-zero value MUST NOT be present if the `tfMPTCanTransfer` flag is not set.
 
 ##### 3.3.1.3. `MaximumAmount`
 
-The maximum number of this token's units that should ever be issued. This field is optional. If omitted, the
-implementation will set this to an empty default field value, which will be interpreted at runtime as the current
-maximum allowed value (currently `0x7FFF'FFFF'FFFF'FFFF`).
+The maximum number of this token's units that should ever be issued. This field is optional. If present, it must be
+between 1 and `0x7FFF'FFFF'FFFF'FFFF` inclusive. If omitted, the `MPTokenIssuance` has no `MaximumAmount` field, which
+is interpreted at runtime as the current maximum allowed value (currently `0x7FFF'FFFF'FFFF'FFFF`).
 
 Note that the maximum allowed value may increase in the future, so callers should specify a custom value if a specific
 limit is required.
@@ -470,81 +579,91 @@ In addition to the universal transaction flags that are applicable to all transa
 | `tfMPTCanTransfer` | `0x0020`   | If set, indicates that tokens may be transferred to other accounts that are not the issuer.                                   |
 | `tfMPTCanClawback` | `0x0040`   | If set, indicates that the issuer may use the `Clawback` transaction to clawback value from _individual_ holders.             |
 
+Each flag sets the `lsf` flag of the same name and value on the new `MPTokenIssuance`. There is no flag that sets `lsfMPTLocked`. The `ConfidentialTransfer` amendment adds `tfMPTCanHoldConfidentialBalance` (`0x0080`) ([XLS-33.6](./33.6-confidential-transfer/README.md)).
+
 #### 3.3.3. Transaction Fee
 
-TODO: content pass.
+The fee for this transaction is the standard transaction fee.
 
 #### 3.3.4. Failure Conditions
 
 ##### 3.3.4.1. Data Verification
 
-1. `TransferFee` is present and the `tfMPTCanTransfer` flag is not set (`temMALFORMED`).
-2. `TransferFee` is greater than 50,000. (TODO: content pass — result code.)
-3. `MPTokenMetadata` is longer than 1024 bytes. (TODO: content pass — result code.)
-4. `MaximumAmount` is greater than the maximum allowed value, `0x7FFF'FFFF'FFFF'FFFF`. (TODO: content pass — result code.)
+1. `MPTokensV1` is not enabled. (`temDISABLED`)
+2. `Flags` has a bit set that is not a universal flag and is not in [Flags](#332-flags). (`temINVALID_FLAG`)
+3. `TransferFee` is greater than 50,000. (`temBAD_TRANSFER_FEE`)
+4. `TransferFee` is greater than 0 and the `tfMPTCanTransfer` flag is not set. (`temMALFORMED`)
+5. `MPTokenMetadata` is present and is empty or longer than 1024 bytes. (`temMALFORMED`)
+6. `MaximumAmount` is present and is 0. (`temMALFORMED`)
+7. `MaximumAmount` is greater than the maximum allowed value, `0x7FFF'FFFF'FFFF'FFFF`. (`temMALFORMED`)
+
+[XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-33.5](./33.5-dynamic-mpt/README.md) and [XLS-33.6](./33.6-confidential-transfer/README.md) add the checks for `DomainID`, `ImmutableFlags` and `tfMPTCanHoldConfidentialBalance`.
 
 ##### 3.3.4.2. Protocol-Level Failures
 
-TODO: content pass.
+1. The account cannot pay the reserve for one more owned entry. (`tecINSUFFICIENT_RESERVE`)
+2. The owner directory of the account cannot take another entry. (`tecDIR_FULL`)
 
 #### 3.3.5. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-1. A new `MPTokenIssuance` object is created and added to the relevant directory node of the creator account.
-2. The newly created token is owned by the account (the creator account) which executed the transaction.
+1. A new `MPTokenIssuance` object is created and added to the owner directory of the creator account. `Issuer` is the account, `Sequence` is the sequence number or ticket of the transaction, and `OutstandingAmount` is 0. `Flags` is the transaction `Flags` without the universal flags. `AssetScale`, `TransferFee`, `MaximumAmount` and `MPTokenMetadata` are copied from the transaction, if present.
+2. The newly created token is owned by the account (the creator account) which executed the transaction. The `OwnerCount` of the account increases by one.
 
 #### 3.3.6. Metadata Fields
 
 `MPTokenIssuanceID` is an identifier that allows user to specify a `MPTokenIssuance` in RPCs. Therefore, a synthetically parsed `mpt_issuance_id` field is added into API responses to avoid the need for client-side parsing of the `MPTokenIssuanceID`.
 
-| Field Name      | Validated | Always Present? | Type   | Description                                                                                                                                                                                              |
-| --------------- | --------- | --------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| mpt_issuance_id | TODO      | Conditional     | string | Provided in JSON transaction metadata (not available for binary) for all successful `MPTokenIssuanceCreate` transactions. The following APIs are impacted: `tx`, `account_tx`, `subscribe` and `ledger`. |
+| Field Name      | Validated | Always Present? | Type   | Description                                                                                                                                                                                                          |
+| --------------- | --------- | --------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mpt_issuance_id | No        | Conditional     | string | Provided in JSON transaction metadata (not available for binary) for all successful `MPTokenIssuanceCreate` transactions. The following APIs are impacted: `tx`, `account_tx`, `subscribe`, `ledger` and `simulate`. |
 
-Example of a `tx` response:
+Example of a `tx` response (`AffectedNodes` is empty to make the example shorter):
 
 ```json
 {
-   "result": {
-      "Account": "rBT9cUqK6UvpvZhPFNQ2qpUTin8rDokBeL",
-      "AssetScale": 2,
-      "Fee": "10",
-      "Flags": 64,
-      "Sequence": 303,
-      "SigningPubKey": "ED39955DEA2D083C6CBE459951A0A84DB337925389ACA057645EE6E6BA99D4B2AE",
-      "TransactionType": "MPTokenIssuanceCreate",
-      "TxnSignature": "80D7B7409980BE9854F7217BB8E836C8A2A191E766F24B5EF2EA7609E1420AABE6A1FDB3038468679081A45563B4D0B49C08F4F70F64E41B578F288A208E4206",
-      "ctid": "C000013100000000",
-      "date": 760643692,
-      "hash": "E563D7942E3E4A79AD73EC12E9E4C44B7C9950DF7BF5FDB75FAD0F5CE0554DB3",
-      "inLedger": 305,
-      "ledger_index": 305,
-      "meta": {
-         "AffectedNodes": [...],
-         "TransactionIndex": 0,
-         "TransactionResult": "tesSUCCESS",
-         "mpt_issuance_id": "0000012F72A341F09A988CDAEA4FF5BE31F25B402C550ABE"
-      },
-      "status": "success",
-      "validated": true
-   }
+  "result": {
+    "Account": "rBT9cUqK6UvpvZhPFNQ2qpUTin8rDokBeL",
+    "AssetScale": 2,
+    "Fee": "10",
+    "Flags": 64,
+    "Sequence": 303,
+    "SigningPubKey": "ED39955DEA2D083C6CBE459951A0A84DB337925389ACA057645EE6E6BA99D4B2AE",
+    "TransactionType": "MPTokenIssuanceCreate",
+    "TxnSignature": "80D7B7409980BE9854F7217BB8E836C8A2A191E766F24B5EF2EA7609E1420AABE6A1FDB3038468679081A45563B4D0B49C08F4F70F64E41B578F288A208E4206",
+    "ctid": "C000013100000000",
+    "date": 760643692,
+    "hash": "E563D7942E3E4A79AD73EC12E9E4C44B7C9950DF7BF5FDB75FAD0F5CE0554DB3",
+    "inLedger": 305,
+    "ledger_index": 305,
+    "meta": {
+      "AffectedNodes": [],
+      "TransactionIndex": 0,
+      "TransactionResult": "tesSUCCESS",
+      "mpt_issuance_id": "0000012F72A341F09A988CDAEA4FF5BE31F25B402C550ABE"
+    },
+    "status": "success",
+    "validated": true
+  }
 }
 ```
 
 #### 3.3.7. Example JSON
 
-```js
+```json
 {
   "TransactionType": "MPTokenIssuanceCreate",
   "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
-  "AssetScale": "2", // <-- Divisible into 100 units / 10^2
-  "MaximumAmount": "100000000", //  <-- 100,000,000
-  "Flags": 66, // <-- tfMPTCanLock and tfMPTCanClawback
-  "MPTokenMetadata": "464F4F", // <-- "FOO" (HEX)
-  "Fee": 10
+  "AssetScale": 2,
+  "MaximumAmount": "100000000",
+  "Flags": 66,
+  "MPTokenMetadata": "464F4F",
+  "Fee": "10"
 }
 ```
+
+In this example, `AssetScale` 2 divides one standard unit into 100 MPT units, `MaximumAmount` is 100,000,000 units, `Flags` 66 is `tfMPTCanLock` and `tfMPTCanClawback`, and `MPTokenMetadata` is `FOO` in hex.
 
 This transaction assumes that the issuer of the token is the signer of the transaction.
 
@@ -562,24 +681,28 @@ in which it is being held, effectively removing the token issuance from the ledg
 
 #### 3.4.2. Transaction Fee
 
-TODO: content pass.
+The fee for this transaction is the standard transaction fee.
 
 #### 3.4.3. Failure Conditions
 
 ##### 3.4.3.1. Data Verification
 
-TODO: content pass.
+1. `MPTokensV1` is not enabled. (`temDISABLED`)
+2. `Flags` has a bit set that is not a universal flag. (`temINVALID_FLAG`)
 
 ##### 3.4.3.2. Protocol-Level Failures
 
-1. There are any holders of the MPT in question. (TODO: content pass — result code.)
+1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+2. The account is not the `Issuer` of the `MPTokenIssuance`. (`tecNO_PERMISSION`)
+3. The `OutstandingAmount` of the `MPTokenIssuance` is not 0. (`tecHAS_OBLIGATIONS`)
+4. `TokenEscrow`: the `LockedAmount` of the `MPTokenIssuance` is not 0 ([XLS-33.1](./33.1-token-escrow/README.md)). (`tecHAS_OBLIGATIONS`)
 
 #### 3.4.4. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-1. The corresponding **`MPTokenIssuance`** is removed.
-2. The owner’s reserve requirement is reduced by one.
+1. The corresponding **`MPTokenIssuance`** is removed from the ledger and from the owner directory of the issuer.
+2. The `OwnerCount` of the issuer decreases by one.
 3. Associated `MPToken` objects are not removed (see [Deletion](#326-deletion)).
 
 #### 3.4.5. Example JSON
@@ -587,59 +710,84 @@ TODO: content pass.
 ```json
 {
   "TransactionType": "MPTokenIssuanceDestroy",
-  "Fee": 10,
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "Fee": "10",
   "MPTokenIssuanceID": "000004C463C52827307480341125DA0577DEFC38405B0E3E"
 }
 ```
 
 ### 3.5. Transaction: `MPTokenIssuanceSet`
 
+The **`MPTokenIssuanceSet`** transaction locks or unlocks the balance of one holder, or all balances of an MPT.
+
 #### 3.5.1. Fields
 
-| Field Name        | Required | JSON Type | Internal Type | Default Value        | Description                                                                                                                                          |
-| ----------------- | -------- | --------- | ------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TransactionType   | Yes      | object    | UINT16        | `MPTokenIssuanceSet` | Indicates the new transaction type **`MPTokenIssuanceSet`**. The integer value is `56`.                                                              |
-| MPTokenIssuanceID | Yes      | string    | UINT192       | N/A                  | The `MPTokenIssuance` identifier.                                                                                                                    |
-| MPTokenHolder     | No       | string    | ACCOUNT       | N/A                  | An optional XRPL Address of an individual token holder balance to lock/unlock. If omitted, this transaction will apply to all accounts holding MPTs. |
-| Flag              | Yes      | string    | UINT64        | N/A                  |                                                                                                                                                      |
+| Field Name        | Required | JSON Type | Internal Type | Default Value        | Description                                                                                                                            |
+| ----------------- | -------- | --------- | ------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType   | Yes      | string    | UINT16        | `MPTokenIssuanceSet` | Indicates the new transaction type **`MPTokenIssuanceSet`**. The integer value is `56`.                                                |
+| MPTokenIssuanceID | Yes      | string    | UINT192       | N/A                  | The `MPTokenIssuance` identifier.                                                                                                      |
+| Holder            | No       | string    | ACCOUNT       | N/A                  | An optional XRPL Address of an individual token holder balance to lock/unlock. If omitted, this transaction applies to the entire MPT. |
+| Flags             | No       | number    | UINT32        | `0`                  | Specifies the flags for this transaction. See [Flags](#352-flags).                                                                     |
+
+Later amendments add these optional fields: `DomainID` under `PermissionedDomains` and `SingleAssetVault` ([XLS-33.4](./33.4-permissioned-domains/README.md)); `MPTokenMetadata`, `TransferFee` and `ImmutableFlags` under `DynamicMPT` ([XLS-33.5](./33.5-dynamic-mpt/README.md)); and `IssuerEncryptionKey` and `AuditorEncryptionKey` under `ConfidentialTransfer` ([XLS-33.6](./33.6-confidential-transfer/README.md)).
 
 #### 3.5.2. Flags
 
-Transactions of the `MPTokenLock` type support additional values in the Flags field, as follows:
+Transactions of the `MPTokenIssuanceSet` type support additional values in the Flags field, as follows:
 
-| Flag Name     | Flag Value | Description                                                                |
-| ------------- | ---------- | -------------------------------------------------------------------------- |
-| `tfMPTLock`   | `0x0001`   | If set, indicates that all MPT balances for this asset should be locked.   |
-| `tfMPTUnlock` | `0x0002`   | If set, indicates that all MPT balances for this asset should be unlocked. |
+| Flag Name     | Flag Value | Description                                                                                        |
+| ------------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| `tfMPTLock`   | `0x0001`   | If set, locks the balance of `Holder`, or all MPT balances for this asset if `Holder` is absent.   |
+| `tfMPTUnlock` | `0x0002`   | If set, unlocks the balance of `Holder`, or all MPT balances for this asset if `Holder` is absent. |
+
+`DynamicMPT` adds the flags `tfMPTSetCanLock` (`0x0004`) through `tfMPTSetCanClawback` (`0x0080`) ([XLS-33.5](./33.5-dynamic-mpt/README.md)). `ConfidentialTransfer` adds `tfMPTSetCanHoldConfidentialBalance` (`0x0100`) ([XLS-33.6](./33.6-confidential-transfer/README.md)).
 
 #### 3.5.3. Transaction Fee
 
-TODO: content pass.
+The fee for this transaction is the standard transaction fee.
 
 #### 3.5.4. Failure Conditions
 
 ##### 3.5.4.1. Data Verification
 
-TODO: content pass.
+1. `MPTokensV1` is not enabled. (`temDISABLED`)
+2. `Flags` has a bit set that is not a universal flag and is not defined for this transaction. (`temINVALID_FLAG`)
+3. Both `tfMPTLock` and `tfMPTUnlock` are set. (`temINVALID_FLAG`)
+4. `Holder` is the same as `Account`. (`temMALFORMED`)
+5. `SingleAssetVault`, `DynamicMPT` or `ConfidentialTransfer`: `Flags` is 0 and the transaction has no other field that makes a change ([XLS-33.3](./33.3-single-asset-vault/README.md)). (`temMALFORMED`)
+
+[XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-33.5](./33.5-dynamic-mpt/README.md) and [XLS-33.6](./33.6-confidential-transfer/README.md) add the checks for the fields and flags they add.
 
 ##### 3.5.4.2. Protocol-Level Failures
 
-1. The transaction locks or unlocks an individual balance or the entire MPT, and the `MPTokenIssuance` has the `lsfMPTCanLock` flag _not_ set. (TODO: content pass — result code.)
+1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+2. The `MPTokenIssuance` does not have the `lsfMPTCanLock` flag set. (`tecNO_PERMISSION`) This check depends on the amendment:
+   - `MPTokensV1`: the transaction fails for every change.
+   - `SingleAssetVault` or `DynamicMPT`: the transaction fails only if `tfMPTLock` or `tfMPTUnlock` is set ([XLS-33.3](./33.3-single-asset-vault/README.md)).
+3. The account is not the `Issuer` of the `MPTokenIssuance`. (`tecNO_PERMISSION`)
+4. `Holder` is present and its account does not exist. (`tecNO_DST`)
+5. `Holder` is present and does not own an `MPToken` for this MPT. (`tecOBJECT_NOT_FOUND`)
 
 #### 3.5.5. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-1. With `MPTokenHolder` and `tfMPTLock`, the balance of that holder is locked (`lsfMPTLocked` on the holder's `MPToken`). With `tfMPTUnlock`, it is unlocked.
-2. Without `MPTokenHolder`, `tfMPTLock` locks all balances of the MPT (`lsfMPTLocked` on the `MPTokenIssuance`), and `tfMPTUnlock` unlocks them.
+1. With `Holder` and `tfMPTLock`, the balance of that holder is locked (`lsfMPTLocked` on the holder's `MPToken`). With `tfMPTUnlock`, it is unlocked.
+2. Without `Holder`, `tfMPTLock` locks all balances of the MPT (`lsfMPTLocked` on the `MPTokenIssuance`), and `tfMPTUnlock` unlocks them.
+
+A lock does not stop a holder from sending the MPT back to the issuer, or the issuer from sending it to a holder (see [Payment](#363-failure-conditions)).
+
+A delegate can send this transaction with the granular permissions `MPTokenIssuanceLock` (`tfMPTLock` only) and `MPTokenIssuanceUnlock` (`tfMPTUnlock` only). Each one allows only the `MPTokenIssuanceID` and `Holder` fields ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
 
 #### 3.5.6. Example JSON
 
 ```json
 {
   "TransactionType": "MPTokenIssuanceSet",
-  "Fee": 10,
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "Fee": "10",
   "MPTokenIssuanceID": "000004C463C52827307480341125DA0577DEFC38405B0E3E",
+  "Holder": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
   "Flags": 1
 }
 ```
@@ -691,16 +839,40 @@ For the binary encoding of an MPT amount, see [Appendix B.2](#b2-stamount-serial
 
 The fee for this transaction does not change.
 
+A delegate with the `PaymentMint` granular permission can send an MPT `Payment` from the issuer. A delegate with `PaymentBurn` can send one to the issuer ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
+
 #### 3.6.3. Failure Conditions
+
+These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV1`, such a payment is direct: the sender and the destination hold the same MPT, and there are no paths. `MPTokensV2` changes these conditions ([XLS-33.9](./33.9-mptokens-v2/README.md)).
 
 ##### 3.6.3.1. Data Verification
 
-TODO: content pass.
+1. `Flags` has a bit set other than a universal flag and `tfPartialPayment`. (`temINVALID_FLAG`)
+2. `Amount` is an MPT and `MPTokensV1` is not enabled. (`temDISABLED`)
+3. `Paths` is present. (`temMALFORMED`)
+4. `SendMax` is present and is not an amount of the same MPT as `Amount`, or `Amount` is not an MPT and `SendMax` is an MPT. (`temMALFORMED`)
+5. `Amount` or `SendMax` is not a valid amount. (`temBAD_AMOUNT`)
+6. `SendMax` is present and is not greater than 0. (`temBAD_AMOUNT`)
+7. `Amount` is not greater than 0. (`temBAD_AMOUNT`)
+8. `Destination` is the same as `Account`. (`temREDUNDANT`)
+9. `DeliverMin` is present and `tfPartialPayment` is not set. (`temBAD_AMOUNT`)
+10. `DeliverMin` is not greater than 0, is not an amount of the same MPT as `Amount`, or is greater than `Amount`. (`temBAD_AMOUNT`)
 
 ##### 3.6.3.2. Protocol-Level Failures
 
-1. The sender's `MPToken` is locked and the payment does not send value back to the issuer (see [MPToken Flags](#323-flags)). (TODO: content pass — result code.)
-2. The MPT does not have `lsfMPTCanTransfer` set, the sender is not the issuer, and the destination is not the issuer (see [MPTokenIssuance Flags](#313-flags)). (TODO: content pass — result code.)
+1. The destination account does not exist. (`tecNO_DST`)
+2. The destination has `lsfRequireDestTag` set and `DestinationTag` is absent. (`tecDST_TAG_NEEDED`)
+3. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+4. The sender is not authorized to hold the MPT. (`tecNO_AUTH`) An account other than the issuer is authorized if it has an `MPToken` for the MPT and, if the `MPTokenIssuance` has `lsfMPTRequireAuth` set, the `MPToken` has `lsfMPTAuthorized` set. Later amendments add other ways to be authorized ([XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-65 §3.8.3.2](../XLS-0065-single-asset-vault/README.md#3832-protocol-level-failures)).
+5. The destination is not authorized to hold the MPT, by the same rule. (`tecNO_AUTH`)
+6. The MPT does not have `lsfMPTCanTransfer` set, the sender is not the issuer, and the destination is not the issuer (see [MPTokenIssuance Flags](#313-flags)). (`tecNO_AUTH`)
+7. The destination has `lsfDepositAuth` set and has not preauthorized the sender. (`tecNO_PERMISSION`)
+8. Neither the sender nor the destination is the issuer, and the MPT is locked, or the `MPToken` of the sender or the destination is locked (see [MPToken Flags](#323-flags)). (`tecLOCKED`)
+9. The amount the sender must pay, including the transfer fee, is greater than `SendMax` (or `Amount`, if `SendMax` is absent) and `tfPartialPayment` is not set. (`tecPATH_PARTIAL`) Therefore, a payment between two holders of an MPT that has a `TransferFee` fails if it has neither `SendMax` nor `tfPartialPayment`.
+10. `DeliverMin` is present and the amount delivered is less than `DeliverMin`. (`tecPATH_PARTIAL`)
+11. The sender does not hold enough of the MPT, or the issuer sends an amount that makes `OutstandingAmount` greater than `MaximumAmount`. (`tecPATH_PARTIAL`)
+
+`fixCleanup3_5_0` adds a check that a partial payment delivers more than 0 ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
 #### 3.6.4. State Changes
 
@@ -708,10 +880,24 @@ TODO: content pass.
 
 1. When an issuer pays MPTs to a non-issuer account, the `OutstandingAmount` of the `MPTokenIssuance` increases.
 2. When a non-issuer pays MPTs into the issuing account, the `OutstandingAmount` decreases. The payment "redeems" the MPT and removes it from circulation.
+3. When neither account is the issuer, the destination's `MPTAmount` increases by the delivered amount, and the sender's `MPTAmount` decreases by the delivered amount plus the transfer fee (see [`TransferFee`](#3126-transferfee)). The issuer redeems the fee, so `OutstandingAmount` decreases by the fee.
+4. If `tfPartialPayment` is set and `SendMax` does not cover `Amount` plus the transfer fee, the delivered amount is the amount that `SendMax` pays for after the transfer fee. The rounding of this amount depends on the amendment, as described in [`TransferFee`](#3126-transferfee).
+5. If the delivered amount is less than `Amount`, the transaction metadata records it in `DeliveredAmount` only under `fixMPTDeliveredAmount` ([XLS-33.2](./33.2-fix-mpt-delivered-amount/README.md)).
 
 #### 3.6.5. Example JSON
 
-TODO: content pass.
+```json
+{
+  "TransactionType": "Payment",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "Destination": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "Amount": {
+    "mpt_issuance_id": "0000012FFD9EE5DA93AC614B4DB94D7E0FCE415CA51BED47",
+    "value": "100"
+  },
+  "Fee": "10"
+}
+```
 
 ### 3.7. Transaction: `MPTokenAuthorize`
 
@@ -723,10 +909,10 @@ This transaction enables an account to hold an amount of a particular MPT issuan
 | Field Name        | Required | JSON Type | Internal Type | Default Value      | Description                                                                                                                                                     |
 | ----------------- | -------- | --------- | ------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Account           | Yes      | string    | ACCOUNT       | N/A                | This address can indicate either an issuer or a potential holder of a MPT.                                                                                      |
-| TransactionType   | Yes      | object    | UINT16        | `MPTokenAuthorize` | Indicates the new transaction type **`MPTokenAuthorize`**. The integer value is `57`.                                                                           |
+| TransactionType   | Yes      | string    | UINT16        | `MPTokenAuthorize` | Indicates the new transaction type **`MPTokenAuthorize`**. The integer value is `57`.                                                                           |
 | MPTokenIssuanceID | Yes      | string    | UINT192       | N/A                | Indicates the ID of the MPT involved.                                                                                                                           |
-| MPTokenHolder     | No       | string    | ACCOUNT       | N/A                | Specifies the holder's address that the issuer wants to authorize. Only used for authorization/allow-listing; should not be present if submitted by the holder. |
-| Flag              | Yes      | string    | UINT64        | N/A                |                                                                                                                                                                 |
+| Holder            | No       | string    | ACCOUNT       | N/A                | Specifies the holder's address that the issuer wants to authorize. Only used for authorization/allow-listing; should not be present if submitted by the holder. |
+| Flags             | No       | number    | UINT32        | `0`                | Specifies the flags for this transaction. See [Flags](#372-flags).                                                                                              |
 
 #### 3.7.2. Flags
 
@@ -738,31 +924,68 @@ Transactions of the `MPTokenAuthorize` type support additional values in the Fla
 
 #### 3.7.3. Transaction Fee
 
-TODO: content pass.
+The fee for this transaction is the standard transaction fee.
 
 #### 3.7.4. Failure Conditions
 
 ##### 3.7.4.1. Data Verification
 
-TODO: content pass.
+1. `MPTokensV1` is not enabled. (`temDISABLED`)
+2. `Flags` has a bit set that is not a universal flag and is not `tfMPTUnauthorize`. (`temINVALID_FLAG`)
+3. `Holder` is the same as `Account`. (`temMALFORMED`)
 
 ##### 3.7.4.2. Protocol-Level Failures
 
-1. The issuer submits the transaction and `lsfMPTRequireAuth` is not set on the `MPTokenIssuance`. (TODO: content pass — result code.)
-2. The holder submits the transaction with `tfMPTUnauthorize` set and the holder's `MPToken` has a non-zero balance. (TODO: content pass — result code.)
+Submitted by a holder (`Holder` is absent) with `tfMPTUnauthorize`:
+
+1. The account does not own an `MPToken` for this MPT. (`tecOBJECT_NOT_FOUND`)
+2. The `MPTAmount` of the `MPToken` is not 0. (`tecHAS_OBLIGATIONS`)
+3. `TokenEscrow`: the `LockedAmount` of the `MPToken` is not 0 ([XLS-33.1](./33.1-token-escrow/README.md)). (`tecHAS_OBLIGATIONS`)
+4. The `MPToken` is locked (`lsfMPTLocked`). (`tecNO_PERMISSION`) This check depends on the amendment:
+   - `MPTokensV1`: not checked.
+   - `SingleAssetVault`: checked ([XLS-33.3](./33.3-single-asset-vault/README.md)).
+   - `fixCleanup3_4_0`: checked only if the `MPTokenIssuance` exists ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+5. `ConfidentialTransfer`: the `MPToken` holds a confidential balance and the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-33.6](./33.6-confidential-transfer/README.md)). (`tecHAS_OBLIGATIONS`)
+
+The `MPTokenIssuance` does not need to exist for a holder to delete a zero-balance `MPToken`.
+
+Submitted by a holder without `tfMPTUnauthorize`:
+
+6. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+7. The account is the `Issuer` of the `MPTokenIssuance`. (`tecNO_PERMISSION`)
+8. The account already owns an `MPToken` for this MPT. (`tecDUPLICATE`)
+9. The account owns two or more ledger entries and cannot pay the reserve for one more. (`tecINSUFFICIENT_RESERVE`)
+10. The owner directory of the account cannot take another entry. (`tecDIR_FULL`)
+
+Submitted by the issuer (`Holder` is present):
+
+11. The `Holder` account does not exist. (`tecNO_DST`)
+12. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+13. The account is not the `Issuer` of the `MPTokenIssuance`. (`tecNO_PERMISSION`)
+14. The `MPTokenIssuance` does not have `lsfMPTRequireAuth` set. (`tecNO_AUTH`)
+15. The `Holder` does not own an `MPToken` for this MPT. (`tecOBJECT_NOT_FOUND`)
+16. The `Holder` is a _pseudo-account_ ([XLS-64 §3.2.2](../XLS-0064-pseudo-account/README.md#322-failure-conditions)). A pseudo-account is always authorized. This check has an effect only after an amendment that creates pseudo-accounts that hold MPTs, such as `SingleAssetVault`. (`tecNO_PERMISSION`)
 
 #### 3.7.5. State Changes
 
 **On Success (`tesSUCCESS`):**
 
-1. Submitted by a holder without `tfMPTUnauthorize`: a new `MPToken` object is created with an initial zero balance, owned by the holder account.
-2. Submitted by a holder with `tfMPTUnauthorize`: the holder's `MPToken` object, which has a zero balance, is deleted.
-3. Submitted by the issuer with `MPTokenHolder` and without `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is set on the holder's `MPToken`.
-4. Submitted by the issuer with `MPTokenHolder` and `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is unset on the holder's `MPToken`.
+1. Submitted by a holder without `tfMPTUnauthorize`: a new `MPToken` object is created with an initial zero balance, owned by the holder account. It is added to the owner directory of the holder, and the `OwnerCount` of the holder increases by one.
+2. Submitted by a holder with `tfMPTUnauthorize`: the holder's `MPToken` object, which has a zero balance, is deleted. It is removed from the owner directory of the holder, and the `OwnerCount` of the holder decreases by one.
+3. Submitted by the issuer with `Holder` and without `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is set on the holder's `MPToken`.
+4. Submitted by the issuer with `Holder` and `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is unset on the holder's `MPToken`.
 
 #### 3.7.6. Example JSON
 
-TODO: content pass.
+```json
+{
+  "TransactionType": "MPTokenAuthorize",
+  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "MPTokenIssuanceID": "000004C463C52827307480341125DA0577DEFC38405B0E3E",
+  "Holder": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "Fee": "10"
+}
+```
 
 ### 3.8. Transaction: `AccountDelete`
 
@@ -778,11 +1001,12 @@ The fee for this transaction does not change.
 
 ##### 3.8.3.1. Data Verification
 
-TODO: content pass.
+This specification adds no data verification checks to `AccountDelete`.
 
 ##### 3.8.3.2. Protocol-Level Failures
 
-1. The account has one or more `MPTokenIssuance`s. These accounts will need to destroy each of their `MPTokenIssuances` using `MPTokenIssuanceDestroy` first before being able to delete their account. (TODO: content pass — result code.)
+1. The account has one or more `MPTokenIssuance`s. These accounts will need to destroy each of their `MPTokenIssuances` using `MPTokenIssuanceDestroy` first before being able to delete their account. (`tecHAS_OBLIGATIONS`)
+2. The account owns one or more `MPToken`s. The account must delete each `MPToken` with `MPTokenAuthorize` first. (`tecHAS_OBLIGATIONS`)
 
 #### 3.8.4. State Changes
 
@@ -795,14 +1019,15 @@ The JSON format of this transaction does not change.
 ### 3.9. Transaction: `Clawback`
 
 The existing `Clawback` transaction will extend the existing `amount` field to accommodate MPT amounts. In addition, the
-`Clawback` transaction will introduce a new optional field, `MPTokenHolder`, to allow the issuer to clawback `MPTokens`
-from holders if and only if `lsfMPTAllowClawback` is set on the `MPTokenIssuance`.
+`Clawback` transaction will introduce a new optional field, `Holder`, to allow the issuer to clawback `MPTokens`
+from holders if and only if `lsfMPTCanClawback` is set on the `MPTokenIssuance`.
 
 #### 3.9.1. Fields
 
-| Field Name    | Required | JSON Type | Internal Type | Default Value | Description                                                                                                                                             |
-| ------------- | -------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MPTokenHolder | No       | string    | ACCOUNT       | N/A           | Specifies the MPT holder's address that the issuer wants to clawback from. The MPT holder must already own an `MPToken` object with a non-zero balance. |
+| Field Name | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                           |
+| ---------- | ----------- | --------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Amount     | Yes         | object    | AMOUNT        | N/A           | The amount to claw back. For an MPT, the `mpt_issuance_id` identifies the MPT.                                                        |
+| Holder     | Conditional | string    | ACCOUNT       | N/A           | Required if `Amount` is an MPT, and not allowed otherwise. Specifies the MPT holder's address that the issuer wants to clawback from. |
 
 #### 3.9.2. Transaction Fee
 
@@ -812,17 +1037,31 @@ The fee for this transaction does not change.
 
 ##### 3.9.3.1. Data Verification
 
-TODO: content pass.
+1. `Flags` has a bit set that is not a universal flag. (`temINVALID_FLAG`)
+2. `Amount` is an MPT and `MPTokensV1` is not enabled. (`temDISABLED`)
+3. `Amount` is not an MPT and `Holder` is present. (`temMALFORMED`)
+4. `Amount` is an MPT and `Holder` is absent. (`temMALFORMED`)
+5. `Holder` is the same as `Account`. (`temMALFORMED`)
+6. `Amount` is not greater than 0, or `Amount` is an MPT and is greater than `0x7FFF'FFFF'FFFF'FFFF`. (`temBAD_AMOUNT`)
 
 ##### 3.9.3.2. Protocol-Level Failures
 
-1. The issuer did not set the `tfMPTCanClawback` flag when creating the MPT using the `MPTokenIssuanceCreate` transaction. (TODO: content pass — result code.)
-2. The MPT holder does not own an `MPToken` object. (TODO: content pass — result code.)
-3. The holder's `MPToken` object does not have a non-zero balance. (TODO: content pass — result code.)
+1. The `Account` or the `Holder` account does not exist. (`terNO_ACCOUNT`)
+2. `SingleAssetVault`: the `Holder` is a _pseudo-account_ ([XLS-33.3](./33.3-single-asset-vault/README.md)). (`tecPSEUDO_ACCOUNT`)
+3. The `Holder` is an AMM account. (`tecAMM_ACCOUNT`)
+4. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+5. The `MPTokenIssuance` does not have `lsfMPTCanClawback` set. (`tecNO_PERMISSION`)
+6. The account is not the `Issuer` of the `MPTokenIssuance`. (`tecNO_PERMISSION`)
+7. The MPT holder does not own an `MPToken` object. (`tecOBJECT_NOT_FOUND`)
+8. The holder's `MPToken` object does not have a non-zero balance. (`tecINSUFFICIENT_FUNDS`)
 
 #### 3.9.4. State Changes
 
-TODO: content pass.
+**On Success (`tesSUCCESS`):**
+
+1. The clawed-back amount is the lesser of `Amount` and the holder's `MPTAmount`. A lock on the MPT or the holder, and the authorization of the holder, do not change this amount.
+2. The holder's `MPTAmount` decreases by the clawed-back amount.
+3. The `OutstandingAmount` of the `MPTokenIssuance` decreases by the clawed-back amount.
 
 #### 3.9.5. Example JSON
 
@@ -831,10 +1070,11 @@ TODO: content pass.
   "TransactionType": "Clawback",
   "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
   "Amount": {
-    "value": 10,
+    "value": "10",
     "mpt_issuance_id": "0000012FFD9EE5DA93AC614B4DB94D7E0FCE415CA51BED47"
   },
-  "MPTokenHolder": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG"
+  "Holder": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "Fee": "10"
 }
 ```
 
@@ -853,58 +1093,107 @@ TODO: content pass.
 
 #### 3.10.2. Response Fields
 
-TODO: content pass.
+The response has the standard `ledger_entry` fields: `index` (the ledger entry ID), `ledger_index` or `ledger_current_index`, `validated`, and `node` (the `MPTokenIssuance` or `MPToken` entry in JSON). If the request sets `binary` to `true`, the response has `node_binary` (the entry in hex) instead of `node`. A JSON `MPTokenIssuance` also has the `mpt_issuance_id` field (see [RPC Name](#319-rpc-name)).
 
 #### 3.10.3. Failure Conditions
 
-TODO: content pass.
+1. `mpt_issuance` is not a 192-bit hex string. (`malformedMPTokenIssuance`)
+2. `mptoken` is not an object and is not a 256-bit hex string. (`malformedRequest`)
+3. `mptoken` is an object and `mpt_issuance_id` is absent. (`malformedRequest`)
+4. `mptoken.mpt_issuance_id` is not a 192-bit hex string. (`malformedMPTIssuanceID`)
+5. `mptoken` is an object and `account` is absent. (`malformedRequest`)
+6. `mptoken.account` is not a valid account. (`malformedAccount`)
+7. The ledger entry does not exist. (`entryNotFound`)
+8. The ledger entry exists, but it is not of the requested type, for example if `mptoken` is the ID of another type of entry. (`unexpectedLedgerType`)
 
 #### 3.10.4. Example Request
 
-TODO: content pass.
+```json
+{
+  "command": "ledger_entry",
+  "mptoken": {
+    "mpt_issuance_id": "0000012F72A341F09A988CDAEA4FF5BE31F25B402C550ABE",
+    "account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG"
+  },
+  "ledger_index": "validated"
+}
+```
 
 #### 3.10.5. Example Response
 
-TODO: content pass.
+```json
+{
+  "result": {
+    "index": "36D91DEE5EFE4A93119A8B84C944A528F2B444329F3846E49FE921040DE17E65",
+    "ledger_index": 310,
+    "node": {
+      "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+      "Flags": 0,
+      "LedgerEntryType": "MPToken",
+      "MPTAmount": "100",
+      "MPTokenIssuanceID": "0000012F72A341F09A988CDAEA4FF5BE31F25B402C550ABE",
+      "OwnerNode": "0",
+      "PreviousTxnID": "BDC5ECA6B115C74BF4DA83E36325A2F55DF9E2C968A5CC15EB4D009D87D5C7CA",
+      "PreviousTxnLgrSeq": 308,
+      "index": "36D91DEE5EFE4A93119A8B84C944A528F2B444329F3846E49FE921040DE17E65"
+    },
+    "status": "success",
+    "validated": true
+  }
+}
+```
 
 ### 3.11. RPC: `mpt_holders` (Clio-only)
 
 For a given `MPTokenIssuanceID`, `mpt_holders` will return all holders of an MPT and their balance. This RPC might return very large data sets, so users should handle result paging using the `marker` field.
 
+Clio, not rippled, implements this RPC. This section describes Clio 2.8.0 (`src/rpc/handlers/MPTHolders.cpp`).
+
 #### 3.11.1. Request Fields
 
-| Field Name      | Required    | JSON Type                               | Description                                                                                                                                                 |
-| --------------- | ----------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| command         | Yes         | string                                  | Must be `"mpt_holders"`.                                                                                                                                    |
-| mpt_issuance_id | Yes         | string                                  | Indicates the MPTokenIssuance we wish to query.                                                                                                             |
-| ledger_index    | Conditional | `string` or `number` (positive integer) | The ledger index of the max ledger to use, or a shortcut string to choose a ledger automatically. Either `ledger_index` or `ledger_hash` must be specified. |
-| ledger_hash     | Conditional | string                                  | A 20-byte hex string for the max ledger version to use. Either `ledger_index` or `ledger_hash` must be specified.                                           |
-| marker          | No          | string                                  | Used to continue querying where we left off when paginating.                                                                                                |
-| limit           | No          | `number` (positive integer)             | Specify a limit to the number of MPTs returned.                                                                                                             |
+| Field Name      | Required | JSON Type                               | Description                                                                                                                                                 |
+| --------------- | -------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| command         | Yes      | string                                  | Must be `"mpt_holders"`.                                                                                                                                    |
+| mpt_issuance_id | Yes      | string                                  | Indicates the MPTokenIssuance we wish to query.                                                                                                             |
+| ledger_index    | No       | `string` or `number` (positive integer) | The ledger index of the ledger to use, or `"validated"`. If both `ledger_index` and `ledger_hash` are absent, the most recent ledger that Clio has is used. |
+| ledger_hash     | No       | string                                  | A 32-byte hex string for the ledger to use. If present, `ledger_index` is ignored.                                                                          |
+| marker          | No       | string                                  | Used to continue querying where we left off when paginating.                                                                                                |
+| limit           | No       | `number` (positive integer)             | The maximum number of holders to return. The default is 50. A value greater than 100 is changed to 100.                                                     |
 
 #### 3.11.2. Response Fields
 
 | Field Name      | Always Present? | JSON Type | Description                                                                                                          |
 | --------------- | --------------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
-| mpt_issuance_id | TODO            | string    | Indicates the `MPTokenIssuance` we queried.                                                                          |
-| mptokens        | TODO            | array     | An array of `mptoken`s. Includes all relevant fields in the underlying `MPToken` object.                             |
+| mpt_issuance_id | Yes             | string    | Indicates the `MPTokenIssuance` we queried.                                                                          |
+| mptokens        | Yes             | array     | An array of `mptoken`s. Includes all relevant fields in the underlying `MPToken` object. Can be empty.               |
 | marker          | No              | string    | Used to continue querying where we left off when paginating. Omitted if there are no more entries after this result. |
-| limit           | TODO            | number    | The limit, as specified in the request                                                                               |
-| ledger_index    | TODO            | number    | The index of the ledger used.                                                                                        |
+| limit           | Yes             | number    | The limit that was used: the request value after the change to the range 1 to 100, or 50 if the request has none.    |
+| ledger_index    | Yes             | number    | The index of the ledger used.                                                                                        |
+| validated       | Yes             | boolean   | Always `true`.                                                                                                       |
 
 A `mptoken` object has the following parameters:
 
-| Field Name    | Always Present? | JSON Type | Description                                                                  |
-| ------------- | --------------- | --------- | ---------------------------------------------------------------------------- |
-| account       | TODO            | string    | The account address of the holder who owns the `MPToken`.                    |
-| flags         | TODO            | number    | The flags of the `MPToken` object.                                           |
-| mpt_amount    | TODO            | string    | Hex-encoded amount of the holder's balance.                                  |
-| locked_amount | No              | string    | Hex-encoded amount of the locked balance. (May be omitted if the value is 0) |
-| mptoken_index | TODO            | string    | Key of the `MPToken` object.                                                 |
+| Field Name    | Always Present? | JSON Type | Description                                                                   |
+| ------------- | --------------- | --------- | ----------------------------------------------------------------------------- |
+| account       | Yes             | string    | The account address of the holder who owns the `MPToken`.                     |
+| flags         | Yes             | number    | The flags of the `MPToken` object.                                            |
+| mpt_amount    | Yes             | string    | The holder's balance, as a base-10 string.                                    |
+| locked_amount | No              | string    | The locked balance, as a base-10 string. Omitted if `LockedAmount` is absent. |
+| mptoken_index | Yes             | string    | Key of the `MPToken` object.                                                  |
+
+Under `ConfidentialTransfer`, an `mptoken` also has `confidential_balance_inbox`, `confidential_balance_spending`, `confidential_balance_version`, `issuer_encrypted_balance`, `auditor_encrypted_balance` and `holder_encryption_key` when the `MPToken` has the matching field ([XLS-96 §3.5.2](../XLS-0096-confidential-mpt/README.md#352-fields)).
 
 #### 3.11.3. Failure Conditions
 
-TODO: content pass.
+1. `mpt_issuance_id` is absent. (`invalidParams`)
+2. `mpt_issuance_id` is not a string. (`invalidParams`, `mpt_issuance_idNotString`)
+3. `mpt_issuance_id` is not a 192-bit hex value. (`invalidParams`, `mpt_issuance_idMalformed`)
+4. `ledger_hash` is not a string, or is not a 256-bit hex value. (`invalidParams`)
+5. `ledger_index` is not a number, `"validated"`, or a string that holds a 32-bit unsigned integer. (`invalidParams`, `ledgerIndexMalformed`)
+6. `limit` is not a positive integer. (`invalidParams`)
+7. `marker` is not a string, or is not a 160-bit hex value. (`invalidParams`)
+8. Clio does not have the ledger that `ledger_hash` or `ledger_index` selects, or `ledger_index` is greater than the most recent ledger that Clio has. (`lgrNotFound`)
+9. The `MPTokenIssuance` does not exist in that ledger. (`objectNotFound`)
 
 #### 3.11.4. Example Request
 
@@ -1023,7 +1312,13 @@ Accounts that have `MPTokenIssuance`s may not be deleted (see [Deletion](#316-de
 
 `MPTokenIssuanceID` is constructed so that an issuer cannot delete an MPT issuance and recreate it later with the same identifier (see [Rationale](#44-why-is-mptokenissuanceid-constructed-using-sequence--issuer)).
 
-TODO: content pass.
+The issuer has these powers over holders, and each one is visible on the `MPTokenIssuance` before an account holds the MPT. Under `DynamicMPT`, the issuer can set these flags later, unless `ImmutableFlags` prevents it ([XLS-33.5](./33.5-dynamic-mpt/README.md)):
+
+- With `lsfMPTCanLock`, the issuer can lock one balance or all balances. A locked holder can still send the MPT back to the issuer.
+- With `lsfMPTCanClawback`, the issuer can take back a holder's balance, also when the balance is locked.
+- With `lsfMPTRequireAuth`, the issuer can unauthorize a holder, which stops the holder from sending or receiving the MPT. If the issuance has a `DomainID`, a holder with a valid credential for the domain stays authorized ([XLS-33.4](./33.4-permissioned-domains/README.md)).
+
+`MaximumAmount` is enforced on every issue of new MPTs, and the invariants check that `OutstandingAmount` is always equal to the sum of the holder balances. For the confidential MPT transaction types, the rules in [XLS-96 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants) apply instead. Under `MPTokensV1`, a violation of these invariants is only logged. Under `fixCleanup3_4_0`, it fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 
 # Appendix
 
@@ -1274,7 +1569,7 @@ With allow-listing, there needs to be a bidirectional trust between the holder a
 1. Alice has a MPT of currency `USD` (same as above)
 2. Bob wants to hold it, and therefore submits a `MPTokenAuthorize` transaction specifying the `MPTokenIssuanceID`, and does not specify any flag. This will create a `MPToken` object with zero balance, and potentially taking up extra reserve. (same as above)
    **However at this point, Bob still does not have the permission to use `USD`!**
-3. Alice needs to send a `MPTokenAuthorize` transaction specifying Bob's address in the `MPTokenHolder` field, and if successful, it will set the `lsfMPTAuthorized` flag on Bob's `MPToken` object. This will now finally enable Bob to use `USD`.
+3. Alice needs to send a `MPTokenAuthorize` transaction specifying Bob's address in the `Holder` field, and if successful, it will set the `lsfMPTAuthorized` flag on Bob's `MPToken` object. This will now finally enable Bob to use `USD`.
 4. Same as step 4 above
 5. Same as step 5 above
 
@@ -1295,3 +1590,16 @@ A **`MPTokenIssuance`** object can be added by using the same approach to find t
 ### C.3. Removing a **`MPTokenIssuance`** object
 
 An **`MPTokenIssuance`** can be removed by locating the issuance using the approach in [Searching for an MPTokenIssuance](#c1-searching-for-a-mptokenissuance-object). If found, the object can be deleted, but only if the **`OutstandingAmount`** is equal to 0.
+
+## Appendix D: Changelog
+
+- [XLS-33.1](./33.1-token-escrow/README.md): `TokenEscrow` changes to MPTs ([XLS-85](../XLS-0085-token-escrow/README.md)).
+- [XLS-33.2](./33.2-fix-mpt-delivered-amount/README.md): `fixMPTDeliveredAmount`. `DeliveredAmount` for a direct MPT payment that delivers less than `Amount`.
+- [XLS-33.3](./33.3-single-asset-vault/README.md): `SingleAssetVault` changes that apply to every MPT ([XLS-65](../XLS-0065-single-asset-vault/README.md)).
+- [XLS-33.4](./33.4-permissioned-domains/README.md): `PermissionedDomains` and `SingleAssetVault` `DomainID` changes ([XLS-90](../XLS-0090-multi-purpose-token-domain/README.md)).
+- [XLS-33.5](./33.5-dynamic-mpt/README.md): `DynamicMPT` changes ([XLS-94](../XLS-0094-dynamic-MPT/README.md)).
+- [XLS-33.6](./33.6-confidential-transfer/README.md): `ConfidentialTransfer` changes ([XLS-96](../XLS-0096-confidential-mpt/README.md)).
+- [XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Locked `MPToken` deletion check, and enforcing MPT balance and transfer invariants.
+- [XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. Exact MPT transfer fee arithmetic, and invariants for issuance flags and `MPToken` deletion.
+- [XLS-33.9](./33.9-mptokens-v2/README.md): `MPTokensV2` (Draft). MPTs on the DEX and the AMM ([XLS-82](../XLS-0082-mpt-dex/README.md)).
+- [XLS-33.10](./33.10-confidential-mpt-key-rotation/README.md): `ConfidentialMPTKeyRotation` (Draft). Confidential MPT key rotation ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md)).
