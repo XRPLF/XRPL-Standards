@@ -39,6 +39,8 @@ Keep a spec if an amendment it describes changed in `features.macro`, or if the 
 
 Without a previous ref, keep every spec that is still in scope.
 
+Before you edit any spec, list the amendments at the ref that change shared base protocol code (directory pages, the common preflight in `Transactor.cpp`, signing key checks) or a rule that one XLS owns (`spec-from-rippled` §4). Show the list to the user and agree which XLS, if any, specifies each one. A patch that is written and then removed leaves a gap in the numbers and makes the PRs change twice.
+
 ## 3. Order
 
 Process specs in dependency order: an XLS after every XLS it names in `requires:`, and a parent before its own patches. A content change to a parent can change what a dependent spec must say, for example XLS-66 depends on the XLS-65 Vault phases.
@@ -94,11 +96,27 @@ python scripts/validate_xls_template.py --strict XLS-NNNN-slug/README.md XLS-NNN
 pre-commit run --files <changed files>
 ```
 
-Then check links across specs. A sync branch can add links to sections or patches that exist only on another sync branch, and a renumbered section or patch breaks links in other specs. Check every relative link and anchor against `master` and every sync branch together. For each PR, record the PRs whose branch a link needs ("merge after"). The graph can have cycles. Then the PRs must merge as a batch, or the links stay broken until the last one merges. Say which in the run log.
+Then check links across specs. A sync branch can add links to sections or patches that exist only on another sync branch, and a renumbered section or patch breaks links in other specs. Check every relative link and anchor against `master` and every sync branch together:
+
+```bash
+python scripts/check_links.py --base upstream/master '<prefix>xls-*-sync-<release>' <other open branches>
+```
+
+Fix each `missing` and `broken by` line. Each `needs <branch>` line gives a PR that this PR merges after ("merge after"). Add the open branches that the links need, for example an author's PR that adds the target section, to the command. The graph can have cycles. Then the PRs must merge as a batch, or the links stay broken until the last one merges. Say which in the run log.
 
 If the run needs a change to the validator or to XLS-1 (for example a new exception), put it in its own PR and say in each sync PR that it merges first.
 
-### 4.4. Open the PR
+### 4.4. Independent review
+
+For a `Final` or `Deprecated` spec, after the content commit, a second agent checks the spec against the code at the ref. It did not write the edits. It reads only the spec at the branch head and rippled, not the report, the PR body, or earlier reviews. It reports only differences, one row per claim, each with a rippled `path:line` and a severity: `wrong`, `incomplete`, or `minor`. It spends its time on the claims most likely to be wrong: amendment gates, check order, rounding, edge cases (zero, maximum, absent field), and text that summarizes several functions.
+
+Then fix the rows with `spec-from-rippled`. A row is a claim, not a fact: read the code first, and do not edit if the code does not confirm the row. The same applies to reviewer-bot findings on the PR. Commit the fixes alone:
+
+```
+docs(XLS-NNNN): fix review findings against rippled <release>
+```
+
+### 4.5. Open the PR
 
 Ask the user before you push or open any PR. Show the list of PRs that the run will open, with titles, branches, and reviewers, and wait for approval. One approval may cover the whole list.
 
@@ -141,4 +159,4 @@ At the end of a run, give the user the table and the list of dropped specs and u
 
 ## 7. Dry run
 
-For a dry run, use a small scope with one dependency chain (for example `64, 65, 66`), and stop before §4.4. Give the user the run log, both commits per spec, and the reports. List each step of this skill that was wrong, unclear, or needed a manual fix, so that the skill can be fixed before the full run.
+For a dry run, use a small scope with one dependency chain (for example `64, 65, 66`), and stop before §4.5. Give the user the run log, the commits of each spec, and the reports. List each step of this skill that was wrong, unclear, or needed a manual fix, so that the skill can be fixed before the full run.

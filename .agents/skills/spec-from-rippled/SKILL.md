@@ -71,6 +71,7 @@ List each amendment the spec or its patches describe, and read its entry in `fea
 - In audit mode, also check the reverse: text in the parent that describes behavior gated by a later amendment belongs in a patch. Report it as a `move-to-patch` finding. Do not move it unless the user asks.
 - When a Final spec's code has a gate for a `Supported::no` amendment that another XLS owns, the Final text does not describe the gated behavior. Add a feature patch with `status: Draft` that states only the change to this spec, links to the exact section of the owning XLS, and mirrors that XLS's preamble. Name it in the parent's Amendments list. Add a patch only where the gate changes behavior that this spec describes.
 - Number the new patches of one run in the order of the rippled release in which each amendment first became `Supported::yes` (read `features.macro` at each release tag). Patches for `Supported::no` amendments go last.
+- Once the PR that adds a patch is open, the patch keeps its number ([XLS-1 §4.4.4.3](../../../XLS-0001-xls-process/README.md#4443-layout-and-numbering)). If a later pass removes a patch, leave the gap. Do not renumber the later patches.
 
 ## 3. Map code to spec sections
 
