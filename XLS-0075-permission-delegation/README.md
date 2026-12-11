@@ -7,7 +7,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2024-08-21
-  updated: 2026-12-02
+  updated: 2026-12-11
 </pre>
 
 # Permission Delegation
@@ -326,6 +326,8 @@ To avoid this issue, those transactions, along with `AccountDelete`, will not be
 On the other hand, this mechanism also offers a granular approach to authorization, allowing accounts to selectively grant specific permissions without compromising overall account control. This approach provides a balance between security and usability, empowering account holders to manage their assets and interactions more effectively.
 
 Until the `fixCleanup3_4_0` amendment is active, we recommend not delegating the `PaymentBurn` granular permission. Before the fix, a delegate with the PaymentBurn granular permission can also mint new fungible tokens (Trust Line Tokens or Multi-Purpose Tokens) in certain circumstances. Other granular permissions are unaffected. Please check the amendment status [here](https://livenet.xrpl.org/amendments)
+
+Revoking a delegate with `DelegateSet` stops further transactions submitted on the account's behalf, but it does not affect ledger objects the delegate already created. Escrows, payment channels and checks created by a delegate stay in place after revocation and follow their own rules. A payment channel created with the delegate's key as its `PublicKey` stays under that key: claims the key signs after revocation can still be redeemed by the channel's destination, and while funds remain, a close request from the account takes effect only after the channel's `SettleDelay`, unless the channel's `CancelAfter` or an earlier `Expiration` comes first. An escrow without `CancelAfter` cannot be cancelled by anyone. Accounts should treat `EscrowCreate`, `PaymentChannelCreate` and `CheckCreate` as comparable to `Payment` when deciding whom to trust with them, and after revoking a delegate, review the account's objects (for example with `account_objects`) and cancel or close what they can.
 
 # Appendix
 
