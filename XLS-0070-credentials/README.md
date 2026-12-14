@@ -589,7 +589,7 @@ These fields apply to any transaction affected by Deposit Authorization. The `Cr
 - `PaymentChannelClaim`
 - `AccountDelete`
 
-Later amendments add the same field, with the same rules, to other transactions:
+Later amendments add the same field to other transactions. The rules below apply to them, except where an entry says otherwise:
 
 - `VaultWithdraw` (`fixCleanup3_4_0`, [XLS-65.5 §3.3](../XLS-0065-single-asset-vault/65.5-fix-cleanup-3_4_0/README.md#33-transaction-vaultwithdraw))
 - `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5 §3.4](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#34-transaction-loanbrokercoverwithdraw)). It and `VaultWithdraw` run check 5 of [§3.7.3.2](#3732-protocol-level-failures) in preclaim, before check 4. Thus, if the destination has not preauthorized the transaction, it fails with `tecNO_PERMISSION` and does not delete expired credentials. If the destination is the `Account`, checks 4 and 5 do not apply.
