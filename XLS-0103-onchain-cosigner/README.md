@@ -438,7 +438,7 @@ All Data Verification failures return a `tem`-level error.
 
 **On failure against a terminal proposal (`tecEXPIRED`):**
 
-1. No signature is recorded. The `tec` result of the terminality check (§3.4.3.2 #2) still reaches the ledger-modification step: the terminal proposal object is deleted and the `Owner`'s `OwnerCount` is decremented by 5, or 10 for a `Batch` (§3.2.4), releasing the reserve as a side effect. See Appendix B.2. A signer whose `TransactionProposalSign` arrives after the proposal has expired therefore both fails and cleans up in one step.
+1. No signature is recorded. The `tec` result of the terminality check (§3.4.3.2 #2) still reaches the ledger-modification step: the terminal proposal object is deleted and the `Owner`'s `OwnerCount` is decremented by 5, or 10 for a `Batch` (§3.2.4), releasing the reserve as a side effect. If the object has a `Sponsor` field, the `Owner`'s `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also decrease by the same amount. See Appendix B.2. A signer whose `TransactionProposalSign` arrives after the proposal has expired therefore both fails and cleans up in one step.
 
 #### 3.4.5. Submitting the completed transaction
 
