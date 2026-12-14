@@ -26,13 +26,13 @@ The object ID of a `PriceOracle` is a hash of `Owner` and `OracleDocumentID` ([X
 
 #### 3.1.1. Fields
 
-Adds one optional field:
+Adds one conditional field:
 
-| Field Name       | Constant | Required | Internal Type | Default Value | Description                                                                       |
-| ---------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------- |
-| OracleDocumentID | Yes      | No       | UINT32        | N/A           | The Oracle Document ID of this object. It is equal to the value in the object ID. |
+| Field Name       | Constant | Required    | Internal Type | Default Value | Description                                                                                                                                                                    |
+| ---------------- | -------- | ----------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OracleDocumentID | Yes      | Conditional | UINT32        | N/A           | The Oracle Document ID of this object. It is equal to the value in the object ID. Required if `OracleSet` created or updated the object with `fixIncludeKeyletFields` enabled. |
 
-The field is optional because an object that no `OracleSet` changed after the amendment does not have it. When it is present, it does not change.
+The field is conditional because an object that no `OracleSet` changed after the amendment does not have it. When it is present, it does not change.
 
 ### 3.2. Transaction: `OracleSet`
 
