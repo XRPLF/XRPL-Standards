@@ -59,7 +59,7 @@ The `Escrow` ledger object is updated as follows:
 | Field Name     | Constant | Required    | Internal Type | Default Value | Description                                                                                                                                                                                                                                                                                     |
 | -------------- | -------- | ----------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Amount`       | Yes      | Yes         | AMOUNT        | N/A           | The amount to be delivered by the held payment. Can represent XRP, an IOU token, or an MPT. Must always be a positive value. JSON type: object or string.                                                                                                                                       |
-| `TransferRate` | Yes      | No          | UINT32        | N/A           | The transfer rate of the token when the escrow was created: the issuer's `TransferRate` for an IOU, or `1,000,000,000 + 10,000 × TransferFee` for an MPT. Present only for an IOU or MPT escrow whose rate at creation is not `1,000,000,000` (no fee). Absent means no fee. JSON type: number. |
+| `TransferRate` | Yes      | Conditional | UINT32        | N/A           | The transfer rate of the token when the escrow was created: the issuer's `TransferRate` for an IOU, or `1,000,000,000 + 10,000 × TransferFee` for an MPT. Present only for an IOU or MPT escrow whose rate at creation is not `1,000,000,000` (no fee). Absent means no fee. JSON type: number. |
 | `IssuerNode`   | Yes      | Conditional | UINT64        | N/A           | The page of the issuer's owner directory that lists the `Escrow`. Present only for an IOU escrow when the issuer is not the destination. An MPT escrow does not have this field. JSON type: string.                                                                                             |
 
 #### 2.1.3. Ownership
@@ -126,9 +126,9 @@ The object identifier of this ledger entry does not change.
 
 The `MPToken` ledger object is updated as follows:
 
-| Field Name     | Constant | Required | Internal Type | Default Value | Description                                                                                                                         |
-| -------------- | -------- | -------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `LockedAmount` | No       | No       | UINT64        | 0             | The total amount of this MPT that this holder has in escrows. The field is absent when the total is 0. JSON type: string (base 10). |
+| Field Name     | Constant | Required    | Internal Type | Default Value | Description                                                                                                                         |
+| -------------- | -------- | ----------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `LockedAmount` | No       | Conditional | UINT64        | 0             | The total amount of this MPT that this holder has in escrows. The field is absent when the total is 0. JSON type: string (base 10). |
 
 #### 2.2.3. Ownership
 
@@ -184,9 +184,9 @@ The object identifier of this ledger entry does not change.
 
 The `MPTokenIssuance` ledger object is updated as follows:
 
-| Field Name     | Constant | Required | Internal Type | Default Value | Description                                                                                                                   |
-| -------------- | -------- | -------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `LockedAmount` | No       | No       | UINT64        | 0             | The total of all outstanding escrows for this issuance. The field is absent when the total is 0. JSON type: string (base 10). |
+| Field Name     | Constant | Required    | Internal Type | Default Value | Description                                                                                                                   |
+| -------------- | -------- | ----------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `LockedAmount` | No       | Conditional | UINT64        | 0             | The total of all outstanding escrows for this issuance. The field is absent when the total is 0. JSON type: string (base 10). |
 
 #### 2.3.3. Ownership
 
