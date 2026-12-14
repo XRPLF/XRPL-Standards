@@ -60,7 +60,7 @@ Work on one branch per XLS, from an up-to-date `master`. Name it with the user's
 
 ### 4.0. No code at the ref
 
-A `Final` spec whose feature has no code in rippled at the ref (for example a feature of another network that shares the protocol) gets one change only: `status: Final` to `status: Draft`, with the reason in the PR body. Check this before 4.1. For such a spec, skip 4.1 and 4.2, do not edit the text, and commit the status change alone:
+A `Final` spec whose feature has no code in rippled at the ref (for example a feature of another network that shares the protocol) gets one change only: `status: Final` to `status: Draft`, with the reason in the PR body. Check this before 4.1, in `full` mode only. In `format-only` mode, do not change the status. For such a spec, skip 4.1 and 4.2, do not edit the text, and commit the status change alone:
 
 ```
 docs(XLS-NNNN): set status to Draft
@@ -139,7 +139,7 @@ Request review from the owners (§5). Open the PR as a draft if the content repo
 
 The owners of an XLS are the people in its `author:` preamble field. Find their GitHub handles from the commit history of the spec (`git log --format='%an %ae' -- XLS-NNNN-slug/ | sort | uniq -c`) or ask the user. If the user gives an override list (for example, for authors who have left), use it instead. Record the handle you used for each owner in the run log. Never guess a handle.
 
-The review window is 2 weeks from the day the PR is opened. Write the deadline date in the PR body. After the deadline, the user decides what to do with a PR that has no owner review. This skill does not merge, approve, or change any PR after it opens it.
+The review window is 2 weeks from the day the PR is opened. Write the deadline date in the PR body. After the deadline, the user decides what to do with a PR that has no owner review. This skill does not merge or approve any PR. After it opens a PR, it changes the PR only to refresh the report (§4.5) or to apply owner answers (§6).
 
 ## 6. Run log
 
