@@ -33,12 +33,12 @@ The `simulate` method applies a transaction (and returns the result and metadata
 
 #### 2.1.1. Request Fields
 
-| Field Name | Required    | JSON Type | Description                                                                                                                                                                                                                                |
-| ---------- | ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `command`  | Yes         | `string`  | Must be `"simulate"`.                                                                                                                                                                                                                      |
-| `tx_blob`  | Conditional | `string`  | The transaction to simulate, in [binary format](https://xrpl.org/docs/references/protocol/binary-format/), as a hexadecimal string.                                                                                                        |
-| `tx_json`  | Conditional | `object`  | The transaction to simulate, in JSON format.                                                                                                                                                                                               |
-| `binary`   | No          | `boolean` | If `true`, return transaction data and metadata as binary [serialized](https://xrpl.org/docs/references/protocol/binary-format/) to hexadecimal strings. If `false`, return transaction data and metadata as JSON. The default is `false`. |
+| Field Name | Required    | JSON Type | Description                                                                                                                                                                                                                                        |
+| ---------- | ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`  | Conditional | `string`  | Must be `"simulate"`. Required in a WebSocket request, unless the request has `method` instead. In a JSON-RPC request, the `method` field names the method and `command` is absent. If the request has both fields, they must have the same value. |
+| `tx_blob`  | Conditional | `string`  | The transaction to simulate, in [binary format](https://xrpl.org/docs/references/protocol/binary-format/), as a hexadecimal string.                                                                                                                |
+| `tx_json`  | Conditional | `object`  | The transaction to simulate, in JSON format.                                                                                                                                                                                                       |
+| `binary`   | No          | `boolean` | If `true`, return transaction data and metadata as binary [serialized](https://xrpl.org/docs/references/protocol/binary-format/) to hexadecimal strings. If `false`, return transaction data and metadata as JSON. The default is `false`.         |
 
 A valid request must have exactly one of `tx_blob` or `tx_json`. The transaction must have the `TransactionType` and `Account` fields. The request must not have a `secret`, `seed`, `seed_hex`, or `passphrase` field.
 
@@ -137,7 +137,7 @@ The RPC returns an error, and not the response shape above, in these conditions.
 7. The transaction does not have a `TransactionType` field. (`invalidParams`)
 8. The transaction does not have an `Account` field. (`invalidParams`)
 9. `Signers` is present and is not an array. (`invalidParams`)
-10. For each `Signers` entry, in order: the entry is not an object with a `Signer` object (`invalidParams`), or its `TxnSignature` is not empty (`transactionSigned`).
+10. For each `Signers` entry, in order: the entry is not an object with a `Signer` object (`invalidParams`), or its `TxnSignature` is not empty (`transactionSigned`). The server checks both for one entry before it checks the next entry. A non-empty `TxnSignature` in an earlier entry gives `transactionSigned`, also if a later entry is malformed.
 11. The top-level `TxnSignature` is not empty. (`transactionSigned`)
 12. `SponsorSignature` is present and is not an object. (`invalidParams`)
 13. `SponsorSignature.Signers` is present and is not an array. (`invalidParams`)
