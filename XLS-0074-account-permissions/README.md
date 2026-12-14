@@ -121,7 +121,7 @@ We are able to include these permissions because of the gap between the size of 
 
 Each granular permission applies to one transaction type. It allows only the flags and fields listed below. In addition, each granular permission allows the universal flags (`tfFullyCanonicalSig` and `tfInnerBatchTxn`) and all the common transaction fields: `TransactionType`, `Flags`, `SourceTag`, `Account`, `Sequence`, `PreviousTxnID`, `LastLedgerSequence`, `AccountTxnID`, `Fee`, `OperationLimit`, `Memos`, `SigningPubKey`, `TicketSequence`, `TxnSignature`, `Signers`, `NetworkID`, `Delegate`, `Sponsor`, `SponsorFlags`, and `SponsorSignature`. A transaction that uses granular permissions can include only these fields and the fields in the table. A field that is required for the transaction type is required here too.
 
-Each granular permission value must be larger than 65535; `rippled` does not start if one is not. The values in use start at `65537`, so they do not overlap a transaction type permission.
+Each granular permission value must be larger than 65536, the highest transaction type permission value. The values in use start at `65537`, so they do not overlap a transaction type permission. `rippled` rejects only values of 65535 or lower at startup, so a new value must be chosen with this rule in mind.
 
 A feature can accept a granular permission for a transaction type even if it does not accept the transaction type permission for that type. For example, [XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions) does not accept `AccountSet`, but it accepts `AccountDomainSet`.
 
