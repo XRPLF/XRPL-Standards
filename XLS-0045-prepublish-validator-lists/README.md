@@ -384,7 +384,8 @@ VL and the expiration date of the current VL, based on the previous ledger
 close time if reasonable or the wall clock if not (see
 [Expiration and automatic rotation](#332-expiration-and-automatic-rotation)).
 It rotates to the next VL if it is effective, and broadcasts it to peers that
-do not have it. If the current VL has expired without a replacement, the
+do not have it. If the `current` VL of an available publisher has expired, including a VL that
+was just moved from `remaining` and is already expired, the
 server enters the [UNL-blocked state](#333-unl-blocked-state), which is similar
 to being amendment blocked. Unlike the amendment blocked state, the
 UNL-blocked state ends if the server downloads or receives a valid active VL.
@@ -443,9 +444,10 @@ ahead of the `closeTime`, the server uses it instead.
 - While iterating over the publisher lists, if the first entry in `remaining`
   has an `effective` date at or before the `closeTime`, then the last entry in
   `remaining` with an `effective` date at or before the `closeTime` is moved
-  to `current`. That entry, and all entries before it, are removed from
-  `remaining`. If the new `current` VL is already expired, it has no
-  validators.
+  to `current`, and the publisher is marked as available. That entry, and all
+  entries before it, are removed from `remaining`. If the new `current` VL is
+  already expired, it has no validators. The expiration check in the next item
+  applies to it.
 - Additionally, the server compares the `expiration` to the `closeTime`. If
   the publisher is available and the `current` VL's `expiration` is at or
   before the `closeTime`, the server removes the
@@ -567,14 +569,17 @@ follows, and charges the peer for bad data:
 #### 3.3.5. Reporting
 
 There are three reports that return validator information through the RPC
-interface. All of them report times as text in UTC.
+interface. All of them report times as text in UTC, except
+`validator_list_expires` in `server_state`, which is in ripple time.
 
 - The server information report (`server_info` and `server_state`)
   - Reports only the next expiration time, as described in
     [Expiration and automatic rotation](#332-expiration-and-automatic-rotation),
-    and only to an admin request. `server_info` returns `validator_list` with
-    `count`, `expiration`, and `status`. `server_state` returns
-    `validator_list_expires` in ripple time, or `0` if unknown.
+    and only to an admin request. A public request gets none of these fields.
+    The RPC method selects the format, not a request parameter. `server_info`
+    returns `validator_list` with `count`, `expiration`, and `status`.
+    `server_state` returns `validator_list_expires` in ripple time, or `0` if
+    unknown.
 - The validator list report (the admin `validators` method)
   - `validator_list` has `count` (the number of publishers, plus 1 if
     `[validators]` has keys), `expiration` (the next expiration time, `never`,
@@ -999,8 +1004,8 @@ described in
 `NetworkOPs`. `NetworkOPsImp::beginConsensus` passes
 `closingInfo.parentCloseTime`.
 
-If the `current` VL of a publisher has expired and no replacement has been
-moved out of `remaining`, `updateTrusted` calls `removePublisherList` with the
+If the `current` VL of an available publisher has expired, `updateTrusted`
+calls `removePublisherList` with the
 reason `Expired` and then
 [`NetworkOPs::setUNLBlocked`](#b6-stopping-and-resuming-operations-on-expiration).
 This happens even if another publisher is configured and available. The server
