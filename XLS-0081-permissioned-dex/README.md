@@ -777,7 +777,7 @@ The existing failure conditions of `ripple_path_find` continue to exist. In addi
 
 The response format does not change. `alternatives` holds only paths whose order book steps use the order books of the domain.
 
-The `sign` and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. For a `Payment` in `tx_json`, the `sign`, `sign_for`, `submit`, and `submit_multisigned` methods fail with `domainMalformed` if `DomainID` is not a string or not a 64-character hex string, also without `build_path`.
+The `sign` and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. The `sign_for` and `submit_multisigned` methods do not support `build_path`: they fail with `invalidParams`, before they check `DomainID`. For a `Payment` in `tx_json`, the `sign`, `sign_for`, `submit`, and `submit_multisigned` methods fail with `domainMalformed` if `DomainID` is not a string or not a 64-character hex string, also without `build_path`.
 
 ### 3.8. RPC: `books` Subscription
 
