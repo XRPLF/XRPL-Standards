@@ -837,7 +837,7 @@ The checks in `preclaim` run in this order:
 2. The AMM is in the empty state. (`tecAMM_EMPTY`)
 3. For `Amount` and `Amount2`, if present:
    - The amount is more than the pool balance of that asset. (`tecAMM_BALANCE`)
-   - The account is not authorized to hold the asset. If the issuer has `lsfRequireAuth`, the account must have a trust line that the issuer authorized (else `tecNO_AUTH`, or `tecNO_LINE` if it has no trust line). If the issuer does not require authorization, an account with no trust line passes, because the withdrawal makes the trust line.
+   - The account is not authorized to hold the asset. The issuer of the asset always passes. Otherwise, if the issuer has `lsfRequireAuth`, the account must have a trust line that the issuer authorized (else `tecNO_AUTH`, or `tecNO_LINE` if it has no trust line). If the issuer does not require authorization, an account with no trust line passes, because the withdrawal makes the trust line.
    - Freeze checks:
      - `fixCleanup3_3_0`: the withdrawal freeze rules of [XLS-64.1 §3.1.1.2](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3112-withdrawal-failure-conditions) reject the withdrawal. (`tecFROZEN`) See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
      - Without `fixCleanup3_3_0`: the asset is frozen for the AMM account, or globally; or the account's own trust line is frozen. (`tecFROZEN`)
@@ -1038,7 +1038,7 @@ To change the spot-price of token $A$ traded out relative to token $B$ traded in
 
 $$\Delta_B = \Gamma_{B} *  \left[ \left(\frac{SP_{A}^{'B}}{SP_{A}^{B}}\right)^{\left(\frac{W_A}{W_A+ W_B}\right) } - 1\right] \tag{11}$$
 
-The payment engine uses this relation to make a single-path AMM offer at the order book quality. It solves a quadratic equation for the side of the offer that gives the better result for the integral asset, and rounds the solution in favor of the AMM.
+Equation 11 does not include the trading fee. The payment engine makes a single-path AMM offer at the order book quality with two fee-dependent constraints: the spot price quality after the offer is not worse than the target, and the quality of the offer is not worse than the target. It solves a quadratic equation for the first constraint, on the side of the offer that gives the better result for the integral asset, and takes the smaller offer that meets both. It rounds the solution in favor of the AMM.
 
 We can compute the average slippage $S(\Delta_B)$ for the token traded in as follows:
 
@@ -1396,7 +1396,7 @@ The patches in [Amendments](#22-amendments) name the pull requests for each late
 - **No control of the AMM account:** The AMM account has no usable keys and `lsfDisableMaster`. It cannot submit a transaction, so only the AMM transactions and the payment engine move its funds.
 - **Rounding:** Swaps, deposits, and withdrawals round in favor of the pool. With `fixAMMv1_3`, LP tokens round down on deposit and up on withdrawal, and asset amounts round up on deposit and down on withdrawal. Rounding errors cannot be used to take value from the other liquidity providers.
 - **Invariants:** The checks in [Invariants](#336-invariants) stop a transaction that would make $\sqrt{\Gamma_{A} * \Gamma_{B}}$ less than the `LPTokenBalance`, or change the pool when it must not change.
-- **Freeze and authorization:** A frozen pool asset cannot be deposited or withdrawn, and LP tokens on a frozen trust line count as zero. `fixFrozenLPTokenTransfer` stops an account that is frozen for a pool asset from sending its LP tokens back to the AMM; `fixCleanup3_5_0` requires authorization for both pool assets to get LP tokens by an offer, a payment, an NFT offer, or a bid.
+- **Freeze and authorization:** A frozen pool asset cannot be deposited. A withdrawal of a frozen pool asset fails, except that with `fixCleanup3_3_0` the asset issuer can always withdraw it, and an account whose own trust line has a regular freeze can withdraw it unless the trust line is deep frozen. LP tokens on a frozen trust line count as zero. `fixFrozenLPTokenTransfer` stops an account that is frozen for a pool asset from sending its LP tokens back to the AMM; `fixCleanup3_5_0` requires authorization for both pool assets to get LP tokens by an offer, a payment, an NFT offer, or a bid.
 - **Unsolicited LP tokens:** The AMM's trust lines have a zero limit on the AMM side, and a new trust line to the AMM account is allowed only for its LP token.
 - **Deletion:** An AMM with many LP trust lines is deleted in steps of 512 owner-directory entries (the `AMM` entry counts as one), so one transaction does a limited amount of work.
 - **Auction slot:** The refund to the earlier slot holder is never more than the price paid. `fixCleanup3_4_0` and `fixCleanup3_5_0` stop the slot from being bought for zero or nearly zero LP tokens.
