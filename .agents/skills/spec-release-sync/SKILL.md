@@ -58,6 +58,14 @@ If a spec has an open PR, ask the user whether to skip it, wait, or go ahead. A 
 
 Work on one branch per XLS, from an up-to-date `master`. Name it with the user's branch prefix, if they have one, and `xls-NNNN-sync-<release>`.
 
+### 4.0. No code at the ref
+
+A `Final` spec whose feature has no code in rippled at the ref (for example a feature of another network that shares the protocol) gets one change only: `status: Final` to `status: Draft`, with the reason in the PR body. Check this before 4.1. For such a spec, skip 4.1 and 4.2, do not edit the text, and commit the status change alone:
+
+```
+docs(XLS-NNNN): set status to Draft
+```
+
 ### 4.1. Format commit
 
 Run `xls-template-conformity` in migrate mode on the parent and its nested patches. Commit the result alone:
@@ -84,8 +92,6 @@ docs(XLS-NNNN): sync with rippled <release>
 ```
 
 If the report has no `edited` rows, there is no commit. Report "content: no change".
-
-A `Final` spec whose feature has no code in rippled at the ref (for example a feature of another network that shares the protocol) gets one change only: `status: Final` to `status: Draft`, with the reason in the PR body. Do not edit its text.
 
 Keeping the two commits separate lets an owner review the content commit only, and lets an Editor merge a format-only PR without the owners.
 

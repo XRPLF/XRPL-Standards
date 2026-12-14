@@ -65,7 +65,7 @@ List each amendment the spec or its patches describe, and read its entry in `fea
 | --------- | -------------------------- | ----------- | ------------- |
 
 - Specify behavior only for amendments present at the ref.
-- An amendment in the spec but absent at the ref is a finding (`spec says X, code does not`). Do not delete its text. The author decides.
+- An amendment in the spec but absent at the ref is a finding (`spec says X, code does not`). Do not delete its text. The author decides. This holds for every status. A Final spec with no code at the ref at all is handled in `spec-release-sync` §4.0, not here.
 - An amendment at the ref with `Supported::no` is still specified, but the report says it is not supported at the ref.
 - If the code at the ref is gated by an amendment that came after the target XLS (a `fix*` amendment, or a later feature amendment such as `LendingProtocolV1_1`), the edit is a nested patch under that XLS, not a rewrite of the parent. Read [XLS-1 §4.4.4 Subsequent amendments](../../../XLS-0001-xls-process/README.md#444-subsequent-amendments) and follow it. It is the source of truth for patch layout, numbering, parent updates, and the fix-versus-feature split.
 - In audit mode, also check the reverse: text in the parent that describes behavior gated by a later amendment belongs in a patch. Report it as a `move-to-patch` finding. Do not move it unless the user asks.
@@ -98,7 +98,7 @@ For each mapped section:
 Where the spec and the code differ, the spec's `status:` decides the edit:
 
 - **Final** (and Deprecated): the spec states what the code does. Change the text to the code behavior and report it as `edited`. Do not add text about the old wording or ask the author which is intended. If the code looks like a bug, still state the code, and list it under "Possible rippled bugs" in the report.
-- **Draft** (the amendment is not yet `Supported::yes`): the spec states the intended design. Leave the text as-is unless the fix is certain (a plain typo or a wrong constant), and report the difference as `spec-only` or `code-only`.
+- **Draft**: the spec states the intended design. Leave the text as-is unless the fix is certain (a plain typo or a wrong constant), and report the difference as `spec-only` or `code-only`.
 
 Do not restructure sections the code does not touch. Formatting belongs to `xls-template-conformity`. Do not infer a failure condition, a default value, or an invariant that you did not read in the code.
 
@@ -150,7 +150,7 @@ Mode: audit | diff. Ref: <ref as given> (<full sha>).
 
 - `edited`: the spec was wrong or incomplete, and you changed it.
 - `correct`: the spec matches the code. List each section you checked. Do not list every correct line.
-- `spec-only`: the spec says X, and the code at the ref does not. Not edited (Draft specs only; in a Final spec this is an `edited` row). The author decides.
+- `spec-only`: the spec says X, and the code at the ref does not. Not edited (Draft specs, or an amendment absent at the ref in any spec; otherwise, in a Final spec this is an `edited` row). The author decides.
 - `code-only`: the code does X, and no section covers it. Not edited unless the section exists and is incomplete.
 - `move-to-patch`: parent text that a later amendment gates.
 - `unmapped`: a changed rippled file (diff mode) or a code path (audit mode) you could not tie to a section, with a one-line reason. Some are spec-invisible (refactors, build files, logging). Others mean the spec is missing a section. That call belongs to the author.
