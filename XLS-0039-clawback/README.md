@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-Although the XRP Ledger offers rich support for [tokens](https://xrpl.org/tokens.html) (a.k.a. IOUs or issued assets), including offering issuers the ability to [freeze](https://xrpl.org/freezes.html) issuances, in order to meet regulatory requirements, some issuers need to be able to go further, by having the ability to "[clawback](https://en.wikipedia.org/wiki/Clawback)" their issued assets. **Issued tokens can be clawed back by an issuer if, and only if, `lsfAllowTrustLineClawback` is set.**
+Although the XRP Ledger offers rich support for [tokens](https://xrpl.org/tokens.html) (a.k.a. IOUs or issued assets), including offering issuers the ability to [freeze](https://xrpl.org/freezes.html) issuances, in order to meet regulatory requirements, some issuers need to be able to go further, by having the ability to "[clawback](https://en.wikipedia.org/wiki/Clawback)" their issued assets. **Trust-line tokens can be clawed back by an issuer if, and only if, `lsfAllowTrustLineClawback` is set.** Under `MPTokensV1`, an issuer can claw back an MPT only if `lsfMPTCanClawback` is set on the `MPTokenIssuance`.
 
 :bangbang: This proposal deals only with issued assets. **The proposed clawback
 support _cannot_ be used to claw back XRP.**
@@ -40,7 +40,7 @@ Jurisdictions may require issuers of digital assets to have a way to recover fun
 - `MPTokensV2` (Draft), as described in [XLS-39.6](./39.6-mptokens-v2/README.md) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
   - makes the `ValidClawback` checks that only log fail the transaction, and adds the `ValidClawback` checks for an MPT balance change.
 
-`DynamicMPT` ([XLS-94 §3.3](../XLS-0094-dynamic-MPT/README.md#33-transaction-mptokenissuanceset)) lets an MPT issuer set `lsfMPTCanClawback` after it creates the issuance. It does not change the `Clawback` transaction.
+`DynamicMPT` ([XLS-94 §2.3](../XLS-0094-dynamic-MPT/README.md#23-transaction-mptokenissuanceset)) lets an MPT issuer set `lsfMPTCanClawback` after it creates the issuance. It does not change the `Clawback` transaction.
 
 ## 3. Specification
 
@@ -60,9 +60,9 @@ The fields of this ledger entry do not change.
 
 This proposal introduces 1 additional flag for the `Flags` field of `AccountRoot`:
 
-| Flag Name                   | Flag Value   | Description                                                                      |
-| --------------------------- | ------------ | -------------------------------------------------------------------------------- |
-| `lsfAllowTrustLineClawback` | `0x80000000` | Issued tokens can be clawed back by an issuer if, and only if, this flag is set. |
+| Flag Name                   | Flag Value   | Description                                                                          |
+| --------------------------- | ------------ | ------------------------------------------------------------------------------------ |
+| `lsfAllowTrustLineClawback` | `0x80000000` | Trust-line tokens can be clawed back by an issuer if, and only if, this flag is set. |
 
 Clawback is disabled by default. The account must set this flag through an [`AccountSet`](#32-transaction-accountset) transaction.
 
@@ -191,7 +191,7 @@ The holder is the `issuer` of `Amount` for a trust-line token, and `Holder` for 
 
 For a trust-line token:
 
-4. **Issued tokens can be clawed back by an issuer if, and only if, `lsfAllowTrustLineClawback` is set.** The transaction is attempted while `lsfAllowTrustLineClawback` is unset, or while `lsfNoFreeze` is set on the `Account` (`tecNO_PERMISSION`).
+4. **Trust-line tokens can be clawed back by an issuer if, and only if, `lsfAllowTrustLineClawback` is set.** The transaction is attempted while `lsfAllowTrustLineClawback` is unset, or while `lsfNoFreeze` is set on the `Account` (`tecNO_PERMISSION`).
 5. There is no trustline between the `Account` and the holder for the currency (`tecNO_LINE`).
 6. The `Account` is not the issuer side of the trustline, that is, the trustline balance shows that the `Account` holds the token and the counterparty does not (`tecNO_PERMISSION`).
 7. The holder's balance of the token, ignoring freezes, is zero or less (`tecINSUFFICIENT_FUNDS`).
@@ -312,7 +312,7 @@ Test cases need to ensure the following:
 
 - The account that signs and submits `Clawback` transaction must be the token issuer
 - Token issuer cannot clawback from themselves
-- `Clawback` adheres to account flags `lsfAllowTrustLineClawback`, `lsfGlobalFreeze` and `lsfNoFreeze`
+- `Clawback` of a trust-line token adheres to account flags `lsfAllowTrustLineClawback`, `lsfGlobalFreeze` and `lsfNoFreeze`
 - The issuer is only able to claw back the specific amount of funds that specified in the transaction, but can't exceed the maximum amount of funds the holder has
 - Test that the `Clawback` feature does not interfere with any other features of the token, such as Offers
 
