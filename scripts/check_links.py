@@ -164,7 +164,9 @@ def check(base: str, branches: list[Branch], check_all: bool) -> int:
                         errors += 1
                     continue
                 providers = [
-                    o.ref for o in branches if o is not branch and target_ok(o.ref, path, anchor)
+                    o.ref
+                    for o in branches
+                    if o is not branch and path in o.changed and target_ok(o.ref, path, anchor)
                 ]
                 if providers:
                     print(f"{ref} {source}: {href}: needs {', '.join(providers)}")

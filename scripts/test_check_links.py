@@ -1,8 +1,12 @@
 """Tests for check_links. Run: python -m unittest discover -s scripts"""
 
+import os
+import subprocess
+import tempfile
 import unittest
 
-from check_links import anchors, github_slug, links, resolve
+import check_links
+from check_links import Branch, anchors, check, github_slug, links, resolve
 
 
 class GithubSlugTest(unittest.TestCase):
@@ -43,6 +47,41 @@ class LinksTest(unittest.TestCase):
             ("XLS-0065-vault/README.md", "31-fields"),
         )
         self.assertEqual(resolve("XLS-0001/README.md", "#x"), ("XLS-0001/README.md", "x"))
+
+
+class CheckTest(unittest.TestCase):
+    def test_deleted_target_is_not_provided_by_unrelated_branch(self):
+        """Branch a deletes t.md but still links it; branch b never touches t.md."""
+        old = os.getcwd()
+        with tempfile.TemporaryDirectory() as d:
+            os.chdir(d)
+            try:
+                def run(*args):
+                    subprocess.run(["git", *args], check=True, capture_output=True)
+
+                run("init", "-b", "master")
+                run("config", "user.email", "t@example.com")
+                run("config", "user.name", "t")
+                run("config", "commit.gpgsign", "false")
+                open("t.md", "w").write("# T\n")
+                open("s.md", "w").write("# S\n")
+                open("o.md", "w").write("# O\n")
+                run("add", ".")
+                run("commit", "-m", "base")
+                run("checkout", "-b", "a")
+                run("rm", "t.md")
+                open("s.md", "w").write("[t](t.md)\n")
+                run("commit", "-am", "a")
+                run("checkout", "-b", "b", "master")
+                open("o.md", "w").write("# O2\n")
+                run("commit", "-am", "b")
+                check_links.tree.cache_clear()
+                check_links.show.cache_clear()
+                check_links.file_anchors.cache_clear()
+                branches = [Branch("a", "master"), Branch("b", "master")]
+                self.assertEqual(check("master", branches, False), 1)
+            finally:
+                os.chdir(old)
 
 
 if __name__ == "__main__":
