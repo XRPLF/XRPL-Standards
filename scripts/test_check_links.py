@@ -50,12 +50,13 @@ class LinksTest(unittest.TestCase):
 
 
 class CheckTest(unittest.TestCase):
-    def test_deleted_target_is_not_provided_by_unrelated_branch(self):
-        """Branch a deletes t.md but still links it; branch b never touches t.md."""
+    def errors(self, base_files, branch_files):
+        """Create a repo with `base_files`, one branch per dict in `branch_files`, return check()."""
         old = os.getcwd()
         with tempfile.TemporaryDirectory() as d:
             os.chdir(d)
             try:
+
                 def run(*args):
                     subprocess.run(["git", *args], check=True, capture_output=True)
 
@@ -63,25 +64,43 @@ class CheckTest(unittest.TestCase):
                 run("config", "user.email", "t@example.com")
                 run("config", "user.name", "t")
                 run("config", "commit.gpgsign", "false")
-                open("t.md", "w").write("# T\n")
-                open("s.md", "w").write("# S\n")
-                open("o.md", "w").write("# O\n")
+                for name, text in base_files.items():
+                    open(name, "w").write(text)
                 run("add", ".")
                 run("commit", "-m", "base")
-                run("checkout", "-b", "a")
-                run("rm", "t.md")
-                open("s.md", "w").write("[t](t.md)\n")
-                run("commit", "-am", "a")
-                run("checkout", "-b", "b", "master")
-                open("o.md", "w").write("# O2\n")
-                run("commit", "-am", "b")
-                check_links.tree.cache_clear()
-                check_links.show.cache_clear()
-                check_links.file_anchors.cache_clear()
-                branches = [Branch("a", "master"), Branch("b", "master")]
-                self.assertEqual(check("master", branches, False), 1)
+                for ref, files in branch_files.items():
+                    run("checkout", "-b", ref, "master")
+                    for name, text in files.items():
+                        if text is None:
+                            run("rm", name)
+                        else:
+                            open(name, "w").write(text)
+                    run("add", ".")
+                    run("commit", "-m", ref)
+                for fn in (check_links.tree, check_links.show, check_links.file_anchors):
+                    fn.cache_clear()
+                branches = [Branch(ref, "master") for ref in branch_files]
+                return check("master", branches, False)
             finally:
                 os.chdir(old)
+
+    def test_deleted_target_is_not_provided_by_unrelated_branch(self):
+        base = {"t.md": "# T\n", "s.md": "# S\n", "o.md": "# O\n"}
+        a = {"t.md": None, "s.md": "[t](t.md)\n"}
+        b = {"o.md": "# O2\n"}
+        self.assertEqual(self.errors(base, {"a": a, "b": b}), 1)
+
+    def test_inherited_anchor_is_not_provided_by_unrelated_edit(self):
+        base = {"t.md": "# Old\n", "s.md": "# S\n"}
+        a = {"t.md": "# New\n", "s.md": "[t](t.md#old)\n"}
+        b = {"t.md": "# Old\n\n# Extra\n"}
+        self.assertEqual(self.errors(base, {"a": a, "b": b}), 1)
+
+    def test_branch_that_adds_the_anchor_is_a_provider(self):
+        base = {"t.md": "# T\n", "s.md": "# S\n"}
+        a = {"s.md": "[t](t.md#extra)\n"}
+        b = {"t.md": "# T\n\n# Extra\n"}
+        self.assertEqual(self.errors(base, {"a": a, "b": b}), 0)
 
 
 if __name__ == "__main__":
