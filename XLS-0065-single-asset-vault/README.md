@@ -1247,7 +1247,7 @@ The result codes for a direct share `Payment` are:
 
 - Item 1 (domain membership): `tecNO_AUTH`. The same check applies to the payer. An account that holds no share `MPToken` fails with `tecNO_AUTH` before the domain check, even if it is a member of the domain. An account that holds a share `MPToken` passes if it is a member of the domain, or if its `MPToken` is authorized.
 - Item 2 (non-transferable shares): `tecNO_AUTH`. This check does not apply when the payer or the destination is the share issuer.
-- Item 3.1 (`MPT` asset not transferable): `tecNO_AUTH`. This check applies only with `fixCleanup3_2_0`, and only if the share `MPTokenIssuance` has `ReferenceHolding` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). With `fixCleanup3_2_0`, an `IOU` asset with rippling disabled on both trust lines also fails, with `terNO_RIPPLE`. A Vault created before `fixCleanup3_2_0` has no `ReferenceHolding`, so it skips both checks.
+- Item 3.1 (`MPT` asset not transferable): `tecNO_AUTH`. An `IOU` asset with rippling disabled on both trust lines also fails, with `terNO_RIPPLE`. Both checks apply only with `fixCleanup3_2_0`, and only if the share `MPTokenIssuance` has `ReferenceHolding` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). A Vault created before `fixCleanup3_2_0` has no `ReferenceHolding`, so it skips both checks, also after the amendment is enabled.
 - Item 5 (authorization for `Vault.Asset`): `tecNO_AUTH`, or `tecNO_LINE` for an `IOU` trust line that does not exist. This check runs before item 1.
 - Items 3.2 to 3.5 and 4 (asset frozen or locked): `tecLOCKED`. These checks apply only to a payment between two holders. A payment to or from the share issuer passes them.
 
