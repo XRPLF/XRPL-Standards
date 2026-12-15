@@ -24,7 +24,7 @@ This patch changes the parent [XLS-33](../README.md) §3.1.2.6 `TransferFee`, §
 
 ## 2. Motivation
 
-Under `MPTokensV1`, the payment computes the cost with `STAmount` multiplication and division. These operations round to the nearest value, so a sender could pay more than `SendMax`, and they can overflow for an amount near `0x7FFF'FFFF'FFFF'FFFF`. MPT amounts are integers, so the fee can be computed exactly.
+Under `MPTokensV1`, the payment rounds the cost to the nearest value, so a sender could pay more than `SendMax`, and the computation can overflow for an amount near `0x7FFF'FFFF'FFFF'FFFF`. MPT amounts are integers, so the fee can be computed exactly.
 
 The flags of an issuance are set once. Code that reads `lsfMPTCanTransfer` or another capability flag assumes that it does not go away. The invariant makes sure that no transaction breaks this assumption.
 
@@ -81,7 +81,7 @@ This adds an invariant to parent [§3.2.7](../README.md#327-invariants):
 
 8. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
 
-Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96 §3.5.6](../../XLS-0096-confidential-mpt/README.md#356-invariants)). Before `fixCleanup3_5_0`, that invariant also rejects the deletion of an `MPToken` that had a non-zero `MPTAmount` before the transaction, whenever the issuance has a non-zero `ConfidentialOutstandingAmount`. With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
+Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96 §3.5.6](../../XLS-0096-confidential-mpt/README.md#356-invariants)). With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
 
 ## 4. Rationale
 

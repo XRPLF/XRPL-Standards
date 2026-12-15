@@ -65,9 +65,9 @@ XLS-33 will only cover the addition of the new data structures for MPTs, integra
   - refuses a holder's `MPTokenAuthorize` deletion of a locked `MPToken`, and makes the MPT balance and transfer invariants enforcing
 - `fixCleanup3_5_0`, as described in [XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md):
   - computes the direct MPT `Payment` transfer fee in exact integer arithmetic, and adds invariants that issuance flags other than `lsfMPTLocked` are never cleared and that an `MPToken` is never deleted with a non-zero balance
-- `MPTokensV2` (Draft, not supported at rippled 3.5.0), as described in [XLS-33.9](./33.9-mptokens-v2/README.md):
+- `MPTokensV2` (Draft), as described in [XLS-33.9](./33.9-mptokens-v2/README.md):
   - lets MPTs trade on the DEX and the AMM, sends every MPT `Payment` through the payment engine, and makes the MPT balance and transfer invariants enforcing ([XLS-82](../XLS-0082-mpt-dex/README.md))
-- `ConfidentialMPTKeyRotation` (Draft, not supported at rippled 3.5.0), as described in [XLS-33.10](./33.10-confidential-mpt-key-rotation/README.md):
+- `ConfidentialMPTKeyRotation` (Draft), as described in [XLS-33.10](./33.10-confidential-mpt-key-rotation/README.md):
   - lets the issuer replace `IssuerEncryptionKey` and `AuditorEncryptionKey`, and adds the key epoch and recovery fields ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md))
 
 Some later amendments change MPT behavior only for the MPTs and accounts that their own ledger entries use. Their own XLS specifies that behavior: `SingleAssetVault` for vault shares and _pseudo-account_ holders ([XLS-65 §3.1.10](../XLS-0065-single-asset-vault/README.md#3110-vault-shares), [XLS-64 §3.2.3](../XLS-0064-pseudo-account/README.md#323-authorization)), `LendingProtocol` for the MPTs that Lending transactions move ([XLS-66](../XLS-0066-lending-protocol/README.md)), and `Sponsor` for sponsored reserves ([XLS-68 §3.2](../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)).
@@ -306,19 +306,16 @@ These invariants are checked after each transaction:
 5. A successful `MPTokenAuthorize` creates and deletes no `MPTokenIssuance`.
 6. A successful transaction of another type creates and deletes no `MPTokenIssuance`, unless a later amendment allows it (for example `VaultCreate` and `VaultDelete`, [XLS-65 §3.2.5](../XLS-0065-single-asset-vault/README.md#325-state-changes) and [§3.4.4](../XLS-0065-single-asset-vault/README.md#344-state-changes)).
 7. A failed transaction creates and deletes no `MPTokenIssuance`.
-8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. Before `fixCleanup3_1_3`, the result of this `LockedAmount` check replaces the earlier results of this invariant for the same transaction, so a pass can hide an earlier violation. This invariant is checked for every transaction, also a failed one.
+8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. This invariant is checked for every transaction, also a failed one.
 
-Enforcement of invariants 1 and 2 depends on the amendment:
+Invariants 1 and 2 fail the transaction under these amendments:
 
-- `MPTokensV1`: they are checked only for a successful transaction. A violation is logged, but the transaction does not fail.
 - `fixCleanup3_4_0`: they are also checked for a failed transaction, and a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 - `MPTokensV2`: a violation fails the transaction ([XLS-33.9](./33.9-mptokens-v2/README.md)).
 
 A violation of invariants 3 to 8 always fails the transaction.
 
 `fixCleanup3_5_0` adds an invariant that no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
-
-No invariant checks the fields that are marked `Constant` in [Fields](#312-fields). The transactors in this specification do not change them.
 
 #### 3.1.9. RPC Name
 
@@ -494,7 +491,7 @@ deleted token. These can instead be removed using an `MPTokenAuthorize` transact
 
 These invariants are checked after each transaction:
 
-1. A successful transaction creates no `MPToken` for the issuer of its MPT. Under `MPTokensV1`, a violation is logged, but the transaction does not fail. Under `SingleAssetVault` or `LendingProtocol`, a violation fails the transaction ([XLS-33.3](./33.3-single-asset-vault/README.md)).
+1. A successful transaction creates no `MPToken` for the issuer of its MPT. Under `SingleAssetVault` or `LendingProtocol`, a violation fails the transaction ([XLS-33.3](./33.3-single-asset-vault/README.md)).
 2. A successful `MPTokenAuthorize` submitted by the issuer (with `Holder`) creates and deletes no `MPToken`.
 3. A successful `MPTokenAuthorize` submitted by a holder (without `Holder`) creates or deletes exactly one `MPToken`.
 4. If a transaction moves an MPT from one holder to another, each holder whose balance changes is not locked and is authorized, and the issuance has `lsfMPTCanTransfer` set. A _pseudo-account_ is always authorized. If the `MPTokenIssuance` does not exist, no `MPTAmount` of that MPT changes. A transaction that has the override-freeze privilege is not checked. No transaction in this specification has that privilege. A holder is locked when the issuance is locked, when the holder's `MPToken` is locked, or, for the shares of a Vault, when the underlying asset is frozen for the holder. The `lsfMPTCanTransfer` check does not apply to `AMMWithdraw`. With `fixCleanup3_2_0`, it also does not apply to `VaultWithdraw`, `LoanBrokerCoverWithdraw` and `LoanPay`. With `fixCleanup3_5_0`, it also does not apply to `LoanBrokerDelete` and to the MPT asset of a Loan default. In `AMMCreate`, `AMMDeposit`, `OfferCreate` and a `Payment` whose `SendMax` is in a different asset than `Amount`, the issuance must also have `lsfMPTCanTrade` set.
@@ -502,9 +499,8 @@ These invariants are checked after each transaction:
 6. A successful `Clawback` changes at most one `MPToken`. A failed `Clawback` changes no `MPToken`.
 7. A successful `Payment`, `OfferCreate`, `CheckCash` or `AMMCreate` can create `MPToken`s and deletes none (`CheckCash` creates at most one, `AMMCreate` at most two). A successful `AMMDelete` deletes at most two `MPToken`s and creates none. A successful `VaultClawback` deletes at most one `MPToken` and creates none. The AMM, Vault and Lending Protocol transactions that authorize MPTs have their own limits in their specifications.
 
-Enforcement of invariant 4 depends on the amendment:
+Invariant 4 fails the transaction under this amendment:
 
-- `MPTokensV1`: a violation is logged, but the transaction does not fail.
 - `fixCleanup3_4_0`: a violation fails the transaction. Also, a failed transaction must not delete an `MPToken` or change an `MPTAmount` ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 
 A violation of invariants 2, 3, 5 and 6 always fails the transaction.
@@ -1154,7 +1150,7 @@ The response has the standard `ledger_entry` fields: `index` (the ledger entry I
 
 For a given `MPTokenIssuanceID`, `mpt_holders` will return all holders of an MPT and their balance. This RPC might return very large data sets, so users should handle result paging using the `marker` field.
 
-Clio, not rippled, implements this RPC. This section describes Clio 2.8.0 (`src/rpc/handlers/MPTHolders.cpp`).
+Clio, not rippled, implements this RPC.
 
 #### 3.11.1. Request Fields
 
@@ -1325,7 +1321,7 @@ The issuer has these powers over holders, and each one is visible on the `MPToke
 - With `lsfMPTCanClawback`, the issuer can take back a holder's balance, also when the balance is locked.
 - With `lsfMPTRequireAuth`, the issuer can unauthorize a holder, which stops the holder from sending or receiving the MPT. If the issuance has a `DomainID`, a holder with a valid credential for the domain stays authorized ([XLS-33.4](./33.4-permissioned-domains/README.md)).
 
-`MaximumAmount` is enforced on every issue of new MPTs, and the invariants check that `OutstandingAmount` is always equal to the sum of the holder balances. Under `TokenEscrow`, the holder balances include `LockedAmount`. For the confidential MPT transaction types, the rules in [XLS-96 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants) apply instead. Under `MPTokensV1`, a violation of these invariants is only logged. Under `fixCleanup3_4_0`, it fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+`MaximumAmount` is enforced on every issue of new MPTs, and the invariants check that `OutstandingAmount` is always equal to the sum of the holder balances. Under `TokenEscrow`, the holder balances include `LockedAmount`. For the confidential MPT transaction types, the rules in [XLS-96 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants) apply instead. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 
 # Appendix
 

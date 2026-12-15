@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-The `ConfidentialMPTKeyRotation` amendment lets an issuer replace the `IssuerEncryptionKey` and `AuditorEncryptionKey` of an `MPTokenIssuance`, and lets a holder replace or recover its confidential key. [XLS-99](../../XLS-0099-confidential-mpt-key-rotation/README.md) is the full specification. This patch lists the parts of [XLS-33](../README.md) that the amendment changes. At rippled 3.5.0, `ConfidentialMPTKeyRotation` is not supported (`Supported::No`).
+The `ConfidentialMPTKeyRotation` amendment lets an issuer replace the `IssuerEncryptionKey` and `AuditorEncryptionKey` of an `MPTokenIssuance`, and lets a holder replace or recover its confidential key. [XLS-99](../../XLS-0099-confidential-mpt-key-rotation/README.md) is the full specification. This patch lists the parts of [XLS-33](../README.md) that the amendment changes.
 
 ## 2. Motivation
 

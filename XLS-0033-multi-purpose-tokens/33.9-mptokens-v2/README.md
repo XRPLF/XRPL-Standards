@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-The `MPTokensV2` amendment lets MPTs trade on the DEX and the AMM, and lets a `Payment` deliver an MPT through the payment engine. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. This patch lists the parts of [XLS-33](../README.md) that the amendment changes. At rippled 3.5.0, `MPTokensV2` is not supported (`Supported::No`).
+The `MPTokensV2` amendment lets MPTs trade on the DEX and the AMM, and lets a `Payment` deliver an MPT through the payment engine. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. This patch lists the parts of [XLS-33](../README.md) that the amendment changes.
 
 ## 2. Motivation
 
