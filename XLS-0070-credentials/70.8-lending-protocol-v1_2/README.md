@@ -29,7 +29,7 @@ A `LoanSet` with a private `LoanBroker` reads and deletes `Credential` objects. 
 
 #### 3.1.1. Deletion
 
-Adds to [XLS-70 §3.1.6](../README.md#316-deletion) and [XLS-70.2 §3.1.2](../70.2-permissioned-domains/README.md#312-deletion): a `LoanSet` with a private `LoanBroker` checks the domain membership of the Borrower when it is applied ([XLS-66.7.2 §3.3.1](../../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md#331-failure-conditions)). It deletes each expired credential of the Borrower that matches the domain. If the Borrower has no accepted, unexpired matching credential and a matching credential has expired, the transaction fails with `tecEXPIRED`, and the deletions stay in the ledger.
+Adds to [XLS-70 §3.1.6](../README.md#316-deletion) and [XLS-70.2 §3.1.2](../70.2-permissioned-domains/README.md#312-deletion): a `LoanSet` with a private `LoanBroker` checks the domain membership of the Borrower when it is applied ([XLS-66.7.2 §3.3.1](../../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md#331-failure-conditions)). It deletes each expired credential of the Borrower that matches the domain. If the Borrower has no accepted, unexpired matching credential and a matching credential has expired, the transaction fails with `tecEXPIRED`, and the deletions stay in the ledger. If the Borrower has no matching credential, the transaction fails with `tecNO_AUTH`. If the domain does not exist, it fails with `tecOBJECT_NOT_FOUND`. The domain owner has no exemption.
 
 ## 4. Rationale
 

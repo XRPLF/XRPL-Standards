@@ -31,7 +31,9 @@ An account is a member of a domain if it is the subject of a credential that is 
 
 #### 3.1.2. Deletion
 
-Adds to [XLS-70 §3.1.6](../README.md#316-deletion): a transaction that checks domain membership when it is applied deletes each expired credential of the account that matches the domain. The deletion stays in the ledger although the transaction can fail with `tecEXPIRED`. The transactions that do this are defined in their own specifications, and some are gated by later amendments, for example a `Payment` or `OfferCreate` with a `DomainID` under `fixCleanup3_4_0`, and a `VaultDeposit` into a private Vault.
+Adds to [XLS-70 §3.1.6](../README.md#316-deletion): a transaction that checks domain membership when it is applied deletes each expired credential of the account that matches the domain. The deletion stays in the ledger although the transaction can fail with `tecEXPIRED`. The transactions that do this are defined in their own specifications, and some are gated by later amendments, for example a `Payment` or `OfferCreate` with a `DomainID` under `fixCleanup3_4_0`, a `VaultDeposit` into a private Vault, a `LoanSet` with a private `LoanBroker` ([XLS-70.8](../70.8-lending-protocol-v1_2/README.md)), and an MPT authorization for an MPT issuance with a `DomainID`.
+
+When such a check runs, it deletes every expired matching credential, even if another matching credential is accepted and not expired. It then returns `tesSUCCESS` if an accepted matching credential remains. Otherwise it returns `tecEXPIRED` if it found an expired credential, and `tecNO_PERMISSION` if not. A `Payment` or `OfferCreate` with a `DomainID` skips the check for the domain owner, which is a member without a credential.
 
 A check that runs before the transaction is applied cannot delete credentials. It does not count an expired credential as a match.
 

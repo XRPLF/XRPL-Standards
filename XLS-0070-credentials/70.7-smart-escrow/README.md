@@ -34,7 +34,7 @@ Changes [XLS-70 §3.7.4](../README.md#374-state-changes), for `EscrowFinish` che
 - `Credentials` (parent): `EscrowFinish` runs checks 4 and 5 after its time checks and after its crypto-condition check (`tecCRYPTOCONDITION_ERROR`).
 - `SmartEscrow`: `EscrowFinish` runs checks 4 and 5 after its time checks and before its crypto-condition check ([XLS-100 §3.5.3.2](../../XLS-0100-smart-escrows/README.md#3532-protocol-level-failures)).
 
-Checks 1 to 3 do not change.
+Checks 1 to 3 do not change. In both cases, `EscrowFinish` returns `tecNO_DST` if the destination does not exist before it runs checks 4 and 5.
 
 ## 4. Rationale
 
