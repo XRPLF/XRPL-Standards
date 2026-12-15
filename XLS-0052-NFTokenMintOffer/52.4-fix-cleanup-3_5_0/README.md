@@ -34,22 +34,20 @@ This extends the authorization check of [XLS-52.2](../52.2-fix-enforce-nftoken-t
 
 With `fixCleanup3_5_0`, after the trust-line checks of XLS-52.2, the checks below apply if the issuer of the `Amount` is an AMM account and the `Amount` is the LP token of that AMM. They run for the `Asset` of the AMM first and then for `Asset2`. The first failure is the result. For each pool asset, the checks use the weak authorization check of `AMMDeposit` (see [XLS-30 §3.6.4.2](../../XLS-0030-automated-market-maker/README.md#3642-protocol-level-failures) check 4).
 
-If the AMM ledger entry of the issuer does not exist, the result is `tecINTERNAL`. This cannot happen in a consistent ledger.
-
 **XRP pool asset:** no check applies.
 
 **IOU pool asset:**
 
 1. The issuer of the pool asset does not exist. (`tecNO_ISSUER`)
 2. `Account` is not the issuer of the pool asset, the issuer has `lsfRequireAuth`, and `Account` has no trust line for the pool asset. (`tecNO_LINE`)
-3. `Account` is not the issuer of the pool asset, the issuer has `lsfRequireAuth`, and the trust line of `Account` is not authorized by the issuer. (`tecNO_AUTH`) With `fixCleanup3_4_0`, this check does not apply if `Account` is a pseudo-account. A pseudo-account cannot submit `NFTokenMint`, so this exemption cannot apply to `Account`.
+3. `Account` is not the issuer of the pool asset, the issuer has `lsfRequireAuth`, and the trust line of `Account` is not authorized by the issuer. (`tecNO_AUTH`) With `fixCleanup3_4_0`, this check does not apply if `Account` is a pseudo-account.
 
-**MPT pool asset:** `AMMCreate` accepts an MPT pool asset only with `MPTokensV2`. `MPTokensV2` is `Supported::No` in rippled 3.5.0, so no AMM has an MPT pool asset, and these checks cannot run in 3.5.0. They apply when `MPTokensV2` is supported and enabled. They run in this order:
+**MPT pool asset:** `AMMCreate` accepts an MPT pool asset only with `MPTokensV2`. These checks run in this order:
 
 1. The `MPTokenIssuance` of the pool asset does not exist. (`tecOBJECT_NOT_FOUND`)
 2. `Account` is the issuer of the `MPTokenIssuance`: the check passes.
-3. `fixCleanup3_3_0`, and `SingleAssetVault` or `MPTokensV2` is enabled, and `Account` is a pseudo-account: the check passes. Without `fixCleanup3_3_0`, this exemption runs after check 5 and before check 6, so checks 1, 4 and 5 can still fail a pseudo-account. A pseudo-account cannot submit `NFTokenMint`, so it cannot apply to `Account`.
-4. `SingleAssetVault`: the issuer of the `MPTokenIssuance` is a vault pseudo-account. The check repeats for the asset of the vault, with the same `AuthType` and a maximum depth of 5. If the vault asset is an MPT, checks 1 to 6 apply to it. If the vault asset is an IOU, only the `tecNO_LINE` and `tecNO_AUTH` checks of the IOU list apply, not `tecNO_ISSUER`. Internal errors: `tecINTERNAL` at the maximum depth, `tefINTERNAL` if the issuer account or the vault is missing.
+3. `fixCleanup3_3_0`, and `SingleAssetVault` or `MPTokensV2` is enabled, and `Account` is a pseudo-account: the check passes.
+4. `SingleAssetVault`: the issuer of the `MPTokenIssuance` is a vault pseudo-account. The check repeats for the asset of the vault, with the same `AuthType` and a maximum depth of 5. If the vault asset is an MPT, checks 1 to 6 apply to it. If the vault asset is an IOU, only the `tecNO_LINE` and `tecNO_AUTH` checks of the IOU list apply, not `tecNO_ISSUER`.
 5. The `MPTokenIssuance` has a `DomainID`, and the domain check fails. The domain check is: the `PermissionedDomain` does not exist (`tecOBJECT_NOT_FOUND`); `Account` has no accepted and unexpired credential that the domain accepts, and at least one credential of `Account` that the domain accepts has expired (`tecEXPIRED`); `Account` has no accepted and unexpired credential that the domain accepts, and none has expired (`tecNO_AUTH`). If the domain check passes, the check passes. If it fails and `Account` has an `MPToken` for the issuance, the failure is ignored and the check continues. If it fails and `Account` has no `MPToken`, the failure is the result.
 6. The `MPTokenIssuance` has `lsfMPTRequireAuth`, and `Account` has no `MPToken` or its `MPToken` does not have `lsfMPTAuthorized`. (`tecNO_AUTH`)
 

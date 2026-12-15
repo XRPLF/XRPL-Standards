@@ -62,7 +62,7 @@ Add 3 new fields to the `NFTokenMint` transaction.
 
 If the `Amount` field (and the other 2 fields) are not specified, `NFTokenMint` transaction behaves exactly like a previous `NFTokenMint` transaction.
 
-The `Amount` cannot be an MPT. A transaction with an MPT `Amount` fails the local checks of the server ("Amount can not be MPT.") and is not applied.
+The `Amount` cannot be an MPT. A transaction with an MPT `Amount` is rejected as malformed and is not applied.
 
 #### 3.1.2. Transaction Fee
 
@@ -94,10 +94,10 @@ With `fixCleanup3_4_0`, another check applies, see [XLS-52.3](./52.3-fix-cleanup
 The checks below run after the `Issuer` checks ([XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/README.md#3442-protocol-level-failures) checks 1 and 2), and only if `Amount` is present. The issuer of the NFT is `Issuer` if it is present, and `Account` if not.
 
 1. The `Expiration` time has passed: the close time of the parent ledger is greater than or equal to `Expiration`. (`tecEXPIRED`)
-2. The `TransferFee` is not zero, the transaction does not have the `tfTrustLine` flag, the `Amount` is an IOU, and the issuer of the NFT does not exist. This check cannot fail, because the `Issuer` checks of [XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/README.md#3442-protocol-level-failures) already passed. (`tecNO_ISSUER`)
+2. The `TransferFee` is not zero, the transaction does not have the `tfTrustLine` flag, the `Amount` is an IOU, and the issuer of the NFT does not exist. (`tecNO_ISSUER`)
 3. The `TransferFee` is not zero, the transaction does not have the `tfTrustLine` flag, the `Amount` is an IOU, the issuer of the NFT is not the issuer of the `Amount`, and the issuer of the NFT has no trust line for the `Amount`. (`tecNO_LINE`)
 4. The `TransferFee` is not zero, the transaction does not have the `tfTrustLine` flag, the `Amount` is an IOU, and the `Amount` is frozen for the issuer of the NFT: the issuer of the `Amount` has `lsfGlobalFreeze`, or it has frozen the trust line of the issuer of the NFT. (`tecFROZEN`)
-5. `Account` is not the issuer of the NFT, `Account` is not the `NFTokenMinter` of the issuer, and the transaction does not have the `tfTransferable` flag. This check cannot fail, because the `Issuer` checks of [XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/README.md#3442-protocol-level-failures) already passed. (`tefNFTOKEN_IS_NOT_TRANSFERABLE`)
+5. `Account` is not the issuer of the NFT, `Account` is not the `NFTokenMinter` of the issuer, and the transaction does not have the `tfTransferable` flag. (`tefNFTOKEN_IS_NOT_TRANSFERABLE`)
 6. The `Amount` is an IOU, and it is frozen for `Account`: the issuer of the `Amount` has `lsfGlobalFreeze`, or it has frozen the trust line of `Account`. (`tecFROZEN`)
 7. `Destination` is present and the `Destination` account does not exist. (`tecNO_DST`)
 8. `Destination` is present and the `Destination` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
@@ -129,7 +129,7 @@ With an `Amount`, the JSON metadata of a successful transaction has the syntheti
 
 #### 3.1.6. Invariants
 
-No invariant checker tests the offer that `NFTokenMint` creates. The transactor checks above enforce the rules in this specification. The `NFTokenCountTracking` invariant checker of [XLS-20 §3.1.6](../XLS-0020-non-fungible-tokens/README.md#316-invariants) applies to every `NFTokenMint`, with or without an offer: if one offer check fails, the transaction fails with a `tec` code, and the sum of `MintedNFTokens` does not change. The `ValidNFTokenPage` invariant checker of the same section applies to the page that holds the new NFT. The general `ValidAmounts` invariant checker tests the `Amount` of the new offer, as for every ledger entry: an XRP or MPT amount that is not canonical fails the transaction with `fixCleanup3_2_0`, and only logs an error before it.
+No invariant is specific to the offer that `NFTokenMint` creates. If an offer check fails, the transaction fails with a `tec` code and the NFT is not minted.
 
 #### 3.1.7. Example JSON
 
@@ -195,7 +195,5 @@ With `NFTokenMintOffer`, this sell offer passes the `tecNO_LINE` check if `rNCFj
 An account cannot have a trust line for its own IOU. Thus the issuer of an NFT that is also the issuer of the `Amount` does not need a trust line to receive the transfer fee.
 
 ## 5. Security Considerations
-
-The offer that `NFTokenMint` creates passes the same freeze, destination and reserve checks as an offer from `NFTokenCreateOffer`. If one check fails, the transaction fails, and the NFT is not minted.
 
 The reserve check counts the new `NFTokenPage` and the new offer, so a mint with an offer cannot take `Account` below its reserve, except by the transaction fee. The check uses the balance before the fee.
