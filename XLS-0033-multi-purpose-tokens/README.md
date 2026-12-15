@@ -312,6 +312,7 @@ Enforcement of invariants 1 and 2 depends on the amendment:
 
 - `MPTokensV1`: they are checked only for a successful transaction. A violation is logged, but the transaction does not fail.
 - `fixCleanup3_4_0`: they are also checked for a failed transaction, and a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+- `MPTokensV2`: a violation fails the transaction ([XLS-33.9](./33.9-mptokens-v2/README.md)).
 
 A violation of invariants 3 to 8 always fails the transaction.
 
@@ -596,6 +597,7 @@ The fee for this transaction is the standard transaction fee.
 5. `MPTokenMetadata` is present and is empty or longer than 1024 bytes. (`temMALFORMED`)
 6. `MaximumAmount` is present and is 0. (`temMALFORMED`)
 7. `MaximumAmount` is greater than the maximum allowed value, `0x7FFF'FFFF'FFFF'FFFF`. (`temMALFORMED`)
+8. `fixCleanup3_2_0`: `ReferenceHolding` is present. Only `VaultCreate` sets this field. (`temMALFORMED`)
 
 [XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-33.5](./33.5-dynamic-mpt/README.md) and [XLS-33.6](./33.6-confidential-transfer/README.md) add the checks for `DomainID`, `ImmutableFlags` and `tfMPTCanHoldConfidentialBalance`.
 
@@ -857,6 +859,8 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 8. `Destination` is the same as `Account`. (`temREDUNDANT`)
 9. `DeliverMin` is present and `tfPartialPayment` is not set. (`temBAD_AMOUNT`)
 10. `DeliverMin` is not greater than 0, is not an amount of the same MPT as `Amount`, or is greater than `Amount`. (`temBAD_AMOUNT`)
+11. `CredentialIDs` is present and the `Credentials` amendment is not enabled. (`temDISABLED`)
+12. `CredentialIDs` is present and is empty, is too long, or contains a duplicate ID. (`temMALFORMED`) With `fixCleanup3_4_0`, a zero ID also fails with `temMALFORMED`.
 
 ##### 3.6.3.2. Protocol-Level Failures
 
@@ -866,11 +870,12 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 4. The sender is not authorized to hold the MPT. (`tecNO_AUTH`) An account other than the issuer is authorized if it has an `MPToken` for the MPT and, if the `MPTokenIssuance` has `lsfMPTRequireAuth` set, the `MPToken` has `lsfMPTAuthorized` set. Later amendments add other ways to be authorized ([XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-65 §3.8.3.2](../XLS-0065-single-asset-vault/README.md#3832-protocol-level-failures)).
 5. The destination is not authorized to hold the MPT, by the same rule. (`tecNO_AUTH`)
 6. The MPT does not have `lsfMPTCanTransfer` set, the sender is not the issuer, and the destination is not the issuer (see [MPTokenIssuance Flags](#313-flags)). (`tecNO_AUTH`)
-7. The destination has `lsfDepositAuth` set and has not preauthorized the sender. (`tecNO_PERMISSION`)
+7. The destination has `lsfDepositAuth` set and has not preauthorized the sender, either directly or through `CredentialIDs`. (`tecNO_PERMISSION`)
 8. Neither the sender nor the destination is the issuer, and the MPT is locked, or the `MPToken` of the sender or the destination is locked (see [MPToken Flags](#323-flags)). (`tecLOCKED`)
 9. The amount the sender must pay, including the transfer fee, is greater than `SendMax` (or `Amount`, if `SendMax` is absent) and `tfPartialPayment` is not set. (`tecPATH_PARTIAL`) Therefore, a payment between two holders of an MPT that has a `TransferFee` fails if it has neither `SendMax` nor `tfPartialPayment`.
 10. `DeliverMin` is present and the amount delivered is less than `DeliverMin`. (`tecPATH_PARTIAL`)
 11. The sender does not hold enough of the MPT, or the issuer sends an amount that makes `OutstandingAmount` greater than `MaximumAmount`. (`tecPATH_PARTIAL`)
+12. `CredentialIDs` is present and a listed credential does not exist, does not have the sender as its subject, or has not been accepted. (`tecBAD_CREDENTIALS`) This check runs after items 1 and 2 and before item 3.
 
 `fixCleanup3_5_0` adds a check that a partial payment delivers more than 0 ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
