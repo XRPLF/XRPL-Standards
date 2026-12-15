@@ -49,7 +49,7 @@ Also, when `fixCleanup3_3_0` is enabled, the precision loss check of [XLS-73.4](
 
 #### 3.1.3. Invariants
 
-The `AMMWithdraw` rule of [XLS-30 §3.3.6](../../XLS-0030-automated-market-maker/README.md#336-invariants) fails an `AMMClawback` with `tecINVARIANT_FAILED` when it is broken. When the amendment is not enabled, a broken rule is only logged.
+The `AMMWithdraw` rule of [XLS-30 §3.3.6](../../XLS-0030-automated-market-maker/README.md#336-invariants) fails an `AMMClawback` with `tecINVARIANT_FAILED` when it is broken. When the amendment is not enabled, a broken rule does not fail the transaction.
 
 ## 4. Rationale
 

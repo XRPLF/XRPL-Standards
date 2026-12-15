@@ -25,7 +25,7 @@ The `fixCleanup3_4_0` amendment makes these changes to the parent [XLS-73](../RE
 
 ## 2. Motivation
 
-Before the amendment, an `Amount` whose LP tokens equaled the holder's LP tokens took the partial withdrawal path. That path could fail for the last liquidity provider, so the holder could not be fully clawed back.
+Before the amendment, an `Amount` whose LP tokens equaled the holder's LP tokens took the partial-withdrawal rules. Those rules could fail for the last liquidity provider, so the holder could not be fully clawed back.
 
 A very small `Amount` could round one pool asset to zero, and the clawback then took only one side of the pool.
 
@@ -51,7 +51,7 @@ Adds to parent [§3.3.4.2](../README.md#3342-protocol-level-failures), during `d
 
 #### 3.1.3. Invariants
 
-Changes the `TransfersNotFrozen` rule in parent [§3.3.5](../README.md#335-state-changes): the `OverrideFreeze` privilege of `AMMClawback` applies to every frozen or deep-frozen trust line, including an AMM trust line whose issuer does not have `lsfGlobalFreeze`. When the amendment is not enabled, such a line fails the transaction with `tecINVARIANT_FAILED` (with `DeepFreeze`).
+Changes the frozen transfer rule in parent [§3.3.5](../README.md#335-state-changes): `AMMClawback` can move funds on every frozen or deep-frozen trust line, including an AMM trust line whose issuer does not have `lsfGlobalFreeze`. When the amendment is not enabled, such a line fails the transaction with `tecINVARIANT_FAILED` (with `DeepFreeze`).
 
 ## 4. Rationale
 

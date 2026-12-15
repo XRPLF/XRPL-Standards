@@ -52,8 +52,8 @@ Adds to parent [§3.3.4.2](../README.md#3342-protocol-level-failures), during `d
 
 Adds to parent [§3.3.5](../README.md#335-state-changes):
 
-- The `ValidAMM` invariant accepts an `AMMClawback` that deletes the `AMM` entry, and does not check the pool balances. A transaction type other than `AMMWithdraw`, `AMMClawback`, or `AMMDelete` that deletes the `AMM` entry fails with `tecINVARIANT_FAILED`. These rules apply even when `fixAMMv1_3` is not enabled.
-- The `ObjectHasPseudoAccount` invariant fails the transaction with `tecINVARIANT_FAILED` if a deleted `AMM` entry has no `Account` field, or if its AMM account still exists after the transaction.
+- An `AMMClawback` can delete the `AMM` entry. A transaction type other than `AMMWithdraw`, `AMMClawback`, or `AMMDelete` that deletes the `AMM` entry fails with `tecINVARIANT_FAILED`. These rules apply even when `fixAMMv1_3` is not enabled.
+- The transaction fails with `tecINVARIANT_FAILED` if a deleted `AMM` entry has no `Account` field, or if its AMM account still exists after the transaction.
 
 ## 4. Rationale
 

@@ -54,7 +54,7 @@ Currently, a token whose issuer has enabled clawback cannot be put in an AMM poo
   - the `AMMDeposit` checks of both pool assets use the common _pseudo-account_ freeze rules; `AMMClawback` checks for precision loss; only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry.
 - `fixCleanup3_4_0`, as described in [XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md):
   - an `Amount` whose LP tokens equal the holder's LP tokens claws back all of them; an `Amount` that rounds a pool asset to zero fails; the holder's reserve does not stop the clawback; the frozen transfer invariant does not stop the clawback on a frozen AMM trust line.
-- `MPTokensV2` (Draft), as described in [XLS-73.6](./73.6-mptokens-v2/README.md) and [XLS-82 §2.6](../XLS-0082-mpt-dex/README.md#26-transaction-ammclawback). At rippled 3.5.0 it is not supported (`Supported::No`), and this document does not include its rules:
+- `MPTokensV2` (Draft), as described in [XLS-73.6](./73.6-mptokens-v2/README.md) and [XLS-82 §2.6](../XLS-0082-mpt-dex/README.md#26-transaction-ammclawback). This document does not include its rules:
   - a pool asset can be an MPT; an issuer can claw back an MPT whose `MPTokenIssuance` has `lsfMPTCanClawback`.
 
 Other amendments change behavior that this document uses, but their own specifications hold the rules:
@@ -236,13 +236,12 @@ The withdrawal works as an `AMMWithdraw` by the holder, with these differences:
 
 After the withdrawal, the holder sends the `Asset` amount to the issuer, and also the `Asset2` amount if `tfClawTwoAssets` is set. These transfers have no transfer fee.
 
-**Invariants:** These invariant checkers test `AMMClawback`:
+**Invariants:**
 
-- `ValidAMM`: the `AMMWithdraw` rule of [XLS-30 §3.3.6](../XLS-0030-automated-market-maker/README.md#336-invariants). Before `fixAMMv1_3`, a broken rule is only logged ([XLS-73.2](./73.2-fix-amm-v1_3/README.md)). `fixCleanup3_3_0` adds deletion rules ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
-- `AccountRootsNotDeleted`: a successful `AMMClawback` can delete at most one `AccountRoot`, the AMM account.
-- `AccountRootsDeletedClean`: a deleted AMM account has a zero balance, a zero owner count, and no entries left, and its `AMM` entry is also deleted. A broken rule fails the transaction only with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`.
-- `TransfersNotFrozen` ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)): `AMMClawback` has the `OverrideFreeze` privilege, so it can move funds on a frozen or deep-frozen trust line, with one exception. If the line is an AMM trust line (`lsfAMMNode`) and its issuer does not have `lsfGlobalFreeze`, the privilege does not apply, and the transaction fails with `tecINVARIANT_FAILED` (with `DeepFreeze`). For example, this happens if the issuer of `Asset2` freezes the AMM account's trust line for `Asset2`, and `Asset2` goes to the holder. With `fixCleanup3_4_0`, the exception is removed ([XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md)).
-- `ObjectHasPseudoAccount`: with `fixCleanup3_3_0`, a deleted `AMM` entry has an `Account` field, and its AMM account is deleted in the same transaction ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
+- The `AMMWithdraw` rule of [XLS-30 §3.3.6](../XLS-0030-automated-market-maker/README.md#336-invariants) applies. Before `fixAMMv1_3`, a broken rule does not fail the transaction ([XLS-73.2](./73.2-fix-amm-v1_3/README.md)). `fixCleanup3_3_0` adds deletion rules ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
+- A successful `AMMClawback` can delete at most one `AccountRoot`, the AMM account. A deleted AMM account has a zero balance, a zero owner count, and no entries left, and its `AMM` entry is also deleted. A broken rule fails the transaction only with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`.
+- The frozen transfer rule of [XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants) applies. `AMMClawback` can move funds on a frozen or deep-frozen trust line, with one exception. If the line is an AMM trust line and its issuer does not have `lsfGlobalFreeze`, the transaction fails with `tecINVARIANT_FAILED` (with `DeepFreeze`). For example, this happens if the issuer of `Asset2` freezes the AMM account's trust line for `Asset2`, and `Asset2` goes to the holder. With `fixCleanup3_4_0`, the exception is removed ([XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md)).
+- With `fixCleanup3_3_0`, a deleted `AMM` entry has an `Account` field, and its AMM account is deleted in the same transaction ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
 
 #### 3.3.6. Example JSON
 
