@@ -156,21 +156,21 @@ The `wrongNetwork` error has the message `Wrong network. You should submit this 
 
 When a CTID exists for a transaction (§3.3) and the metadata contains `TransactionIndex`, these responses contain a `ctid` field (string):
 
-| Method                                           | API version 1                          | API version 2                                                                                         |
-| ------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `tx`                                             | Top level of the result                | Top level of the result, and in `tx_json` (`binary: false`) if the server knows the transaction index |
-| `account_tx` (`binary: false`)                   | In the `tx` object of each transaction | In the `tx_json` object of each transaction                                                           |
-| `account_tx` (`binary: true`)                    | Not included                           | Not included                                                                                          |
-| `ledger` (`transactions` and `expand` or `full`) | In each transaction object             | In each transaction object, next to `hash`                                                            |
-| `ledger` (`expand: false` and `full: false`)     | Not included (transactions are hashes) | Not included (transactions are hashes)                                                                |
-| `subscribe` messages for validated transactions  | Top level of each message              | Top level of each message                                                                             |
-| `subscribe` messages for proposed transactions   | Not included                           | Not included                                                                                          |
-| `transaction_entry`                              | Not included                           | Not included                                                                                          |
-| `tx_history`                                     | Not included                           | Not included                                                                                          |
+| Method                                           | API version 1                          | API version 2                                                                                        |
+| ------------------------------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `tx`                                             | Top level of the result                | Top level of the result. Not in `tx_json` (the transaction that `tx` loads has no transaction index) |
+| `account_tx` (`binary: false`)                   | In the `tx` object of each transaction | In the `tx_json` object of each transaction                                                          |
+| `account_tx` (`binary: true`)                    | Not included                           | Not included                                                                                         |
+| `ledger` (`transactions` and `expand` or `full`) | In each transaction object             | In each transaction object, next to `hash`                                                           |
+| `ledger` (`expand: false` and `full: false`)     | Not included (transactions are hashes) | Not included (transactions are hashes)                                                               |
+| `subscribe` messages for validated transactions  | Top level of each message              | Top level of each message                                                                            |
+| `subscribe` messages for proposed transactions   | Not included                           | Not included                                                                                         |
+| `transaction_entry`                              | Not included                           | Not included                                                                                         |
+| `tx_history`                                     | Not included                           | Not included                                                                                         |
 
 The `ledger` method adds `ctid` with `binary: true` too, next to `tx_blob`. A `ledger` response for the open ledger has no `ctid`, because transactions in the open ledger have no metadata. For the same reason, messages for proposed transactions (from the open ledger) on the `transactions_proposed` and `accounts_proposed` streams have no `ctid`. Messages on the `account_history_tx_stream` stream use the format of validated transaction messages.
 
-The `tx` method adds a top-level `ctid` that uses the network ID of the server. It does not add this field if the network ID is `0xFFFF` or more, or if the ledger index is `0x0FFFFFFF` or more. The transaction JSON (the result itself in API version 1, `tx_json` in API version 2) can also contain a `ctid` that follows §3.3 and §3.5. In API version 1 the top-level `ctid` replaces it when both exist.
+The `tx` method adds a top-level `ctid` that uses the network ID of the server. It does not add this field if the network ID is `0xFFFF` or more, or if the ledger index is `0x0FFFFFFF` or more. The transaction that `tx` loads from the transaction tables has no transaction index, so the transaction JSON (the result itself in API version 1, `tx_json` in API version 2) has no nested `ctid`. A client must read the top-level `ctid`. A nested `ctid` that another method adds (`account_tx`) follows §3.3 and §3.5. A `tx` response with `binary: true` has the top-level `ctid` and no nested `ctid`.
 
 ## 4. Rationale
 
