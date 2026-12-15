@@ -165,7 +165,7 @@ gRPC only:
 
 ## 8. Security Considerations
 
-A request with an invalid API version is charged against the resource balance of the client as a malformed request. When the balance of a client goes over the drop threshold, rippled closes its WebSocket connection, rejects its later JSON-RPC requests with HTTP status 503, and stops processing a `batch` request at the current entry. This applies to WebSocket requests, JSON-RPC requests, and each entry of a JSON-RPC `batch` request.
+A request with an invalid API version is charged against the resource balance of the client as a malformed request. When the balance of a client goes over the drop threshold, rippled closes its WebSocket connection, rejects its later JSON-RPC requests that reach the resource-limit check with HTTP status 503, and stops processing a `batch` request at the current entry. This applies to WebSocket requests, JSON-RPC requests, and each entry of a JSON-RPC `batch` request.
 
 The beta API version is disabled by default. Its behavior can change in a later release without a new version number. Operators must not enable `[beta_rpc_api]` on servers that production clients use.
 
