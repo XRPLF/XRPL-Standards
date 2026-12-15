@@ -208,7 +208,7 @@ These rules apply to the arguments of all host functions:
 - A sequence number (`sequence_ptr`, and the `document_id_ptr` of `oracle_id`) is a buffer of exactly 4 bytes that holds a little-endian `u32`, else `InvalidParams`.
 - A ledger object ID (`index_ptr`) or NFT ID (`nft_id_ptr`) MUST be 32 bytes, else `InvalidParams`.
 - A field code that is not a known field gives `InvalidField`.
-- Integer outputs, for example from `ldgr_index`, `parent_ldgr_time`, `base_fee`, `nft_taxon`, and `nft_serial`, are 4 little-endian bytes.
+- The 32-bit integer outputs of `ldgr_index`, `parent_ldgr_time`, `base_fee`, `nft_taxon`, and `nft_serial` are 4 little-endian bytes. Field getters and float conversions write the widths that their sections document.
 
 #### 3.5.1. General Ledger Data
 
@@ -239,7 +239,7 @@ The current ledger object is the ledger object that the extension lives on - for
 
 ##### 3.5.2.1. Locators
 
-A Locator allows a WASM developer to reference any field in any object (even inner fields). It is a list of steps, each a 4-byte little-endian `i32`, so its length MUST be a non-zero multiple of 4 (else `LocatorMalformed`). The first step is the field code of a top-level field (the same value as the `field` parameter of the `*_field` functions). Each later step is a field code if the current field is an object, or a zero-based index if the current field is an array or a `Vector256`. A step after a field that is not an object, array, or `Vector256` gives `LocatorMalformed`. An index into a `Vector256` ends the locator: the function returns the selected 32-byte value and ignores any steps after it. A field code that is not a known field gives `InvalidField`, a field that is not present gives `FieldNotFound`, and an index that is negative or not less than the array length gives `IndexOutOfBounds`.
+A Locator allows a WASM developer to reference any field in any object (even inner fields). It is a list of steps, each a 4-byte little-endian `i32`, so its length MUST be a non-zero multiple of 4 (else `LocatorMalformed`). The first step is the field code of a top-level field (the same value as the `field` parameter of the `*_field` functions). Each later step is a field code if the current field is an object, or a zero-based index if the current field is an array or a `Vector256`. A step after a field that is not an object, array, or `Vector256` gives `LocatorMalformed`. An index into a `Vector256` ends the locator: the value getters return the selected 32-byte value and ignore any steps after it. The `*_inner_arr_len` functions return `NoArray` for that value, because it is not an array. A field code that is not a known field gives `InvalidField`, a field that is not present gives `FieldNotFound`, and an index that is negative or not less than the array length gives `IndexOutOfBounds`.
 
 ##### 3.5.2.2. Field Values
 
@@ -351,7 +351,7 @@ Miscellaneous utility functions.
 | `check_sig(`<br/>&emsp;`message_ptr: i32,`<br/>&emsp;`message_len: i32,`<br/>&emsp;`signature_ptr: i32,`<br/>&emsp;`signature_len: i32,`<br/>&emsp;`pubkey_ptr: i32,`<br/>&emsp;`pubkey_len: i32`<br />`)` | Check the validity of a signature. Returns a `0` for invalid and `1` for valid. Supports both `ED25519` and `SECP256K1.` | 35000    |
 | `sha512_half(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                 | Calculate the `sha512` half hash of provided data.                                                                       | 2000     |
 
-`check_sig` gives `InvalidParams` if the public key is not a valid `ED25519` or `SECP256K1` key. `sha512_half` writes 32 bytes.
+`check_sig` gives `InvalidParams` if the public key is not 33 bytes, or does not start with `0xED` (`ED25519`) or `0x02` or `0x03` (`SECP256K1`). A key with a valid length and prefix that is not a valid curve point gives `0`. `sha512_half` writes 32 bytes.
 
 #### 3.5.8. Floats
 
