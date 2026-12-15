@@ -88,7 +88,7 @@ The server fills in `Sequence` and `Fee` from the current open ledger and the tr
 
 The server applies the transaction to a copy of the current open ledger, in dry-run mode. The server does not change the open ledger, does not add the transaction to the transaction queue, and does not relay the transaction to other servers.
 
-The server runs the same checks as `submit` (preflight, preclaim, and the transactor), except for the signature rules in §2.1.1. In `LoanSet` with a `CounterpartySignature`, preflight also does not check that `LoanBrokerID` is not zero. The server also runs the invariant checks, so the result can be `tecINVARIANT_FAILED` or `tefINVARIANT_FAILED`.
+The server runs the same checks as `submit` (preflight, preclaim, and the transactor), except for the signature rules in §2.1.1. The server also does not run the local checks that `submit` runs before preflight. For example, `submit` rejects a transaction with serialized `Memos` of more than 1024 bytes (`invalidTransaction`), but `simulate` does not. In `LoanSet` with a `CounterpartySignature`, preflight also does not check that `LoanBrokerID` is not zero. The server also runs the invariant checks, so the result can be `tecINVARIANT_FAILED` or `tefINVARIANT_FAILED`.
 
 If preflight fails, the result is the preflight result. Otherwise, if the transaction cannot go directly into the open ledger, the result is `telCAN_NOT_QUEUE`. For example, this occurs if `Account` does not exist in the open ledger, if the transaction uses `Sequence` and `Sequence` is not the current `Sequence` of `Account` (a transaction with a `TicketSequence` does not have this condition), or if `Fee` is less than the fee that the open ledger requires.
 
@@ -146,16 +146,17 @@ The RPC returns an error, and not the response shape above, in these conditions.
 13. `SponsorSignature.Signers` is present and is not an array. (`invalidParams`)
 14. For each `SponsorSignature.Signers` entry, in order: the same two checks as in condition 10.
 15. `SponsorSignature.TxnSignature` is not empty. (`transactionSigned`)
-16. `Sequence` is absent and `Account` is not a valid address. (`srcActMalformed`)
-17. `Sequence` and `TicketSequence` are absent, and `Account` does not exist in the current open ledger. (`srcActNotFound`)
-18. `Fee` is absent, and the auto-filled fee is more than 10 times the base fee of the transaction. (`highFee`)
-19. A field of the transaction is unknown (for example, `DeliverMax`), has a value that is not correct for its type, or is not allowed in its inner object. (`invalidParams`)
-20. The server cannot make a transaction from the fields, for example because a required field is missing. (`invalidTransaction`)
-21. The transaction is a `Batch` transaction. (`notImpl`)
-22. The transaction has the `tfInnerBatchTxn` flag. (`invalidParams`)
-23. The transaction has a `Bytecode` or `Gas` field, and the client is not an admin. (`noPermission`)
-24. The server has an internal error while it simulates the transaction. (`internalSimulate`)
-25. An exception escapes the `simulate` handler before the simulation runs. (`internal`)
+16. `Sequence` is absent and `Account` is not a string. (`invalidParams`)
+17. `Sequence` is absent and `Account` is a string that is not a valid address. (`srcActMalformed`)
+18. `Sequence` and `TicketSequence` are absent, and `Account` does not exist in the current open ledger. (`srcActNotFound`)
+19. `Fee` is absent, and the auto-filled fee is more than 10 times the base fee of the transaction. (`highFee`)
+20. A field of the transaction is unknown (for example, `DeliverMax`), has a value that is not correct for its type, or is not allowed in its inner object. (`invalidParams`)
+21. The server cannot make a transaction from the fields, for example because a required field is missing. (`invalidTransaction`)
+22. The transaction is a `Batch` transaction. (`notImpl`)
+23. The transaction has the `tfInnerBatchTxn` flag. (`invalidParams`)
+24. The transaction has a `Bytecode` or `Gas` field, and the client is not an admin. (`noPermission`)
+25. The server has an internal error while it simulates the transaction. (`internalSimulate`)
+26. An exception escapes the `simulate` handler before the simulation runs. (`internal`)
 
 Before these checks, the transport rejects a request that has no usable method name. A WebSocket request with neither `command` nor `method`, with a value that is not a string, or with two different values gives `missingCommand`. An HTTP JSON-RPC request with a missing or non-string `method` gets an HTTP 400 reply. Then the server can return these errors, in this order:
 
@@ -298,7 +299,7 @@ This is an example. The ledger entries come from an earlier ledger, so the respo
 
 The transaction must be unsigned so that the server cannot submit it, and so that a user can simulate a transaction for an account that the user does not control.
 
-The server runs the transaction through the same transaction engine as `submit`, on a copy of the open ledger. Thus the result and the metadata are the same as a `submit` on the same ledger state, with three differences. The server does not verify signatures, and it skips the signature check if `SigningPubKey` is empty and `Signers` is absent (§2.1.1). The server never queues the transaction, so the result is `telCAN_NOT_QUEUE` where `submit` can queue it (§2.1.1.2). The transaction hash changes when the transaction is signed, so an `AccountTxnID` that the simulation sets is different from the one that a `submit` sets.
+The server runs the transaction through the same transaction engine as `submit`, on a copy of the open ledger. Thus the result and the metadata are the same as a `submit` on the same ledger state, with four differences. The server does not verify signatures, and it skips the signature check if `SigningPubKey` is empty and `Signers` is absent (§2.1.1). The server does not run the local checks of `submit`, so a transaction with serialized `Memos` of more than 1024 bytes gets a simulation result, but `submit` rejects it with `invalidTransaction` (§2.1.1.2). The server never queues the transaction, so the result is `telCAN_NOT_QUEUE` where `submit` can queue it (§2.1.1.2). The transaction hash changes when the transaction is signed, so an `AccountTxnID` that the simulation sets is different from the one that a `submit` sets.
 
 ## 4. Security Considerations
 
