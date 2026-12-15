@@ -1,17 +1,17 @@
 <pre>
   xls: 56.5
-  title: On-Chain Cosigner
-  description: Native on-ledger proposal and multi-signature collection for XRPL transactions.
+  title: Cosign Batch Changes
+  description: Index of Batch changes introduced by the Cosign amendment
   implementation: https://github.com/XRPLF/rippled/pull/8205; https://github.com/XRPLF/rippled/pull/8538; https://github.com/XRPLF/rippled/pull/8130
   author: Shawn Xie (@shawnxie999), Zhiyuan Wang (@Kassaking7), Chenna Keshava B S (@ckeshava), Mayukha Vadari (@mvadari)
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/589
-  created: 2026-07-14
-  updated: 2026-12-07
+  created: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
-# 56.5 On-Chain Cosigner
+# 56.5 Cosign Batch Changes
 
 ## 1. Abstract
 

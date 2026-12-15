@@ -1,17 +1,17 @@
 <pre>
   xls: 56.1
-  title: Sponsored Fees and Reserves
-  description: Allow an account to fund fees and reserves on behalf of another account
+  title: Sponsor Batch Changes
+  description: Index of Batch changes introduced by the Sponsor amendment
   implementation: https://github.com/XRPLF/rippled/pull/7350
   author: Mayukha Vadari (@mvadari)
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
-  created: 2024-05-02
-  updated: 2026-12-07
+  created: 2026-12-05
+  updated: 2026-12-15
 </pre>
 
-# 56.1 Sponsored Fees and Reserves
+# 56.1 Sponsor Batch Changes
 
 ## 1. Abstract
 

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2023-12-13
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Atomic/Batch Transactions
@@ -100,7 +100,7 @@ Items 4 to 8 are checked by the outer `Batch` first (see section 2.2.4.1 item 8)
 
 A standalone (non-batch) transaction that sets `tfInnerBatchTxn` is rejected. This prevents an attacker from submitting an unsigned inner transaction directly. A transaction applied via the batch path that does not set `tfInnerBatchTxn` is also rejected (this should not occur in practice; it indicates a programming error).
 
-A server does not relay, queue, or publish a transaction with `tfInnerBatchTxn`, and it never considers such a transaction validly signed on its own. The `submit` RPC rejects it with `invalidTransaction`, and the `simulate` RPC rejects it with `invalidParams`.
+A server does not relay or queue a transaction with `tfInnerBatchTxn`, and does not publish it to the proposed transactions stream. A committed inner transaction is published with its validated ledger, as any other transaction is. A server never considers a transaction with `tfInnerBatchTxn` validly signed on its own. The `submit` RPC rejects it with `invalidTransaction`, and the `simulate` RPC rejects it with `invalidParams`.
 
 In addition, each inner transaction must pass its own local checks as part of the outer `Batch`'s local checks at submit and relay time. A `Batch` whose inner transaction fails them is rejected before it reaches the transaction engine, so no result code is returned.
 
@@ -253,7 +253,7 @@ The standard transaction failure conditions still apply here.
 
 ##### 2.2.4.1. Data Verification
 
-The checks run in this order. A check that names an amendment applies only when that amendment is enabled.
+The checks run in this order. A check that starts with an amendment name and a colon (for example, `fixBatchV1_2:`) applies only when that amendment is enabled. Items 1 and 4.1 apply when their amendment is not enabled.
 
 1. The `BatchV1_1` amendment is not enabled (`temDISABLED`).
 2. The outer transaction has a `Delegate` field. `Batch` cannot be delegated:
