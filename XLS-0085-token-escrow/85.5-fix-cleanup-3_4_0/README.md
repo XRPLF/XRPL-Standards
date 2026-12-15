@@ -66,7 +66,7 @@ No fields are added or removed.
 This changes parent [§2.6.4](../README.md#264-state-changes) item 4.2 for an MPT escrow:
 
 - `TokenEscrow`: the fee is `Amount − Amount / (rate / 1,000,000,000)`, computed in decimal arithmetic with the division rounded up. The delivered amount is `Amount − fee`.
-- `fixCleanup3_4_0`: the delivered amount is `floor(Amount × 1,000,000,000 / rate)`, computed in integer arithmetic with a 128-bit intermediate value. The fee is `Amount − delivered amount`.
+- `fixCleanup3_4_0`: the delivered amount is `floor(Amount × 1,000,000,000 / rate)`. The fee is `Amount − delivered amount`.
 
 The IOU rule does not change. For the overflow of the `TokenEscrow` rule, see [XLS-85.6](../85.6-fix-cleanup-3_5_0/README.md).
 

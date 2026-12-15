@@ -17,8 +17,6 @@
 
 The `SmartEscrow` amendment, specified in [XLS-100](../../XLS-0100-smart-escrows/README.md), adds the `Bytecode` and `Data` fields to an `Escrow`. An IOU or MPT escrow can also have a `Bytecode`. The owner count of an `Escrow` with a `Bytecode` is more than 1 ([XLS-100 §3.2.4](../../XLS-0100-smart-escrows/README.md#324-reserves)). This patch lists the parts of the parent [XLS-85](../README.md) that use the owner count of the `Escrow`. XLS-100 holds all other rules.
 
-`SmartEscrow` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 The parent counts each `Escrow` as one owner entry. It uses that count when `EscrowFinish` or `EscrowCancel` creates a trust line or `MPToken` for the account that gets the value. With a `Bytecode`, the count is larger, and the parent rules must use it.

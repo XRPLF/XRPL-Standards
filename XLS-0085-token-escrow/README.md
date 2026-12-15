@@ -28,16 +28,16 @@ The proposed `TokenEscrow` amendment to the XRP Ledger (XRPL) protocol enhances 
 - `fixCleanup3_1_3`, as described in [XLS-85.2](./85.2-fix-cleanup-3_1_3/README.md):
   - keeps an `MPToken` that has a `LockedAmount` when a transaction removes empty holdings, and stops the `LockedAmount` invariant from hiding other escrow invariant failures
 - `fixCleanup3_2_0`, as described in [XLS-85.3](./85.3-fix-cleanup-3_2_0/README.md):
-  - lets `EscrowCancel` create the source's trust line again (the reserve check reads the source's `AccountRoot`, not the `Escrow`), makes an MPT `EscrowCreate` need the `MPTokensV1` amendment, and applies the underlying asset's transfer check to an escrow of vault shares
+  - lets `EscrowCancel` create the source's trust line again, makes an MPT `EscrowCreate` need the `MPTokensV1` amendment, and applies the underlying asset's transfer check to an escrow of vault shares
 - `Sponsor`, as described in [XLS-85.4](./85.4-sponsor/README.md):
   - lets a sponsor pay the reserve of an `Escrow` and of the trust line or `MPToken` that `EscrowFinish` or `EscrowCancel` creates ([XLS-68 §3.6.4.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3642-reserve-sponsorship-state-changes))
 - `fixCleanup3_4_0`, as described in [XLS-85.5](./85.5-fix-cleanup-3_4_0/README.md):
   - releases the escrow's owner reserve before `EscrowFinish` and `EscrowCancel` create a trust line or `MPToken`, and rounds the MPT amount delivered with a transfer fee down
 - `fixCleanup3_5_0`, as described in [XLS-85.6](./85.6-fix-cleanup-3_5_0/README.md):
   - when `fixCleanup3_4_0` is not enabled, computes the MPT transfer fee of an `EscrowFinish` without the overflow that fails a finish of a large amount
-- `SmartEscrow` (`Supported::No`, not enabled on any network), as described in [XLS-85.7](./85.7-smart-escrow/README.md) (Draft) and [XLS-100 §3.2.4](../XLS-0100-smart-escrows/README.md#324-reserves):
+- `SmartEscrow` (Draft), as described in [XLS-85.7](./85.7-smart-escrow/README.md) and [XLS-100 §3.2.4](../XLS-0100-smart-escrows/README.md#324-reserves):
   - makes the owner count of an `Escrow` with a `Bytecode` more than 1, and uses that count in the reserve checks and `OwnerCount` changes of this specification
-- `MPTokensV2` (`Supported::No`, not enabled on any network), as described in [XLS-85.8](./85.8-mptokens-v2/README.md) (Draft) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
+- `MPTokensV2` (Draft), as described in [XLS-85.8](./85.8-mptokens-v2/README.md) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
   - makes the MPT balance invariant fail the transaction on a violation, and computes the MPT transfer fee of an `EscrowFinish` in `Number` arithmetic
 
 `SingleAssetVault` ([XLS-65 §3.1.10.2.2](../XLS-0065-single-asset-vault/README.md#311022-flags)) adds vault shares, which are MPTs with `lsfMPTCanEscrow` set. For a vault share, the MPT authorization and lock checks of this specification also check the underlying asset of the vault (§2.5.3.2, §2.6.3.2). `SingleAssetVault` and `LendingProtocol` also make the MPT issuance invariant check `EscrowFinish` (§2.2.6).
@@ -76,7 +76,7 @@ The reserves of this ledger entry do not change. The `Escrow` counts as one owne
 
 #### 2.1.6. Invariants
 
-The `NoZeroEscrow` invariant checks items 1 to 4 for each `Escrow` that the transaction changes, before and after the transaction. The `XRPNotCreated` invariant checks item 5. No amendment gates these checks.
+Items 1 to 4 apply to each `Escrow` that the transaction changes, before and after the transaction. No amendment gates items 1 to 5.
 
 1. `Escrow.Amount > 0`.
 2. For an XRP `Escrow`, `Escrow.Amount` is less than the initial XRP supply.
@@ -147,12 +147,10 @@ An `MPToken` with a non-zero `LockedAmount` cannot be deleted with `MPTokenAutho
 
 #### 2.2.6. Invariants
 
-1. `MPToken.MPTAmount` and `MPToken.LockedAmount` are each between 0 and `0x7FFFFFFFFFFFFFFF`. The `NoZeroEscrow` invariant checks this for each `MPToken` that the transaction changes, and fails the transaction (`tecINVARIANT_FAILED`).
-2. For each MPT, the change in `OutstandingAmount` is equal to the sum of the changes in `MPTAmount` and `LockedAmount` of all `MPToken` entries for that MPT ([XLS-33.1 §3.2.3](../XLS-0033-multi-purpose-tokens/33.1-token-escrow/README.md#323-invariants)). The `ValidMPTBalanceChanges` invariant checks this. Under `TokenEscrow`, a violation is only logged, and the invariant checks only successful transactions. Under `fixCleanup3_4_0`, see [XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md).
+1. `MPToken.MPTAmount` and `MPToken.LockedAmount` are each between 0 and `0x7FFFFFFFFFFFFFFF`. This applies to each `MPToken` that the transaction changes. A violation fails the transaction (`tecINVARIANT_FAILED`).
+2. For each MPT, the change in `OutstandingAmount` is equal to the sum of the changes in `MPTAmount` and `LockedAmount` of all `MPToken` entries for that MPT ([XLS-33.1 §3.2.3](../XLS-0033-multi-purpose-tokens/33.1-token-escrow/README.md#323-invariants)). Under `TokenEscrow`, only successful transactions are checked, and a violation does not fail the transaction. Under `fixCleanup3_4_0`, see [XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md).
 3. When `SingleAssetVault` or `LendingProtocol` is enabled, the `ValidMPTIssuance` invariant fails a successful `EscrowFinish` that creates or deletes an `MPTokenIssuance`, creates an `MPToken` for the issuer of its MPT, or (under `LendingProtocol`) creates and deletes more than one `MPToken` in total. Before them, it does not check `EscrowFinish`.
-4. The `ValidMPTIssuance` invariant fails any successful `EscrowCreate` or `EscrowCancel` that creates or deletes an `MPToken` or `MPTokenIssuance`. No amendment gates this check. The transactor checks of §2.7.3.2 already stop an `EscrowCancel` that would create an `MPToken`, so no invariant checker tests that case.
-
-The `ValidMPTTransfer` invariant does not see an escrow as a transfer between holders, because `EscrowCreate` changes only the source's `MPTAmount` and `EscrowFinish` changes only the destination's `MPTAmount`.
+4. A successful `EscrowCreate` or `EscrowCancel` fails if it creates or deletes an `MPToken` or `MPTokenIssuance`. No amendment gates this check.
 
 #### 2.2.7. RPC Name
 
@@ -202,7 +200,7 @@ An `MPTokenIssuance` with a non-zero `LockedAmount` cannot be deleted. `MPTokenI
 
 #### 2.3.6. Invariants
 
-The `NoZeroEscrow` invariant checks items 1 and 2 for each `MPTokenIssuance` that the transaction changes, and fails the transaction (`tecINVARIANT_FAILED`).
+Items 1 and 2 apply to each `MPTokenIssuance` that the transaction changes. A violation fails the transaction (`tecINVARIANT_FAILED`).
 
 1. `MPTokenIssuance.OutstandingAmount` and `MPTokenIssuance.LockedAmount` are each between 0 and `0x7FFFFFFFFFFFFFFF`.
 2. `MPTokenIssuance.LockedAmount <= MPTokenIssuance.OutstandingAmount`. Under `fixCleanup3_1_3`, see [XLS-85.2](./85.2-fix-cleanup-3_1_3/README.md).
@@ -449,8 +447,8 @@ When the `TokenEscrow` amendment is enabled, a missing `Escrow` fails in preclai
 
 1. **Source Not Authorized to Hold Token (IOU Tokens):** The issuer has `lsfRequireAuth` set and the source does not have a trust line (`tecNO_LINE`), or has one that is not authorized (`tecNO_AUTH`).
 2. **Source Not Authorized to Hold Token (MPTs):** The issuance does not exist (`tecOBJECT_NOT_FOUND`), or it has `lsfMPTRequireAuth` set and the source does not have an authorized `MPToken` (`tecNO_AUTH`). If the issuance has a `DomainID`, an account with valid credentials for that domain is authorized ([XLS-90 §3](../XLS-0090-multi-purpose-token-domain/README.md#3-specification)).
-3. **Cannot Create Trust Line:** The source submits the transaction and has no trust line. The reserve check for the new trust line reads the `Escrow` entry in place of the source's `AccountRoot`, and fails (`tefINTERNAL`). Under `fixCleanup3_2_0`, see [XLS-85.3](./85.3-fix-cleanup-3_2_0/README.md).
-4. **Cannot Create MPT Holding:** The source submits the transaction, has no `MPToken`, and cannot pay the reserve for a new one (`tecINSUFFICIENT_RESERVE`). The reserve check counts the `Escrow` that the transaction deletes. Under `fixCleanup3_4_0`, see [XLS-85.5](./85.5-fix-cleanup-3_4_0/README.md). Before `fixCleanup3_2_0`, the reserve check reads the `Escrow` entry in place of the source's `AccountRoot`, and fails (`tefINTERNAL`). If the reserve check passes, the new `MPToken` has no `LockedAmount` to release, and the transaction fails (`tecINTERNAL`). The source cannot delete an `MPToken` that has a `LockedAmount` except as in §2.2.5, so this case occurs only after such a deletion.
+3. **Cannot Create Trust Line:** The source submits the transaction and has no trust line. The transaction fails (`tefINTERNAL`). Under `fixCleanup3_2_0`, see [XLS-85.3](./85.3-fix-cleanup-3_2_0/README.md).
+4. **Cannot Create MPT Holding:** The source submits the transaction, has no `MPToken`, and cannot pay the reserve for a new one (`tecINSUFFICIENT_RESERVE`). The reserve check counts the `Escrow` that the transaction deletes. Under `fixCleanup3_4_0`, see [XLS-85.5](./85.5-fix-cleanup-3_4_0/README.md). Before `fixCleanup3_2_0`, the transaction fails (`tefINTERNAL`) at this check. If the reserve check passes, the new `MPToken` has no `LockedAmount` to release, and the transaction fails (`tecINTERNAL`). The source cannot delete an `MPToken` that has a `LockedAmount` except as in §2.2.5, so this case occurs only after such a deletion.
 5. **Source Lacks Trustline (IOU Tokens):** Another account submits the transaction and the source does not have a trust line with the issuer (`tecNO_LINE`).
 6. **Source Lacks MPT Holding (MPTs):** Another account submits the transaction and the source does not hold the MPT (`tecNO_PERMISSION`).
 7. **Trust Line Limit Exceeded (IOU Tokens):** Another account submits the transaction and the escrow `Amount` would make the source's balance more than its trust line limit (`tecLIMIT_EXCEEDED`).

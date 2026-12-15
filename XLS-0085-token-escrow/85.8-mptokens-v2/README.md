@@ -21,8 +21,6 @@ The `MPTokensV2` amendment, specified in [XLS-82](../../XLS-0082-mpt-dex/README.
 - The MPT balance invariant fails a transaction when it finds a violation ([XLS-82 §2.15](../../XLS-0082-mpt-dex/README.md#215-invariants) item 3).
 - The MPT transfer fee of an `EscrowFinish` is computed in `Number` arithmetic, which does not overflow.
 
-`MPTokensV2` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 `MPTokensV2` changes the MPT invariants and the MPT arithmetic that all transactions share. An MPT escrow uses both.
@@ -35,7 +33,7 @@ The `MPTokensV2` amendment, specified in [XLS-82](../../XLS-0082-mpt-dex/README.
 
 This changes parent [§2.2.6](../README.md#226-invariants) invariant 2:
 
-- `TokenEscrow`: the `ValidMPTBalanceChanges` invariant checks only a successful transaction, and a violation is only logged.
+- `TokenEscrow`: the invariant checks only a successful transaction, and a violation does not fail it.
 - `MPTokensV2`: a violation fails the transaction with `tecINVARIANT_FAILED` ([XLS-82 §2.15](../../XLS-0082-mpt-dex/README.md#215-invariants) item 3). The invariant checks only a successful transaction.
 
 Under `fixCleanup3_4_0`, [XLS-33.7 §3.1.3](../../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md#313-invariants) applies, with or without `MPTokensV2`.

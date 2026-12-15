@@ -25,7 +25,7 @@ This patch changes the parent [XLS-85](../README.md) §2.2.5 Deletion and §2.3.
 
 Some transactions remove the holder's empty `MPToken` when they finish, for example `VaultWithdraw` after the holder redeems all of its vault shares. Vault shares can have `lsfMPTCanEscrow`, so a holder can have shares in an escrow. Before the amendment, the removal checked only `MPTAmount`. It could delete an `MPToken` whose `LockedAmount` was not 0, and the open escrow then had no holding to return to.
 
-The escrow amount invariant checks each `Escrow`, `MPTokenIssuance` and `MPToken` that a transaction changes. Before the amendment, the check of an `MPTokenIssuance` that has a `LockedAmount` replaced the result of the earlier checks, in place of adding to it. A bad `Escrow` amount could then pass if an `MPTokenIssuance` was checked after it.
+The escrow amount invariant checks each `Escrow`, `MPTokenIssuance` and `MPToken` that a transaction changes. Before the amendment, an `MPTokenIssuance` that has a `LockedAmount` could mask an earlier failure of the check. A bad `Escrow` amount could then pass if an `MPTokenIssuance` was checked after it.
 
 ## 3. Specification
 
@@ -54,7 +54,7 @@ No fields are added or removed.
 
 This changes how parent [§2.3.6](../README.md#236-invariants) invariant 2 combines with the other escrow amount invariants (parent §2.1.6, §2.2.6 invariant 1, §2.3.6 invariant 1). They are one check, which fails the transaction with `tecINVARIANT_FAILED` if any of them fails.
 
-- `TokenEscrow`: when the check reads an `MPTokenIssuance` that has a `LockedAmount`, the result of invariant 2 for that entry replaces the result so far. A failure found earlier in the same transaction can be lost.
+- `TokenEscrow`: an `MPTokenIssuance` that has a `LockedAmount` can mask a failure that the check found earlier in the same transaction.
 - `fixCleanup3_1_3`: the check fails if any entry fails any of the invariants.
 
 ## 4. Rationale
