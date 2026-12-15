@@ -61,7 +61,7 @@ For JSON-RPC and WebSocket (the most commonly-used interfaces), the API version 
 
 Notice that "api_version" is [not a top-level field](https://github.com/ripple/rippled/issues/3065). rippled reads it from the first object in `params`. If `params` has no object at index 0, the request uses API version 1.
 
-In a `batch` request (`"method": "batch"`), each entry of `params` is a separate request. rippled reads `api_version` from the first object in the `params` of the entry. If the result is API version 1 (the object does not have `api_version`, or its `api_version` is `1`), rippled reads `api_version` from the top level of the entry, and that value is used.
+In a `batch` request (`"method": "batch"`), each entry of `params` is a separate request. rippled reads `api_version` from the first object in the `params` of the entry. If that gives API version 1, the top-level `api_version` of the entry is used instead.
 
 ### 3.2. WebSocket
 
@@ -78,7 +78,7 @@ Following the [WebSocket request format](https://xrpl.org/request-formatting.htm
 
 ### 3.3. rippled command line
 
-The RPC command and its parameters are parsed first. Then, a JSON-RPC request is created. rippled shall not support multiple versions of the command-parameter parsers, so the JSON-RPC requests will have one API version number. The command line API version (API version 1) is used. Under the hood, rippled inserts the `"api_version"` field into each request object that does not already have an `api_version` field or an `error` field.
+The RPC command and its parameters are parsed first. Then, a JSON-RPC request is created. rippled shall not support multiple versions of the command-parameter parsers, so the JSON-RPC requests will have one API version number. The command line API version (API version 1) is used.
 
 ### 3.4. gRPC
 
@@ -99,24 +99,13 @@ There are four (4) RPC interfaces:
 
 The API version number is a single 32-bit unsigned integer. A range of consecutive API versions are supported by rippled. The lower and upper bounds of the range shall be hardcoded. Different rippled software versions may support different API version ranges.
 
-These values are hardcoded:
-
-| Value                     | API version |
-| ------------------------- | ----------- |
-| Invalid version           | 0           |
-| Minimum supported version | 1           |
-| Maximum supported version | 2           |
-| Version if unspecified    | 1           |
-| Command line version      | 1           |
-| Beta version              | 3           |
-
 The `api_version` field must be a JSON integer. A negative integer, a value of any other JSON type, and a value out of the supported range are invalid.
 
 For JSON-RPC and WebSocket, when a client requests an invalid API version, rippled rejects the request with the error `invalid_API_version`. The error does not include the requested version or the bounds of the supported range:
 
 - WebSocket: the response has `"type": "response"`, `"status": "error"`, `"error": "invalid_API_version"`, and the original request in `request`. It also copies the `id`, `jsonrpc`, `ripplerpc`, and `api_version` fields of the request, if the request has them.
 - JSON-RPC: rippled returns HTTP status 400 with the body `invalid_API_version`.
-- JSON-RPC `batch` entry: the reply for that entry has an `error` field that holds an object. The `error` member of that object has `"code": -32606` and `"message": "invalid_API_version"`. The reply also has the original entry in `request`. The other entries are processed, unless the malformed-request charge puts the client over the drop threshold. In that case, rippled stops at this entry and does not process the entries after it.
+- JSON-RPC `batch` entry: the reply for that entry has an `error` field that holds an object. The `error` member of that object has `"code": -32606` and `"message": "invalid_API_version"`. The reply also has the original entry in `request`.
 
 A method can be available in only part of the supported range. At rippled 3.5.0, `tx_history` and `ledger_header` are available only in API version 1. All other methods are available in all versions in [1, 3]. A request for a method that is not available in the requested API version fails with `unknownCmd`.
 
@@ -165,7 +154,7 @@ gRPC only:
 
 ## 8. Security Considerations
 
-A request with an invalid API version is charged against the resource balance of the client as a malformed request. When the balance of a client goes over the drop threshold, rippled closes its WebSocket connection, rejects its later JSON-RPC requests that reach the resource-limit check with HTTP status 503, and stops processing a `batch` request at the current entry. This applies to WebSocket requests, JSON-RPC requests, and each entry of a JSON-RPC `batch` request.
+A request with an invalid API version counts as a malformed request for resource charging. A server can disconnect, reject, or stop processing a `batch` request from a client that sends many of them.
 
 The beta API version is disabled by default. Its behavior can change in a later release without a new version number. Operators must not enable `[beta_rpc_api]` on servers that production clients use.
 
