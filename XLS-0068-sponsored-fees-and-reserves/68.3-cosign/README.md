@@ -17,8 +17,6 @@
 
 The `Cosign` amendment, specified in [XLS-103](../../XLS-0103-onchain-cosigner/README.md), adds the `TransactionProposal` ledger entry and the `TransactionProposalCreate` transaction. A proposal collects the signatures of a transaction on the ledger, and the reserve of a proposal can be sponsored. This patch lists the changes that the amendment makes to the parent [XLS-68](../README.md). The full rules are in [XLS-103 §3.2.4](../../XLS-0103-onchain-cosigner/README.md#324-reserves) and [XLS-103 §3.3.3.1](../../XLS-0103-onchain-cosigner/README.md#3331-data-verification). This patch does not repeat them.
 
-`Cosign` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 A proposal holds a full transaction and has a large reserve. A sponsor can carry that reserve for the proposer. A proposed transaction is stored with no signatures, so the parent checks that require a `SponsorSignature` must not reject the proposal when it is created.

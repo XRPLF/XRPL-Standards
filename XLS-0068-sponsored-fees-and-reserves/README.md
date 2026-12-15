@@ -34,7 +34,7 @@ The primary motivation for this design is to enable companies, token issuers, an
   - gives `SponsorSignature` its own signature prefixes, and makes a `SponsorshipTransfer` that ends the sponsorship of an object check that the owner can hold the object reserve.
 - `fixCleanup3_5_0`, as described in [XLS-68.2](./68.2-fix-cleanup-3_5_0/README.md):
   - rejects an empty `SigningPubKey` next to `Signers` in `SponsorSignature`, and rejects a `SponsorshipTransfer` with a zero `ObjectID` in preflight.
-- `Cosign` (`Supported::No`, not enabled on any network), as described in [XLS-68.3](./68.3-cosign/README.md) (Draft):
+- `Cosign`, as described in [XLS-68.3](./68.3-cosign/README.md) (Draft):
   - lets a `TransactionProposal` have a sponsored reserve, adds `TransactionProposalCreate` to the `spfSponsorReserve` allow-list, and skips the `SponsorSignature` presence check when `TransactionProposalCreate` checks a proposed `SponsorshipTransfer`. The full specification is [XLS-103 §3.2.4](../XLS-0103-onchain-cosigner/README.md#324-reserves).
 
 ## 3. Specification
@@ -171,7 +171,7 @@ Any sponsored object is still owned by the original owner, and the sponsor is no
 
 #### 3.2.3. Invariant Checks
 
-_NOTE: "Invariant Checks" sections in this spec (here and in [3.3.7](#337-invariants), [3.4.7](#347-invariants), [3.5.6](#356-invariants)) mix two kinds of rules: true runtime invariants, enforced on every transaction as a last line of defense (see [section 3.15](#315-invariants)), and ordinary transactor preconditions, enforced only by the specific transaction type that could violate them. Both are stated together here for readability, but they are checked by different code paths._
+_NOTE: "Invariant Checks" sections in this spec (here and in [3.3.7](#337-invariants), [3.4.7](#347-invariants), [3.5.6](#356-invariants)) state two kinds of rules: invariants that apply to every transaction (see [section 3.15](#315-invariants)), and preconditions of one transaction type. An invariant violation returns `tecINVARIANT_FAILED`._
 
 ##### 3.2.3.1. Allowed Ledger Entry Types
 
@@ -306,7 +306,7 @@ The object must be deleted before either party can be deleted. Either the sponso
 
 #### 3.3.7. Invariants
 
-The following rules must always hold for a `Sponsorship` object. The `SponsorshipSet` checks in [section 3.7.4](#374-failure-conditions) enforce them. No invariant checker tests them (see [section 3.15](#315-invariants)), except that the "XRP is not created" invariant counts `FeeAmount` as XRP.
+The following rules must always hold for a `Sponsorship` object. The `SponsorshipSet` checks in [section 3.7.4](#374-failure-conditions) enforce them. The "XRP is not created" invariant counts `FeeAmount` as XRP (see [section 3.15.7](#3157-xrp-is-not-created)).
 
 - `Owner != Sponsee` (an account cannot create a `Sponsorship` object with itself as both sponsor and sponsee)
 - `FeeAmount >= 0` AND `FeeAmount` is denominated in XRP (drops)
@@ -407,10 +407,10 @@ An `AccountRoot` is deleted with `AccountDelete`. Sponsorship adds these rules (
 
 The following rules must hold for `AccountRoot` objects with sponsorship fields:
 
-- `SponsoredOwnerCount <= OwnerCount` (cannot have more sponsored objects than total owned objects). The `SponsorshipOwnerCountsMatch` invariant checker tests this (see [section 3.15.5](#3155-ownercount-covers-sponsoredownercount)).
-- If `Sponsor` is present, it must be a valid `AccountID` that exists on the ledger. The transactor checks enforce this. No invariant checker tests it.
+- `SponsoredOwnerCount <= OwnerCount` (cannot have more sponsored objects than total owned objects). See [section 3.15.5](#3155-ownercount-covers-sponsoredownercount).
+- If `Sponsor` is present, it must be a valid `AccountID` that exists on the ledger. The transactor checks enforce this.
 - The reserve calculation must always result in a non-negative value. All the counts are unsigned, so the result cannot be negative.
-- The `Sponsor`'s `SponsoringAccountCount` must be greater than 0. The transactor checks enforce this. The `SponsorshipAccountCountMatchesField` invariant checker tests only that the two values change together (see [section 3.15.4](#3154-sponsoringaccountcount-matches-sponsor-field-presence)).
+- The `Sponsor`'s `SponsoringAccountCount` must be greater than 0. The two values must change together (see [section 3.15.4](#3154-sponsoringaccountcount-matches-sponsor-field-presence)).
 
 **Global Invariant (referenced in section 3.15.2):**
 
@@ -488,7 +488,7 @@ Existing invariants remain.
 - If `LowSponsor` is included, `lsfLowReserve` **must** be enabled.
 - If `HighSponsor` is included, `lsfHighReserve` **must** be enabled.
 
-The transactor checks enforce these rules. No invariant checker tests them.
+The transactor checks enforce these rules.
 
 _NOTE: The invariants in [3.2.3](#323-invariant-checks) also apply to `RippleState` objects, as they apply to all objects._
 
@@ -702,7 +702,7 @@ If a `Sponsorship` object exists, the `tx.Fee` value is decremented from the `Sp
 
 If a `Sponsorship` object does not exist, the `tx.Fee` value is decremented from the sponsor's `AccountRoot.Balance`.
 
-If the transaction fails with a `tec` code and its other changes are discarded, the fee is charged again. A sponsor's fee charge is then capped: to `MaxFee` and `FeeAmount` for a `Sponsorship` object, or to `Balance - accountReserve(sponsor)` for a co-signed sponsor.
+On a `tec` result, the fee is charged again, capped: to `MaxFee` and `FeeAmount` for a `Sponsorship` object, or to `Balance - accountReserve(sponsor)` for a co-signed sponsor.
 
 ##### 3.6.4.2. Reserve Sponsorship State Changes
 
@@ -1404,17 +1404,7 @@ The per-transaction sections (§3.9+) document the specific reserve behavior for
 
 An [invariant](https://xrpl.org/docs/concepts/consensus-protocol/invariant-checking/) is a statement, usually an equation, that must always be true for every valid ledger state on the XRPL. Invariant checks serve as a last line of defense against bugs; the `tecINVARIANT_FAILED` error is thrown if an invariant is violated (which ideally should never happen).
 
-These invariant checkers test sponsorship at rippled 3.5.0:
-
-| Invariant checker                     | What it checks                                                                                                                                                                                 | Enforced when                                                                     |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `SponsorshipOwnerCountsMatch`         | [Sections 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount), [3.15.3](#3153-per-object-owner-count-cross-check), and [3.15.5](#3155-ownercount-covers-sponsoredownercount) | Always (no amendment gate)                                                        |
-| `SponsorshipAccountCountMatchesField` | [Section 3.15.4](#3154-sponsoringaccountcount-matches-sponsor-field-presence)                                                                                                                  | Always (no amendment gate)                                                        |
-| `AccountRootsDeletedClean`            | [Section 3.15.6](#3156-pseudo-accounts-and-deleted-accounts), deleted accounts                                                                                                                 | `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled |
-| `ValidPseudoAccounts`                 | [Section 3.15.6](#3156-pseudo-accounts-and-deleted-accounts), pseudo-accounts                                                                                                                  | `SingleAssetVault` is enabled                                                     |
-| `XRPNotCreated`                       | [Section 3.15.7](#3157-xrp-is-not-created)                                                                                                                                                     | Always                                                                            |
-
-No invariant checker tests the rules in [sections 3.2.3.2](#3232-constraints), [3.3.7](#337-invariants), and [3.5.6](#356-invariants) (for example, that a `Sponsor` account exists, that `Owner != Sponsee`, or that `LowSponsor` needs `lsfLowReserve`). The transactor checks enforce them.
+The rules in [sections 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount) to [3.15.5](#3155-ownercount-covers-sponsoredownercount) and [3.15.7](#3157-xrp-is-not-created) have no amendment gate. The `AccountRoot` rule in [section 3.15.6](#3156-pseudo-accounts-and-deleted-accounts) for pseudo-accounts is enforced when `SingleAssetVault` is enabled. The rule for deleted accounts is enforced when `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled.
 
 #### 3.15.1. Tracking Owner Counts
 
@@ -1422,13 +1412,11 @@ A transaction that creates an unsponsored ledger object increments the owner's `
 
 The equivalent also should happen with `SponsoringAccountCount` and the `Sponsor` field of an `AccountRoot`.
 
-No invariant checker tests the `OwnerCount` changes directly. [Sections 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount) to [3.15.5](#3155-ownercount-covers-sponsoredownercount) test the sponsorship counts.
-
 #### 3.15.2. Balancing `SponsoredOwnerCount` and `SponsoringOwnerCount`
 
 $$\sum_{accounts} Account.SponsoredOwnerCount = \sum_{accounts} Account.SponsoringOwnerCount$$
 
-In other words, the sum of all accounts' `SponsoredOwnerCount`s must be equal to the sum of all accounts' `SponsoringOwnerCount`s. This ensures that every sponsored object is logged as being sponsored and also has a sponsor. This holds inductively rather than being checked directly: the invariant checker verifies it per-transaction (each transaction's `SponsoredOwnerCount` delta must equal its `SponsoringOwnerCount` delta), not as a full ledger scan.
+In other words, the sum of all accounts' `SponsoredOwnerCount`s must be equal to the sum of all accounts' `SponsoringOwnerCount`s. This ensures that every sponsored object is logged as being sponsored and also has a sponsor. Each transaction's `SponsoredOwnerCount` delta must equal its `SponsoringOwnerCount` delta.
 
 #### 3.15.3. Per-Object Owner-Count Cross-Check
 
