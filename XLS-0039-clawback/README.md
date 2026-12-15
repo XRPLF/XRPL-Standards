@@ -38,7 +38,7 @@ Jurisdictions may require issuers of digital assets to have a way to recover fun
 - `PermissionDelegationV1_1`, as described in [XLS-39.5](./39.5-permission-delegation-v1_1/README.md) and [XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions):
   - makes `Clawback` delegable. `AccountSet` is not delegable, and no granular permission lets a delegate set `asfAllowTrustLineClawback`.
 - `MPTokensV2` (Draft), as described in [XLS-39.6](./39.6-mptokens-v2/README.md) and [XLS-82 §2.15](../XLS-0082-mpt-dex/README.md#215-invariants):
-  - makes the `ValidClawback` checks that only log fail the transaction, and adds the `ValidClawback` checks for an MPT balance change.
+  - makes the `Clawback` invariants that do not fail the transaction fail it, and adds invariants for an MPT balance change.
 
 `DynamicMPT` ([XLS-94 §3.3](../XLS-0094-dynamic-MPT/README.md#33-transaction-mptokenissuanceset)) lets an MPT issuer set `lsfMPTCanClawback` after it creates the issuance. It does not change the `Clawback` transaction.
 
@@ -80,7 +80,7 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.1.7. Invariants
 
-1. After `lsfAllowTrustLineClawback` has been successfully set, it cannot be reverted: IF `<AccountRoot>.Flags` has `lsfAllowTrustLineClawback` set THEN `<AccountRoot>'.Flags` has `lsfAllowTrustLineClawback` set. No transaction clears the flag: `AccountSet` has no `ClearFlag` handling for it. The transactor checks enforce this rule. No invariant checker tests it.
+1. After `lsfAllowTrustLineClawback` has been successfully set, it cannot be reverted: IF `<AccountRoot>.Flags` has `lsfAllowTrustLineClawback` set THEN `<AccountRoot>'.Flags` has `lsfAllowTrustLineClawback` set. No transaction clears the flag: `AccountSet` has no `ClearFlag` handling for it.
 
 #### 3.1.8. RPC Name
 
@@ -218,21 +218,21 @@ For a trust-line token:
 
 #### 3.3.6. Invariants
 
-The `ValidClawback` invariant checker has these rules. It has no amendment gate.
+These invariants apply to `Clawback`. They have no amendment gate.
 
 1. When `Clawback` succeeds, at most one `RippleState` entry and at most one `MPToken` entry change.
 2. When `Clawback` succeeds with a trust-line token and exactly one `RippleState` entry changes, the holder's balance after the transaction is not negative.
 3. When `Clawback` fails, no `RippleState` entry and no `MPToken` entry change.
 
-A violation of rules 1 to 3 fails the transaction. `ValidClawback` also logs, but does not fail the transaction, when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance does not decrease by the rounded result of subtracting the lesser of `Amount` and the balance from the balance.
+A violation of rules 1 to 3 fails the transaction.
 
-`MPTokensV2` (Draft): these checks fail the transaction, and `ValidClawback` adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
+`MPTokensV2` (Draft): the transaction also fails when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance does not decrease by the rounded result of subtracting the lesser of `Amount` and the balance from the balance. The amendment also adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
 
-These general invariant checkers also apply to `Clawback`:
+These general invariants also apply to `Clawback`:
 
-- `TransfersNotFrozen` ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)) does not block `Clawback`. The funds go only to the issuer, and a transfer to the issuer is not checked for freezes.
-- `ValidMPTIssuance` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 6, and [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants), rule 5): `Clawback` creates and deletes no `MPTokenIssuance` and no `MPToken`. A violation fails the transaction.
-- `ValidMPTBalanceChanges` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV1`, a violation is logged and the transaction does not fail. Under `MPTokensV2` or `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md)).
+- The freeze invariant ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)) does not block `Clawback`. The funds go only to the issuer, and a transfer to the issuer is not checked for freezes.
+- MPT issuance and `MPToken` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 6, and [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants), rule 5): `Clawback` creates and deletes no `MPTokenIssuance` and no `MPToken`. A violation fails the transaction.
+- MPT balance ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV2` or `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md)).
 
 #### 3.3.7. Example JSON
 

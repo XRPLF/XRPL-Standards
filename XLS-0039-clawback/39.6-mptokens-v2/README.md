@@ -15,11 +15,11 @@
 
 ## 1. Abstract
 
-The `MPTokensV2` amendment lets an MPT trade on the DEX and in an AMM. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. For `Clawback`, the amendment changes the `ValidClawback` invariant checker ([XLS-82 §2.15](../../XLS-0082-mpt-dex/README.md#215-invariants), rule 6) and makes the `ValidMPTBalanceChanges` check fail the transaction. At rippled 3.5.0, `MPTokensV2` is not supported (`Supported::No`).
+The `MPTokensV2` amendment lets an MPT trade on the DEX and in an AMM. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. For `Clawback`, the amendment changes the invariants of `Clawback` ([XLS-82 §2.15](../../XLS-0082-mpt-dex/README.md#215-invariants), rule 6) and makes the MPT balance invariant fail the transaction.
 
 ## 2. Motivation
 
-Without the amendment, some `ValidClawback` checks only log a violation, and no check tests the balance change of an MPT `Clawback`. The amendment makes these checks fail the transaction, and adds the MPT checks.
+Without the amendment, some invariants of `Clawback` do not fail the transaction, and no invariant tests the balance change of an MPT `Clawback`. The amendment makes these checks fail the transaction, and adds the MPT checks.
 
 ## 3. Specification
 
@@ -37,9 +37,7 @@ This changes parent [§3.3.6](../README.md#336-invariants). When `Clawback` succ
    - `Amount` is zero or negative.
    - The `MPTAmount` of that `MPToken` does not decrease by the lesser of `Amount` and the `MPTAmount` before the transaction.
 
-Without `MPTokensV2`, the checks in rules 1 and 2 log a violation and the transaction does not fail, and the checks in rule 3 do not run.
-
-The amendment also makes a `ValidMPTBalanceChanges` violation fail the transaction ([XLS-33 §3.1.8](../../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2), with or without `fixCleanup3_4_0`.
+The amendment also makes a violation of the balance invariant fail the transaction ([XLS-33 §3.1.8](../../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2), with or without `fixCleanup3_4_0`.
 
 ## 4. Rationale
 
