@@ -69,7 +69,7 @@ Adds to parent [§3.3.6](../README.md#336-invariants):
 1. Only `AMMWithdraw`, `AMMClawback`, and `AMMDelete` can delete the `AMM` entry.
 2. `AMMDelete` deletes the `AMM` entry if and only if it returns `tesSUCCESS`, and only if the `LPTokenBalance` was 0.
 3. An `AMMWithdraw` or `AMMClawback` that deletes the `AMM` entry passes the withdrawal rule.
-4. A deleted `AMM` entry has an `Account` field, and the AMM `AccountRoot` that it names does not exist after the transaction. The `ObjectHasPseudoAccount` invariant checker tests this rule.
+4. A deleted `AMM` entry has an `Account` field, and the AMM `AccountRoot` that it names does not exist after the transaction.
 
 These rules fail the transaction even when `fixAMMv1_3` is not enabled.
 

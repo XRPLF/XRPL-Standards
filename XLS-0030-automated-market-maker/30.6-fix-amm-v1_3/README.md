@@ -73,7 +73,7 @@ Adds to parent [§3.10.3.1](../README.md#31031-data-verification): `AuthAccounts
 
 #### 3.4.1. Invariants
 
-The rules in parent [§3.3.6](../README.md#336-invariants) fail the transaction with `tecINVARIANT_FAILED` when they are broken. When the amendment is not enabled, a broken rule is only logged.
+The rules in parent [§3.3.6](../README.md#336-invariants) fail the transaction with `tecINVARIANT_FAILED` when they are broken. When the amendment is not enabled, a broken rule does not fail the transaction.
 
 ## 4. Rationale
 

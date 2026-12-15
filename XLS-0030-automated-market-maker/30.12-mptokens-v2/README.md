@@ -22,7 +22,7 @@ The `MPTokensV2` amendment, specified in [XLS-82](../../XLS-0082-mpt-dex/README.
 - `AMMWithdraw` fails if the withdrawal leaves some, but not all, of the pool balances and the `LPTokenBalance` at zero.
 - The AMM invariants count a change to the AMM account's `MPToken` as a change to the pool.
 
-XLS-82 holds the full specification. This patch lists the parent sections that the amendment changes. All other parent behavior is unchanged. At rippled 3.5.0, `MPTokensV2` is not supported (`Supported::No`).
+XLS-82 holds the full specification. This patch lists the parent sections that the amendment changes. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
