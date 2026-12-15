@@ -338,6 +338,8 @@ The proposal introduces a new transaction type: **`DIDSet`** that can be used to
 3. The `DID` object of `Account` does not exist, and the XRP balance of `Account`, after the fee, is less than the reserve for its `OwnerCount` plus one. (`tecINSUFFICIENT_RESERVE`)
 4. The `DID` object of `Account` does not exist, and the owner directory of `Account` cannot take another entry. (`tecDIR_FULL`)
 
+Internal error: when the transaction creates a `DID` object, it first reads the `AccountRoot` of `Account`. If the `AccountRoot` does not exist, the result is `tefINTERNAL`. This check runs before the reserve check and cannot fail in a consistent ledger.
+
 #### 3.3.4. State Changes
 
 1. If the `DID` object associated with the `Account` does not exist, a successful `DIDSet` transaction creates a new `DID` object with the object ID in [Object Identifier](#321-object-identifier), computed from the Account ID of the `Account`. The new object gets each of `URI`, `DIDDocument`, and `Data` that the transaction has with a non-empty value. The transaction adds the object to the owner directory of `Account` and increments the `OwnerCount` of `Account` by one.
@@ -387,6 +389,8 @@ XRP ledger `DID` object owner or controller MAY want to delete the object. For t
 
 1. The `DID` object of `Account` does not exist. (`tecNO_ENTRY`)
 2. The `DID` object cannot be removed from the owner directory of `Account`. (`tefBAD_LEDGER`) This occurs only if the ledger is corrupt.
+
+Internal error: after the directory removal, the transaction reads the `AccountRoot` of `Account`. If the `AccountRoot` does not exist, the result is `tecINTERNAL`. This cannot fail in a consistent ledger.
 
 #### 3.4.4. State Changes
 
