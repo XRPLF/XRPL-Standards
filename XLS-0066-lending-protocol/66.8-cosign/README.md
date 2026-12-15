@@ -37,4 +37,4 @@ A proposed transaction is stored unsigned, and its signature fields are filled o
 
 ## 5. Security Considerations
 
-The change does not remove the counterparty signature. The completed `LoanSet` must carry a valid `CounterpartySignature` when it is submitted, and `LoanSet::checkSign` verifies it as before. See [XLS-103 §7](../../XLS-0103-onchain-cosigner/README.md#7-security-considerations).
+The change does not remove the counterparty signature. The completed `LoanSet` must carry a valid `CounterpartySignature` when it is submitted, and the server verifies it as before. See [XLS-103 §7](../../XLS-0103-onchain-cosigner/README.md#7-security-considerations).
