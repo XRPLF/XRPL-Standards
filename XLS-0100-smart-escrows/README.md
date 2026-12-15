@@ -194,13 +194,13 @@ The deletion rules of this ledger entry do not change.
 
 This provides better security in case something goes wrong with the `Bytecode`, either due to user error or due to a bug. This restriction may be relaxed in the future.
 
-The `EscrowCreate` checks enforce this rule (`temBAD_EXPIRATION`). No invariant checker tests it, and no invariant checker tests that `Bytecode` does not change after creation.
+The `EscrowCreate` checks enforce this rule (`temBAD_EXPIRATION`).
 
-These invariant checkers apply to every `Escrow` entry, with or without a `Bytecode`. The `SmartEscrow` amendment does not gate them:
+These invariants apply to every `Escrow` entry, with or without a `Bytecode`. The `SmartEscrow` amendment does not gate them:
 
-- `XRPNotCreated` (no gate): the XRP in an XRP escrow counts toward the net XRP change of the transaction, which must equal the fee.
-- `NoZeroEscrow` (no gate for XRP): the escrow `Amount` is more than zero and within the limits of its asset.
-- `SponsorshipOwnerCountsMatch` (applies to entries with a `Sponsor` field, which only the `Sponsor` amendment sets): a sponsored `Escrow` counts as its owner count (see [Reserves](#324-reserves)), and the change in these counts must match the change in `SponsoredOwnerCount` and `SponsoringOwnerCount`.
+- The XRP in an XRP escrow counts toward the net XRP change of the transaction, which must equal the fee.
+- The escrow `Amount` is more than zero and within the limits of its asset. For XRP, no amendment gates this.
+- For an entry with a `Sponsor` field, which only the `Sponsor` amendment sets: a sponsored `Escrow` counts as its owner count (see [Reserves](#324-reserves)), and the change in these counts must match the change in `SponsoredOwnerCount` and `SponsoringOwnerCount`.
 
 `EscrowCreate` and `EscrowFinish` have no transaction-specific invariants.
 
@@ -270,7 +270,7 @@ We propose three additional fields:
 | `BytecodeSizeLimit` | No       | No       | `UInt32`      | Initial value | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).                     |
 | `GasPrice`          | No       | No       | `UInt32`      | Initial value | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000 (1 thousandth of a drop). |
 
-When the `SmartEscrow` amendment is enabled, the `EnableAmendment` pseudo-transaction writes the initial values of the three fields to the `FeeSettings` entry. If a field is absent, the server uses its initial value. A genesis ledger that has the `SmartEscrow` amendment gets the three fields from the server's `[voting]` configuration.
+When the `SmartEscrow` amendment is enabled, the `EnableAmendment` pseudo-transaction writes the initial values of the three fields to the `FeeSettings` entry. If a field is absent, the server uses its initial value.
 
 The voted values have these limits:
 
@@ -299,7 +299,7 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.3.6. Invariants
 
-No invariant check applies to the new fields. The server does not load a ledger whose `FeeSettings` entry has `GasLimit`, `BytecodeSizeLimit`, or `GasPrice` when the `SmartEscrow` amendment is not enabled in that ledger.
+No invariant check applies to the new fields.
 
 #### 3.3.7. RPC Name
 
@@ -638,8 +638,6 @@ Overall, Smart Escrows balance programmability, safety, and simplicity, providin
 ## 5. Security Considerations
 
 The implementation will undergo rigorous testing and security audits to ensure that smart escrow developers cannot edit any other ledger object, and continue to obey all other rules of the XRPL.
-
-The `simulate` RPC charges a higher resource load for an `EscrowCreate` with a `Bytecode` and for an `EscrowFinish` with `Gas`, because these run the WASM engine and pay no gas.
 
 # Appendix
 
