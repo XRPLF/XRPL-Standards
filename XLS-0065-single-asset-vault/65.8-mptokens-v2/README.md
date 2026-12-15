@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-The `MPTokensV2` amendment lets an MPT trade on the DEX and in an AMM, and lets a `Payment` or a `Check` move an MPT across currencies. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. Vault shares are MPTs, so this patch lists the rules that the amendment applies to vault shares. At rippled 3.5.0, `MPTokensV2` is not supported (`Supported::No`).
+The `MPTokensV2` amendment lets an MPT trade on the DEX and in an AMM, and lets a `Payment` or a `Check` move an MPT across currencies. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. Vault shares are MPTs, so this patch lists the rules that the amendment applies to vault shares.
 
 ## 2. Motivation
 
