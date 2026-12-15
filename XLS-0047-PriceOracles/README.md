@@ -167,13 +167,7 @@ A `PriceOracle` with 1 to 5 `PriceData` objects adds 1 to the owner's `OwnerCoun
 
 #### 3.2.6. Invariants
 
-No invariant checker is specific to `PriceOracle`, `OracleSet`, or `OracleDelete`. The transaction-specific invariant checks of `OracleSet` and `OracleDelete` are empty. These general invariant checkers include `PriceOracle` objects:
-
-- `LedgerEntryTypesMatch`: a transaction does not change the `LedgerEntryType` of an object, and does not add an object of a type that is not defined. No amendment gate.
-- `NoModifiedUnmodifiableFields`: a transaction does not change the `LedgerEntryType` or `LedgerIndex` of an existing object. A violation is always logged. It makes the transaction fail only when `LendingProtocol` is enabled.
-- `SponsorshipOwnerCountsMatch`: the owner counts of sponsored objects match the sponsorship counts of the accounts. For a sponsored `PriceOracle` it uses 1 for 1 to 5 `PriceData` objects and 2 for 6 to 10. No transaction can sponsor a `PriceOracle`, so the checker counts 0 for it. No amendment gate.
-
-The other rules in this section, for example the size of `PriceDataSeries` and the reserve count, are enforced by the transactor checks. No invariant checker tests them.
+No invariant is specific to `PriceOracle`, `OracleSet`, or `OracleDelete`. A `PriceOracle` is never sponsored, so no sponsorship count applies to it.
 
 #### 3.2.7. RPC Name
 
@@ -236,7 +230,7 @@ We define a new transaction **OracleSet** for creating or updating a `PriceOracl
 - `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor. On update, a `PriceData` object without `AssetPrice` deletes that token pair from the object. On create, every `PriceData` object must have `AssetPrice`.
 - `Scale` is the price's scaling factor, with a valid range of values {1-20}. The `Scale` field must be omitted when the `Scale` value is 0. An omitted `Scale` field implies a value of 0.
 
-A `PriceData` object that does not have `BaseAsset` or `QuoteAsset`, that has another field, or that has `Scale` set to 0 does not match the `PriceData` format. The server rejects such a transaction when it parses it, before the checks in [Failure Conditions](#333-failure-conditions) run, and no result code applies.
+A `PriceData` object that does not have `BaseAsset` or `QuoteAsset`, that has another field, or that has `Scale` set to 0 does not match the `PriceData` format. Such a transaction is rejected as malformed before the checks in [Failure Conditions](#333-failure-conditions) run.
 
 #### 3.3.2. Transaction Fee
 
@@ -601,7 +595,7 @@ The 10 oracles each have an XRP/USD `PriceData` with `Scale` 1. Their `AssetPric
 
 #### 3.6.5. Example Response
 
-The statistics are the values that the rippled unit tests expect for this data set. `ledger_current_index` and `time` are example values. With `trim` 20, floor(10 × 20 / 100) = 2 prices are trimmed from each end.
+`ledger_current_index` and `time` are example values. With `trim` 20, floor(10 × 20 / 100) = 2 prices are trimmed from each end.
 
     {
       "entire_set" : {

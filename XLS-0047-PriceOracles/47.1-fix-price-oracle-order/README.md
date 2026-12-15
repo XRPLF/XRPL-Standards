@@ -18,7 +18,7 @@ Under the `fixPriceOracleOrder` amendment, `OracleSet` sorts the `PriceDataSerie
 
 ## 2. Motivation
 
-An update builds the `PriceDataSeries` from a map keyed by token pair, so the update result is sorted. A new object kept the transaction order. Thus the first update of an object changed the order of its token pairs, even when the update did not add or delete a pair. A client that reads the array by index got different results before and after that update.
+An update sorts the `PriceDataSeries` by token pair. A new object kept the transaction order. Thus the first update of an object changed the order of its token pairs, even when the update did not add or delete a pair. A client that reads the array by index got different results before and after that update.
 
 ## 3. Specification
 
