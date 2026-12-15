@@ -47,7 +47,7 @@ The design maintains the standard definition of OutstandingAmount (OA) as the su
 - `ConfidentialTransfer` (`featureConfidentialTransfer`): the original amendment. It adds the confidential fields on `MPTokenIssuance` and `MPToken`, the five confidential MPT transactions, and the confidential checks on `MPTokenIssuanceCreate`, `MPTokenIssuanceSet` and `MPTokenAuthorize`. This is the behavior of the parent specification.
 - `fixCleanup3_5_0`, as described in [XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md):
   - the confidential `MPToken` deletion invariant no longer rejects the deletion of an `MPToken` that has only a public balance
-- `ConfidentialMPTKeyRotation` (Draft, not supported at rippled 3.5.0), as described in [XLS-96.2](./96.2-confidential-mpt-key-rotation/README.md):
+- `ConfidentialMPTKeyRotation` (Draft), as described in [XLS-96.2](./96.2-confidential-mpt-key-rotation/README.md):
   - lets the issuer replace `IssuerEncryptionKey` and `AuditorEncryptionKey`, adds the key epoch fields, and rejects a confidential transaction whose mirrors are not current ([XLS-99](../XLS-0099-confidential-mpt-key-rotation/README.md))
 
 The parent specification also uses two earlier amendments. `DynamicMPT` ([XLS-94](../XLS-0094-dynamic-MPT/README.md)) is required for `ImmutableFlags` and to set `tfMPTSetCanHoldConfidentialBalance` in §3.11. It is not required to register keys. `Credentials` ([XLS-70](../XLS-0070-credentials/README.md)) is required for `CredentialIDs` in `ConfidentialMPTSend`.
@@ -132,7 +132,7 @@ The protocol relies on a set of ZKPs to validate confidential transactions witho
   - **Compact Clawback sigma proof (64 bytes)**: Used in `ConfidentialMPTClawback`. Proves the issuer's on-ledger encrypted balance mirror contains the plaintext amount being claimed.
 - **Plaintext–ciphertext equality (deterministic):** In `ConfidentialMPTConvert` and `ConfidentialMPTConvertBack`, the disclosed blinding factor allows validators to verify ciphertexts deterministically without a ZKP.
 - **Range proofs (Bulletproofs):** Prove that confidential amounts and post-transfer balances lie within a valid range, enforcing non-negativity and preventing overspending.
-  - **Aggregated Bulletproof (754 bytes)**: Used in `ConfidentialMPTSend`. Proves both the transfer amount and the remaining balance are in [0, 2^64). The Bulletproof covers the full 64-bit range, and the transactor does not compare the amount with `maxMPTokenAmount` (2^63 − 1). The proof shows that the amount is not more than the sender's balance, and `OutstandingAmount ≤ maxMPTokenAmount` caps that balance, so accepted values lie in [0, 2^63 − 1].
+  - **Aggregated Bulletproof (754 bytes)**: Used in `ConfidentialMPTSend`. Proves both the transfer amount and the remaining balance are in [0, 2^64). The Bulletproof covers the full 64-bit range. The proof shows that the amount is not more than the sender's balance, and `OutstandingAmount ≤ maxMPTokenAmount` caps that balance, so accepted values lie in [0, 2^63 − 1].
   - **Single Bulletproof (688 bytes)**: Used in `ConfidentialMPTConvertBack`. Proves the remaining balance after withdrawal is non-negative.
 
 #### 3.3.5. Delegate Accounts
@@ -240,7 +240,7 @@ In the rules below, `ΔCOA` and `ΔOA` denote a transaction's net change to this
 - Whenever `ΔCOA != 0`, the identity `ΔMPTAmount + ΔCOA = ΔOA` MUST hold.
 - Whenever `ΔCOA = 0` and the transaction is one of the five confidential MPT transaction types, both `ΔMPTAmount = 0` and `ΔOA = 0` MUST hold. Besides `ConfidentialMPTSend` and `ConfidentialMPTMergeInbox`, this case also covers a zero-amount `ConfidentialMPTConvert` submitted purely to register a `HolderEncryptionKey`.
 
-The `ValidConfidentialMPToken` invariant checker enforces these rules and the rules in §3.5.6. It checks only a transaction that succeeds, and it skips an issuance that does not exist after the transaction. The general MPT balance checker (`ValidMPTBalanceChanges`) does not check the five confidential transaction types.
+These rules and the rules in §3.5.6 apply only to a transaction that succeeds, and not to an issuance that does not exist after the transaction. The general MPT balance invariant does not apply to the five confidential transaction types.
 
 #### 3.4.10. RPC Name
 
@@ -411,7 +411,7 @@ The minimum fee is the standard transaction fee plus 9 times the base fee. For a
 7. The holder does not have sufficient public MPT balance to cover the `MPTAmount`. (`tecINSUFFICIENT_FUNDS`)
 8. No `HolderEncryptionKey` is provided in the transaction and the account does not have a registered `HolderEncryptionKey` on ledger. (`tecNO_PERMISSION`)
 9. A public key is provided in the transaction, but the account already has a registered key. (`tecDUPLICATE`)
-10. The `BlindingFactor` fails to reconstruct the provided ciphertexts given the plaintext `MPTAmount`, or the Schnorr `ZKProof` fails to verify the holder's knowledge of the secret key. The ledger verifies both before it returns the result. (`tecBAD_PROOF`)
+10. The `BlindingFactor` fails to reconstruct the provided ciphertexts given the plaintext `MPTAmount`, or the Schnorr `ZKProof` fails to verify the holder's knowledge of the secret key. (`tecBAD_PROOF`)
 
 #### 3.6.5. State Changes
 
@@ -693,7 +693,7 @@ The minimum fee is the standard transaction fee plus 9 times the base fee. For a
 6. The global `ConfidentialOutstandingAmount` is less than the requested `MPTAmount`. (`tecINSUFFICIENT_FUNDS`)
 7. The holder's `MPToken` is locked, or the entire issuance is locked. (`tecLOCKED`)
 8. The issuance requires authorization (`lsfMPTRequireAuth`) and the holder is not authorized (`lsfMPTAuthorized` is not set on the holder's `MPToken`, and the holder is not a member of the issuance's `DomainID`). (`tecNO_AUTH`)
-9. The `BlindingFactor` fails to verify the integrity of the ciphertexts, or the `ZKProof` fails the **compact sigma proof** check or the **Bulletproof range proof** check. The ledger verifies all of them before it returns the result. (`tecBAD_PROOF`)
+9. The `BlindingFactor` fails to verify the integrity of the ciphertexts, or the `ZKProof` fails the **compact sigma proof** check or the **Bulletproof range proof** check. (`tecBAD_PROOF`)
 
 #### 3.9.6. State Changes
 

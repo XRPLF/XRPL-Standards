@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-The `ConfidentialMPTKeyRotation` amendment lets an issuer replace the `IssuerEncryptionKey` and `AuditorEncryptionKey` of an `MPTokenIssuance`, and lets a holder replace or recover its confidential key. [XLS-99](../../XLS-0099-confidential-mpt-key-rotation/README.md) is the full specification. It also adds the transactions `ConfidentialMPTMirrorUpdate`, `ConfidentialMPTHolderKeyUpdate` and `ConfidentialMPTRecoverBalance` ([XLS-99 §3.6](../../XLS-0099-confidential-mpt-key-rotation/README.md#36-transaction-confidentialmptmirrorupdate) to [§3.8](../../XLS-0099-confidential-mpt-key-rotation/README.md#38-transaction-confidentialmptrecoverbalance)). This patch lists only the parts of [XLS-96](../README.md) that the amendment changes. At rippled 3.5.0, `ConfidentialMPTKeyRotation` is not supported (`Supported::No`).
+The `ConfidentialMPTKeyRotation` amendment lets an issuer replace the `IssuerEncryptionKey` and `AuditorEncryptionKey` of an `MPTokenIssuance`, and lets a holder replace or recover its confidential key. [XLS-99](../../XLS-0099-confidential-mpt-key-rotation/README.md) is the full specification. It also adds the transactions `ConfidentialMPTMirrorUpdate`, `ConfidentialMPTHolderKeyUpdate` and `ConfidentialMPTRecoverBalance` ([XLS-99 §3.6](../../XLS-0099-confidential-mpt-key-rotation/README.md#36-transaction-confidentialmptmirrorupdate) to [§3.8](../../XLS-0099-confidential-mpt-key-rotation/README.md#38-transaction-confidentialmptrecoverbalance)). This patch lists only the parts of [XLS-96](../README.md) that the amendment changes.
 
 ## 2. Motivation
 
