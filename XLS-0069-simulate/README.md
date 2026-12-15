@@ -48,14 +48,14 @@ The server does not verify signatures. It does check the signing keys and the si
 
 - If `SigningPubKey` is empty and `Signers` is absent, the server does not do the signature check. It also does not check `SponsorSignature`.
 - If `SigningPubKey` is not empty and `Signers` is absent, the server checks that the key can sign for the signing account. For example, the result is `tefMASTER_DISABLED` if the key is the master key and the master key is disabled.
-- If `Signers` is present, the server checks the signers against the signer list of the signing account. A signer with an empty `SigningPubKey` is checked only by its `Account`. A signer with a key that cannot sign for its `Account` gives a `tef` result, for example `tefBAD_SIGNATURE`.
+- If `Signers` is present, the server checks the signers against the signer list of the signing account. The result is `tefNOT_MULTI_SIGNING` if the account has no signer list, `tefBAD_SIGNATURE` if a signer is not in the list, and `tefBAD_QUORUM` if the weights of the signers are less than the quorum. A signer with an empty `SigningPubKey` is checked as if it used the master key of its `Account`. A signer with a key that cannot sign for its `Account` gives `tefBAD_SIGNATURE`, or `tefMASTER_DISABLED` if the key is a disabled master key.
 - If `SigningPubKey` is not empty and `Signers` is present, the result is `temINVALID`.
 - In the other cases, if [`SponsorSignature`](../XLS-0068-sponsored-fees-and-reserves/README.md#3612-sponsorsignature) is present, the server checks it against the `Sponsor` account before it checks the signing account. It uses the first three rules above. The `temINVALID` rule does not apply to `SponsorSignature`: if `SponsorSignature` has both `SigningPubKey` and `Signers`, the server checks only `Signers`.
 - The server does not change a [`CounterpartySignature`](../XLS-0066-lending-protocol/README.md#3811-counterpartysignature) (`LoanSet`), and does not fill in its fields. It uses the same rules for it as for the top-level fields, including the `temINVALID` rule, and checks it against the counterparty account. A non-empty `TxnSignature` in `CounterpartySignature` gives `temINVALID`, not an RPC error. An empty `CounterpartySignature` object is accepted.
 - When `fixCleanup3_5_0` is enabled, a `SponsorSignature` or `CounterpartySignature` that has `Signers` and an empty `SigningPubKey` gives `temBAD_SIGNATURE` ([XLS-68.2 §3.1.1](../XLS-0068-sponsored-fees-and-reserves/68.2-fix-cleanup-3_5_0/README.md#311-failure-conditions), [XLS-66.6 §3.3.1](../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md#331-failure-conditions)). This rule applies only to these inner objects, not to the top-level fields, and not in a `Batch` inner transaction. A client must leave `SigningPubKey` out of a multi-signed `SponsorSignature` or `CounterpartySignature`.
 - If the signing account is a pseudo-account, the result is `tefBAD_AUTH`, also if `SigningPubKey` is empty, when one of the amendments in [XLS-64 §3.2.1](../XLS-0064-pseudo-account/README.md#321-signing) is enabled.
 
-The server also does the usual key format checks. For example, a `SigningPubKey` that is not a valid public key gives `temBAD_SIGNATURE`.
+The server also does the usual key format checks, on the `SigningPubKey` of the transaction, of each `Signers` entry, and of `SponsorSignature` and `CounterpartySignature`. A `SigningPubKey` that is not empty and is not a valid public key gives `temBAD_SIGNATURE`. When `fixCleanup3_5_0` is enabled, a weak Ed25519 key (one of the known invalid point encodings) also gives `temBAD_SIGNATURE`.
 
 The server returns these results in `engine_result`. They are not RPC errors.
 
@@ -89,7 +89,7 @@ The server applies the transaction to a copy of the current open ledger, in dry-
 
 The server runs the same checks as `submit` (preflight, preclaim, and the transactor), except for the signature rules in §2.1.1. In `LoanSet` with a `CounterpartySignature`, preflight also does not check that `LoanBrokerID` is not zero. The server also runs the invariant checks, so the result can be `tecINVARIANT_FAILED` or `tefINVARIANT_FAILED`.
 
-If preflight fails, the result is the preflight result. Otherwise, if the transaction cannot go directly into the open ledger, the result is `telCAN_NOT_QUEUE`. For example, this occurs if `Account` does not exist in the open ledger, if `Sequence` is not the current `Sequence` of `Account`, or if `Fee` is less than the fee that the open ledger requires.
+If preflight fails, the result is the preflight result. Otherwise, if the transaction cannot go directly into the open ledger, the result is `telCAN_NOT_QUEUE`. For example, this occurs if `Account` does not exist in the open ledger, if the transaction uses `Sequence` and `Sequence` is not the current `Sequence` of `Account` (a transaction with a `TicketSequence` does not have this condition), or if `Fee` is less than the fee that the open ledger requires.
 
 The server does not simulate these transactions:
 
