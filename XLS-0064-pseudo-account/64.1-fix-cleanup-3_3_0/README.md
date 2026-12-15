@@ -119,11 +119,7 @@ The reference implementation tests IOU and MPT deposits and withdrawals for AMMs
 
 ## 7. Reference Implementation
 
-- [XRPLF/rippled#7382](https://github.com/XRPLF/rippled/pull/7382): common freeze checks and MPT authorization order.
-- [XRPLF/rippled#7445](https://github.com/XRPLF/rippled/pull/7445): invariant that the pseudo-account is deleted with its object.
-- Commit [d569f7db9e5](https://github.com/XRPLF/rippled/commit/d569f7db9e5869df2cfa7d365275ac25ef2852b2): `CredentialCreate` refuses a pseudo-account `Subject`.
-- Commit [a12ab0496cb](https://github.com/XRPLF/rippled/commit/a12ab0496cb450fa6ea235a612cd15d2dc4937bc): `DepositPreauth` refuses a pseudo-account `Authorize`.
-- [XRPLF/rippled#6446](https://github.com/XRPLF/rippled/pull/6446): `fixCleanup3_3_0` as a gate of the early `tefBAD_AUTH` check.
+See the `implementation` field in the preamble.
 
 ## 8. Security Considerations
 

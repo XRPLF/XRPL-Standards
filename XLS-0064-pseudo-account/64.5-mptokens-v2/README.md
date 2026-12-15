@@ -15,7 +15,7 @@
 
 ## 1. Abstract
 
-The `MPTokensV2` amendment adds Multi-Purpose Token (MPT) support to the DEX. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. This patch lists only the parent [XLS-64](../README.md) sections that `MPTokensV2` changes. At rippled 3.5.0, `MPTokensV2` is not supported (`Supported::No`).
+The `MPTokensV2` amendment adds Multi-Purpose Token (MPT) support to the DEX. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. This patch lists only the parent [XLS-64](../README.md) sections that `MPTokensV2` changes.
 
 ## 2. Motivation
 

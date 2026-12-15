@@ -48,10 +48,7 @@ These later amendments change pseudo-accounts:
   - treats a pseudo-account as authorized on an existing trust line for an issuer that requires authorization.
 - `fixCleanup3_5_0`, as described in [XLS-64.4](./64.4-fix-cleanup-3_5_0/README.md):
   - limits the entries a pseudo-account may own to those of its own AMM, Vault or LoanBroker.
-
-This amendment is not yet supported. It changes pseudo-accounts as described in a Draft patch:
-
-- `MPTokensV2`, as described in [XLS-64.5](./64.5-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md):
+- `MPTokensV2` (Draft), as described in [XLS-64.5](./64.5-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md):
   - also enables the MPT authorization exemption of §3.2.3, and makes the MPT transfer invariant fail the transaction.
 
 Two more amendments are each one of several gates on a common rule. They have no patch of their own:
@@ -204,12 +201,12 @@ Invariants 1 to 5 are checked for every `AccountRoot` that a transaction creates
 5. `Sponsor`: the `Sponsor`, `SponsoredOwnerCount`, `SponsoringOwnerCount` and `SponsoringAccountCount` fields must not be set. See [XLS-64.2](./64.2-sponsor/README.md).
 6. `fixCleanup3_5_0`: Every entry a transaction adds to the pseudo-account's owner directory belongs to the AMM, Vault or LoanBroker the pseudo-account was created for. See [XLS-64.4](./64.4-fix-cleanup-3_5_0/README.md).
 
-`SingleAssetVault`: a transaction that breaks invariants 1 to 5 fails. Before `SingleAssetVault` is enabled, the failure is logged and the transaction result does not change.
+`SingleAssetVault`: a transaction that breaks invariants 1 to 5 fails.
 
 The following invariants apply when a pseudo-account is created or deleted:
 
 7. `SingleAssetVault` or `LendingProtocol`: only `AMMCreate`, `VaultCreate` and `LoanBrokerSet` can create a pseudo-account. A new pseudo-account has `Sequence` set to `0`, and its `Flags` are exactly `lsfDisableMaster`, `lsfDefaultRipple` and `lsfDepositAuth`.
-8. `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault` or `LendingProtocol`: a transaction must not delete a pseudo-account while the object that its `<Object>ID` field identifies still exists. The same checker applies to every deleted `AccountRoot`, and also requires a zero `Balance`, a zero `OwnerCount`, no sponsorship fields, and no remaining entry that the account ID addresses directly. When none of these amendments is enabled, the failure is logged and the transaction result does not change.
+8. `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault` or `LendingProtocol`: a transaction must not delete a pseudo-account while the object that its `<Object>ID` field identifies still exists.
 9. `fixCleanup3_3_0`: a transaction that deletes an `AMM`, `Vault` or `LoanBroker` must also delete its pseudo-account. See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
 10. Only the transactions in §3.1.6 can delete a pseudo-account. `AMMDelete`, `VaultDelete` and `LoanBrokerDelete` must delete exactly one `AccountRoot` when they succeed. `AMMWithdraw` and `AMMClawback` may delete one. Any other deletion of an `AccountRoot`, except by `AccountDelete`, fails. This invariant has no amendment gate.
 
@@ -249,7 +246,7 @@ A pseudo-account field is written only when the amendment of its object is enabl
 A pseudo-account cannot sign a transaction, because it has no enabled key.
 
 - `LendingProtocol`, `BatchV1_1` or `fixCleanup3_3_0`: when any one of these amendments is enabled, the signature check for a pseudo-account fails with `tefBAD_AUTH` before the keys are examined. This includes a pseudo-account in `BatchSigners` ([XLS-56 §2.2.4.2](../XLS-0056-batch/README.md#2242-protocol-level-failures)).
-- When none of the three is enabled, the normal key checks reject the signature, because the master key is disabled, no regular key is set, and a pseudo-account has no signer list. A signature with the master key fails with `tefMASTER_DISABLED`. A signature with any other key fails with `tefBAD_AUTH`. A multi-signature fails with `tefNOT_MULTI_SIGNING`.
+- When none of the three is enabled, the normal key checks reject the signature: `tefMASTER_DISABLED` for the master key, `tefBAD_AUTH` for any other key, and `tefNOT_MULTI_SIGNING` for a multi-signature.
 
 The early check applies to every account whose signature is checked: the `Account` of the transaction, each account in `BatchSigners`, and a `Sponsor` that co-signs ([XLS-68 §3.6.3.1.2](../XLS-0068-sponsored-fees-and-reserves/README.md#36312-protocol-level-failures)).
 
@@ -286,9 +283,9 @@ The transactions of the protocol that owns a pseudo-account move assets into and
 
 #### 3.2.3. Authorization
 
-`SingleAssetVault` or `MPTokensV2`: a pseudo-account is authorized for every MPT it holds. This includes Vault shares whose underlying asset requires authorization. Item 9 of §3.2.2 prevents the issuer from removing that authorization. Before `fixCleanup3_3_0`, the exemption applies only after the underlying-asset, `DomainID` and `MPToken` checks pass, and a failed `DomainID` check is ignored if the pseudo-account has an `MPToken`. See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
+`SingleAssetVault` or `MPTokensV2`: a pseudo-account is authorized for every MPT it holds. This includes Vault shares whose underlying asset requires authorization. Item 9 of §3.2.2 prevents the issuer from removing that authorization. `fixCleanup3_3_0` changes the order of the checks. See [XLS-64.1](./64.1-fix-cleanup-3_3_0/README.md).
 
-The MPT transfer invariant also treats a pseudo-account as authorized for every MPT. That invariant fails the transaction only when `fixCleanup3_4_0` is enabled. Otherwise it logs the failure.
+The MPT transfer invariant also treats a pseudo-account as authorized for every MPT. That invariant fails the transaction only when `fixCleanup3_4_0` is enabled.
 
 For an IOU whose issuer requires authorization, see [XLS-64.3](./64.3-fix-cleanup-3_4_0/README.md) (`fixCleanup3_4_0`).
 
