@@ -73,9 +73,21 @@ The destination is checked for a deep freeze rather than a regular freeze, becau
 
 This changes the order of the check in parent §3.2.3.
 
-When the amendment is enabled, a pseudo-account is authorized for an MPT immediately after the issuer check. The authorization of the underlying asset of a Vault share, the `DomainID` of the issuance, and the `MPToken` of the pseudo-account are not checked.
+The rules of this section apply when `SingleAssetVault` or `MPTokensV2` is enabled. Without both, a pseudo-account has no exemption.
 
-When the amendment is not enabled and `SingleAssetVault` is enabled, the pseudo-account exemption applies only after those checks pass. A failed `DomainID` check is ignored if the pseudo-account has an `MPToken`. A strong authorization check can therefore fail for a pseudo-account that has no `MPToken`, or that does not hold the underlying asset of a Vault share that requires authorization.
+When the amendment is enabled, the checks run in this order:
+
+1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+2. The account is the issuer. The check passes.
+3. The account is a pseudo-account. The check passes. The checks below are not run: the authorization of the underlying asset of a Vault share, the `MPToken` of the pseudo-account, and the `DomainID` of the issuance.
+
+When the amendment is not enabled, the pseudo-account exemption comes after these checks:
+
+1. `SingleAssetVault` is enabled and the issuer is a Vault pseudo-account: the account must be authorized for `Vault.Asset`. For an `IOU` with a strong check, a missing trust line gives `tecNO_LINE`. If the `IOU` issuer has `lsfRequireAuth` set, a missing trust line gives `tecNO_LINE`, and a trust line that is not authorized gives `tecNO_AUTH` unless `fixCleanup3_4_0` is enabled and the account is a pseudo-account. For an `MPT`, the check for the `MPT` authorization runs again on the underlying issuance.
+2. The account has no `MPToken`. (`tecNO_AUTH`) This applies to a strong or legacy check, which includes a `Payment`.
+3. The issuance has a `DomainID`. If the account has a valid credential for the domain, the check passes. If the credential check fails and the account has no `MPToken`, the check fails with the code of the credential check (`tecNO_AUTH`, `tecOBJECT_NOT_FOUND`, `tecEXPIRED` or `tefINTERNAL`). If the credential check fails and the account has an `MPToken`, the failure is ignored.
+
+If the checks pass, the pseudo-account passes. A pseudo-account can therefore fail with `tecNO_LINE` or `tecNO_AUTH` for a Vault share, or when it has no `MPToken`.
 
 #### 3.1.3. Invariants
 

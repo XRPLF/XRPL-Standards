@@ -20,7 +20,7 @@ This patch changes the parent [XLS-64](../README.md) Invariants section only. Al
 
 ## 2. Motivation
 
-A pseudo-account cannot sign transactions. An entry linked into its owner directory can therefore be removed only by the protocol that owns the pseudo-account. If a transaction links any other entry, such as a trust line or an offer that the protocol does not manage, nothing can ever remove it. The entry pins the owner directory, and the AMM, Vault or LoanBroker that owns the pseudo-account can no longer be deleted.
+A pseudo-account cannot sign transactions. The pseudo-account cannot remove an entry in its owner directory itself. The protocol that owns the pseudo-account can remove its own entries. If a transaction links any other entry, such as a trust line or an offer that the protocol does not manage, the protocol never removes it. Another party to the entry can still remove some entries, for example the issuer of a credential. The entry pins the owner directory, and the AMM, Vault or LoanBroker that owns the pseudo-account can no longer be deleted.
 
 ## 3. Specification
 
