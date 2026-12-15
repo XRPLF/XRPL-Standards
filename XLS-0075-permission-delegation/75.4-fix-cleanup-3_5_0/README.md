@@ -33,7 +33,7 @@ No fields are added or removed.
 Add to parent [§3.1.6](../README.md#316-invariants):
 
 - Without `fixCleanup3_5_0`: what a pseudo-account owns is not checked.
-- With `fixCleanup3_5_0`: the `ValidPseudoAccounts` invariant checker fails the transaction (`tecINVARIANT_FAILED`) if a pseudo-account owner directory gets a link to an object that does not belong to its AMM, Vault, or LoanBroker. A `Delegate` object is never such an object. `DelegateSet` already rejects a pseudo-account as `Authorize` (`tecPSEUDO_ACCOUNT`), so the transactor checks enforce this rule first.
+- With `fixCleanup3_5_0`: the transaction fails (`tecINVARIANT_FAILED`) if a `Delegate` object is linked into the owner directory of a pseudo-account. `DelegateSet` already rejects a pseudo-account as `Authorize` (`tecPSEUDO_ACCOUNT`), so no valid transaction reaches this case.
 
 ## 4. Rationale
 

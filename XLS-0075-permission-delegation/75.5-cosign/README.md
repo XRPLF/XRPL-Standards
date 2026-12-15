@@ -17,8 +17,6 @@
 
 The `Cosign` amendment, specified in [XLS-103](../../XLS-0103-onchain-cosigner/README.md), adds the `TransactionProposalCreate` and `TransactionProposalCancel` transactions. Neither transaction is delegable. This patch adds them to the list of non-delegable transactions in the parent [XLS-75](../README.md). The full rules are in [XLS-103 §3.3.1](../../XLS-0103-onchain-cosigner/README.md#331-fields) and [XLS-103 §3.5.1](../../XLS-0103-onchain-cosigner/README.md#351-fields). This patch does not repeat them.
 
-`Cosign` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 The parent states that all transaction types that it does not list as non-delegable are delegable. The `Cosign` transactions are not delegable, so the list must include them.

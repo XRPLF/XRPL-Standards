@@ -17,8 +17,6 @@
 
 The `ConfidentialMPTKeyRotation` amendment, specified in [XLS-99](../../XLS-0099-confidential-mpt-key-rotation/README.md), adds the `ConfidentialMPTMirrorUpdate` and `ConfidentialMPTHolderKeyUpdate` transactions. `ConfidentialMPTMirrorUpdate` is delegable. `ConfidentialMPTHolderKeyUpdate` is not delegable. This patch states the change to the non-delegable list in the parent [XLS-75](../README.md). The full rules are in [XLS-99 §3.13](../../XLS-0099-confidential-mpt-key-rotation/README.md#313-permission-confidentialmptmirrorupdate) and [XLS-99 §3.14](../../XLS-0099-confidential-mpt-key-rotation/README.md#314-permission-confidentialmptholderkeyupdate). This patch does not repeat them.
 
-`ConfidentialMPTKeyRotation` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 The parent states that all transaction types that it does not list as non-delegable are delegable. `ConfidentialMPTHolderKeyUpdate` registers a holder encryption key, so it must not be delegable, the same as `ConfidentialMPTConvert`.

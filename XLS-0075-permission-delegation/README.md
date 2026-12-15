@@ -45,10 +45,10 @@ The full set of available permissions is listed in [XLS-74 §3.2](../XLS-0074-ac
 - `fixCleanup3_4_0`, as described in [XLS-75.3](./75.3-fix-cleanup-3_4_0/README.md):
   - a delegated trust line `Payment` that uses only `PaymentBurn` fails with `terNO_DELEGATE_PERMISSION` if `Amount` is more than the balance that `Account` holds
 - `fixCleanup3_5_0`, as described in [XLS-75.4](./75.4-fix-cleanup-3_5_0/README.md):
-  - the `ValidPseudoAccounts` invariant stops a pseudo-account from owning a `Delegate` object
-- `Cosign` (`Supported::No`, not enabled on any network), as described in [XLS-75.5](./75.5-cosign/README.md) (Draft):
+  - a transaction cannot add a `Delegate` object to the owner directory of a pseudo-account
+- `Cosign` (Draft), as described in [XLS-75.5](./75.5-cosign/README.md):
   - `TransactionProposalCreate` and `TransactionProposalCancel` are not delegable. The full specification is [XLS-103 §3.3.1](../XLS-0103-onchain-cosigner/README.md#331-fields) and [§3.5.1](../XLS-0103-onchain-cosigner/README.md#351-fields).
-- `ConfidentialMPTKeyRotation` (`Supported::No`, not enabled on any network), as described in [XLS-75.6](./75.6-confidential-mpt-key-rotation/README.md) (Draft):
+- `ConfidentialMPTKeyRotation` (Draft), as described in [XLS-75.6](./75.6-confidential-mpt-key-rotation/README.md):
   - `ConfidentialMPTMirrorUpdate` is delegable, and `ConfidentialMPTHolderKeyUpdate` is not delegable. The full specification is [XLS-99 §3.13](../XLS-0099-confidential-mpt-key-rotation/README.md#313-permission-confidentialmptmirrorupdate) and [§3.14](../XLS-0099-confidential-mpt-key-rotation/README.md#314-permission-confidentialmptholderkeyupdate).
 
 ## 3. Specification
@@ -127,12 +127,7 @@ The `Delegate` object is not a [deletion blocker](https://xrpl.org/docs/concepts
 
 1. An account should never be able to send a transaction on behalf of another account without a valid `Delegate` object.
 
-The permission checks in [Failure Conditions](#333-failure-conditions) enforce this rule. No invariant checker tests it, and `DelegateSet` has no invariant checker of its own. These general invariant checkers also apply to `Delegate` objects:
-
-- `LedgerEntryTypesMatch`: a modified entry keeps its `LedgerEntryType`, and each new entry has a known type.
-- `AccountRootsDeletedClean`: after `AccountDelete`, the deleted account has no owner directory left, so no `Delegate` object links to it.
-- `SponsorshipOwnerCountsMatch` (with `Sponsor`): the owner counts of the sponsor and the `Account` match the sponsored `Delegate` objects (see [XLS-75.2](./75.2-sponsor/README.md)).
-- `ValidPseudoAccounts` (with `fixCleanup3_5_0`): the transaction cannot add a `Delegate` object to the owner directory of a pseudo-account (see [XLS-75.4](./75.4-fix-cleanup-3_5_0/README.md)).
+The permission checks in [Failure Conditions](#333-failure-conditions) enforce this rule. With `fixCleanup3_5_0`, a transaction cannot add a `Delegate` object to the owner directory of a pseudo-account (see [XLS-75.4](./75.4-fix-cleanup-3_5_0/README.md)).
 
 #### 3.1.7. RPC Name
 
@@ -308,7 +303,7 @@ The delegate will pay the fees on the transaction, to prevent a delegate from dr
 
 A transaction with a `Delegate` field cannot be held in the transaction queue. If the open ledger does not accept it, it fails with `telCAN_NOT_QUEUE`.
 
-When the `sign` and `submit` RPCs sign a delegated transaction with a single key, and the request is not `offline`, they check the key against the `Delegate` account, not the `Account`. The key must be the master key of the `Delegate` (if not disabled) or its regular key. If `Delegate` is not a valid address, they fail with `srcActMalformed`. If the `Delegate` account does not exist in the open ledger, they fail with `delegateActNotFound`. If the key does not match, they fail with `badSecret` or `masterDisabled`.
+When the `sign` and `submit` RPCs sign a delegated transaction with a single key, and the request is not `offline`, they check the key against the `Delegate` account, not the `Account`. They fail with `srcActMalformed` if `Delegate` is not a valid address, `delegateActNotFound` if the `Delegate` account does not exist in the open ledger, and `badSecret` or `masterDisabled` if the key is not the master key (if enabled) or the regular key of the `Delegate`.
 
 ##### 3.3.1.2. Granular Permission Checks
 
@@ -340,7 +335,7 @@ The fee for transactions does not change. The `Delegate` account pays it (see [`
 4. The `Delegate` holds a granular permission for this tx type, but the transaction includes a field not permitted by the held granular permission(s). (`terNO_DELEGATE_PERMISSION`)
 5. The transaction fails the semantic checks of the held granular permission(s) (see [Granular Permission Checks](#3312-granular-permission-checks)). (`terNO_DELEGATE_PERMISSION`)
 6. The signature does not authorize the `Delegate` account: it is not the master key (if enabled) or the regular key of the `Delegate`, and not a quorum of its signer list. (`tefBAD_AUTH`, `tefMASTER_DISABLED`, or another `tef` code of the standard signature check)
-7. The `Delegate` account does not exist. This can happen only for a `Delegate` object that has no `DestinationNode`: `AccountDelete` removes each `Delegate` object that is in the owner directory of the deleted account, and `DelegateSet` always sets `DestinationNode` (see [§3.1.3](#313-ownership)). (`terNO_ACCOUNT`)
+7. The `Delegate` account does not exist. This can happen only for a `Delegate` object that has no `DestinationNode` (see [§3.1.3](#313-ownership)). (`terNO_ACCOUNT`)
 8. The XRP balance of the `Delegate` account is less than the `Fee`, and the ledger is open or the balance is zero. The reserve does not count. The transaction is not applied and can be retried. (`terINSUF_FEE_B`)
 9. The XRP balance of the `Delegate` account is less than the `Fee`, the ledger is closed, and the balance is more than zero. The transaction claims a fee. (`tecINSUFF_FEE`)
 
@@ -693,8 +688,3 @@ Note that this transaction will fail if:
 - The trustline with Holden doesn't exist.
 - `LimitAmount` is not equal to Isaac's current limit on the trustline (here, `0`).
 - Kylie tries to change any trustline setting that isn't just the `tfSetfAuth` flag.
-
-## Appendix C: rippled Implementation Notes
-
-- The amendment that enables this feature is `PermissionDelegationV1_1`. It replaces the `PermissionDelegation` and `fixDelegateV1_1` amendments.
-- The flags and fields that each granular permission permits are listed as `allowedFlags` and `allowedFields` in `permissions.macro`.
