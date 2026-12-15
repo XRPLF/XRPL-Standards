@@ -113,12 +113,12 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.1.6. Invariants
 
-1. `DynamicMPT`: no transaction clears a bit of `ImmutableFlags`. Only `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` write the field, and `MPTokenIssuanceSet` only adds bits (see [State Changes](#336-state-changes)). The transactor checks enforce this. No invariant checker tests it.
-2. `DynamicMPT`: a field or MPT issuance flag whose bit is set in `ImmutableFlags` is not changed by `MPTokenIssuanceSet`. The checks in [Failure Conditions](#334-failure-conditions) enforce this. No invariant checker tests it.
+1. `DynamicMPT`: no transaction clears a bit of `ImmutableFlags`. Only `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` write the field, and `MPTokenIssuanceSet` only adds bits (see [State Changes](#336-state-changes)).
+2. `DynamicMPT`: a field or MPT issuance flag whose bit is set in `ImmutableFlags` is not changed by `MPTokenIssuanceSet`. The checks in [Failure Conditions](#334-failure-conditions) enforce this.
 
 Under `fixCleanup3_5_0`, the issuance flags invariant of [XLS-33.8 §3.2.2](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_5_0/README.md#322-invariants) applies.
 
-No invariant checker reads `ImmutableFlags`, `MPTokenMetadata` or `TransferFee`. The `MPTokenIssuance` and `MPToken` invariants of XLS-33 ([§3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants) and [§3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants)) also apply. For example, a successful `MPTokenIssuanceSet` creates and deletes no `MPTokenIssuance` and no `MPToken`.
+The `MPTokenIssuance` and `MPToken` invariants of XLS-33 ([§3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants) and [§3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants)) also apply. For example, a successful `MPTokenIssuanceSet` creates and deletes no `MPTokenIssuance` and no `MPToken`.
 
 #### 3.1.7. RPC Name
 
