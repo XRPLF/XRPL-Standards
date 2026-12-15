@@ -264,11 +264,11 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/ledger-data/led
 
 We propose three additional fields:
 
-| Field Name          | Constant | Required | Internal Type | Default Value | Description                                                                                                     |
-| ------------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GasLimit`          | No       | No       | `UInt32`      | Initial value | The maximum amount of gas that one extension can execute. The initial value is 100,000.                         |
-| `BytecodeSizeLimit` | No       | No       | `UInt32`      | Initial value | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).                     |
-| `GasPrice`          | No       | No       | `UInt32`      | Initial value | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000 (1 thousandth of a drop). |
+| Field Name          | Constant | Required | Internal Type | Default Value | Description                                                                                         |
+| ------------------- | -------- | -------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------- |
+| `GasLimit`          | No       | No       | `UInt32`      | Initial value | The maximum amount of gas that one extension can execute. The initial value is 1,000,000.           |
+| `BytecodeSizeLimit` | No       | No       | `UInt32`      | Initial value | The maximum size, in bytes, that an extension can be. The initial value is 100,000 (100kb).         |
+| `GasPrice`          | No       | No       | `UInt32`      | Initial value | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1,000,000 (1 drop). |
 
 When the `SmartEscrow` amendment is enabled, the `EnableAmendment` pseudo-transaction writes the initial values of the three fields to the `FeeSettings` entry. If a field is absent, the server uses its initial value. A genesis ledger that has the `SmartEscrow` amendment gets the three fields from the server's `[voting]` configuration.
 
@@ -411,7 +411,7 @@ Conditions 1 to 4 run after the existing destination and token checks (`tecNO_DS
 There are no additional state changes, other than adding the new fields to the `Escrow` object.
 
 1. `Bytecode` and `Data` are copied from the transaction to the `Escrow` entry.
-2. The `OwnerCount` of the account increases by the owner count of the `Escrow` (see [Reserves](#324-reserves)). If a sponsor pays the reserve, the account's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also increase by that number.
+2. The `OwnerCount` of the account increases by the owner count of the `Escrow` (see [Reserves](#324-reserves)). If a sponsor pays the reserve, the account's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also increase by that number. If a `Sponsorship` entry exists between the sponsor and the account, its `RemainingOwnerCount` decreases by that number.
 
 #### 3.4.5. Example JSON
 
@@ -493,7 +493,7 @@ When the `SmartEscrow` amendment is enabled, the existing check that the `Escrow
 
 There are no additional state changes.
 
-1. If the transaction succeeds, the `OwnerCount` of the escrow owner decreases by the owner count of the `Escrow` (see [Reserves](#324-reserves)). If a sponsor pays the reserve, the owner's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also decrease by that number.
+1. If the transaction succeeds, the `OwnerCount` of the escrow owner decreases by the owner count of the `Escrow` (see [Reserves](#324-reserves)). If a sponsor pays the reserve, the owner's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also decrease by that number. The `RemainingOwnerCount` of a `Sponsorship` entry does not change.
 2. If the transaction fails with `tecBYTECODE_REJECTED`, and the `Bytecode` set new data, the new data is written to the `Data` field of the `Escrow`. The `Escrow` is not deleted. For all other failures, including `tecOUT_OF_GAS`, `tecFAILED_PROCESSING`, and `tecINTERNAL`, `Data` does not change.
 
 #### 3.5.5. Metadata Fields
@@ -559,11 +559,11 @@ As a reference, [here](https://xrpl.org/docs/references/protocol/transactions/ps
 
 We propose three additional fields:
 
-| Field Name          | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                 |
-| ------------------- | ----------- | --------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GasLimit`          | Conditional | `number`  | `UInt32`      | N/A           | The maximum amount of gas that one extension can execute. The initial value is 100,000. Required when `SmartEscrow` is enabled; forbidden otherwise.                        |
-| `BytecodeSizeLimit` | Conditional | `number`  | `UInt32`      | N/A           | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb). Required when `SmartEscrow` is enabled; forbidden otherwise.                     |
-| `GasPrice`          | Conditional | `number`  | `UInt32`      | N/A           | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000 (1 thousandth of a drop). Required when `SmartEscrow` is enabled; forbidden otherwise. |
+| Field Name          | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                                                    |
+| ------------------- | ----------- | --------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GasLimit`          | Conditional | `number`  | `UInt32`      | N/A           | The maximum amount of gas that one extension can execute. The initial value is 1,000,000. Required when `SmartEscrow` is enabled; forbidden otherwise.         |
+| `BytecodeSizeLimit` | Conditional | `number`  | `UInt32`      | N/A           | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb). Required when `SmartEscrow` is enabled; forbidden otherwise.        |
+| `GasPrice`          | Conditional | `number`  | `UInt32`      | N/A           | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000000 (1 drop). Required when `SmartEscrow` is enabled; forbidden otherwise. |
 
 Validators vote on the three values in the same way as on the other fee values. When the `SmartEscrow` amendment is enabled, a validation includes each of `GasLimit`, `BytecodeSizeLimit`, and `GasPrice` whose configured value is different from the current value. The `[voting]` configuration section sets them with `gas_limit`, `bytecode_size_limit`, and `gas_price`. A vote outside the limits in [`FeeSettings`](#332-fields) counts as a vote for the current value. When the `SmartEscrow` amendment is enabled, a `SetFee` transaction includes all three fields.
 
