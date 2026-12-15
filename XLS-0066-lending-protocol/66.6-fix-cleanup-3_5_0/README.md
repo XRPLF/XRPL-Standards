@@ -65,14 +65,14 @@ When `fixCleanup3_5_0` is enabled, the following checks are added to parent §3.
 
 #### 3.4.1. Failure Conditions
 
-Parent §3.4.3.2 check 7: when `fixCleanup3_5_0` is enabled and `LoanBroker.CoverAvailable > 0`, the following run before parent check 5:
+Parent §3.4.3.2 check 7: when `fixCleanup3_5_0` is enabled and `LoanBroker.CoverAvailable > 0`, the following run before parent check 5. None of these checks fails if the asset is `XRP` or if the owner is the issuer of the asset. The checks are:
 
 - The asset cannot be transferred from the broker _pseudo-account_ to the owner. `lsfMPTCanTransfer` is not checked.
   1. For MPTs, the `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
   2. For IOUs, rippling is disabled on both trust lines. (`terNO_RIPPLE`)
 - The owner is not authorized to hold the asset. A missing holding passes this check unless authorization is required.
   1. For IOUs, the `Issuer` requires authorization and the owner has no trust line (`tecNO_LINE`), or its trust line is not authorized (`tecNO_AUTH`).
-  2. For MPTs, the `MPTokenIssuance` requires authorization and the owner's `MPToken` is missing or not authorized. (`tecNO_AUTH`)
+  2. For MPTs, the `MPTokenIssuance` requires authorization and the owner's `MPToken` is missing or not authorized. (`tecNO_AUTH`) If the `MPTokenIssuance` has a `DomainID`, a valid credential of the owner authorizes the owner ([XLS-90 §3](../../XLS-0090-multi-purpose-token-domain/README.md#3-specification)). Without a valid credential and without an `MPToken`, the result is the domain result: `tecOBJECT_NOT_FOUND` if the domain does not exist, `tecEXPIRED` if a matching credential is expired, otherwise `tecNO_AUTH`.
 - The owner has no holding of the asset, and a holding cannot be added.
   1. For IOUs, the `Issuer` account does not exist (`terNO_ACCOUNT`), or it does not have `lsfDefaultRipple` set (`terNO_RIPPLE`).
   2. For MPTs, the `MPTokenIssuance` does not have `lsfMPTCanTransfer` set. (`tecNO_AUTH`)
@@ -84,7 +84,7 @@ When `fixCleanup3_5_0` is not enabled, check 7 does not apply.
 When `fixCleanup3_5_0` is enabled, parent §3.4.4 changes as follows:
 
 - Step 7 (decrement the owner's `OwnerCount` by 2) runs before step 3.
-- Before step 3, if `LoanBroker.CoverAvailable > 0` and the owner has no holding of the asset, a holding is created for the owner. The owner's reserve is checked against its balance before the transaction fee.
+- Before step 3, if `LoanBroker.CoverAvailable > 0` and the owner has no holding of the asset, a holding is created for the owner. The owner's reserve is checked against its balance before the transaction fee. If the balance is too low, the result is `tecNO_LINE_INSUF_RESERVE` for an IOU and `tecINSUFFICIENT_RESERVE` for an MPT. For an MPT, the reserve is checked only if the owner has at least two owned objects at this point (after step 7), as for any `MPToken` creation.
 
 When `fixCleanup3_5_0` is not enabled, step 7 runs after the broker _pseudo-account_ is deleted, and no holding is created; a payout of an MPT to an owner without an `MPToken` fails.
 
