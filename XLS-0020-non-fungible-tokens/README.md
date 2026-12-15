@@ -703,7 +703,7 @@ This transaction uses the standard transaction fee.
 5. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the `Amount` is frozen for the issuer of the **`NFToken`** (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of the **`NFToken`** issuer). This check has no exemption for the IOU issuer: a global freeze fails it even when the **`NFToken`** issuer is the issuer of the `Amount`. (`tecFROZEN`)
 6. `Account` is not the issuer of the **`NFToken`** or its `NFTokenMinter`, and the **`NFToken`** does not have `lsfTransferable`. (`tefNFTOKEN_IS_NOT_TRANSFERABLE`)
 7. The `Amount` asset is frozen for `Account` (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of `Account`). With `fixCleanup3_4_0`, this check does not apply if `Account` is the issuer of the `Amount`, see [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md). (`tecFROZEN`)
-8. The offer is to buy a token and `Account` has no funds of the `Amount` asset. (`tecUNFUNDED_OFFER`)
+8. The offer is to buy a token and `Account` has no funds of the `Amount` asset (see [§3.6.4.2](#3642-protocol-level-failures)). (`tecUNFUNDED_OFFER`)
 9. The `Destination` account does not exist. (`tecNO_DST`)
 10. The `Destination` account has `lsfDisallowIncomingNFTokenOffer`. (`tecNO_PERMISSION`)
 11. The offer is to buy a token and the `Owner` account does not exist. (`tecNO_TARGET`)
@@ -712,6 +712,8 @@ This transaction uses the standard transaction fee.
 14. The owner directory of `Account`, or the buy or sell offer directory of the **`NFToken`**, cannot take another entry. (`tecDIR_FULL`)
 
 With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, more checks apply, see [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md), [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md) and [XLS-20.12](./20.12-fix-cleanup-3_5_0/README.md).
+
+In the funds checks of this section and of §3.8.3.2, the funds of an account for an asset are: for XRP, the balance above the reserve of the account (a pseudo-account has no reserve); for an IOU, the balance of the trust line, or zero if the account has no trust line, if the IOU is frozen or deep frozen for the account, or if the IOU is an LP token and its pool assets are frozen for the account or an MPT pool asset forbids the transfer; and, if the account is the IOU issuer, always enough for the offer `Amount`.
 
 #### 3.6.5. State Changes
 
@@ -870,7 +872,7 @@ In `direct` mode, an **`NFTokenAcceptOffer`** transaction **MUST** fail if:
 4. The **`NFTokenOffer`** against which **`NFTokenAcceptOffer`** transaction is placed is an offer to `sell`
    the **`NFToken`** and was placed by an account which is not, at the time of execution, the current owner of the **`NFToken`**. (`tecNO_PERMISSION`)
 5. The **`NFTokenOffer`** has a `Destination`, and the account executing the **`NFTokenAcceptOffer`** is not that `Destination`. (`tecNO_PERMISSION`)
-6. The buyer does not have funds for the offer `Amount`. The buyer is the owner of a buy offer, or the account executing the transaction for a sell offer. (`tecINSUFFICIENT_FUNDS`)
+6. The buyer does not have funds for the offer `Amount` (see [§3.6.4.2](#3642-protocol-level-failures)). The buyer is the owner of a buy offer, or the account executing the transaction for a sell offer. (`tecINSUFFICIENT_FUNDS`)
 7. `fixEnforceNFTokenTrustline`: The **`NFToken`** has a non-zero transfer fee, the `Amount` is not XRP, the **`NFToken`** does not have `lsfTrustLine`, the issuer of the **`NFToken`** is not the issuer of the `Amount`, and the issuer of the **`NFToken`** has no trust line for the `Amount`, as described in [XLS-20.3](./20.3-fix-enforce-nftoken-trustline/README.md). (`tecNO_LINE`)
 
 ###### 3.8.3.2.2. Brokered Mode
@@ -888,7 +890,7 @@ In `brokered` mode, **`NFTokenAcceptOffer`** transaction **MUST** fail if:
 9. `NFTokenBrokerFee` is specified and the fee is not such that, prior to accounting for the transfer fee charged by the issuer, the amount that the seller would receive is at least as much as the amount indicated in the sell offer. (`tecINSUFFICIENT_PAYMENT`)
 10. The `NFTokenBuyOffer` offer has `lsfSellNFToken`. (`tecNFTOKEN_OFFER_TYPE_MISMATCH`)
 11. The `buy` **`NFTokenOffer`** against which **`NFTokenAcceptOffer`** transaction is placed is owned by the account executing the transaction. (`tecCANT_ACCEPT_OWN_NFTOKEN_OFFER`)
-12. The owner of the buy offer does not have funds for the buy offer `Amount`. (`tecINSUFFICIENT_FUNDS`)
+12. The owner of the buy offer does not have funds for the buy offer `Amount` (see [§3.6.4.2](#3642-protocol-level-failures)). (`tecINSUFFICIENT_FUNDS`)
 13. The `NFTokenSellOffer` offer does not have `lsfSellNFToken`. (`tecNFTOKEN_OFFER_TYPE_MISMATCH`)
 14. The `sell` **`NFTokenOffer`** against which **`NFTokenAcceptOffer`** transaction is placed is owned by the account executing the transaction. (`tecCANT_ACCEPT_OWN_NFTOKEN_OFFER`)
 15. The account which placed the offer to sell the **`NFToken`** is not, at the time of execution, the current owner of the corresponding **`NFToken`**. (`tecNO_PERMISSION`)

@@ -87,7 +87,7 @@ For a buy offer, after the funds check of the buyer:
 10. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 4 of the authorization check of `Account` (the seller) for the buy offer `Amount` fails. (`tecNO_AUTH`)
 11. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 3 of the deep-freeze check of `Account` (the seller) for the buy offer `Amount` fails. (`tecFROZEN`)
 
-For a sell offer, after the funds check of the buyer:
+For a sell offer, in direct mode after the funds check of the buyer (parent [§3.8.3.2.1 Direct Mode](../README.md#38321-direct-mode) check 6), and in brokered mode after parent [§3.8.3.2.2 Brokered Mode](../README.md#38322-brokered-mode) check 15:
 
 12. `fixEnforceNFTokenTrustlineV2`: Step 1 of the authorization check of the sell offer owner for the sell offer `Amount` fails. (`tecNO_ISSUER`)
 13. `fixEnforceNFTokenTrustlineV2`: Step 3 of the authorization check of the sell offer owner for the sell offer `Amount` fails. (`tecNO_LINE`)
