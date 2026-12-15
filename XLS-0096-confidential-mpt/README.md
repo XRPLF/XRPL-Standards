@@ -518,6 +518,7 @@ The minimum fee is the standard transaction fee plus 9 times the base fee. For a
 14. The issuance requires authorization (`lsfMPTRequireAuth`) and the sender, or the destination, is not authorized (`lsfMPTAuthorized` is not set on its `MPToken`, and it is not a member of the issuance's `DomainID`). (`tecNO_AUTH`)
 15. The authorization checks in §3.7.4.2.1 fail.
 16. The provided Zero-Knowledge Proof fails to verify equality or range constraints. (`tecBAD_PROOF`)
+17. The sender account does not exist. The ledger runs this check before items 1 to 16. (`terNO_ACCOUNT`)
 
 ###### 3.7.4.2.1. Authorization Failures
 
