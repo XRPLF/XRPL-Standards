@@ -39,7 +39,7 @@ This extends the authorization check of [XLS-20.8](../20.8-fix-enforce-nftoken-t
 
 With `fixCleanup3_5_0`, the extra check runs after the trust-line steps of XLS-20.8 §3.1. It runs only if the IOU issuer account exists, the account that is checked is not the IOU issuer (step 2 of XLS-20.8 §3.1 passes the check first), the IOU issuer is an AMM account, and the IOU is the LP token of that AMM. The check tests the pool assets of the AMM in order: first `Asset`, then `Asset2`. A pool asset that is XRP passes. A pool asset passes if the account is its issuer.
 
-The conditions below apply to each pool asset. A missing trust line fails the check only if the IOU issuer has `lsfRequireAuth`. A missing `MPToken` fails the check only under conditions 5 to 8.
+The conditions below apply to each pool asset, with the weak authorization check of `AMMDeposit` (see [XLS-30](../../XLS-0030-automated-market-maker/README.md)). The first failure is the result. A missing trust line fails the check only if the IOU issuer has `lsfRequireAuth`. A missing `MPToken` fails the check only under conditions 5 to 8.
 
 1. `fixCleanup3_5_0`: The pool asset is an IOU and its issuer does not exist. (`tecNO_ISSUER`)
 2. `fixCleanup3_5_0`: The pool asset is an IOU, its issuer has `lsfRequireAuth`, and the account has no trust line for the pool asset. (`tecNO_LINE`)
@@ -54,11 +54,13 @@ Exemptions and gates:
 
 - An account with an accepted and unexpired credential that the `DomainID` of the MPT accepts passes the MPT check, even if it has no `MPToken`.
 - If the account has an `MPToken`, a failed domain check (conditions 5 to 7) is ignored, and condition 8 decides.
-- With `fixCleanup3_4_0`, a pseudo-account is exempt from condition 3.
+- With `fixCleanup3_4_0`, a pseudo-account is exempt from condition 3. A pseudo-account cannot sign a transaction, so it cannot create or accept an offer, and it cannot be an NFT issuer. The exemption cannot apply to an account that these transactions check.
 - With `fixCleanup3_3_0` and at least one of `SingleAssetVault` and `MPTokensV2`, a pseudo-account passes the MPT check before conditions 5 to 8 and before the vault rule below. Without `fixCleanup3_3_0`, such a pseudo-account is exempt only from condition 8, and conditions 4 to 7 and the vault rule can still fail it.
-- With `SingleAssetVault`, if the issuer of the MPT is the pseudo-account of a vault, the pool-asset check also runs for the asset of that vault (an IOU or an MPT), with the same conditions. A failure there gives the code of that condition.
+- With `SingleAssetVault`, if the issuer of the MPT is the pseudo-account of a vault, the pool-asset check also runs for the asset of that vault (an IOU or an MPT), with the same conditions. A failure there gives the code of that condition. The nesting has a maximum depth of 5; a deeper vault gives `tecINTERNAL`.
 
-If a ledger object that the check needs is missing in a way that should not occur (the AMM object of the LP token, the issuer account or vault of an MPT, or a vault nested too deep), the check fails with `tecINTERNAL` or `tefINTERNAL`.
+If the `AMM` object of the LP token does not exist, the result is `tecINTERNAL`. If the issuer account or the vault of an MPT does not exist, the result is `tefINTERNAL`. These cases cannot occur in a consistent ledger.
+
+Amendment status in rippled 3.5.0 (`features.macro`): `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_5_0`, `fixCleanup3_4_0`, `fixCleanup3_3_0` and `SingleAssetVault` are `Supported::Yes`. `MPTokensV2` is `Supported::No`. `AMMCreate` rejects an MPT pool asset unless `MPTokensV2` is enabled, so no AMM has an MPT pool asset in 3.5.0. Conditions 4 to 8, the MPT exemptions and the vault rule cannot run in 3.5.0. They apply when `MPTokensV2` is supported and enabled. Conditions 1 to 3 can run.
 
 ### 3.2. Transaction: `LedgerStateFix`
 
