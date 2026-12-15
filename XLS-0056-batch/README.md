@@ -827,7 +827,7 @@ The `simulate` RPC does not support `Batch` ([XLS-69 §2.1.3](../XLS-0069-simula
 
 ## Appendix B: Invariants
 
-No invariant is specific to `Batch`. Each inner transaction runs the invariant checks of its own type.
+No invariant is specific to `Batch`. The outer `Batch` runs the invariant checks that every transaction runs, and each inner transaction runs the invariant checks of its own type.
 
 ## Appendix C: Changelog
 
