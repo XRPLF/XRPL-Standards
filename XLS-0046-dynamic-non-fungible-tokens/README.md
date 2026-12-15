@@ -34,8 +34,6 @@ Oracles could supply dynamic real-world data to NFTs. To illustrate, a `dynamic 
 
 - `DynamicNFT`: the amendment for this specification. It adds the `tfMutable` flag of `NFTokenMint` and the `NFTokenModify` transaction. [XLS-20.6](../XLS-0020-non-fungible-tokens/20.6-dynamic-nft/README.md) lists the [XLS-20](../XLS-0020-non-fungible-tokens/README.md#21-amendments) sections that this amendment changes.
 
-No later amendment changes the behavior in this specification.
-
 ## 3. Specification
 
 This specification adds a new transaction, `NFTokenModify`, and a new flag for `NFTokenMint`, `tfMutable`.
@@ -117,8 +115,6 @@ The owner of the NFT is `Owner` if it is present, and otherwise `Account`.
 
 The owner of the NFT cannot modify it unless the owner is also the issuer or the `NFTokenMinter` of the issuer.
 
-If the transaction cannot find the `NFTokenPage` or the NFT when it applies the change, it fails with `tecINTERNAL`. Check 1 prevents this case.
-
 #### 3.2.5. State Changes
 
 **On Success (`tesSUCCESS`):**
@@ -127,10 +123,7 @@ If the transaction cannot find the `NFTokenPage` or the NFT when it applies the 
 2. If a `URI` is omitted then the corresponding `URI` record in the XRP ledger, if present, is removed.
 3. The `NFTokenPage` of the owner that holds the NFT is modified. The NFT stays in the same page. The `NFTokenID`, the owner count, and the `MintedNFTokens` and `BurnedNFTokens` fields of the issuer do not change. The transaction does not change any `NFTokenOffer`.
 
-No invariant checker is specific to `NFTokenModify`. The general [XLS-20 `NFTokenPage` invariants](../XLS-0020-non-fungible-tokens/README.md#316-invariants) apply to it, with no amendment gate:
-
-- The `ValidNFTokenPage` checker fails the transaction if an `NFToken` has a `URI` that is present and empty. The checks in [Data Verification](#3241-data-verification) prevent this case.
-- The `NFTokenCountTracking` checker fails the transaction if the sum of `MintedNFTokens` or `BurnedNFTokens` changes, because `NFTokenModify` does not have the `ChangeNftCounts` privilege.
+No invariant is specific to `NFTokenModify`. The general [XLS-20 `NFTokenPage` invariants](../XLS-0020-non-fungible-tokens/README.md#316-invariants) apply to it.
 
 #### 3.2.6. Example JSON
 
@@ -154,7 +147,7 @@ This approach takes into consideration that `NFToken Flags` are part of the `NFT
 
 ## 5. Security Considerations
 
-Only the issuer of the NFT, or the account that is the issuer's `NFTokenMinter`, can change the `URI`. The owner of the NFT cannot change it, unless the owner is also the issuer or the `NFTokenMinter`. If the issuer sets a new `NFTokenMinter`, the old minter can no longer change the `URI` of the issuer's NFTs, and the new minter can.
+If the issuer sets a new `NFTokenMinter`, the old minter can no longer change the `URI` of the issuer's NFTs, and the new minter can.
 
 The issuer can change the data of an NFT after a sale. A buyer can see this risk before it buys the NFT: the `lsfMutable` flag is part of the `NFTokenID`, and it cannot be set or cleared after the mint. An NFT without `lsfMutable` keeps the `URI` that it had when it was minted.
 
