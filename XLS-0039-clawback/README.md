@@ -224,7 +224,7 @@ The `ValidClawback` invariant checker has these rules. It has no amendment gate.
 2. When `Clawback` succeeds with a trust-line token and exactly one `RippleState` entry changes, the holder's balance after the transaction is not negative.
 3. When `Clawback` fails, no `RippleState` entry and no `MPToken` entry change.
 
-A violation of rules 1 to 3 fails the transaction. `ValidClawback` also logs, but does not fail the transaction, when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance does not decrease by the lesser of `Amount` and the balance.
+A violation of rules 1 to 3 fails the transaction. `ValidClawback` also logs, but does not fail the transaction, when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance does not decrease by the rounded result of subtracting the lesser of `Amount` and the balance from the balance.
 
 `MPTokensV2` (Draft): these checks fail the transaction, and `ValidClawback` adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
 
@@ -232,7 +232,7 @@ These general invariant checkers also apply to `Clawback`:
 
 - `TransfersNotFrozen` ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)) does not block `Clawback`. The funds go only to the issuer, and a transfer to the issuer is not checked for freezes.
 - `ValidMPTIssuance` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 6, and [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants), rule 5): `Clawback` creates and deletes no `MPTokenIssuance` and no `MPToken`. A violation fails the transaction.
-- `ValidMPTBalanceChanges` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV1`, a violation is logged and the transaction does not fail. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md)).
+- `ValidMPTBalanceChanges` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV1`, a violation is logged and the transaction does not fail. Under `MPTokensV2` or `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md)).
 
 #### 3.3.7. Example JSON
 
@@ -285,7 +285,7 @@ No backward compatibility issues found.
 
 ### 5.1. Compatibility with Automated Market Maker (XLS-30)
 
-The Automated Market Maker (AMM) gives an account the ability to deposit issued tokens into AMM instance pool, in the form of `LPToken`. `Clawback` cannot claw back from an AMM account (`tecAMM_ACCOUNT`). Before the `AMMClawback` amendment, `AMMCreate` fails with `tecNO_PERMISSION` if either of the tokens' issuers enabled the `lsfAllowTrustLineClawback` flag on their account ([XLS-30 §3.4.3.2](../XLS-0030-automated-market-maker/README.md#3432-protocol-level-failures), check 9).
+The Automated Market Maker (AMM) gives an account the ability to deposit issued tokens into AMM instance pool, in the form of `LPToken`. `Clawback` cannot claw back from an AMM account (`tecAMM_ACCOUNT`, or `tecPSEUDO_ACCOUNT` with `SingleAssetVault`). Before the `AMMClawback` amendment, `AMMCreate` fails with `tecNO_PERMISSION` if either of the tokens' issuers enabled the `lsfAllowTrustLineClawback` flag on their account ([XLS-30 §3.4.3.2](../XLS-0030-automated-market-maker/README.md#3432-protocol-level-failures), check 9).
 
 `AMMClawback` ([XLS-73 §3.2](../XLS-0073-amm-clawback/README.md#32-transaction-ammcreate)) lets such an AMM be created, and adds the `AMMClawback` transaction ([XLS-73 §3.3](../XLS-0073-amm-clawback/README.md#33-transaction-ammclawback)) to claw back from an AMM pool. See [XLS-39.2](./39.2-amm-clawback/README.md).
 
