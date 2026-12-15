@@ -21,7 +21,7 @@ The `MPTokensV2` amendment, specified in [XLS-82](../../XLS-0082-mpt-dex/README.
 - A domain order book can have an MPT side. Its book directory has a different key and different asset fields.
 - A `Payment` with a `DomainID` can deliver or send an MPT through the domain order books.
 
-XLS-82 holds the full specification. This patch lists the parent sections that the amendment changes. All other parent behavior is unchanged. At rippled 3.5.0, `MPTokensV2` is not supported (`Supported::No`).
+XLS-82 holds the full specification. This patch lists the parent sections that the amendment changes. All other parent behavior is unchanged.
 
 ## 2. Motivation
 

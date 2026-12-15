@@ -56,9 +56,9 @@ While these features provide an excellent foundation for compliance, they fall s
   - AMM liquidity is not used to estimate the quality of a domain order book
 - `fixCleanup3_4_0`, as described in [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md):
   - `OfferCreate` and `Payment` delete the expired credentials of their domain members, and fail with `tecEXPIRED` if no valid credential remains
-  - an offer in a domain order book that does not have the `DomainID` of that book makes the strand dry, and the offer is not used
+  - an offer in a domain order book that does not have the `DomainID` of that book is not used
   - the invariant does not count deleted domain offers and directories
-- `MPTokensV2`, as described in [XLS-81.5](./81.5-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md). At rippled 3.5.0 it is not supported (`Supported::No`), and this document does not include its rules:
+- `MPTokensV2`, as described in [XLS-81.5](./81.5-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md). This document does not include its rules:
   - a domain offer, a domain order book, and a `Payment` with a `DomainID` can use an MPT
 
 ## 3. Specification
@@ -178,7 +178,7 @@ A permissioned offer on the orderbook can become invalid if:
 
 An invalid offer will be processed similarly to an unfunded offer: the payment engine does not use it, and marks it for removal. A `Payment` removes it only if the payment succeeds. An `OfferCreate` removes it if the transaction succeeds or fails with `tecKILLED` or `tecOVERSIZE`. The check does not change credentials: a transaction does not delete an expired credential when it finds an invalid offer.
 
-Under `PermissionedDEX`, the payment engine checks each offer that has a `DomainID` when it processes the offer, in any order book. A hybrid offer in the open order book is checked as well. `fixCleanup3_3_0` limits the check to domain order books (see [XLS-81.3](./81.3-fix-cleanup-3_3_0/README.md)). `fixCleanup3_4_0` adds a check of the offer's `DomainID` against the domain of the book (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
+Under `PermissionedDEX`, the payment engine checks each offer that has a `DomainID` when it uses the offer, in any order book, including a hybrid offer in the open order book. `fixCleanup3_3_0` limits the check to domain order books (see [XLS-81.3](./81.3-fix-cleanup-3_3_0/README.md)). `fixCleanup3_4_0` adds a check of the offer's `DomainID` against the domain of the book (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
 
 #### 3.1.7. Invariants
 
@@ -192,8 +192,6 @@ The invariant checks a successful `OfferCreate` or `Payment`. It checks each `Of
 4. If the transaction has a `DomainID`, it does not affect an open offer. This includes deleted offers. `fixCleanup3_2_0` excludes deleted offers (see [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md)).
 
 A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`.
-
-The invariant checker is `ValidPermissionedDEX`. It has no amendment gate of its own. `fixCleanup3_1_3`, `fixCleanup3_2_0`, and `fixCleanup3_4_0` change checks 1, 4, and 3.
 
 #### 3.1.8. RPC Name
 
@@ -777,7 +775,7 @@ The existing failure conditions of `ripple_path_find` continue to exist. In addi
 
 The response format does not change. `alternatives` holds only paths whose order book steps use the order books of the domain.
 
-The `sign` and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. The `sign_for` and `submit_multisigned` methods do not support `build_path`: they fail with `invalidParams`, before they check `DomainID`. For a `Payment` in `tx_json`, the `sign`, `sign_for`, `submit`, and `submit_multisigned` methods fail with `domainMalformed` if `DomainID` is not a string or not a 64-character hex string, also without `build_path`.
+The `sign` and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. For a `Payment` in `tx_json`, `sign`, `sign_for`, `submit`, and `submit_multisigned` fail with `domainMalformed` if `DomainID` is not a 64-character hex string. `sign_for` and `submit_multisigned` do not support `build_path` (`invalidParams`).
 
 ### 3.8. RPC: `books` Subscription
 
@@ -819,7 +817,7 @@ This proposal does not suggest any changes to the response fields. As a referenc
 
 With `domain`, the snapshot holds the offers of the domain order book. Without `domain`, the snapshot holds the offers of the open order book, which include hybrid offers.
 
-The stream finds the book of each changed offer in the transaction metadata: the `NewFields` of a created offer, the `FinalFields` of a deleted offer, and the `PreviousFields` of a modified offer. `DomainID` does not change, so it is never in `PreviousFields`. As a result:
+The stream sends a transaction to the subscribers of these books:
 
 - A transaction that creates or deletes an offer with a `DomainID` goes to the subscribers of that domain book. This includes a hybrid offer that the open book consumed.
 - A transaction that modifies an offer, for example a partial cross, goes to the subscribers of the open book, also if the offer has a `DomainID`.
@@ -980,11 +978,3 @@ Each domain can have up to 10 credentials. This means that when a payment traver
 
 - Marko has placed open offers on the XRP-EUR orderbook.
 - Tracy places an offer on the XRP-EUR orderbook that crosses one of Marko's offers. Her offer cannot be filled by his, since hers is a permissioned offer and his is an open offer.
-
-## Appendix C: Changelog
-
-- [XLS-81.1](./81.1-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. A hybrid offer must have exactly one `AdditionalBooks` entry.
-- [XLS-81.2](./81.2-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. Zero `DomainID`, hybrid open-book quality, the `ExchangeRate` check of new domain and hybrid book directories, and deleted open offers in the invariant.
-- [XLS-81.3](./81.3-fix-cleanup-3_3_0/README.md): `fixCleanup3_3_0`. Domain membership checked only in domain order books, and no AMM liquidity in domain book quality.
-- [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Deletion of expired credentials in `OfferCreate` and `Payment`, the `DomainID` check of offers in domain books, and deleted objects in the invariant.
-- [XLS-81.5](./81.5-mptokens-v2/README.md): `MPTokensV2` (XLS-82, Draft). MPT assets in domain offers, domain order books, and domain payments.

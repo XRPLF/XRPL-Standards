@@ -23,7 +23,7 @@ The `fixCleanup3_3_0` amendment makes two changes to how the payment engine uses
 
 A hybrid offer is also in the open order book, and the open order book has no membership rules. Without this amendment, a transaction that crosses the open order book removes a hybrid offer if the credential of its owner expired, although the offer is valid there.
 
-A domain order book does not use AMM liquidity. Without this amendment, the quality estimate of a domain order book can include the AMM, so the payment engine can rank a strand higher than the quality it delivers.
+A domain order book does not use AMM liquidity. Without this amendment, the quality estimate of a domain order book can include the AMM, so the estimate can be higher than the quality that the payment delivers.
 
 ## 3. Specification
 
@@ -42,7 +42,7 @@ Replaces the scope of the check in [XLS-81](../README.md) §3.1.6:
 
 #### 3.2.1. State Changes
 
-Adds to [XLS-81](../README.md) §3.4.1.1: with `fixCleanup3_3_0`, when the payment engine ranks strands, the quality of a domain order book step does not include AMM liquidity. Without it, the estimate can include AMM liquidity of the same asset pair, but the step does not use it.
+Adds to [XLS-81](../README.md) §3.4.1.1: with `fixCleanup3_3_0`, the quality estimate of a domain order book step does not include AMM liquidity. Without it, the estimate can include AMM liquidity of the same asset pair, but the step does not use it.
 
 This rule also applies to `OfferCreate` with a `DomainID`, which uses the payment engine to cross offers.
 

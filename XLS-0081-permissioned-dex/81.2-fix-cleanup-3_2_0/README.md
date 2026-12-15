@@ -53,7 +53,7 @@ Adds to [XLS-81](../README.md#326-invariants) §3.2.6. With `fixCleanup3_2_0`, t
 
 A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`, also with a `tec` result.
 
-The invariant checker is `ValidBookDirectory`. The `ExchangeRate` check applies to every book directory, not only domain book directories. The `RootIndex` check applies to every directory. Without `fixCleanup3_2_0`, it does not fail any transaction.
+The `ExchangeRate` check applies to every book directory, not only domain book directories. The `RootIndex` check applies to every directory.
 
 ### 3.3. Transaction: `OfferCreate`
 

@@ -16,7 +16,7 @@
 
 The `fixCleanup3_4_0` amendment makes three changes to [XLS-81](../README.md):
 
-- **Offer with the wrong `DomainID`.** If the payment engine finds an offer in a domain order book that does not have the `DomainID` of that book, it stops using the strand that holds that book. The offer is not used and not removed.
+- **Offer with the wrong `DomainID`.** If the payment engine finds an offer in a domain order book that does not have the `DomainID` of that book, the payment engine does not use the offer and does not remove it.
 - **Invariant and deleted entries.** The `Offer` invariant does not count the `DomainID` of a deleted offer or directory.
 - **Expired credentials.** `OfferCreate` and `Payment` with a `DomainID` delete the expired credentials of the accounts that must be domain members. If no valid credential remains, the transaction fails with `tecEXPIRED`, and the deletions stay in the ledger.
 
@@ -36,7 +36,7 @@ No fields are added or removed.
 
 #### 3.1.1. Deletion
 
-Adds to [XLS-81](../README.md) §3.1.6: with `fixCleanup3_4_0`, before the payment engine checks the domain membership of an offer in a domain order book, it checks that the offer has a `DomainID` and that it is the `DomainID` of the book. If not, the strand that holds the book fails, as a dry strand does. The payment engine does not use the offer and does not remove it. It continues with the other strands. If no other liquidity is available, a `Payment` fails with a dry-path result, for example `tecPATH_DRY` or `tecPATH_PARTIAL`, and an `OfferCreate` places its offer without crossing.
+Adds to [XLS-81](../README.md) §3.1.6: with `fixCleanup3_4_0`, before the payment engine checks the domain membership of an offer in a domain order book, it checks that the offer has a `DomainID` and that it is the `DomainID` of the book. If not, the payment engine does not use the offer and does not remove it. If no other liquidity is available, a `Payment` fails with a dry-path result, for example `tecPATH_DRY` or `tecPATH_PARTIAL`, and an `OfferCreate` places its offer without crossing.
 
 #### 3.1.2. Invariants
 
