@@ -50,7 +50,7 @@ This is a bit of a problem for host functions, since data has to go back and for
 
 ### 2.6. Why Host Functions
 
-WASM code, whether in an extension or a smart contract, needs access to XRPL ledger data in order to be useful. A host function allows that access, in a secure way. Host functions can also be used to save gas/compute in WASM, as they can perform those same functions in C++ code instead, which will likely be more performant.
+WASM code, whether in an extension or a smart contract, needs access to XRPL ledger data in order to be useful. A host function allows that access, in a secure way. Host functions can also be used to save gas/compute in WASM, as they can perform those same functions in native code instead, which will likely be more performant.
 
 Some examples from [XLS-100 §2.1](../XLS-0100-smart-escrows/README.md#21-example-use-cases):
 
@@ -387,7 +387,7 @@ The little-endian encoding above applies only to the raw-integer buffers of `flo
 
 ##### 3.5.8.1. The XFloat Type
 
-Any floating point type in xrpld WASM is an opaque 12-byte (96-bit) buffer referred to in this document and in SDKs as an `XFloat`. The `Number` class in `xrpld` is the core decimal floating-point type used throughout the ledger; all floating point arithmetic is delegated to it via host functions.
+Any floating point type in xrpld WASM is an opaque 12-byte (96-bit) buffer referred to in this document and in SDKs as an `XFloat`. XFloat values follow XRPL's decimal floating-point arithmetic, and all operations go through host functions.
 
 Smart contracts SHOULD NOT inspect, decode, or construct XFloat bytes directly. All operations should instead go through the host functions defined in [§3.5.8](#358-floats). Bypassing host functions is gas-inefficient — each host call is priced to amortize the cost of the operation, and hand-rolling arithmetic in WASM bytecode incurs more gas for less precision. A contract that reads or writes the individual bytes of an XFloat buffer is also relying on an implementation detail that may change, and could produce incorrect or undefined behavior if it does. The buffer should be allocated, passed to a host function, and discarded — nothing else.
 
@@ -427,13 +427,12 @@ XFloats use a binary encoding inspired by, but not identical to, XRPL's `STNumbe
 **Field Descriptions:**
 
 - **Mantissa** (bytes 0–7): Signed 64-bit integer (`i64`), big-endian, in the range −(2^63−1) to 2^63−1. Together with the exponent it represents the value `mantissa × 10^exponent`.
-  The mantissa written here is the value returned by xrpld's `Number::mantissa()` accessor, i.e. the **external** view of the number, not the internal representation. Internally, xrpld's `Number` normalizes its unsigned mantissa to 10^18 ≤ |m| < 10^19 in the default **large-scale** mode (active when the `SingleAssetVault`, `LendingProtocol`, or `MPTokensV2` amendment is enabled), or to 10^15 ≤ |m| < 10^16 in the legacy **small-scale** mode. When the internal mantissa exceeds `i64::MAX` (2^63−1), and only then, the accessor divides it by 10 and increments the exponent by 1; the dropped digit is always zero, so the conversion is lossless. As a result, the on-wire magnitude |mantissa| of a normalized non-zero large-scale value satisfies either 10^18 ≤ |mantissa| ≤ 2^63−1 (no digit dropped) or 922,337,203,685,477,581 ≤ |mantissa| < 10^18 (one zero digit dropped). Tooling must not assume a fixed number of significant digits.
+  A normalized mantissa has 10^18 ≤ |m| < 10^19 in the default **large-scale** mode (active when the `SingleAssetVault`, `LendingProtocol`, or `MPTokensV2` amendment is enabled), or 10^15 ≤ |m| < 10^16 in the legacy **small-scale** mode. When the normalized mantissa exceeds `i64::MAX` (2^63−1), and only then, it is divided by 10 and the exponent is incremented by 1 before the value is written; the dropped digit is always zero, so the conversion is lossless. As a result, the on-wire magnitude |mantissa| of a normalized non-zero large-scale value satisfies either 10^18 ≤ |mantissa| ≤ 2^63−1 (no digit dropped) or 922,337,203,685,477,581 ≤ |mantissa| < 10^18 (one zero digit dropped). Tooling must not assume a fixed number of significant digits.
 - **Exponent** (bytes 8-11): Signed 32-bit integer (`i32`), big-endian. Represents the power of 10 applied to the mantissa.
 
 **Special Values:**
 
 - **Zero:** Exponent and mantissa both `0` — all 12 bytes are `0x00`.
-- **Null / uninitialized:** A distinct state used internally by xrpld with no defined byte pattern.
 
 **Relationship to On-Ledger Formats:**
 
@@ -500,7 +499,7 @@ WebAssembly 1.0 has no built-in memory management, and data must cross the bound
 
 ### 4.3. Host Functions Rather Than Direct Ledger Access
 
-WASM code can only interact with the ledger through an explicitly defined host function interface. This keeps user code sandboxed, bounds what data is visible, and moves expensive operations into native C++ code where they are cheaper and their gas cost can be priced deterministically.
+WASM code can only interact with the ledger through an explicitly defined host function interface. This keeps user code sandboxed, bounds what data is visible, and moves expensive operations into native code where they are cheaper and their gas cost can be priced deterministically.
 
 ### 4.4. A Custom Float Type (`XFloat`) Rather Than Native WASM Floating Point
 
@@ -857,17 +856,6 @@ FF FF FF F1   <- exponent: -15 (i32 big-endian: 0xFFFFFFF1)
 
 ## Appendix E: Amendment Gating Example
 
-This example is from an earlier C++ implementation. It shows what it might look like to add a new host function:
+A host function can be available only after an amendment is enabled. For example, `loan_index` can require the `LendingProtocol` amendment. Before the amendment is enabled, a module that imports `loan_index` fails module validation like a module that imports any other function that is not defined ([§3.2.2](#322-module-validation)). The amendment process ensures that all nodes and validators have the code before a contract can use the function.
 
-```c
-WASM_IMPORT_FUNC2(i, didindex, "did_index", hfs,     350);
-WASM_IMPORT_FUNC2(i, escrowindex, "escrow_index", hfs,       350);
-if (rules.enabled(featureLendingProtocol))
-    WASM_IMPORT_FUNC2(i, loanindex, "loan_index", hfs,     350);
-```
-
-_(in `WasmVM.cpp`)_
-
-This ensures that smart escrows cannot use the `loan_index` host function at all before the `LendingProtocol` amendment is activated, as the amendment process ensures that all nodes and validators have the code before it is run.
-
-The current reference implementation declares each host function in `crates/xrpl-host-functions/src/lib.rs` in rippled, and does not gate any individual host function by an amendment.
+The current host functions are not gated individually by an amendment.
