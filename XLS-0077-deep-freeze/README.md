@@ -372,10 +372,3 @@ Consider the following scenario:
 1. Issuer account issues USD to both Alice and Bob, each of which has a trustline.
 2. Issuer deep-freezes Bob's trustline by submitting a `TrustSet` with `tfSetFreeze` and `tfSetDeepFreeze` flags.
 3. Alice attempts to send XRP to Carol through a `Payment` transaction using Bob's offer to exchange USD for XRP. Alice fails to send XRP to Carol because Bob's offer is unfunded due to the deep-frozen trustline.
-
-## Appendix C: Changelog
-
-- [XLS-77.1](./77.1-fix-enforce-nftoken-trustline-v2/README.md): `fixEnforceNFTokenTrustlineV2`. More deep-freeze checks in `NFTokenAcceptOffer`.
-- [XLS-77.2](./77.2-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. The deep-freeze flag invariant checks every changed trust line.
-- [XLS-77.3](./77.3-fix-cleanup-3_4_0/README.md): `fixCleanup3_4_0`. Transfer invariant exemptions for `AMMClawback` on AMM trust lines and for a `LoanManage` default.
-- [XLS-77.4](./77.4-fix-cleanup-3_5_0/README.md): `fixCleanup3_5_0`. The transfer invariant skips accounts that are not an issuer on any changed trust line.
