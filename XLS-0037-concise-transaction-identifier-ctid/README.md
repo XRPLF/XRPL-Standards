@@ -134,19 +134,21 @@ The `tx` method accepts a `ctid` field (string) as an alternative to `transactio
 
 The server returns these errors, in this order:
 
-| Condition                                                                                       | Error               |
-| ----------------------------------------------------------------------------------------------- | ------------------- |
-| The server does not keep transaction tables.                                                    | `notEnabled`        |
-| The request contains both `transaction` and `ctid`.                                             | `invalidParams`     |
-| The `transaction` value is not a valid 64-character hex hash.                                   | `notImpl`           |
-| The request contains neither `transaction` nor `ctid`.                                          | `invalidParams`     |
-| The `ctid` value does not decode (§3.4).                                                        | `invalidParams`     |
-| The network ID in the CTID is not the network ID of the server.                                 | `wrongNetwork`      |
-| The request contains `min_ledger` and `max_ledger`, and one of them is not an unsigned integer. | `invalidLgrRange`   |
-| `max_ledger` is less than `min_ledger`.                                                         | `invalidLgrRange`   |
-| `max_ledger` minus `min_ledger` is more than 1000.                                              | `excessiveLgrRange` |
-| The server has no validated ledgers, or the ledger index is after the last validated ledger.    | `txnNotFound`       |
-| The ledger is not available, or it has no transaction with that transaction index.              | `txnNotFound`       |
+| Condition                                                                                      | Error               |
+| ---------------------------------------------------------------------------------------------- | ------------------- |
+| The server does not keep transaction tables.                                                   | `notEnabled`        |
+| The request contains both `transaction` and `ctid`.                                            | `invalidParams`     |
+| The `transaction` value is not a valid 64-character hex hash.                                  | `notImpl`           |
+| The request contains neither `transaction` nor `ctid`.                                         | `invalidParams`     |
+| The `ctid` value does not decode (§3.4).                                                       | `invalidParams`     |
+| The network ID in the CTID is not the network ID of the server.                                | `wrongNetwork`      |
+| The request contains `min_ledger` and `max_ledger`, and the server cannot convert one of them. | `invalidLgrRange`   |
+| `max_ledger` is less than `min_ledger`.                                                        | `invalidLgrRange`   |
+| `max_ledger` minus `min_ledger` is more than 1000.                                             | `excessiveLgrRange` |
+| The server has no validated ledgers, or the ledger index is after the last validated ledger.   | `txnNotFound`       |
+| The ledger is not available, or it has no transaction with that transaction index.             | `txnNotFound`       |
+
+The server converts `min_ledger` and `max_ledger` to unsigned 32-bit integers. The conversion accepts a non-negative integer, a string of decimal digits, a boolean, `null` (value 0), and a real number from 0 to 2^32-1 (the server drops the fraction). The conversion fails for a negative number, a string that is not an unsigned integer, a real number out of range, an array, and an object. For example, `min_ledger` of `1.5` and `max_ledger` of `2` give the range 1 to 2.
 
 A server whose network ID is more than `0xFFFF` returns `wrongNetwork` for every `ctid` request, because the network ID in a CTID has 16 bits.
 
@@ -156,21 +158,21 @@ The `wrongNetwork` error has the message `Wrong network. You should submit this 
 
 When a CTID exists for a transaction (§3.3) and the metadata contains `TransactionIndex`, these responses contain a `ctid` field (string):
 
-| Method                                           | API version 1                          | API version 2                                                                                        |
-| ------------------------------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `tx`                                             | Top level of the result                | Top level of the result. Not in `tx_json` (the transaction that `tx` loads has no transaction index) |
-| `account_tx` (`binary: false`)                   | In the `tx` object of each transaction | In the `tx_json` object of each transaction                                                          |
-| `account_tx` (`binary: true`)                    | Not included                           | Not included                                                                                         |
-| `ledger` (`transactions` and `expand` or `full`) | In each transaction object             | In each transaction object, next to `hash`                                                           |
-| `ledger` (`expand: false` and `full: false`)     | Not included (transactions are hashes) | Not included (transactions are hashes)                                                               |
-| `subscribe` messages for validated transactions  | Top level of each message              | Top level of each message                                                                            |
-| `subscribe` messages for proposed transactions   | Not included                           | Not included                                                                                         |
-| `transaction_entry`                              | Not included                           | Not included                                                                                         |
-| `tx_history`                                     | Not included                           | Not included                                                                                         |
+| Method                                           | API version 1                          | API version 2                                                                                  |
+| ------------------------------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `tx`                                             | Top level of the result                | Top level of the result. In `tx_json` only if the server uses a cached transaction (see below) |
+| `account_tx` (`binary: false`)                   | In the `tx` object of each transaction | In the `tx_json` object of each transaction                                                    |
+| `account_tx` (`binary: true`)                    | Not included                           | Not included                                                                                   |
+| `ledger` (`transactions` and `expand` or `full`) | In each transaction object             | In each transaction object, next to `hash`                                                     |
+| `ledger` (`expand: false` and `full: false`)     | Not included (transactions are hashes) | Not included (transactions are hashes)                                                         |
+| `subscribe` messages for validated transactions  | Top level of each message              | Top level of each message                                                                      |
+| `subscribe` messages for proposed transactions   | Not included                           | Not included                                                                                   |
+| `transaction_entry`                              | Not included                           | Not included                                                                                   |
+| `tx_history`                                     | Not included                           | Not included                                                                                   |
 
 The `ledger` method adds `ctid` with `binary: true` too, next to `tx_blob`. A `ledger` response for the open ledger has no `ctid`, because transactions in the open ledger have no metadata. For the same reason, messages for proposed transactions (from the open ledger) on the `transactions_proposed` and `accounts_proposed` streams have no `ctid`. Messages on the `account_history_tx_stream` stream use the format of validated transaction messages.
 
-The `tx` method adds a top-level `ctid` that uses the network ID of the server. It does not add this field if the network ID is `0xFFFF` or more, or if the ledger index is `0x0FFFFFFF` or more. The transaction that `tx` loads from the transaction tables has no transaction index, so the transaction JSON (the result itself in API version 1, `tx_json` in API version 2) has no nested `ctid`. A client must read the top-level `ctid`. A nested `ctid` that another method adds (`account_tx`) follows §3.3 and §3.5. A `tx` response with `binary: true` has the top-level `ctid` and no nested `ctid`.
+The `tx` method adds a top-level `ctid` that uses the network ID of the server. It does not add this field if the network ID is `0xFFFF` or more, or if the ledger index is `0x0FFFFFFF` or more. A transaction that the server loads from the transaction tables has no transaction index, so the transaction JSON (the result itself in API version 1, `tx_json` in API version 2) has no nested `ctid`. If the server uses a cached transaction instead, and the cached transaction has a transaction index, the transaction JSON has a nested `ctid` (the field is conditional, and a response with `binary: true` has none). The nested `ctid` follows §3.3 and §3.5: its limits include `0x0FFFFFFF` (ledger index) and `0xFFFF` (network ID). Thus a response can have a nested `ctid` and no top-level `ctid`, for example at network ID `0xFFFF`. A client must read the top-level `ctid` and must not require the nested `ctid`. A nested `ctid` that another method adds (`account_tx`) follows §3.3 and §3.5.
 
 ## 4. Rationale
 
