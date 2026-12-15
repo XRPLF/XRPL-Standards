@@ -39,9 +39,9 @@ Some use-cases that may be enabled by batch transactions include (but are certai
   - rejects a `Batch` whose `RawTransactions` array contains an object other than `RawTransaction`.
 - `fixCleanup3_5_0`, as described in [XLS-56.3](./56.3-fix-cleanup-3_5_0/README.md):
   - rejects empty `SigningPubKey` fields in multi-signing `BatchSigners` entries, and rejects an `ALLORNOTHING` `Batch` in the open ledger if an inner transaction uses a consumed `Sequence` or `Ticket`.
-- `LendingProtocolV1_2` (`Supported::No`, not enabled on any network), as described in [XLS-56.4](./56.4-lending-protocol-v1_2/README.md) (Draft):
+- `LendingProtocolV1_2`, as described in [XLS-56.4](./56.4-lending-protocol-v1_2/README.md) (Draft):
   - removes the disallowed inner transaction types in §2.2.4.1 item 8.3. The full specification is [XLS-66.7.3 §3.1.1](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md#311-failure-conditions).
-- `Cosign` (`Supported::No`, not enabled on any network), as described in [XLS-56.5](./56.5-cosign/README.md) (Draft):
+- `Cosign`, as described in [XLS-56.5](./56.5-cosign/README.md) (Draft):
   - skips the signature checks in §2.2.4.1 items 9 to 11 when `TransactionProposalCreate` checks a proposed `Batch`. The full specification is [XLS-103 §3.3.3.1](../XLS-0103-onchain-cosigner/README.md#3331-data-verification).
 
 Other amendments change checks that this specification describes. They are not part of this specification:
@@ -245,7 +245,7 @@ In other words, the fee is twice the base fee (a total of 20 drops when there is
 
 The fees for the individual inner transactions are paid here instead of in the inner transaction itself, to ensure that fee escalation is calculated on the total cost of the transaction instead of just the overhead.
 
-For open ledger fee escalation, a successful `Batch` in the open ledger counts as one transaction plus one for each entry in `RawTransactions`. When the server computes fee levels from a validated ledger, each inner transaction in that ledger gets the fee level of its outer `Batch`.
+For open ledger fee escalation, a successful `Batch` in the open ledger counts as one transaction plus one for each entry in `RawTransactions`.
 
 #### 2.2.4. Failure Conditions
 
@@ -289,7 +289,7 @@ The checks run in this order. A check that names an amendment applies only when 
    15. It has `TicketSequence` set and a non-zero `Sequence` (`temSEQ_AND_TICKET`).
    16. It has no `TicketSequence` and a `Sequence` of 0 (`temSEQ_AND_TICKET`). In other words, exactly one of the two must be used: a ticketed inner transaction sets `TicketSequence` and `Sequence: 0`, and a sequence-based inner transaction sets a non-zero `Sequence` and omits `TicketSequence`.
    17. The mode is `ALLORNOTHING` or `UNTILFAILURE`, and it has the same `Account` and the same `Sequence` or `TicketSequence` value as an earlier inner transaction (`temREDUNDANT`). A `Sequence` and a `TicketSequence` with the same value count as the same value.
-9. The signature of the outer transaction or of a `BatchSigners` entry is not valid (`temINVALID`). Batch signer signatures are verified as part of standard transaction signature checking, alongside the outer transaction's own signature, so a bad batch signature surfaces the same way any bad signature does. This check also fails if a multi-signing `BatchSigners` entry has fewer than 1 or more than 32 entries in its `Signers` array, if the `Signers` array is not in strictly ascending order by `Account`, or if an entry in it has the `Account` of the `BatchSigners` entry.
+9. The signature of the outer transaction or of a `BatchSigners` entry is not valid (`temINVALID`). This check also fails if a multi-signing `BatchSigners` entry has fewer than 1 or more than 32 entries in its `Signers` array, if the `Signers` array is not in strictly ascending order by `Account`, or if an entry in it has the `Account` of the `BatchSigners` entry.
 10. For each `BatchSigners` entry, in order:
     1. Its `Account` is the account signing the outer transaction (`temBAD_SIGNER`).
     2. Its `Account` is the same as the previous entry (`temBAD_SIGNER`).
@@ -318,7 +318,7 @@ After the outer signature check, and before the fee check, each `BatchSigners` e
    6. The signing account signs with a key that is not its master key, and the account has no regular key or the key is not its regular key (`tefBAD_SIGNATURE`).
    7. There is not enough signing weight to meet the `SignerQuorum` (`tefBAD_QUORUM`).
 3. The batch signer is single-signing:
-   1. The `SigningPubKey` is not a valid public key (`tefBAD_AUTH`). The Data Verification checks reject this case first, so this check is a backup.
+   1. The `SigningPubKey` is not a valid public key (`tefBAD_AUTH`).
    2. The account does not exist, and the key is not its master key (`tefBAD_AUTH`).
    3. The account exists and signs with its master key, but the master key is disabled (`tefMASTER_DISABLED`).
    4. The account exists, and the key is neither its regular key nor its master key (`tefBAD_AUTH`).
@@ -825,14 +825,9 @@ Yes, as long as you use the master key of that account. Setting a regular key/si
 
 The `simulate` RPC does not support `Batch` ([XLS-69 §2.1.3](../XLS-0069-simulate/README.md#213-failure-conditions)). It returns a `notImpl` error for a `Batch` transaction, and an `invalidParams` error for a transaction with `tfInnerBatchTxn`.
 
-## Appendix B: rippled Implementation Notes
+## Appendix B: Invariants
 
-- The inner transaction local checks in §2.1.4 are `passesLocalChecks`.
-- The batch hash prefix in §2.2.1.2.2 is `HashPrefix::Batch`, and the multi-signing suffix is `finishMultiSigningData`.
-- In §2.2.4.1, "before any transaction check runs" (items 6.2 to 6.4) means before `preflight`, and an inner transaction's own Data Verification checks (item 8.14) are its `preflight` checks. Item 1 is `invokePreflight`, items 2 to 4 are `preflight1`, items 5 to 8 are `Batch::preflight`, item 9 is `preflight2`, and items 10 and 11 are `preflightSigValidated`.
-- The Protocol-Level Failures in §2.2.4.2 are `Batch::checkSeqProxy`, `Batch::checkSign`, and `Batch::preclaim` errors. Item 3.1 is a backup to the `preflight` checks.
-- §2.2.3 is `Batch::calculateBaseFee`. §2.2.5 is `applyBatchTransactions` in `apply.cpp`. The open ledger count is `OpenView::addInnerTxCount`.
-- No invariant checker tests `Batch` itself: `Batch::visitInvariantEntry` and `Batch::finalizeInvariants` are empty. Each inner transaction runs the standard invariant checks for its own type. The transactor checks in §2.2.4 enforce the `Batch` rules.
+No invariant is specific to `Batch`. Each inner transaction runs the invariant checks of its own type.
 
 ## Appendix C: Changelog
 

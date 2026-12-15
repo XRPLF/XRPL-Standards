@@ -17,8 +17,6 @@
 
 The `LendingProtocolV1_2` amendment lets the Vault and Lending Protocol transactions be `Batch` inner transactions. This patch lists the change that the amendment makes to the parent [XLS-56](../README.md) `Batch` transaction. The full rules are in [XLS-66.7.3 §3.1.1](../../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md#311-failure-conditions) for the Lending Protocol transactions, and in [XLS-65.7.2 §3.1.2](../../XLS-0065-single-asset-vault/65.7-lending-protocol-v1_2/65.7.2-vault-transactions-in-batch.md#312-failure-conditions) for the Vault transactions. This patch does not repeat them.
 
-`LendingProtocolV1_2` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 Vault and lending workflows combine several transactions, for example creating a Vault and making the first deposit. `Batch` lets these run atomically.

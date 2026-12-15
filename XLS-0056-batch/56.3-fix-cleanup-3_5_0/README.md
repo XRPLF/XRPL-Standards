@@ -57,7 +57,7 @@ The check does not apply in other modes, because the batch can still apply the o
 
 ## 4. Rationale
 
-A `tef` result in the open ledger stops the `Batch` before it charges a fee. A server in `FULL` mode does not relay it. A server that is not in `FULL` mode can still relay a `Batch` that a client submitted to it, unless the client sets `fail_hard`. Only `tef` results are final, so the check uses only those.
+A `tef` result in the open ledger stops the `Batch` before it charges a fee. Only `tef` results are final, so the check uses only those.
 
 ## 5. Security Considerations
 

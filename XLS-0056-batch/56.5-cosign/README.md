@@ -17,8 +17,6 @@
 
 The `Cosign` amendment, specified in [XLS-103](../../XLS-0103-onchain-cosigner/README.md), lets accounts collect the signatures of a transaction on the ledger. The proposed transaction can be a `Batch`. This patch lists the changes that the amendment makes to the parent [XLS-56](../README.md) `Batch` checks when `TransactionProposalCreate` checks a proposed `Batch`. The full rules are in [XLS-103 §3.3.3.1](../../XLS-0103-onchain-cosigner/README.md#3331-data-verification). This patch does not repeat them.
 
-`Cosign` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 A proposed `Batch` is stored with no signatures. The `BatchSigners` entries are collected on the ledger after the proposal is created. The `Batch` checks that require these signatures must not reject the proposal when it is created.
