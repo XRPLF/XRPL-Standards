@@ -246,18 +246,13 @@ for one `blob` are, in order:
 2. If the master public key of that manifest is not the master public key of
    the top-level `manifest`, the result is `invalid`.
 3. The server applies the manifest to its publisher manifest cache. If the
-   cache accepts the manifest and it revokes the master key, the server
-   removes the publisher's lists, including all future VLs, and the result is
-   `untrusted`. A revocation manifest that the cache does not accept also
-   gives `untrusted`, but the server does not remove the lists. If the
-   publisher key is revoked, the server has no signing key for it, or the
-   cache rejects the manifest as invalid (bad signature, or no signing key),
-   the result is `untrusted`. The server saves a newly accepted revocation
-   manifest in its wallet database. Other manifest results do not cause a
-   failure.
-   For example, with a stale manifest (a sequence not greater than the
-   manifest the server already has), the server checks the `blob` with the
-   signing key of the manifest it already has.
+   manifest is a revocation of the master key and the cache accepts it, the
+   server removes the publisher's lists, including all future VLs. The result
+   is `untrusted` if the master key is revoked, the server has no signing key
+   for the publisher, or the manifest is invalid. Other manifest results, such
+   as a stale manifest (a sequence not greater than the manifest the server
+   already has), do not fail the check. The server then checks the `blob` with
+   the signing key of the manifest it already has.
 4. If `signature` is not valid hex, or is not a valid signature of the decoded
    `blob` by the publisher's signing key, the result is `invalid`.
 5. If the decoded `blob` is not valid JSON, or `sequence`, `expiration`, or
@@ -285,13 +280,10 @@ for one `blob` are, in order:
     or `known_sequence` (see [List dispositions](#326-list-dispositions)).
 11. Otherwise the result is `accepted`.
 
-In `validators`, the server skips an entry that is not an object or whose
-`validation_public_key` is not a string. It logs and skips a
-`validation_public_key` that is not a valid hex public key. A validator
-`manifest` that is not a string is ignored. When a VL becomes `current`, the
-server applies each validator `manifest` in it to its validator manifest cache
-if the master key of that manifest is listed. It ignores the other validator
-manifests.
+In `validators`, the server skips an entry that is not an object or has an invalid
+`validation_public_key`. When a VL becomes `current`, the server applies each
+validator `manifest` in it if the master key of that manifest is listed, and
+ignores the other validator manifests.
 
 If the `manifest` is not present in a `blobs_v2` array entry, then the
 top-level `manifest` is used when checking the signature. This allows
@@ -546,10 +538,9 @@ has not seen: the VLs with a sequence larger than the last sequence sent to or
 received from that peer.
 
 Before sending, the server checks the message size. If the size is larger than
-the message size limit (64 MB), the server splits the array of
-`ValidatorBlobInfo`s in half until each part is small enough. A message with a
-single `blob` is not split further. If that message is still larger than the
-limit, the server does not send it.
+the message size limit (64 MB), the server splits the `blobs` across several
+messages. A message with a single `blob` is not split further. If that message
+is still larger than the limit, the server does not send it.
 
 When the server receives a `TMValidatorListCollection`, it checks it as
 follows, and charges the peer for bad data:
@@ -822,8 +813,6 @@ released in [1.7.0-b10](https://github.com/XRPLF/rippled/pull/3720).
 [rippled #7432](https://github.com/XRPLF/rippled/pull/7432) later removed peer
 protocol version 2.1 and the `TMValidatorList` message.
 
-[Appendix B](#appendix-b-rippled-implementation-notes) describes the `rippled` changes.
-
 ## 7. Security Considerations
 
 ### 7.1. Limit on future UNLs
@@ -872,243 +861,20 @@ manifest. Treating a list with a `stale` manifest as `untrusted` is a possible
 future extension. It needs a change in rippled, and a new spec or an update to
 this spec.
 
-## Appendix B: rippled implementation notes
+## Appendix B: UNL-tool changes (signer)
 
-These notes describe how `rippled` 3.5.0 implements the
-[Specification](#3-specification). Where they differ from the Specification, the
-Specification is correct.
+### B.1. Handling of the `effective` date in the UI and the resulting `blob`
 
-### B.1. Data structures
+The unl-tool is a separate tool. It is not part of rippled. To support
+version 2, it prompts for the sequence number, the delay until `effective` in
+days, and the expiration in days after `effective`. `effective` is today plus
+the delay, rounded down to midnight UTC, in ripple time. If the delay is 0, the
+`effective` field is not populated. `expiration` is `effective` plus the
+expiration days. An expiration of 0 days is invalid.
 
-`ValidatorList` stores the published VLs by the master public key of the
-publisher:
+## Appendix C: References
 
-```C++
-// Published lists stored by publisher master public key
-HashMap<PublicKey, PublisherListCollection> publisherLists_;
-```
-
-A `PublisherList` is one VL. Its `validFrom` member holds the `effective` date
-(`0` if the VL has no `effective` field) and its `validUntil` member holds the
-`expiration` date. A `PublisherListCollection` holds the VLs of one publisher:
-
-```C++
-struct PublisherListCollection
-{
-  PublisherStatus status;
-  PublisherList current;
-  // Keyed by sequence
-  std::map<std::size_t, PublisherList> remaining;
-  // The largest sequence seen
-  std::optional<std::size_t> maxSequence;
-  // ...
-};
-```
-
-### B.2. File processing
-
-`ValidatorSite::parseJsonResponse` reads the top-level fields of the file and
-calls `ValidatorList::parseBlobs`. It returns a vector of `ValidatorBlobInfo`
-(`blob`, `signature`, and an optional `manifest`): one entry for the top-level
-`blob` and `signature` of a v1 file, or one entry for each element of
-`blobs_v2` in a v2 file. `parseJsonResponse` passes the vector, the top-level
-`manifest`, the `version`, the site URI, and a hash of the data to
-`ValidatorList::applyListsAndBroadcast`, together with the overlay, the hash
-router, and `NetworkOPs`.
-
-`applyListsAndBroadcast` calls `applyLists`, which takes the mutex, checks the
-top-level manifest, and passes each `ValidatorBlobInfo` to `applyList`. `applyList`
-checks the manifest of the `blob`, calls `verify` to check the manifest
-disposition and the signature, and updates the `PublisherListCollection`. The
-checks and the resulting dispositions are in
-[Validation rules](#324-validation-rules) and
-[List dispositions](#326-list-dispositions). An `accepted` or `expired` VL
-replaces `current`. A `pending` VL is stored in `remaining`. More than one VL
-of a file can become `current` as the file is processed, because each later VL
-overwrites the earlier one.
-
-After all `blob`s are processed, `applyLists` removes the entries of
-`remaining` that are not relevant (see
-[Current and remaining VLs](#331-current-and-remaining-vls)), writes the cache
-file, and computes the hash of the collection. It returns the best disposition
-of the `blob`s, with the publisher information.
-
-`applyListsAndBroadcast` then calls
-[`NetworkOPs::clearUNLBlocked`](#b6-stopping-and-resuming-operations-on-expiration)
-if the best disposition is `accepted` and every known publisher is available.
-Finally, it broadcasts the VLs of the publisher if the conditions in
-[Server behavior](#33-server-behavior) hold.
-
-The `pending` and `known_sequence` dispositions correspond to `accepted` and
-`same_sequence` in the way the decision is made and in the way the VL is
-treated. A `pending` VL is treated as new. A `known_sequence` VL is treated as
-if it is held in the `PublisherListCollection`, even if it is not. This
-prevents a publisher from "rewriting the future" by replacing an already
-published `sequence` number or by filling in a gap.
-
-`verify` applies the manifest to the publisher manifest cache. A revoked
-publisher key, a missing signing key, or an invalid manifest makes the VL
-`untrusted`. A manifest that is not accepted for another reason, such as a
-`stale` manifest, does not make the VL fail. A publisher that increments its
-manifest sequence number should re-sign all valid `blob`s, publish them with
-their new signatures, and not populate the `manifest` field of the entries in
-`blobs_v2`.
-
-### B.3. Reading and writing cache files
-
-`ValidatorList::cacheValidatorFile` writes the cache file (for example
-`cache.ED2677ABFFD1B33AC6FBC3062B71F1E8397C1505E1C42C64D11AD1B28FF73F4734`) to
-the `database_path` directory. It calls `buildFileData`, which builds the JSON
-object with `manifest`, `version`, and `public_key`. For version 2, `blobs_v2`
-holds `current` and then `remaining` in sequence order. `cacheValidatorFile`
-adds `refresh_interval`. `getAvailable` also calls `buildFileData`, so the
-cache file and the `/vl/` response have the same format, except for
-`refresh_interval`.
-
-Reading a cache file does not need extra code, because the same code path
-processes files and http(s) URLs.
-
-### B.4. Protocol changes
-
-The supported peer protocol versions (2.2 and 2.3) support the
-`TMValidatorListCollection` message (see
-[Protocol changes](#334-protocol-changes-for-v2-unl-broadcasts)).
-`ValidatorList::buildBlobInfos` builds a map from sequence to
-`ValidatorBlobInfo` from the `PublisherListCollection`. The `Peer` object
-keeps the latest sequence sent to that peer. To avoid building the same
-message more than once, `broadcastBlobs` groups peers by their latest
-sequence. The size check uses `Message::totalSize`.
-
-When the server receives a `TMValidatorListCollection`, `ValidatorList::parseBlobs`
-builds the `ValidatorBlobInfo` vector from the `blobs` member of the message,
-and the server passes it to `ValidatorList::applyListsAndBroadcast`.
-[rippled #7432](https://github.com/XRPLF/rippled/pull/7432) removed the
-`TMValidatorList` message.
-
-### B.5. Expiration and automatic rotation
-
-There are two functions that check the VL `expiration`:
-
-- `ValidatorList::expires`
-- `ValidatorList::updateTrusted`
-
-#### B.5.1. `ValidatorList::expires`
-
-`expires` does not rotate VLs. It computes the next expiration time as
-described in
-[Expiration and automatic rotation](#332-expiration-and-automatic-rotation).
-
-#### B.5.2. `ValidatorList::updateTrusted`
-
-`updateTrusted` takes the `closeTime` of the previous ledger and a reference to
-`NetworkOPs`. `NetworkOPsImp::beginConsensus` passes
-`closingInfo.parentCloseTime`.
-
-If the `current` VL of an available publisher has expired, `updateTrusted`
-calls `removePublisherList` with the
-reason `Expired` and then
-[`NetworkOPs::setUNLBlocked`](#b6-stopping-and-resuming-operations-on-expiration).
-This happens even if another publisher is configured and available. The server
-leaves the UNL-blocked state only when every publisher is available, so the
-expiry of one publisher keeps the server blocked until that publisher has a
-valid VL again. (`ValidatorList::verify` also calls `removePublisherList`,
-with the reason `Revoked`. That does not set the UNL-blocked state by itself.)
-
-If at the end of `updateTrusted` the number of trusted validators is 0 and
-publishers or validators are configured, `updateTrusted` also calls
-`NetworkOPs::setUNLBlocked`.
-
-### B.6. Stopping and resuming operations on expiration
-
-`NetworkOPsImp` has a `std::atomic<bool> unlBlocked_{false};` member.
-`setUNLBlocked` sets the flag and sets the operating mode to `CONNECTED`.
-`clearUNLBlocked` clears it. `isUNLBlocked` returns the value of the flag. This
-parallels `setAmendmentBlocked` except that the flag can be cleared.
-
-`NetworkOPs::isBlocked()` returns `isAmendmentBlocked() || isUNLBlocked()`. The
-non-reporting call sites listed in
-[Expiration call tree](#d2-expiration-call-tree) call `isBlocked()`, and `setMode`
-uses it to cap the operating mode. The reporting sites call `isUNLBlocked`
-separately and report that result.
-
-`setUNLBlocked` is called when a VL has expired, as
-[described above](#b52-validatorlistupdatetrusted). `clearUNLBlocked` is called
-when a downloaded VL is accepted and all publishers are available (in
-`ValidatorList::applyListsAndBroadcast`, see
-[File processing](#b2-file-processing)), and at the start of a consensus round
-when all publishers are available (in `ValidatorList::updateTrusted`).
-
-### B.7. Reporting
-
-Two functions return validator information for reporting through the RPC
-interface:
-
-- `NetworkOPsImp::getServerInfo` builds the server information report. It
-  reports the next expiration time as `expiration` (`validator_list_expires`
-  in `server_state`).
-- `ValidatorList::getJson` builds the validator list report. It loops over all
-  the publishers.
-
-### B.8. `/vl/` URL handling
-
-`ValidatorList::getAvailable` takes the version number. It returns the JSON
-object for the requested version, or no value if the publisher key is not valid,
-not known, or not available.
-
-## Appendix C: UNL-tool changes (signer)
-
-### C.1. Handling of the `effective` date in the UI and the resulting `blob`
-
-When a publisher signs a UNL, the "unl-tool" prompts for the "sequence number"
-and "validity in days". It adds the "validity" value to the current date to
-compute the expiration date, rounded to midnight UTC. It then builds the `blob`
-JSON, stringifies it, base64 encodes it, and signs it.
-
-To support version 2, the unl-tool needs a prompt for the effective date and a
-changed prompt for the expiration date. The workflow is:
-
-- Prompt "Sequence number:", read the unsigned int value.
-- Prompt "Delay until effective in days:", read the unsigned int value.
-  - The `effective` time value is computed from today plus this
-    value, rounded _down_ to midnight UTC, then converted to
-    "ripple time".
-  - If the value is 0, the `effective` field is not populated.
-- Prompt "Expiration after effective in days:", read the unsigned int value.
-  - The `expiration` time value is computed from the `effective`
-    time plus this value. Rounding is not necessary since the process
-    adds whole days to a time that is already at midnight UTC.
-  - A value of 0 is invalid and causes an error or reprompt.
-- Once the JSON is built, with or without the `effective` field, the
-  signing process continues unmodified.
-
-The unl-tool is a separate tool. It is not part of rippled.
-
-## Appendix D: References
-
-### D.1. Issues
+### C.1. Issues
 
 - [Allow prepublishing of a UNL with a future activation date](https://github.com/ripple/rippled/issues/3548)
 - [Validator List Expiration Improvements](https://github.com/ripple/rippled/issues/3470)
-
-### D.2. Expiration call tree
-
-- `expiration` is checked
-  - `ValidatorList::expires` returns the earliest date that any VL expires.
-    - `NetworkOPsImp::getServerInfo`
-    - `RCLConsensus::Adaptor::preStartRound`
-    - `ValidatorList::getJson`
-  - `ValidatorList::updateTrusted` - All validators from expired lists are
-    removed from the list of master public keys (`keyListings`). It also sets
-    the quorum to the maximum value if too many publishers are unavailable.
-    - `NetworkOPsImp::beginConsensus`
-
-- `AmendmentTable::hasUnsupportedEnabled`
-  - `LedgerMaster::setValidLedger` calls `NetworkOPs::setAmendmentBlocked`
-- `isBlocked()` (amendment blocked or UNL-blocked) is checked
-  - `RCLConsensus::Adaptor::preStartRound`
-  - `LedgerMaster::setValidLedger`
-  - `NetworkOPsImp::setMode`
-- `isAmendmentBlocked()` and `isUNLBlocked()` are checked separately
-  - `ApplicationImp::serverOkay`
-  - `NetworkOPsImp::getServerInfo`
-  - `ripple::RPC::conditionMet<T>`
