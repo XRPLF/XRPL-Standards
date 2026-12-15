@@ -48,7 +48,7 @@ Replaces check 4 in [XLS-81](../README.md) §3.1.7:
 
 Adds to [XLS-81](../README.md#326-invariants) §3.2.6. With `fixCleanup3_2_0`, the invariant checks each `DirectoryNode` page that a transaction creates, and each page whose `RootIndex` the transaction changes:
 
-- If the ID of the page is its `RootIndex`, the page is the first page of its directory. If it is a book directory page, its `ExchangeRate` is equal to the quality in the lower 64 bits of its ID. This includes the first page of a domain book directory and of the open book directory of a hybrid offer. A page with a `DomainID` is a book directory page.
+- If the ID of the page is its `RootIndex`, the page is the first page of its directory. If it is a book directory page, its `ExchangeRate` is present and equal to the quality in the lower 64 bits of its ID. This includes the first page of a domain book directory and of the open book directory of a hybrid offer. A page is a book directory page if it has an `ExchangeRate`, a `TakerPays` or `TakerGets` asset field, or a `DomainID`.
 - If the ID of the page is not its `RootIndex`, its `RootIndex` names a `DirectoryNode` that exists after the transaction.
 
 A transaction that breaks one of these rules fails with `tecINVARIANT_FAILED`, also with a `tec` result.
