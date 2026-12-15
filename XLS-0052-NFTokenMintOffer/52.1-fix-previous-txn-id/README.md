@@ -30,10 +30,10 @@ No fields are added or removed.
 
 This changes step 4 of parent [§3.1.4 State Changes](../README.md#314-state-changes). With the amendment, each page of the sell offer directory of the new NFT and of the owner directory of `Account` that the transaction creates or modifies gets these fields, including the root page and the former last page when a page is added:
 
-| Field Name        | Constant | Required | Internal Type | Default Value | Description                                                                  |
-| ----------------- | -------- | -------- | ------------- | ------------- | ---------------------------------------------------------------------------- |
-| PreviousTxnID     | No       | No       | HASH256       | N/A           | The hash of the transaction that most recently modified this directory page. |
-| PreviousTxnLgrSeq | No       | No       | UINT32        | N/A           | The sequence of the ledger that holds that transaction.                      |
+| Field Name        | Constant | Required    | Internal Type | Default Value | Description                                                                                                                                                                                                                     |
+| ----------------- | -------- | ----------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PreviousTxnID     | No       | Conditional | HASH256       | N/A           | The hash of the transaction that most recently modified this directory page. Present if a transaction created or modified the page with `fixPreviousTxnID` enabled. Absent on older pages that no such transaction has touched. |
+| PreviousTxnLgrSeq | No       | Conditional | UINT32        | N/A           | The sequence of the ledger that holds that transaction. Present under the same condition as `PreviousTxnID`.                                                                                                                    |
 
 ## 4. Rationale
 

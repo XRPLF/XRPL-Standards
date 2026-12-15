@@ -38,7 +38,7 @@ NFTokenMintOffer is expected to significantly improve the experience of NFT proj
 - `fixEnforceNFTokenTrustlineV2`, as described in [XLS-52.2](./52.2-fix-enforce-nftoken-trustline-v2/README.md):
   - `NFTokenMint` with an offer checks that `Account` is authorized to hold the IOU of the `Amount`.
 - `fixCleanup3_4_0`, as described in [XLS-52.3](./52.3-fix-cleanup-3_4_0/README.md):
-  - rejects an IOU `Amount` with the currency code `0000000000000000000000005852500000000000` (`XRP` in the standard format), and exempts `Account` from its own freeze check when it is the issuer of the `Amount`.
+  - rejects an IOU `Amount` with the reserved currency code `0000000000000000000000005852500000000000` (the standard-format encoding of `XRP`; the JSON currency `"XRP"` means native XRP and is not this code), and exempts `Account` from its own freeze check when it is the issuer of the `Amount`.
 - `fixCleanup3_5_0`, as described in [XLS-52.4](./52.4-fix-cleanup-3_5_0/README.md):
   - the authorization check of `fixEnforceNFTokenTrustlineV2` also checks the two pool assets when the `Amount` is an AMM LP token.
 
@@ -54,11 +54,11 @@ Delegation, `Batch` and sponsorship rules for `NFTokenMint` do not change, see [
 
 Add 3 new fields to the `NFTokenMint` transaction.
 
-| Field Name  | Required | JSON Type       | Internal Type | Default Value | Description                                                                                                                                                                                                            |
-| ----------- | -------- | --------------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Amount      | No       | Currency Amount | AMOUNT        | N/A           | The amount that the sell offer asks for the new NFT. XRP or an IOU. If present, the transaction creates a sell offer. Has the same meaning as the field of the same name used in the `NFTokenCreateOffer` transaction. |
-| Destination | No       | string          | ACCOUNT       | N/A           | The only account that can accept the sell offer. Has the same meaning as the field of the same name used in the `NFTokenCreateOffer` transaction.                                                                      |
-| Expiration  | No       | number          | UINT32        | N/A           | The time after which the sell offer is no longer active, in seconds since the Ripple Epoch. Has the same meaning as the field of the same name used in the `NFTokenCreateOffer` transaction.                           |
+| Field Name  | Required    | JSON Type       | Internal Type | Default Value | Description                                                                                                                                                                                                                                                                                      |
+| ----------- | ----------- | --------------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Amount      | Conditional | Currency Amount | AMOUNT        | N/A           | The amount that the sell offer asks for the new NFT. XRP or an IOU. Required if `Destination` or `Expiration` is present, optional otherwise. If present, the transaction creates a sell offer. Has the same meaning as the field of the same name used in the `NFTokenCreateOffer` transaction. |
+| Destination | No          | string          | ACCOUNT       | N/A           | The only account that can accept the sell offer. Has the same meaning as the field of the same name used in the `NFTokenCreateOffer` transaction.                                                                                                                                                |
+| Expiration  | No          | number          | UINT32        | N/A           | The time after which the sell offer is no longer active, in seconds since the Ripple Epoch. Has the same meaning as the field of the same name used in the `NFTokenCreateOffer` transaction.                                                                                                     |
 
 If the `Amount` field (and the other 2 fields) are not specified, `NFTokenMint` transaction behaves exactly like a previous `NFTokenMint` transaction.
 
@@ -108,7 +108,7 @@ With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, mo
 
 These checks run when the transaction is applied, after the NFT is added to its page (checks 3 and 4 of [XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/README.md#3442-protocol-level-failures) run before them):
 
-9. The XRP balance of `Account` before the fee is less than the reserve for its owner count plus one. The owner count includes a new `NFTokenPage`, if the mint created one. With `Sponsor`, the reserve uses the rules of [XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation). (`tecINSUFFICIENT_RESERVE`)
+9. The XRP balance of `Account` before the fee is less than the account reserve of `Account` plus one owner reserve increment for the offer. The account reserve counts a new `NFTokenPage`, if the mint created one. With `Sponsor`, the account reserve uses the rules of [XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation). (`tecINSUFFICIENT_RESERVE`)
 10. The owner directory of `Account`, or the sell offer directory of the new NFT, cannot take another entry. (`tecDIR_FULL`)
 
 The XLS-20 reserve check ([XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/README.md#3442-protocol-level-failures) check 5) runs after these checks. When the mint creates an offer, check 9 already covers it.
@@ -121,7 +121,7 @@ The XLS-20 reserve check ([XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/REA
 2. Since NFToken issuers can only create a sell offer for their NFToken, the `NFTokenOffer` created in an `NFTokenMint` transaction always has the `lsfSellNFToken` flag. Its `Owner` is `Account`, which owns the new NFT. Its `NFTokenID` is the ID of the new NFT. It has the `Amount` of the transaction, and the `Destination` and `Expiration` of the transaction if they are present.
 3. The ID of the offer is computed from `Account` and the `Sequence` (or `TicketSequence`) of the transaction, as for `NFTokenCreateOffer`.
 4. The offer is added to the owner directory of `Account` and to the sell offer directory of the new NFT. The transaction creates the sell offer directory. The `Flags` of the sell offer directory is `lsfNFTokenSellOffers` (`0x00000002`), and its `NFTokenID` is the ID of the new NFT. The `OwnerNode` and `NFTokenOfferNode` fields of the offer hold the directory pages.
-5. The owner count of `Account` increases by one for the offer, and by one more if the mint created an `NFTokenPage`. The `NFTokenPage` and `NFTokenOffer` reserves do not change, but an `NFTokenMint` transaction can add up to 2 owner reserves (NFTokenPage, NFTokenOffer).
+5. If the transaction creates an offer, the owner count of `Account` increases by one for the offer. If the mint creates an `NFTokenPage`, the owner count increases by one more. The `NFTokenPage` and `NFTokenOffer` reserves do not change, but an `NFTokenMint` transaction can add up to 2 owner reserves (NFTokenPage, NFTokenOffer).
 
 #### 3.1.5. Metadata Fields
 

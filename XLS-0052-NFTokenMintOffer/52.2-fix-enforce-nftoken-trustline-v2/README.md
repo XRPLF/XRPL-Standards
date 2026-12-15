@@ -30,16 +30,11 @@ No fields are added or removed.
 
 ##### 3.1.1.1. Protocol-Level Failures
 
-This adds a check to parent [§3.1.3.2 Protocol-Level Failures](../README.md#3132-protocol-level-failures). It runs after check 8 and before check 9:
-
-1. `fixEnforceNFTokenTrustlineV2`: The `Amount` is an IOU, and the authorization check of `Account` for the `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE` or `tecNO_AUTH`)
-
-The authorization check of `Account` runs these steps in order:
+This adds checks to parent [§3.1.3.2 Protocol-Level Failures](../README.md#3132-protocol-level-failures). They apply only with `fixEnforceNFTokenTrustlineV2`, and only if the `Amount` is an IOU. They run after check 8 and before check 9, in this order. Checks 2 and 3 do not apply if `Account` is the issuer of the `Amount`:
 
 1. The issuer of the `Amount` does not exist. (`tecNO_ISSUER`)
-2. If `Account` is the issuer of the `Amount`, the check passes.
-3. The issuer of the `Amount` has `lsfRequireAuth`, and `Account` has no trust line for the `Amount`. (`tecNO_LINE`)
-4. The issuer of the `Amount` has `lsfRequireAuth`, and the trust line of `Account` is not authorized by the issuer. (`tecNO_AUTH`)
+2. The issuer of the `Amount` has `lsfRequireAuth`, and `Account` has no trust line for the `Amount`. (`tecNO_LINE`)
+3. The issuer of the `Amount` has `lsfRequireAuth`, and the trust line of `Account` is not authorized by the issuer. (`tecNO_AUTH`)
 
 With `fixCleanup3_5_0`, the check also covers LP tokens, see [XLS-52.4](../52.4-fix-cleanup-3_5_0/README.md).
 

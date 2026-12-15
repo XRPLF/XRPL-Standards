@@ -1,7 +1,7 @@
 <pre>
   xls: 52.3
   title: NFTokenMint Offer Currency and Issuer Freeze
-  description: Rejects the currency code XRP for an IOU offer Amount in NFTokenMint, and exempts the IOU issuer from its own freeze check
+  description: Rejects the reserved XRP currency encoding in an IOU offer Amount in NFTokenMint, and exempts the IOU issuer from its own freeze check
   implementation: https://github.com/XRPLF/rippled/pull/7749
   author: Shawn Xie <shawnxie@ripple.com>
   category: Amendment
@@ -16,14 +16,14 @@
 
 The `fixCleanup3_4_0` amendment makes two changes to `NFTokenMint` with an offer:
 
-- **Currency code `XRP`.** The transaction fails with `temBAD_CURRENCY` if the `Amount` is an IOU with the currency code `0000000000000000000000005852500000000000`, which is `XRP` in the standard format.
+- **Reserved currency code.** The transaction fails with `temBAD_CURRENCY` if the `Amount` is an IOU with the 160-bit currency code `0000000000000000000000005852500000000000`. This is the encoding that the string `XRP` has in the standard currency format, and it is reserved. It is not the JSON currency `"XRP"`: that currency means native XRP, and an IOU object with it fails to parse.
 - **Issuer freeze check.** The freeze check of `Account` does not apply when `Account` is the issuer of the `Amount`.
 
 The same changes apply to `NFTokenCreateOffer`, see [XLS-20.11 §3.1.1](../../XLS-0020-non-fungible-tokens/20.11-fix-cleanup-3_4_0/README.md#311-failure-conditions).
 
 ## 2. Motivation
 
-An IOU with the currency code `0000000000000000000000005852500000000000` (`XRP` in the standard format) is not valid, and other transactions reject it. Before the amendment, `NFTokenMint` accepts it in the `Amount`.
+An IOU with the reserved currency code `0000000000000000000000005852500000000000` (the standard-format encoding of `XRP`) is not valid, and other transactions reject it. Before the amendment, `NFTokenMint` accepts it in the `Amount`.
 
 An IOU issuer has no trust line for its own IOU. Before the amendment, a global freeze of the issuer makes the issuer fail its own freeze check, so it cannot mint an NFT with a sell offer in its own IOU.
 
@@ -41,7 +41,7 @@ This adds a check to parent [§3.1.3.1 Data Verification](../README.md#3131-data
 
 1. `fixCleanup3_4_0`: The `Amount` is an IOU with the currency code `0000000000000000000000005852500000000000`. (`temBAD_CURRENCY`)
 
-In JSON, the currency `"XRP"` is native XRP, and an IOU object with the currency `"XRP"` fails to parse, so an IOU can have this code only when the currency is given as 40 hexadecimal characters.
+In JSON, the currency `"XRP"` is native XRP, and an IOU object with the currency `"XRP"` fails to parse. The server never reaches this check for that input and does not return `temBAD_CURRENCY`. An IOU can have the reserved code only when the currency is given as 40 hexadecimal characters.
 
 ##### 3.1.1.2. Protocol-Level Failures
 
