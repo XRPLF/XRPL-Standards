@@ -72,7 +72,7 @@ So Bonnie, Claudine, Prince, Elvis, and Moby could all solve their problems by c
   - `Escrow` and `PayChannel` entries store the `TicketSequence` (or `Sequence`) of the transaction that created them in a `Sequence` field
 - `fixCleanup3_1_3`, as described in [XLS-13.2](./13.2-fix-cleanup-3_1_3/README.md):
   - a `PermissionedDomain` that a ticketed `PermissionedDomainSet` creates uses the `TicketSequence` for its `Sequence` and its ledger index
-- `Cosign` (Draft, not supported in rippled 3.5.0), as described in [XLS-13.3](./13.3-cosign/README.md) and [XLS-103 §3.2.2.1](../XLS-0103-onchain-cosigner/README.md#3221-proposedtransaction):
+- `Cosign` (Draft), as described in [XLS-13.3](./13.3-cosign/README.md) and [XLS-103 §3.2.2.1](../XLS-0103-onchain-cosigner/README.md#3221-proposedtransaction):
   - a `TransactionProposal` reserves a `Ticket` for its proposed transaction; other transactions that use the `Ticket` fail with `terTICKET_RESERVED`
   - when a `Ticket` is removed, the `TransactionProposal` keyed to it is also removed
 
@@ -144,7 +144,7 @@ Adding a `Ticket` to the account takes one standard reserve increment on that ac
 1. There is no overlap between valid `Sequence` values and valid `TicketSequence` values for a given account: `<Ticket>.TicketSequence < <AccountRoot>.Sequence` for the owning account.
 2. Only the account that created the `Ticket` can use the `Ticket` in a valid transaction.
 
-No invariant checker tests these rules. `TicketCreate` and the sequence checks of preclaim enforce them. `TicketCreate` has no transaction-specific invariant. The generic invariants apply: `LedgerEntryTypesMatch` (a `Ticket` keeps its entry type), and, when an account is deleted, `AccountRootsDeletedClean` (the deleted account has an `OwnerCount` of zero and no owner directory). `AccountRootsDeletedClean` fails a transaction only if `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled.
+`TicketCreate` has no transaction-specific invariant.
 
 #### 3.1.7. RPC Name
 
@@ -199,7 +199,7 @@ The deletion rules of this ledger entry do not change.
 2. `<AccountRoot>.TicketCount`, if present, is not zero.
 3. `<AccountRoot>.TicketCount` is at most 250.
 
-No invariant checker tests these rules. `TicketCreate` and the code that deletes a `Ticket` enforce them.
+No invariant is specific to these rules.
 
 #### 3.2.7. RPC Name
 
@@ -234,7 +234,7 @@ All transactions associated with an account (i.e., not pseudo-transactions) can 
 
 The `Sequence` field is always required, but if a `TicketSequence` is present the `Sequence` field must be zero. When an account root is created it always gets a `Sequence` greater than zero, and since the account root `Sequence` field is incremented, it can never validly have a value of zero. If the `Sequence` is zero in a transaction, then there must be a `TicketSequence`.
 
-When the `sign` and `submit` RPC commands sign a transaction with one key, they fill in a missing `Sequence`. If the transaction has a `TicketSequence`, they set `Sequence` to `0`. The `simulate` RPC command does the same. The multisigning commands (`sign_for`, `submit_multisigned`) do not change the fields.
+`sign`, `submit` (single-signing), and `simulate` set a missing `Sequence` to `0` when `TicketSequence` is present. `sign_for` and `submit_multisigned` do not change the fields.
 
 ##### 3.3.1.2. `TicketSequence`
 
@@ -282,7 +282,7 @@ These checks are the sequence checks of preclaim. They run before the `AccountTx
 2. The transaction uses a `TicketSequence` that is less than the account root `Sequence`, and the `Ticket` is not in the ledger. The transaction can never succeed, and it is not forwarded to the network. (`tefNO_TICKET`)
 3. The `Sequence` is zero and the transaction has no `TicketSequence`. The account root `Sequence` is always greater than zero, so the transaction uses a past sequence number. (`tefPAST_SEQ`)
 
-The transaction queue (`TxQ`) makes the same `Ticket` checks before it queues a transaction, and gives the same result codes.
+Servers apply the same checks, with the same result codes, when they queue a transaction.
 
 #### 3.3.4. State Changes
 
@@ -901,22 +901,7 @@ The following elements are all internal to the rippled software, but are added o
 
 ### B.1. Object Identifier
 
-The keylet functions in rippled 3.5.0 (`src/libxrpl/protocol/Indexes.cpp`, `include/xrpl/protocol/Indexes.h`):
-
-```
-Keylet
-ticket(AccountID const& id, SeqProxy const& seq)
-{
-    XRPL_ASSERT(seq.isTicket(), "xrpl::keylet::ticket : valid input");
-    return {ltTICKET, indexHash(LedgerNameSpace::Ticket, id, seq.value())};
-}
-
-inline Keylet
-ticket(UInt256 const& key)
-{
-    return {ltTICKET, key};
-}
-```
+The ledger index of a `Ticket` is defined in [§3.1.1](#311-object-identifier).
 
 ### B.2. `SeqProxy`
 
@@ -931,8 +916,6 @@ The `CanonicalTxSet` sorts transactions before they are applied to the ledger. T
 The `TxQ` keeps two distinct kinds of ordered lists. One list is of all transactions by `FeeLevel`. (`FeeLevel` is similar to the ratio of the actual fee paid to the minimum fee that would allow the transaction into a non-busy ledger.) This particular list ignores account IDs and `Sequence` numbers. So `Ticket`s will have very little impact in this list. For every `AccountID` stored in the `TxQ` there's also a sorted list of the transactions queued for that account. These lists were sorted by `Sequence`. With `Ticket`s these lists need the same sort order as the `CanonicalTxSet`.
 
 A `TicketCreate` tells the `TxQ` that it consumes `TicketCount` sequence values, so the `TxQ` can predict the account root `Sequence` after it applies. The `TxQ` does not queue a transaction that uses a `Ticket` unless the `Ticket` is in the ledger. If the `TicketSequence` is less than the account root `Sequence`, the result is `tefNO_TICKET`; if not, it is `terPRE_TICKET`.
-
-The `TxQ` contains a few `std::map`s that use the transaction's `Sequence` number as the key. Those keys are replaced with a `SeqProxy` object. That change has spread out and affected users of the `TxQ`. Considerable effort was put into making the `TxQ` and `CanonicalTXSet` behave as similarly as possible.
 
 The `TxQ` has the concept of blocker transactions for an account. The `TxQ` considers a transaction to be a blocker if the transaction changes how later transactions on that account can be signed. So, for instance, a `SetRegularKey` transaction is a blocker. The introduction of `Ticket`s affects blocker handling by the `TxQ`.
 

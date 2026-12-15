@@ -20,8 +20,6 @@ The `Cosign` amendment adds the `TransactionProposal` ledger entry ([XLS-103](..
 - While a `TransactionProposal` is keyed to a `Ticket`, only the proposed transaction of that proposal can use the `Ticket`. Other transactions fail with `terTICKET_RESERVED`.
 - When a transaction consumes a `Ticket`, or `AccountDelete` deletes it, the `TransactionProposal` keyed to that `Ticket` is also deleted.
 
-`Cosign` is not supported in rippled 3.5.0 (`Supported::No`), so these rules are a draft.
-
 ## 2. Motivation
 
 A proposal collects signatures over time. If another transaction of the target account could use the `Ticket`, that transaction could make the proposal invalid before the signatures are complete. After the `Ticket` is gone, the proposed transaction cannot run, so the proposal must not stay in the ledger.
