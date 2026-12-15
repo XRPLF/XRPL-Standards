@@ -21,7 +21,7 @@ Under the `fixCleanup3_5_0` amendment:
 - **Overpayment rate limit.** `LoanSet` rejects a Loan that allows overpayments when its overpayment rates add up to 100% or more.
 - **Signing key checks.** `LoanSet` rejects an empty `CounterpartySignature.SigningPubKey` when `CounterpartySignature` contains `Signers`.
 - **LoanBrokerDelete cover payout.** `LoanBrokerDelete` checks that the remaining first-loss capital can be paid to the broker owner, frees the broker's owner reserve before the payout, and creates the owner's holding of the asset if it has none.
-- **CanTransfer waivers.** The MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default or for the cover payout of `LoanBrokerDelete`.
+- **CanTransfer waivers.** The MPT transfer invariant does not require `lsfMPTCanTransfer` for the First-Loss Capital transfer of a default (when `fixCleanup3_4_0` is also enabled) or for the cover payout of `LoanBrokerDelete`.
 
 ## 2. Motivation
 
