@@ -17,8 +17,6 @@
 
 The `SmartEscrow` amendment changes the order of the checks in `EscrowFinish`. [XLS-100](../../XLS-0100-smart-escrows/README.md) holds the full specification. This patch lists the part of [XLS-70](../README.md) that it changes.
 
-`SmartEscrow` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 The credential checks of `EscrowFinish` run at a different point in the transaction under `SmartEscrow`. A reader of XLS-70 must know where they run.

@@ -17,8 +17,6 @@
 
 The `LendingProtocolV1_2` amendment adds a private `LoanBroker`, which lends only to members of a Permissioned Domain. [XLS-66.7.2](../../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md) holds the full specification. This patch lists the part of [XLS-70](../README.md) that it changes.
 
-`LendingProtocolV1_2` is `Supported::No` in rippled 3.5.0. It is not enabled on any network.
-
 ## 2. Motivation
 
 A `LoanSet` with a private `LoanBroker` reads and deletes `Credential` objects. A reader of XLS-70 must know that this transaction can delete a credential.

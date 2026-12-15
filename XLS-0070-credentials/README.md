@@ -61,7 +61,7 @@ Importantly, the KYC documents that Alice sends to Isabel can include personally
 - Later feature amendments that have their own XLS and change Credentials behavior:
   - `Sponsor` ([XLS-68 §3.2](../XLS-0068-sponsored-fees-and-reserves/README.md#32-ledger-entries-common-fields)), as described in [XLS-70.5](./70.5-sponsor/README.md): a sponsor can carry the reserve of a `Credential` or a credential `DepositPreauth`
   - `PermissionedDomains` ([XLS-80 §3.1.2.2](../XLS-0080-permissioned-domains/README.md#3122-domain-membership)), as described in [XLS-70.2](./70.2-permissioned-domains/README.md): domain membership is a set of accepted credentials, and domain checks delete expired credentials
-- Draft amendments (`Supported::No` in rippled 3.5.0) that change Credentials behavior:
+- Draft amendments that change Credentials behavior:
   - `SmartEscrow` ([XLS-100 §3.5.3.2](../XLS-0100-smart-escrows/README.md#3532-protocol-level-failures)), as described in [XLS-70.7](./70.7-smart-escrow/README.md): `EscrowFinish` runs the credential deletion and preauthorization checks before its crypto-condition check
   - `LendingProtocolV1_2` ([XLS-66.7.2 §3.3.1](../XLS-0066-lending-protocol/66.7-lending-protocol-v1_2/66.7.2-private-loan-broker.md#331-failure-conditions)), as described in [XLS-70.8](./70.8-lending-protocol-v1_2/README.md): a `LoanSet` with a private `LoanBroker` deletes expired credentials of the Borrower
 
@@ -166,22 +166,18 @@ In other words, if the `Subject` or `Issuer` deletes their account, the `Credent
 
 #### 3.1.7. Invariants
 
-The following rules hold for every `Credential` object. No invariant checker tests them. The checks in `CredentialCreate`, `CredentialAccept`, and `CredentialDelete` enforce them.
+The following rules hold for every `Credential` object.
 
 1. If the `lsfAccepted` flag is off, the burden of reserve is with the issuer. The credential is in the issuer's owner directory, and also in the subject's owner directory if the subject is a different account.
 2. If the `lsfAccepted` flag is on, the burden of reserve is with the subject. The credential is in the owner directories of both the subject and the issuer. A self-issued credential always has `lsfAccepted` on, and is in that account's owner directory one time.
 
-These general invariant checkers also apply to `Credential` and `DepositPreauth` objects:
+These rules also apply:
 
-| Checker                       | What it checks                                                                                                                                                                              | Gate                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `LedgerEntryTypesMatch`       | A transaction does not change the type of an entry, and adds only known entry types.                                                                                                        | None                                                                                                           |
-| `AccountRootsDeletedClean`    | A deleted account has a zero owner count and leaves none of the objects that `AccountDelete` must delete.                                                                                   | Enforced with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`; before them, logged only |
-| `SponsorshipOwnerCountsMatch` | The change in the reserve that sponsors carry matches the change in the `Sponsor` fields of objects, including `Credential` and `DepositPreauth`. See [XLS-70.5](./70.5-sponsor/README.md). | `Sponsor` (the field cannot be set before it)                                                                  |
-| `ValidPseudoAccounts`         | Each new entry in the owner directory of a pseudo-account belongs to its AMM, Vault, or LoanBroker. A `Credential` with a pseudo-account subject fails this check.                          | `fixCleanup3_5_0`. `CredentialCreate` rejects such a subject first, under `fixCleanup3_3_0`.                   |
-| `ValidPermissionedDomain`     | The `AcceptedCredentials` of a domain have 1 to 10 entries, with no duplicates, in sorted order. See [XLS-70.2](./70.2-permissioned-domains/README.md).                                     | `PermissionedDomains`; the checks of failed and unrelated transactions need `fixCleanup3_1_3`                  |
+- A `Credential` with a pseudo-account subject is rejected (`fixCleanup3_5_0`). `CredentialCreate` already rejects such a subject under `fixCleanup3_3_0`.
+- The `AcceptedCredentials` of a domain have 1 to 10 entries, with no duplicates, in sorted order (`PermissionedDomains`; see [XLS-70.2](./70.2-permissioned-domains/README.md)).
+- Under `Sponsor`, the change in the reserve that sponsors carry matches the change in the `Sponsor` fields of objects, including `Credential` and `DepositPreauth` (see [XLS-70.5](./70.5-sponsor/README.md)).
 
-The three credential transactions and `DepositPreauth` have no transaction-specific invariant checks.
+The three credential transactions and `DepositPreauth` add no other invariants.
 
 #### 3.1.8. RPC Name
 
@@ -280,7 +276,7 @@ The deletion rules of this ledger entry do not change.
 
 #### 3.2.6. Invariants
 
-The following rules hold for every `DepositPreauth` object. No invariant checker tests them. The checks in the `DepositPreauth` transaction enforce them. The general checkers in [Invariants](#317-invariants) also apply.
+The following rules hold for every `DepositPreauth` object.
 
 1. A `DepositPreauth` ledger object always has exactly one of the `Authorize` field and the `AuthorizeCredentials` field.
 2. If the `AuthorizeCredentials` field is included, the array contains between 1 and 8 credentials, with no duplicates.
@@ -592,7 +588,7 @@ These fields apply to any transaction affected by Deposit Authorization. The `Cr
 Later amendments add the same field to other transactions. The rules below apply to them, except where an entry says otherwise:
 
 - `VaultWithdraw` (`fixCleanup3_4_0`, [XLS-65.5 §3.3](../XLS-0065-single-asset-vault/65.5-fix-cleanup-3_4_0/README.md#33-transaction-vaultwithdraw))
-- `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5 §3.4](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#34-transaction-loanbrokercoverwithdraw)). It and `VaultWithdraw` run check 5 of [§3.7.3.2](#3732-protocol-level-failures) in preclaim, before check 4. Thus, if the destination has not preauthorized the transaction, it fails with `tecNO_PERMISSION` and does not delete expired credentials. If the destination is the `Account`, checks 4 and 5 do not apply.
+- `LoanBrokerCoverWithdraw` (`fixCleanup3_4_0`, [XLS-66.5 §3.4](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#34-transaction-loanbrokercoverwithdraw)). It and `VaultWithdraw` run check 5 of [§3.7.3.2](#3732-protocol-level-failures) before check 4. Thus, if the destination has not preauthorized the transaction, it fails with `tecNO_PERMISSION` and does not delete expired credentials. If the destination is the `Account`, checks 4 and 5 do not apply.
 - `ConfidentialMPTSend` (`ConfidentialTransfer`, [XLS-96 §3.7.2](../XLS-0096-confidential-mpt/README.md#372-fields)). It runs check 5 of [§3.7.3.2](#3732-protocol-level-failures) before check 4. Thus, if the destination has not preauthorized the transaction, it fails with `tecNO_PERMISSION` and does not delete expired credentials.
 
 #### 3.7.1. Fields
