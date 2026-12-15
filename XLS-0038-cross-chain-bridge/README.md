@@ -137,8 +137,6 @@ Account creation must happen via a different means. This is because the cross-ch
 - `fixCleanup3_5_0`, as described in [XLS-38.3](./38.3-fix-cleanup-3_5_0/README.md):
   - `XChainAddClaimAttestation` and `XChainAddAccountCreateAttestation` reject a weak Ed25519 `PublicKey` (`temMALFORMED`).
 
-In rippled, `XChainBridge` and `fixXChainRewardRounding` have `VoteBehavior::Obsolete`. A server does not vote for them, but it still applies their rules if a network enables them. Neither amendment is enabled on mainnet.
-
 The general rules of other specifications apply to the eight transactions as to other transaction types. An account can delegate each of them as a whole transaction ([XLS-75 §3.3](../XLS-0075-permission-delegation/README.md#33-transaction-common-fields)). No granular permission applies to them. Each of them can be an inner transaction of a `Batch` ([XLS-56 §2.2.4.1](../XLS-0056-batch/README.md#2241-data-verification)).
 
 ## 3. Specification
@@ -756,8 +754,6 @@ If this is not specified, the account that submitted the `XChainCreateClaimID` t
 
 The standard transaction fee applies. The sender may use XRP in its reserve to pay the fee (see State Changes).
 
-In the transaction queue, an XRP `Amount` counts as XRP that the transaction can spend.
-
 #### 3.8.3. Failure Conditions
 
 ##### 3.8.3.1. Data Verification
@@ -840,8 +836,6 @@ The signature is over the binary serialization of an object with these fields, i
 
 The standard transaction fee applies.
 
-In the transaction queue, this transaction is a blocker. It can be queued only if no other transaction of the same account is queued, or if it replaces the one queued transaction of the account. While it is queued, no other transaction of the account can be queued.
-
 #### 3.9.3. Failure Conditions
 
 ##### 3.9.3.1. Data Verification
@@ -860,7 +854,7 @@ In the transaction queue, this transaction is a blocker. It can be queued only i
 3. The signature is not from one of the keys on the door's signer list at the time the signature was provided: `AttestationSignerAccount` is not on the signer list of the door account (`tecNO_PERMISSION`).
 4. `PublicKey` cannot sign for `AttestationSignerAccount` (`tecXCHAIN_BAD_PUBLIC_KEY_ACCOUNT_PAIR`). If `AttestationSignerAccount` exists on this chain, `PublicKey` must be its enabled master key or its regular key. If it does not exist, `PublicKey` must be its master key.
 5. The `XChainOwnedClaimID` does not exist. To add an attestation to a `XChainOwnedClaimID`, that ledger object must already exist (`tecXCHAIN_NO_CLAIM_ID`).
-6. `AttestationSignerAccount` is not on the signer list of the door account when the transaction is applied. The signer list can change after the transaction is checked and before it is applied (`tecXCHAIN_PROOF_UNKNOWN_KEY`).
+6. `AttestationSignerAccount` is not on the signer list of the door account when the transaction is applied. (`tecXCHAIN_PROOF_UNKNOWN_KEY`)
 7. The attestation is not for the `XChainCommit` sent by the `OtherChainSource` account specified on the `XChainOwnedClaimID`. Only the attestations from this transaction are accepted on the `XChainOwnedClaimID` (see [Transaction Replay Attacks](#62-transaction-replay-attacks)) (`tecXCHAIN_SENDING_ACCOUNT_MISMATCH`).
 8. `WasLockingChainSend` names this chain as the source chain (`tecXCHAIN_WRONG_CHAIN`).
 
@@ -878,7 +872,7 @@ In the transaction queue, this transaction is a blocker. It can be queued only i
    3. The `XChainOwnedClaimID` is deleted, removed from the owner directory of its owner, and the `OwnerCount` of its owner decreases by one.
 6. If the signature reward cannot be delivered to the specified account, that portion of the signature reward is kept by the account that owns the `XChainOwnedClaimID`.
 7. If the quorum is reached and the transfer to `Destination` fails, or the reward cannot be paid because the payer has too little XRP, no funds move and the `XChainOwnedClaimID` is kept. If the new attestation added or replaced an attestation in the `XChainClaimAttestations` array, the transaction succeeds and saves the new attestation. The owner can then use `XChainClaim`. Otherwise, the transaction fails with the result of the transfer or of the reward payment, and the attestation is not saved. The transaction also fails without saving the attestation if that result is `tecINTERNAL` or `tefBAD_LEDGER`. Without `fixXChainRewardRounding`, a reward distribution that pays more than the `SignatureReward` gives `tecINTERNAL` (see [XLS-38.1](./38.1-fix-xchain-reward-rounding/README.md)).
-8. If the transfer creates `Destination`, the new account has `Sequence` equal to the current ledger sequence. The `ValidNewAccountRoot` invariant lets this transaction create an account, because it has the `CreateAcct` privilege. The invariant also checks that the transaction creates at most one account and that the `Sequence` of the account is the ledger sequence.
+8. If the transfer creates `Destination`, the new account has `Sequence` equal to the current ledger sequence. This transaction creates at most one account.
 
 #### 3.9.5. Example JSON
 
@@ -928,8 +922,6 @@ This is normally not needed, but may be used to handle transaction failures or i
 #### 3.10.2. Transaction Fee
 
 The standard transaction fee applies.
-
-In the transaction queue, this transaction is a blocker. It can be queued only if no other transaction of the same account is queued, or if it replaces the one queued transaction of the account. While it is queued, no other transaction of the account can be queued.
 
 #### 3.10.3. Failure Conditions
 
@@ -1093,8 +1085,6 @@ The signature is over the binary serialization of an object with these fields, i
 
 The standard transaction fee applies.
 
-In the transaction queue, this transaction is a blocker. It can be queued only if no other transaction of the same account is queued, or if it replaces the one queued transaction of the account. While it is queued, no other transaction of the account can be queued.
-
 #### 3.12.3. Failure Conditions
 
 ##### 3.12.3.1. Data Verification
@@ -1133,7 +1123,7 @@ In the transaction queue, this transaction is a blocker. It can be queued only i
    2. The door account pays `SignatureReward` to the reward accounts, in equal shares. A share whose reward account is the door account moves no funds. See [XLS-38.1](./38.1-fix-xchain-reward-rounding/README.md) for the rounding of each share.
    3. The `XChainOwnedCreateAccountClaimID`, if it exists, is deleted, removed from the owner directory of the door account, and the `OwnerCount` of the door account decreases by one. This happens even if the transfer to `Destination` fails. If that transfer fails with a code other than `tecUNFUNDED_PAYMENT`, `tecINTERNAL`, or a `tef` code, `Destination` gets nothing, but the rewards are still paid. If the door account then does not have enough XRP above its reserve for a share of the reward, the reward payments stop, and the shares already paid stay. The transaction still succeeds.
 7. When a claim with a quorum of attestations is processed in order (item 6), sets the `XChainAccountClaimCount` of the `Bridge` ledger object to that claim's `XChainAccountCreateCount` (see [`XChainAccountClaimCount`](#3224-xchainaccountclaimcount)). This happens even if the funds cannot be delivered (for example, `tecDST_TAG_NEEDED`), so a failed claim does not block later claims. It does not happen if processing fails with `tecINTERNAL`, `tecUNFUNDED_PAYMENT`, or a `tef` code. An attestation that does not complete a quorum, or a claim that cannot execute yet because of ordering, leaves it unchanged.
-8. If the transfer creates `Destination`, the `ValidNewAccountRoot` invariant applies, as for `XChainAddClaimAttestation` (§3.9.4, item 8).
+8. If the transfer creates `Destination`, the new account has `Sequence` equal to the current ledger sequence, as for `XChainAddClaimAttestation` (§3.9.4, item 8).
 
 Since `XChainOwnedCreateAccountClaimID` is ordered, it's possible for this object to collect a quorum of signatures but not be able to execute yet. As a result, the witness servers are designed to always deliver attestations in order. Therefore, in practice, this object should not be able to collect a quorum of attestations without being able to execute yet.
 However, if this situation should occur (e.g. via a buggy witness server), then the object will not execute yet and another attestation will need to be sent to the object in order to execute it. In this case, it is okay to send an attestation that is already on the object.

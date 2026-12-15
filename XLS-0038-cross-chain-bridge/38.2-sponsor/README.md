@@ -71,7 +71,7 @@ Adds to parent §3.5.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
 
-The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
+The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply to all eight bridge transactions.
 
 ### 3.5. Transaction: `XChainModifyBridge`
 
@@ -85,8 +85,6 @@ Adds to parent §3.6.4.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
 
-The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
-
 ### 3.6. Transaction: `XChainCreateClaimID`
 
 This section changes parent [§3.7](../README.md#37-transaction-xchaincreateclaimid).
@@ -98,8 +96,6 @@ This section changes parent [§3.7](../README.md#37-transaction-xchaincreateclai
 Adds to parent §3.7.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
-
-The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
 
 ### 3.7. Transaction: `XChainCommit`
 
@@ -113,8 +109,6 @@ Adds to parent §3.8.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
 
-The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
-
 ### 3.8. Transaction: `XChainAddClaimAttestation`
 
 This section changes parent [§3.9](../README.md#39-transaction-xchainaddclaimattestation).
@@ -126,8 +120,6 @@ This section changes parent [§3.9](../README.md#39-transaction-xchainaddclaimat
 Adds to parent §3.9.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
-
-The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
 
 ### 3.9. Transaction: `XChainClaim`
 
@@ -141,8 +133,6 @@ Adds to parent §3.10.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
 
-The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
-
 ### 3.10. Transaction: `XChainAccountCreateCommit`
 
 This section changes parent [§3.11](../README.md#311-transaction-xchainaccountcreatecommit).
@@ -155,8 +145,6 @@ Adds to parent §3.11.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
 
-The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
-
 ### 3.11. Transaction: `XChainAddAccountCreateAttestation`
 
 This section changes parent [§3.12](../README.md#312-transaction-xchainaddaccountcreateattestation).
@@ -168,8 +156,6 @@ This section changes parent [§3.12](../README.md#312-transaction-xchainaddaccou
 Adds to parent §3.12.3.1:
 
 - `SponsorFlags` has `spfSponsorReserve` set. (`temINVALID_FLAG`)
-
-The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
 
 The account reserve calculation of [XLS-68 §3.4.5](../../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation) also sets the reserve that a transfer of XRP from an account must leave, in `XChainCommit`, `XChainClaim`, `XChainAccountCreateCommit`, and the attestation transactions.
 

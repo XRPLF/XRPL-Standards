@@ -20,7 +20,7 @@ This patch changes the reward distribution of the parent [XLS-38](../README.md) 
 
 ## 2. Motivation
 
-The reward is split in equal shares among the reward accounts of the attestations that count toward the quorum. If the division rounds up, the payer must pay more than the `SignatureReward` it agreed to. The implementation also rejects a distribution that pays more than the reward, so a share that rounds up can make the transfer fail.
+The reward is split in equal shares among the reward accounts of the attestations that count toward the quorum. If the division rounds up, the payer must pay more than the `SignatureReward` it agreed to.
 
 ## 3. Specification
 
