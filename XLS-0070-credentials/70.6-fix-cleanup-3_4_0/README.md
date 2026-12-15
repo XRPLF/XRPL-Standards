@@ -18,7 +18,7 @@ Under the `fixCleanup3_4_0` amendment, a transaction fails with `temMALFORMED` i
 
 ## 2. Motivation
 
-A zero ID cannot name a `Credential` object. Without this amendment, the transaction looks up the zero key in the ledger and fails later with `tecBAD_CREDENTIALS`.
+A zero ID cannot name a `Credential` object. Without this amendment, a transaction that supports `CredentialIDs` looks up the zero key in the ledger and fails later with `tecBAD_CREDENTIALS`.
 
 ## 3. Specification
 
@@ -34,7 +34,7 @@ Adds to [XLS-70 §3.7.3.1](../README.md#3731-data-verification), after the size 
 
 - An entry of `CredentialIDs` is zero. (`temMALFORMED`)
 
-Without the amendment, a zero entry passes data verification and fails the existence check in §3.7.3.2 with `tecBAD_CREDENTIALS`.
+Without the amendment, a zero entry passes data verification and fails the existence check in §3.7.3.2 with `tecBAD_CREDENTIALS`. This applies to the transactions that support `CredentialIDs` without the amendment. `VaultWithdraw` and `LoanBrokerCoverWithdraw` fail with `temDISABLED` for any `CredentialIDs` field when the amendment is not enabled (see [XLS-70 §3.7.3.1](../README.md#3731-data-verification)).
 
 The `deposit_authorized` RPC treats a zero ID as a credential that does not exist (`badCredentials`), with or without the amendment.
 
