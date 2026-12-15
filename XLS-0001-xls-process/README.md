@@ -399,6 +399,10 @@ Either way, a feature amendment has one authoritative home: its own XLS, or an `
 
 When a change touches several XLSs, nest it under the primitive whose capability grows, usually the noun in the title.
 
+An amendment that changes only shared base protocol code gets no patch in any XLS, even when it changes a result code that a spec lists. Shared base protocol code includes directory pages, the common preflight checks in `Transactor.cpp`, and signing key checks. A spec states such a failure without the amendment, for example "The owner directory of `Account` cannot take another entry (`tecDIR_FULL`)."
+
+A rule that one XLS owns is stated only in that XLS, for example the checks on `CredentialIDs` in [XLS-70 §3.7.1.1](../XLS-0070-credentials/README.md#3711-credentialids). Other specs link to the section that states it.
+
 ##### 4.4.4.3. Layout and Numbering
 
 In the rules below, `x` is the parent XLS number, `y` numbers an amendment to that parent, and `z` numbers one patch within that amendment.
