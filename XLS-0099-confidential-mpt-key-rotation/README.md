@@ -227,7 +227,7 @@ The object identifier of this ledger entry does not change.
 
 An absent field means epoch 0, and the field is not stored while at that value. Initial registration of `IssuerEncryptionKey` leaves the epoch absent rather than writing 0. This is what allows `MPTokenIssuance` objects created before this amendment, which carry a registered key but no epoch field, to be read as epoch 0 without a ledger migration.
 
-The first successful rotation of `IssuerEncryptionKey` creates the field with value 1, and each subsequent rotation increments it by 1. The counter never decreases (I7). The maximum value is 4294967295. A rotation at that value is rejected (Section 3.5.3.2), so the counter does not wrap to 0.
+The first successful rotation of `IssuerEncryptionKey` creates the field with value 1, and each subsequent rotation increments it by 1. The counter never decreases (I7). A rotation at the maximum value 4294967295 is rejected (Section 3.5.3.2).
 
 ##### 3.3.2.2. `AuditorKeyEpoch`
 
@@ -271,7 +271,7 @@ Setting `lsfMPTLocked` on `MPTokenIssuance` locks the entire issuance. This amen
 - I15: `InitialIssuerEncryptionKey` is present if and only if `IssuerKeyEpoch` is present. It must be a well-formed compressed secp256k1 point (33 bytes).
 - I16: `InitialIssuerEncryptionKey` is immutable once written: if it is present before a transaction, `<MPTokenIssuance>'.InitialIssuerEncryptionKey == <MPTokenIssuance>.InitialIssuerEncryptionKey`. It may differ from the current `IssuerEncryptionKey`, and may also equal it, since nothing prevents an issuer from eventually rotating back to a previously used key.
 
-No invariant checker tests I1 through I7, I15, or I16. The `MPTokenIssuanceSet` checks and state changes in Section 3.5 enforce them. The XLS-0096 issuance invariants ([XLS-0096 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants)) continue to apply.
+The XLS-0096 issuance invariants ([XLS-0096 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants)) continue to apply.
 
 #### 3.3.8. RPC Name
 
@@ -356,7 +356,7 @@ The reserves of this ledger entry do not change.
 
 #### 3.4.5. Deletion
 
-Deletion conditions are unchanged from [XLS-0096 §3.5.5](../XLS-0096-confidential-mpt/README.md#355-deletion). `RecoveryKey` only appears on an `MPToken` with initialized confidential state (Invariant I11), so the confidential deletion rules always apply to it: the holder cannot delete the `MPToken` with `MPTokenAuthorize` while the issuance's `ConfidentialOutstandingAmount` is non-zero (`tecHAS_OBLIGATIONS`). When `ConfidentialOutstandingAmount` is 0, the holder can delete the `MPToken`, and a pending `RecoveryKey` is removed with it. A `RecoveryKey` does not block deletion by itself.
+Deletion conditions are unchanged from [XLS-0096 §3.5.5](../XLS-0096-confidential-mpt/README.md#355-deletion). The holder cannot delete the `MPToken` with `MPTokenAuthorize` while the issuance's `ConfidentialOutstandingAmount` is non-zero (`tecHAS_OBLIGATIONS`). A pending `RecoveryKey` is removed with the `MPToken`.
 
 #### 3.4.6. Freeze/Lock
 
@@ -379,7 +379,7 @@ Setting `lsfMPTLocked` on a holder's `MPToken` locks that holder individually, i
 - I20: A transaction that rewrites `IssuerEncryptedBalance` without advancing `IssuerKeyMirrorEpoch` must leave `IssuerMirrorEncryptionKey` unchanged. Such a transaction combines a delta under the current key into a mirror that is already current, so the key it is encrypted under does not change.
 - I21: `ConfidentialMPTMirrorUpdate` and `ConfidentialMPTHolderKeyUpdate` are subject to the XLS-0096 supply invariant for confidential transactions ([XLS-0096 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants)). If such a transaction does not change `ConfidentialOutstandingAmount`, the net change of `MPTAmount` summed over every `MPToken` of the issuance is 0, and `OutstandingAmount` on the `MPTokenIssuance` does not change. The check uses the sum over the issuance, not each holder separately.
 
-The `ValidConfidentialMPToken` invariant checker enforces I21 for every transaction type in its list of confidential transactions, and both new transactions are in that list. The `ValidMPTBalanceChanges` checker skips the same list. The XLS-0096 `MPToken` invariants ([XLS-0096 §3.5.6](../XLS-0096-confidential-mpt/README.md#356-invariants)) apply to both new transactions. They include the rule that a changed `ConfidentialBalanceSpending` requires a changed `ConfidentialBalanceVersion`, which `ConfidentialMPTHolderKeyUpdate` in rotation mode satisfies by incrementing the version. Neither checker has a `ConfidentialMPTKeyRotation` gate; the amendment affects them only because it enables the two transaction types. Neither new transaction has transaction-specific invariants. No invariant checker tests I8 through I14 or I17 through I20. The transactor checks and state changes in Sections 3.6 through 3.12 enforce them.
+I21 applies to both new transactions. The XLS-0096 `MPToken` invariants ([XLS-0096 §3.5.6](../XLS-0096-confidential-mpt/README.md#356-invariants)) apply to both new transactions. They include the rule that a changed `ConfidentialBalanceSpending` requires a changed `ConfidentialBalanceVersion`, which `ConfidentialMPTHolderKeyUpdate` in rotation mode satisfies by incrementing the version. Neither new transaction has transaction-specific invariants.
 
 #### 3.4.8. RPC Name
 
@@ -553,7 +553,7 @@ The key the holder's existing `sfIssuerEncryptedBalance` is encrypted under is n
 
 **Fee Structure:** Custom
 
-The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because the transaction carries a 128-byte zero-knowledge proof requiring elliptic curve verification.
+The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee.
 
 #### 3.6.3. Failure Conditions
 
@@ -696,7 +696,7 @@ Exactly one of the three flags must be set.
 
 **Fee Structure:** Custom
 
-The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because rotation and recovery modes carry a zero-knowledge proof requiring elliptic curve verification: 224 bytes and 64 bytes respectively (Section 3.20). Cancel mode carries no proof but pays the same fee, because the fee is set per transaction type rather than per mode.
+The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee. The extra fee is charged Cancel mode pays the same fee.
 
 #### 3.7.4. Failure Conditions
 
@@ -828,7 +828,7 @@ Additionally, any incoming confidential transfers that arrived in the inbox duri
 
 **Fee Structure:** Custom
 
-The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee. The extra fee is charged because the transaction carries a 128-byte zero-knowledge proof requiring elliptic curve verification.
+The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee.
 
 #### 3.8.3. Failure Conditions
 
@@ -1053,7 +1053,7 @@ Grants the ability to submit `ConfidentialMPTMirrorUpdate` on behalf of the gran
 
 #### 3.14.1. Permission Description
 
-**Not delegable**, so this permission can never be granted. Rotation and recovery modes both register a submitter-chosen holder key, which would let a delegate take over the holder's confidential balance. Cancel mode carries no key, but delegability is set per transaction type and cannot be scoped to a single mode. This matches `ConfidentialMPTConvert`, which [XLS-0096 §3.3.5](../XLS-0096-confidential-mpt/README.md#335-delegate-accounts) makes non-delegable for the same reason.
+**Not delegable**, so this permission can never be granted. This matches `ConfidentialMPTConvert`, which [XLS-0096 §3.3.5](../XLS-0096-confidential-mpt/README.md#335-delegate-accounts) makes non-delegable for the same reason.
 
 #### 3.14.2. Transaction Types Affected
 
@@ -1093,7 +1093,7 @@ Unchanged by this amendment. It continues to grant the ability to send `MPTokenI
 
 ### 3.17. Freeze Interactions with Key Rotation
 
-This amendment does not change the lock behavior defined by [XLS-0033 §3.1.7](../XLS-0033-multi-purpose-tokens/README.md#317-freezelock) and the XLS-0096 transactions. A holder-level or issuance-level lock does not prevent key rotation through `MPTokenIssuanceSet` or any transaction introduced by this amendment, because these operations only rotate keys, migrate mirrors, manage recovery authorization, or re-encrypt balances without moving value. They do not clear or otherwise modify the lock, so the holder remains unable to spend while the lock is set. Specifically, holders are allowed to rotate their keys while locked, as a locked account remains vulnerable to key compromise.
+This amendment does not change the lock behavior defined by [XLS-0033 §3.1.7](../XLS-0033-multi-purpose-tokens/README.md#317-freezelock) and the XLS-0096 transactions. A holder-level or issuance-level lock does not prevent key rotation through `MPTokenIssuanceSet` or any transaction introduced by this amendment. They do not clear or otherwise modify the lock, so the holder remains unable to spend while the lock is set.
 
 ### 3.18. Issuer Key Loss
 
@@ -1159,7 +1159,7 @@ An inactive holder cannot self-migrate their issuer mirror. The issuer may wait 
 
 #### 3.19.1. Migration Throughput
 
-Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext (66 bytes) and a 128-byte compact Chaum-Pedersen equality proof. The fee is 10 times the base fee for a single-signed transaction. Traversing the entire holders list is done off-chain.
+Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext (66 bytes) and a 128-byte compact Chaum-Pedersen equality proof. Traversing the entire holders list is done off-chain.
 
 #### 3.19.2. Issuer Recovery Request Detection
 
@@ -1281,7 +1281,7 @@ Owner reserves, existing transaction fees, and RPC methods are unchanged.
 
 ### 6.2. No New Cryptographic Assumptions
 
-The proofs introduced here are new relations over the primitives XLS-0096 already uses ([XLS-0096 §3.3.4](../XLS-0096-confidential-mpt/README.md#334-proof-system)), compact Chaum-Pedersen equality proofs and Schnorr proofs of knowledge, and rest on the same discrete logarithm assumption over secp256k1, so no new cryptographic assumption is introduced. Each relation carries its own domain separation, so a proof for one is never accepted for another. No range proofs are required, because no key rotation or recovery transaction changes a balance, each only re-encrypts an existing value under a different key.
+The proofs introduced here are new relations over the primitives XLS-0096 already uses ([XLS-0096 §3.3.4](../XLS-0096-confidential-mpt/README.md#334-proof-system)). Each relation carries its own domain separation, so a proof for one is never accepted for another. No range proofs are required, because no key rotation or recovery transaction changes a balance.
 
 ### 6.3. Issuer Visibility During Re-encryption
 
@@ -1387,7 +1387,7 @@ No. `ConfidentialMPTRecoverBalance` is rejected if `RecoveryKey` is not set on y
 
 ### B.6: How long does bulk mirror re-encryption take at scale?
 
-Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext and compact Chaum-Pedersen equality proof. The fee is 10 times the base fee for a single-signed transaction. Traversing the entire holders list is done off-chain.
+Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext and compact Chaum-Pedersen equality proof. Traversing the entire holders list is done off-chain.
 
 ### B.7: Can the issuer rotate keys multiple times in quick succession?
 
