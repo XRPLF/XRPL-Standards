@@ -340,10 +340,11 @@ The fee for transactions does not change. The `Delegate` account pays it (see [`
 4. The `Delegate` holds a granular permission for this tx type, but the transaction includes a field not permitted by the held granular permission(s). (`terNO_DELEGATE_PERMISSION`)
 5. The transaction fails the semantic checks of the held granular permission(s) (see [Granular Permission Checks](#3312-granular-permission-checks)). (`terNO_DELEGATE_PERMISSION`)
 6. The signature does not authorize the `Delegate` account: it is not the master key (if enabled) or the regular key of the `Delegate`, and not a quorum of its signer list. (`tefBAD_AUTH`, `tefMASTER_DISABLED`, or another `tef` code of the standard signature check)
-7. The XRP balance of the `Delegate` account is less than the `Fee`, and the ledger is open or the balance is zero. The reserve does not count. The transaction is not applied and can be retried. (`terINSUF_FEE_B`)
-8. The XRP balance of the `Delegate` account is less than the `Fee`, the ledger is closed, and the balance is more than zero. The transaction claims a fee. (`tecINSUFF_FEE`)
+7. The `Delegate` account does not exist. This can happen only for a `Delegate` object that has no `DestinationNode`: `AccountDelete` removes each `Delegate` object that is in the owner directory of the deleted account, and `DelegateSet` always sets `DestinationNode` (see [§3.1.3](#313-ownership)). (`terNO_ACCOUNT`)
+8. The XRP balance of the `Delegate` account is less than the `Fee`, and the ledger is open or the balance is zero. The reserve does not count. The transaction is not applied and can be retried. (`terINSUF_FEE_B`)
+9. The XRP balance of the `Delegate` account is less than the `Fee`, the ledger is closed, and the balance is more than zero. The transaction claims a fee. (`tecINSUFF_FEE`)
 
-Conditions 7 and 8 apply when the `Delegate` pays the fee. If a sponsor pays the fee, see [XLS-75.2](./75.2-sponsor/README.md).
+Conditions 8 and 9 apply when the `Delegate` pays the fee. If a sponsor pays the fee, see [XLS-75.2](./75.2-sponsor/README.md).
 
 #### 3.3.4. State Changes
 
