@@ -33,7 +33,7 @@ No fields are added or removed.
 
 #### 3.1.1. Failure Conditions
 
-Adds to parent [§2.4.3](../README.md#243-failure-conditions), during `doApply`, before each asset is sent:
+Adds to parent [§2.4.3](../README.md#243-failure-conditions), before each asset is sent:
 
 - The asset is an MPT, the account has no `MPToken` for it, and the account does not have the reserve for one more object. The check also runs when the account is the issuer of the MPT, which has no `MPToken`. The account's XRP balance before the transaction fee, or its current balance if that is larger, is compared with the reserve. An account that owns fewer than two objects needs no reserve. (`tecINSUFFICIENT_RESERVE`)
 

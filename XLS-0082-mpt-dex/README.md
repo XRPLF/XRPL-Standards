@@ -64,7 +64,7 @@ These rules apply to all of the AMM transactions:
 
 #### 2.1.1. Amendments
 
-This specification describes the `MPTokensV2` amendment. At rippled 3.5.0, `MPTokensV2` is not supported (`Supported::No`).
+This specification describes the `MPTokensV2` amendment.
 
 These later amendments change the behavior in this specification:
 
@@ -447,7 +447,7 @@ On success `CheckCash` creates and authorizes `MPToken` object if the account do
 
 The new `MPToken` increases the `OwnerCount` of the account by 1.
 
-With `DeliverMin` in an MPT, the payment engine is asked to deliver the `SendMax` of the `Check`. If neither the source nor the destination is the issuer of the MPT, it is asked to deliver `SendMax` divided by the transfer rate, rounded down, so that the source does not pay more than `SendMax`.
+With `DeliverMin` in an MPT, `CheckCash` delivers up to the `SendMax` of the `Check`. If neither the source nor the destination is the issuer of the MPT, it delivers at most `SendMax` divided by the transfer rate, rounded down, so that the source does not pay more than `SendMax`.
 
 #### 2.8.5. MPToken Ledger Object
 
