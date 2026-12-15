@@ -340,7 +340,8 @@ The fee for transactions does not change. The `Delegate` account pays it (see [`
 4. The `Delegate` holds a granular permission for this tx type, but the transaction includes a field not permitted by the held granular permission(s). (`terNO_DELEGATE_PERMISSION`)
 5. The transaction fails the semantic checks of the held granular permission(s) (see [Granular Permission Checks](#3312-granular-permission-checks)). (`terNO_DELEGATE_PERMISSION`)
 6. The signature does not authorize the `Delegate` account: it is not the master key (if enabled) or the regular key of the `Delegate`, and not a quorum of its signer list. (`tefBAD_AUTH`, `tefMASTER_DISABLED`, or another `tef` code of the standard signature check)
-7. The `Delegate` account cannot pay the fee. (`terINSUF_FEE_B`, or `tecINSUFF_FEE` in a closed ledger if the balance is more than zero)
+7. The `Delegate` account cannot pay the fee, and the ledger is open or the XRP balance of the `Delegate` is zero. The transaction is not applied and can be retried. (`terINSUF_FEE_B`)
+8. The `Delegate` account cannot pay the fee, the ledger is closed, and the XRP balance of the `Delegate` is more than zero. The transaction claims a fee. (`tecINSUFF_FEE`)
 
 #### 3.3.4. State Changes
 
