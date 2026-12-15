@@ -55,7 +55,7 @@ The sender pays the delivered amount plus the transfer fee on it, rounded up. Th
 
 This adds a condition to parent [§3.6.3.2](../README.md#3632-protocol-level-failures):
 
-12. `fixCleanup3_5_0`: `tfPartialPayment` is set and the delivered amount is 0. (`tecPATH_PARTIAL`)
+14. `fixCleanup3_5_0`: `tfPartialPayment` is set and the delivered amount is 0. (`tecPATH_PARTIAL`)
 
 ### 3.2. Ledger Entry: `MPTokenIssuance`
 
@@ -79,7 +79,7 @@ No fields are added or removed.
 
 This adds an invariant to parent [§3.2.7](../README.md#327-invariants):
 
-7. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
+8. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
 
 Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96 §3.5.6](../../XLS-0096-confidential-mpt/README.md#356-invariants)). Before `fixCleanup3_5_0`, that invariant also rejects the deletion of an `MPToken` that had a non-zero `MPTAmount` before the transaction, whenever the issuance has a non-zero `ConfidentialOutstandingAmount`. With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
 

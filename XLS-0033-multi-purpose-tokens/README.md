@@ -873,10 +873,11 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 6. The MPT does not have `lsfMPTCanTransfer` set, the sender is not the issuer, and the destination is not the issuer (see [MPTokenIssuance Flags](#313-flags)). (`tecNO_AUTH`)
 7. The destination has `lsfDepositAuth` set and has not preauthorized the sender, either directly or through `CredentialIDs`. (`tecNO_PERMISSION`)
 8. Neither the sender nor the destination is the issuer, and the MPT is locked, or the `MPToken` of the sender or the destination is locked (see [MPToken Flags](#323-flags)). (`tecLOCKED`)
-9. The amount the sender must pay, including the transfer fee, is greater than `SendMax` (or `Amount`, if `SendMax` is absent) and `tfPartialPayment` is not set. (`tecPATH_PARTIAL`) Therefore, a payment between two holders of an MPT that has a `TransferFee` fails if it has neither `SendMax` nor `tfPartialPayment`.
+9. The amount the sender must pay, including the transfer fee, is greater than `SendMax` (or `Amount`, if `SendMax` is absent) and `tfPartialPayment` is not set. (`tecPATH_PARTIAL`) With `fixCleanup3_5_0`, a payment between two holders of an MPT that has a `TransferFee` therefore fails if it has neither `SendMax` nor `tfPartialPayment`. Before that amendment, the cost is rounded to the nearest whole value ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)), so such a payment can succeed when the rounded cost is not greater than `Amount`.
 10. `DeliverMin` is present and the amount delivered is less than `DeliverMin`. (`tecPATH_PARTIAL`)
 11. The sender does not hold enough of the MPT, or the issuer sends an amount that makes `OutstandingAmount` greater than `MaximumAmount`. (`tecPATH_PARTIAL`)
 12. `CredentialIDs` is present and a listed credential does not exist, does not have the sender as its subject, or has not been accepted. (`tecBAD_CREDENTIALS`) This check runs after items 1 and 2 and before item 3.
+13. `CredentialIDs` is present and a listed credential has expired. (`tecEXPIRED`) This check runs after items 3 to 6 and before item 7, also when the destination does not have `lsfDepositAuth` set. The transaction deletes every expired credential in the list, and the deletion stays when the payment fails.
 
 `fixCleanup3_5_0` adds a check that a partial payment delivers more than 0 ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
