@@ -683,6 +683,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 2. The `Data` field, if provided, is empty or exceeds 256 bytes. (`temMALFORMED`)
 3. The `AssetsMaximum` field, if provided, is negative. (`temMALFORMED`)
 4. None of `Data`, `AssetsMaximum`, or `DomainID` are provided (nothing to update). (`temMALFORMED`)
+5. `DomainID` is present and the `PermissionedDomains` amendment is not enabled. (`temDISABLED`) This check runs before the others.
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -759,7 +760,10 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 2. The submitting account is not the `Owner` of the vault. (`tecNO_PERMISSION`)
 3. `Vault.AssetsAvailable` is greater than zero. (`tecHAS_OBLIGATIONS`)
 4. `Vault.AssetsTotal` is greater than zero. (`tecHAS_OBLIGATIONS`)
-5. `MPTokenIssuance(Vault.ShareMPTID).OutstandingAmount` is greater than zero (outstanding shares remain). (`tecHAS_OBLIGATIONS`)
+5. The share `MPTokenIssuance(Vault.ShareMPTID)`:
+   1. does not exist. (`tecOBJECT_NOT_FOUND`)
+   2. has an `Issuer` that is not the `Vault.Account`. (`tecNO_PERMISSION`)
+   3. has `OutstandingAmount` greater than zero (outstanding shares remain). (`tecHAS_OBLIGATIONS`)
 6. After the holdings and the share `MPTokenIssuance` are removed, the _pseudo-account_ still has an `OwnerDirectory`, a non-zero XRP `Balance` or a non-zero `OwnerCount`. (`tecHAS_OBLIGATIONS`)
 7. The _pseudo-account_'s `RippleState` or `MPToken` for `Vault.Asset` has a non-zero balance, or its XRP `Balance` is non-zero when `Vault.Asset` is XRP. (`tecHAS_OBLIGATIONS`)
 8. The _pseudo-account_ has no `RippleState` or `MPToken` for `Vault.Asset`, and `Vault.Asset` is not XRP. (`tecOBJECT_NOT_FOUND`)
@@ -864,7 +868,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 
 #### 3.5.4. State Changes
 
-1. If no share `MPToken` object exists for the depositor, create one. For private vaults, the `MPToken` is created only after domain authorization is verified.
+1. If no share `MPToken` object exists for the depositor, create one. For private vaults, the `MPToken` is created only after domain authorization is verified. If the vault is private and the depositor is the Vault Owner, the _pseudo-account_ also authorizes the owner's share `MPToken` (`lsfMPTAuthorized`).
 2. Increase the `MPTAmount` field of the depositor's share `MPToken` by $\Delta_{share}$.
 3. Increase the `OutstandingAmount` field of the share `MPTokenIssuance` by $\Delta_{share}$.
 4. Increase `Vault.AssetsTotal` and `Vault.AssetsAvailable` by $\Delta_{asset}$.
@@ -982,7 +986,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 7. The destination account does not exist on the ledger. (`tecNO_DST`)
 8. The destination account has `lsfRequireDestTag` set and `DestinationTag` is absent. This also applies when the destination is the submitter. (`tecDST_TAG_NEEDED`)
 9. The destination is not the submitter, it has `lsfDepositAuth` set, and the submitter is not preauthorized, either directly or through `CredentialIDs`. (`tecNO_PERMISSION`)
-10. `Vault.Asset` is an `IOU`, the destination is neither the submitter nor the issuer, and the amount exceeds the room left under the destination's trust-line limit to the issuer. A destination with no trust line has no room. (`tecNO_LINE`) For `XRP` and `MPT` this check always passes.
+10. `Vault.Asset` is an `IOU`, the destination is neither the submitter nor the issuer, and the amount exceeds the room left under the destination's trust-line limit to the issuer. A destination with no trust line has no room. If the destination owes the issuer on its trust line (a negative balance), the check passes. (`tecNO_LINE`) For `XRP` and `MPT` this check always passes.
     - `SingleAssetVault`: The check uses the transaction's `Amount`. When `Amount` is in shares it is an `MPT` amount, so the check always passes.
     - `fixCleanup3_1_3`: When `Amount` is in shares, the check uses the asset amount the shares convert to ([XLS-65.1](./65.1-fix-cleanup-3_1_3/README.md)).
 11. The destination is not authorized to hold the vault asset. The check passes if the destination is the asset issuer.
@@ -1064,7 +1068,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 6.  - `SingleAssetVault`: `Vault.AssetsTotal` and `Vault.AssetsAvailable` must each decrease by the vault's asset balance decrease.
     - `fixCleanup3_4_0`: For an `IOU`, each comparison admits one unit at the comparison scale. For `XRP` and `MPT` it remains exact.
 7.  `LendingProtocolV1_1`: A withdrawal does not succeed while the Vault phase is `Investment`.
-8.  When `Destination` names an account other than the submitter, the submitter's asset balance must not change, apart from the transaction fee.
+8.  When `Destination` names an account other than the submitter and is not the asset issuer, the submitter's asset balance must not change, apart from the transaction fee.
 
 #### 3.6.6. Example JSON
 
