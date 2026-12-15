@@ -229,7 +229,7 @@ The amendments in [§2.4](#24-amendments) change these calculations.
 
 The withdrawal works as an `AMMWithdraw` by the holder, with these differences:
 
-- The freeze and authorization state of the holder and of the AMM account do not stop the withdrawal.
+- The freeze and authorization state of the holder and of the AMM account do not stop the withdrawal. Before `fixCleanup3_4_0`, the `TransfersNotFrozen` invariant can still fail it (see the invariants below).
 - No transfer fee applies.
 - If the holder has no trust line for a withdrawn token, the withdrawal creates it.
 - If the `LPTokenBalance` becomes zero, the `AMM` entry is deleted, or stays in the empty state, as in [XLS-30 §3.3.5](../XLS-0030-automated-market-maker/README.md#335-deletion). The transaction succeeds in both cases. When the `AMM` entry is deleted, the AMM `AccountRoot` and its owner directory are also deleted.
