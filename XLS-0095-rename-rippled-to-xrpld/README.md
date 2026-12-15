@@ -51,7 +51,7 @@ If the `--conf` option does not give a configuration file, the server looks in t
 | `$XDG_CONFIG_HOME/xrpld` | `$XDG_DATA_HOME/xrpld` |
 | `/etc/xrpld`             | `/var/lib/xrpld`       |
 
-If `XDG_CONFIG_HOME` or `XDG_DATA_HOME` is not set, the server uses `$HOME/.config` or `$HOME/.local/share`. If `HOME` is not set, the server does not look in the `$XDG_CONFIG_HOME/xrpld` directory. The server does not look in directories named `ripple`, such as `$HOME/.config/ripple` or `/etc/opt/ripple`. If no directory contains a configuration file, the server reports that it cannot read `/etc/xrpld/rippled.cfg`. If `--conf` gives a file, the server uses only that file, and the default data directory is `db` in the directory of that file. A `[database_path]` section in the configuration file overrides the default data directory. In standalone mode without `[database_path]`, the server has no data directory. The `.deb` and `.rpm` packages install the configuration file as `/etc/xrpld/xrpld.cfg`, and their `xrpld.service` unit starts the server with `--conf /etc/xrpld/xrpld.cfg`. The packaged configuration file uses `/var/lib/xrpld/db` for the databases and `/var/log/xrpld/debug.log` for the log.
+If `XDG_CONFIG_HOME` or `XDG_DATA_HOME` is not set, the server uses `$HOME/.config` or `$HOME/.local/share`. The server does not look in directories named `ripple`, such as `$HOME/.config/ripple` or `/etc/opt/ripple`. If `--conf` gives a file, the server uses only that file, and the default data directory is `db` in the directory of that file. A `[database_path]` section in the configuration file overrides the default data directory. The `.deb` and `.rpm` packages install the configuration file as `/etc/xrpld/xrpld.cfg`, and their `xrpld.service` unit starts the server with `--conf /etc/xrpld/xrpld.cfg`. The packaged configuration file uses `/var/lib/xrpld/db` for the databases and `/var/log/xrpld/debug.log` for the log.
 
 #### 3.1.4. Namespace
 
@@ -61,7 +61,7 @@ We will rename the `ripple` C++ namespace to `xrpl`. This will require other pro
 
 C++ include guards are used to prevent the contents of a header file from being included multiple times in a single compilation unit. These include guards currently start with `RIPPLE_` or `RIPPLED_`. We will rename both prefixes to `XRPL_`.
 
-All other preprocessor definitions that start with `RIPPLE_` or `RIPPLED_` also use the prefix `XRPL_`. The headers in `include/` and `src/` use `#pragma once` instead of include guards.
+All other preprocessor definitions that start with `RIPPLE_` or `RIPPLED_` also use the prefix `XRPL_`.
 
 #### 3.1.6. CMake
 
@@ -95,7 +95,7 @@ The root of the repository contains a [LICENSE.md](https://github.com/XRPLF/ripp
 
 Going forward, unless the copyright notices in individual files reference public code used from external projects (e.g. Bitcoin), such notices will be removed and the license file in the root of the repo will consistently apply throughout.
 
-The notices that remain in `include/` and `src/` name code from other projects (Bitcoin, JUCE, clio, and a Base64 implementation by René Nyffenegger), and code that its authors contributed under their own copyright (Dev Null Productions, Nikolaos D. Bougalis, and Tom Ritchford). The `copyright.sh` script ([§3.2.2](#322-script)) removes the other notices. It removes and then adds back the JUCE, Dev Null Productions, Bougalis, and Ritchford notices. It does not change the Bitcoin, clio, and Base64 notices.
+The copyright notices for code from other projects, and for code that its authors contributed under their own copyright, remain.
 
 #### 3.1.10. Ripple epoch
 
@@ -142,9 +142,7 @@ Each of the changes listed above will be made separately. To avoid contributors 
 
 To assist developers in making the same changes to their forks or open PRs, we will add a script to the repository that will apply all changes to their local branch. This script will be updated each time we make a change.
 
-The scripts are in the `.github/scripts/rename/` directory of the repository. `.github/scripts/rename/README.md` lists seven rename scripts and the order in which to run them: `definitions.sh`, `copyright.sh`, `cmake.sh`, `binary.sh`, `namespace.sh`, `config.sh`, and `docs.sh`. An eighth script, `include.sh`, changes no file. It fails if a header contains an include guard that starts with `XRPL_`.
-
-The `Check rename` CI job runs all eight scripts on pull requests. The job fails if a script fails or changes a file.
+The scripts are in the `.github/scripts/rename/` directory of the repository.
 
 #### 3.2.3. Support
 
