@@ -124,7 +124,7 @@ Otherwise, the decoder returns bits 32-59 as the ledger index, bits 16-31 as the
 
 When a server makes a CTID for a transaction that contains a `NetworkID` field, it uses the value of that field. Otherwise, it uses the network ID of the server. The top-level `ctid` of a `tx` response is an exception: it always uses the network ID of the server (§3.6.2).
 
-For a transaction that the network applied, the two sources give the same value. On a network with a network ID above 1024, a transaction must contain a `NetworkID` field equal to the network ID of the server (else `telREQUIRES_NETWORK_ID` or `telWRONG_NETWORK`). On a network with a network ID of 1024 or less, a transaction must not contain a `NetworkID` field (else `telNETWORK_ID_MAKES_TX_NON_CANONICAL`).
+For a transaction that the network applied, the two sources give the same value. A network with a network ID above 1024 requires a `NetworkID` field equal to the network ID of the server (else `telREQUIRES_NETWORK_ID` or `telWRONG_NETWORK`). A network with a network ID of 1024 or less forbids the field (else `telNETWORK_ID_MAKES_TX_NON_CANONICAL`).
 
 ### 3.6. rippled API
 
@@ -148,11 +148,11 @@ The server returns these errors, in this order:
 | The server has no validated ledgers, or the ledger index is after the last validated ledger.   | `txnNotFound`       |
 | The ledger is not available, or it has no transaction with that transaction index.             | `txnNotFound`       |
 
-The server converts `min_ledger` and `max_ledger` to unsigned 32-bit integers. The conversion accepts a non-negative integer, a string of decimal digits, a boolean, `null` (value 0), and a real number from 0 to 2^32-1 (the server drops the fraction). The conversion fails for a negative number, a string that is not an unsigned integer, a real number out of range, an array, and an object. For example, `min_ledger` of `1.5` and `max_ledger` of `2` give the range 1 to 2.
+`min_ledger` and `max_ledger` must convert to unsigned 32-bit integers. A real number drops its fraction, so `min_ledger` of `1.5` and `max_ledger` of `2` give the range 1 to 2.
 
-A server whose network ID is more than `0xFFFF` returns `wrongNetwork` for every `ctid` request, because the network ID in a CTID has 16 bits.
+A server whose network ID is more than `0xFFFF` returns `wrongNetwork` for every `ctid` request.
 
-The `wrongNetwork` error has the message `Wrong network. You should submit this request to a node running on NetworkID: <id>`, where `<id>` is the network ID in the CTID.
+The `wrongNetwork` error message includes the network ID from the CTID.
 
 #### 3.6.2. Responses
 
@@ -170,9 +170,9 @@ When a CTID exists for a transaction (§3.3) and the metadata contains `Transact
 | `transaction_entry`                              | Not included                           | Not included                                                                                   |
 | `tx_history`                                     | Not included                           | Not included                                                                                   |
 
-The `ledger` method adds `ctid` with `binary: true` too, next to `tx_blob`. A `ledger` response for the open ledger has no `ctid`, because transactions in the open ledger have no metadata. For the same reason, messages for proposed transactions (from the open ledger) on the `transactions_proposed` and `accounts_proposed` streams have no `ctid`. Messages on the `account_history_tx_stream` stream use the format of validated transaction messages.
+The `ledger` method adds `ctid` with `binary: true` too, next to `tx_blob`. A `ledger` response for the open ledger has no `ctid`, because transactions in the open ledger have no metadata.
 
-The `tx` method adds a top-level `ctid` that uses the network ID of the server. It does not add this field if the network ID is `0xFFFF` or more, or if the ledger index is `0x0FFFFFFF` or more. A transaction that the server loads from the transaction tables has no transaction index, so the transaction JSON (the result itself in API version 1, `tx_json` in API version 2) has no nested `ctid`. If the server uses a cached transaction instead, and the cached transaction has a transaction index, the transaction JSON has a nested `ctid` (the field is conditional, and a response with `binary: true` has none). The nested `ctid` follows §3.3 and §3.5: its limits include `0x0FFFFFFF` (ledger index) and `0xFFFF` (network ID). Thus a response can have a nested `ctid` and no top-level `ctid`, for example at network ID `0xFFFF`. A client must read the top-level `ctid` and must not require the nested `ctid`. A nested `ctid` that another method adds (`account_tx`) follows §3.3 and §3.5.
+The `tx` method adds a top-level `ctid` that uses the network ID of the server. It does not add this field if the network ID is `0xFFFF` or more, or if the ledger index is `0x0FFFFFFF` or more. The transaction JSON can also have a nested `ctid`, which follows §3.3 and §3.5. A response can therefore have a nested `ctid` and no top-level `ctid`, for example at network ID `0xFFFF`. A client must read the top-level `ctid` and must not require the nested `ctid`.
 
 ## 4. Rationale
 
