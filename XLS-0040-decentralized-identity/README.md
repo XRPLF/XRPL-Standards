@@ -261,16 +261,7 @@ The `DID` object increments the `OwnerCount` of `Account` by one, so it requires
 
 #### 3.2.6. Invariants
 
-`DIDSet` and `DIDDelete` add no transaction-specific invariants. The general invariants apply. One of them is specific to account deletion:
-
-1. `AccountRootsDeletedClean`: if a transaction deletes an `AccountRoot`, the `DID` object of that account does not exist after the transaction. A violation is always logged. It fails the transaction only if one or more of `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, and `LendingProtocol` is enabled.
-
-These general invariant checkers also apply to the `DID` object, as to every ledger entry:
-
-- `LedgerEntryTypesMatch`: a transaction does not change the `LedgerEntryType` of an entry, and does not add an entry of an unknown type. No amendment gate.
-- `NoModifiedUnmodifiableFields`: a transaction does not change `LedgerEntryType` or `LedgerIndex` of an existing entry. A violation is always logged. It fails the transaction only if `LendingProtocol` is enabled.
-
-No invariant checker tests that `Account` is constant, or that a `DID` object has at least one of `URI`, `DIDDocument`, and `Data`. The `DIDSet` checks in [Failure Conditions](#333-failure-conditions) enforce the second rule.
+`DIDSet` and `DIDDelete` add no transaction-specific invariants. After `AccountDelete`, the `DID` object of the deleted account does not exist.
 
 #### 3.2.7. RPC Name
 
@@ -338,8 +329,6 @@ The proposal introduces a new transaction type: **`DIDSet`** that can be used to
 3. The `DID` object of `Account` does not exist, and the XRP balance of `Account`, after the fee, is less than the reserve for its `OwnerCount` plus one. (`tecINSUFFICIENT_RESERVE`)
 4. The `DID` object of `Account` does not exist, and the owner directory of `Account` cannot take another entry. (`tecDIR_FULL`)
 
-Internal error: when the transaction creates a `DID` object, it first reads the `AccountRoot` of `Account`. If the `AccountRoot` does not exist, the result is `tefINTERNAL`. This check runs before the reserve check and cannot fail in a consistent ledger.
-
 #### 3.3.4. State Changes
 
 1. If the `DID` object associated with the `Account` does not exist, a successful `DIDSet` transaction creates a new `DID` object with the object ID in [Object Identifier](#321-object-identifier), computed from the Account ID of the `Account`. The new object gets each of `URI`, `DIDDocument`, and `Data` that the transaction has with a non-empty value. The transaction adds the object to the owner directory of `Account` and increments the `OwnerCount` of `Account` by one.
@@ -389,8 +378,6 @@ XRP ledger `DID` object owner or controller MAY want to delete the object. For t
 
 1. The `DID` object of `Account` does not exist. (`tecNO_ENTRY`)
 2. The `DID` object cannot be removed from the owner directory of `Account`. (`tefBAD_LEDGER`) This occurs only if the ledger is corrupt.
-
-Internal error: after the directory removal, the transaction reads the `AccountRoot` of `Account`. If the `AccountRoot` does not exist, the result is `tecINTERNAL`. This cannot fail in a consistent ledger.
 
 #### 3.4.4. State Changes
 

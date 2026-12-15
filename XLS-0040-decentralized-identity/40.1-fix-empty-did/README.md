@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-Under the `fixEmptyDID` amendment, `DIDSet` fails with `tecEMPTY_DID` if it would create a `DID` object that has no `URI`, `DIDDocument`, or `Data` field. Without this amendment, a `DIDSet` transaction that has at least one of these fields, all with empty values (and not all three present), passes preflight and creates a `DID` object with none of the three fields.
+Under the `fixEmptyDID` amendment, `DIDSet` fails with `tecEMPTY_DID` if it would create a `DID` object that has no `URI`, `DIDDocument`, or `Data` field. Without this amendment, a `DIDSet` transaction that has at least one of these fields, all with empty values (and not all three present), is accepted and creates a `DID` object with none of the three fields.
 
 ## 2. Motivation
 
@@ -40,7 +40,7 @@ Without `fixEmptyDID`, the case above creates a `DID` object with only `LedgerEn
 
 ## 4. Rationale
 
-The check uses the same result code, `tecEMPTY_DID`, as the update path, so that both paths give the same result for the same final state. It is a `tec` code because preflight cannot know whether a `DID` object exists.
+The check uses the same result code, `tecEMPTY_DID`, as the update path, so that both paths give the same result for the same final state. It is a `tec` code because the check needs ledger state.
 
 ## 5. Security Considerations
 
