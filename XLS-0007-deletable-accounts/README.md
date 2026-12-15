@@ -257,7 +257,7 @@ The common checks of every transaction run after check 1 and before check 2. For
 The checks are in this order:
 
 1. In an open ledger, the `Fee` is less than the owner reserve after load scaling. (`telINSUF_FEE_P`)
-2. `Account` does not have sufficient XRP to pay the fee. (`terINSUF_FEE_B`, or `tecINSUFF_FEE` in a closed ledger if the balance is more than zero) If the transaction has a fee sponsor, the check uses the funds of the sponsor (see [XLS-7.7](./7.7-sponsor/README.md)).
+2. `Account` does not have sufficient XRP to pay the fee. (`terINSUF_FEE_B`, or `tecINSUFF_FEE` in a closed ledger if the balance is more than zero) If the transaction has a fee sponsor, the check uses the funds of the sponsor, not `Account`: the `FeeAmount` of the `Sponsorship` object, limited by its `MaxFee`, if the object exists; otherwise the XRP `Balance` of the co-signing sponsor minus its reserve. In a closed ledger, `tecINSUFF_FEE` applies if those funds are more than zero (see [XLS-7.7](./7.7-sponsor/README.md)).
 3. `Destination` is not present in the ledger. (`tecNO_DST`)
 4. `Destination` has `lsfRequireDestTag` and the transaction has no `DestinationTag`. (`tecDST_TAG_NEEDED`)
 5. An entry of `CredentialIDs` does not exist, does not have `Account` as its subject, or is not accepted. (`tecBAD_CREDENTIALS`)
