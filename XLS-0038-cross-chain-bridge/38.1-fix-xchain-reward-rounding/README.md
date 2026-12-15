@@ -41,13 +41,13 @@ Without `fixXChainRewardRounding`, if the shares that are paid add up to more th
 
 #### 3.2.1. State Changes
 
-Replaces the share calculation in parent [§3.10.4](../README.md#3104-state-changes), item 2, with the rule in §3.1.1.
+Replaces the share calculation in parent [§3.10.4](../README.md#3104-state-changes), item 2, with the rule in §3.1.1. Without `fixXChainRewardRounding`, the `tecINTERNAL` rule of §3.1.1 also applies.
 
 ### 3.3. Transaction: `XChainAddAccountCreateAttestation`
 
 #### 3.3.1. State Changes
 
-Replaces the share calculation in parent [§3.12.4](../README.md#3124-state-changes), item 6.2, with the rule in §3.1.1. The door account keeps the part of the reward that the shares do not pay.
+Replaces the share calculation in parent [§3.12.4](../README.md#3124-state-changes), item 6.2, with the rule in §3.1.1. The door account keeps the part of the reward that the shares do not pay. Without `fixXChainRewardRounding`, the `tecINTERNAL` rule of §3.1.1 also applies.
 
 ## 4. Rationale
 
