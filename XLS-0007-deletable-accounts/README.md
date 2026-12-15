@@ -651,7 +651,7 @@ If an `AccountDelete` transaction goes into the TxQ, it is considered a blocker.
 - [XLS-7.2](./7.2-did/README.md): `DID`. `DID` deletion.
 - [XLS-7.3](./7.3-price-oracle/README.md): `PriceOracle`. `Oracle` deletion.
 - [XLS-7.4](./7.4-credentials/README.md): `Credentials`. `CredentialIDs` and `Credential` deletion.
-- [XLS-7.5](./7.5-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `AccountRootsDeletedClean` enforcement, the payment channel expiration boundary, and the limit on the channel expiration sum.
+- [XLS-7.5](./7.5-fix-cleanup-3_2_0/README.md): `fixCleanup3_2_0`. `AccountRootsDeletedClean` enforcement, the payment channel expiration boundary, the limit on the channel expiration sum, and the channel result codes.
 - [XLS-7.6](./7.6-permission-delegation-v1_1/README.md): `PermissionDelegationV1_1`. `Delegate` deletion.
 - [XLS-7.7](./7.7-sponsor/README.md): `Sponsor`. Sponsored and sponsoring accounts.
 - [XLS-7.8](./7.8-cosign/README.md): `Cosign` (Draft). `TransactionProposal` blocks deletion and is deleted with its `Ticket`.
