@@ -361,7 +361,8 @@ The fee for the transaction that creates one or more `Ticket`s is the same fee a
 
 1. The Account would end up with more than 250 `Ticket`s in ledger as a consequence of this `TicketCreate`. The count is the account root `TicketCount`, plus the `TicketCount` of the transaction, minus 1 if the `TicketCreate` uses a `Ticket`. This check is in preclaim. (`tecDIR_FULL`)
 2. The XRP balance of the Account before the fee is paid is less than the reserve for its owner count plus all requested `Ticket`s. If the `TicketCreate` uses a `Ticket`, that `Ticket` is already removed from the owner count. This check is the first check in doApply. Because the check uses the balance before the fee, the fee can use XRP from the reserve. (`tecINSUFFICIENT_RESERVE`)
-3. The owner directory of `Account` cannot take another entry. (`tecDIR_FULL`)
+3. The owner directory of `Account` cannot take another entry. This happens when the last page is full and the index of the next page overflows a 64-bit integer. Without `fixDirectoryLimit`, it also happens when the index of the next page is 262,144 or more. Removed pages do not free their indexes, so a directory with fewer than 262,144 pages can reach this limit. (`tecDIR_FULL`)
+4. The `Account` does not exist in the ledger. This check is in preclaim. (`terNO_ACCOUNT`)
 
 If a `TicketCreate` fails with a `tec` code, it creates no `Ticket`. Like any other `tec` result, it consumes the `Sequence` of the transaction (the account root `Sequence` goes up by one) or the `Ticket` that the transaction uses.
 
