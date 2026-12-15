@@ -155,7 +155,7 @@ The RPC returns an error, and not the response shape above, in these conditions.
 22. The transaction has the `tfInnerBatchTxn` flag. (`invalidParams`)
 23. The transaction has a `Bytecode` or `Gas` field, and the client is not an admin. (`noPermission`)
 24. The server has an internal error while it simulates the transaction. (`internalSimulate`)
-25. The server throws an exception outside the simulation, for example while it auto-fills a field. (`internal`)
+25. An exception escapes the `simulate` handler before the simulation runs. (`internal`)
 
 Before these checks, the transport rejects a request that has no usable method name. A WebSocket request with neither `command` nor `method`, with a value that is not a string, or with two different values gives `missingCommand`. An HTTP JSON-RPC request with a missing or non-string `method` gets an HTTP 400 reply. Then the server can return these errors, in this order:
 
