@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   requires: XLS-33
   created: 2024-11-07
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Token-Enabled Escrows
@@ -88,7 +88,7 @@ Items 1 to 4 apply to each `Escrow` that the transaction changes, before and aft
 
 The RPC name of this ledger entry does not change.
 
-The `gateway_balances` RPC adds a `locked` object to its response. For each currency, it gives the total `Amount` of the IOU escrows in the issuer's owner directory. It does not include MPT escrows.
+The `gateway_balances` RPC adds a `locked` object to its response. For each currency, it gives the total `Amount` of the escrows in the queried account's owner directory, except MPT escrows. These are the escrows that the account sends or receives, XRP escrows included (keyed `XRP`), and the IOU escrows of its tokens in which it is neither the source nor the destination. The key is the currency code alone, so escrows of the same currency code from different issuers are added together.
 
 #### 2.1.8. Example JSON
 
@@ -394,6 +394,8 @@ When the `TokenEscrow` amendment is enabled, a missing `Escrow` fails in preclai
 8. **Trust Line Limit Exceeded (IOU Tokens):** Another account submits the transaction and the delivered amount would make the destination's balance more than its trust line limit (`tecLIMIT_EXCEEDED`).
 
 If the issuer is the destination, checks 1 to 8 do not apply.
+
+**Source Lacks MPT Holding (MPTs):** If the source's `MPToken` was deleted as in §2.2.5, the release of the source's `LockedAmount` fails. When the destination is not the source, the transaction fails with `tecOBJECT_NOT_FOUND`, also when the issuer is the destination. When the destination is the source, see check 5.
 
 **Global/Individual Freeze (IOU Tokens):** The transaction succeeds despite the token being globally or individually frozen.
 

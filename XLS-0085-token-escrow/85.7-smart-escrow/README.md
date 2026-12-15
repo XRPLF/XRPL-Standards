@@ -8,7 +8,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/270
   created: 2025-02-25
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 85.7 Smart Escrows
@@ -36,7 +36,7 @@ This changes parent [§2.1.4](../README.md#214-reserves):
 
 #### 3.2.1. State Changes
 
-This changes parent [§2.5.4](../README.md#254-state-changes) item 5. The source's `OwnerCount` (or its sponsor's) increases by the owner count of the `Escrow`, not by 1 ([XLS-100 §3.4.4](../../XLS-0100-smart-escrows/README.md#344-state-changes)).
+This changes parent [§2.5.4](../README.md#254-state-changes) item 5. The source's `OwnerCount` increases by the owner count of the `Escrow`, not by 1 ([XLS-100 §3.4.4](../../XLS-0100-smart-escrows/README.md#344-state-changes)). With a reserve sponsor ([XLS-85.4](../85.4-sponsor/README.md)), the source's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also increase by that count.
 
 ### 3.3. Transactions: `EscrowFinish` and `EscrowCancel`
 
@@ -46,7 +46,7 @@ This changes parent [§2.6.3.2](../README.md#2632-protocol-level-failures) check
 
 #### 3.3.2. State Changes
 
-This changes parent [§2.6.4](../README.md#264-state-changes) item 5 and [§2.7.4](../README.md#274-state-changes) item 4. The source's `OwnerCount` (or its sponsor's) decreases by the owner count of the `Escrow`, not by 1 ([XLS-100 §3.5.4](../../XLS-0100-smart-escrows/README.md#354-state-changes)).
+This changes parent [§2.6.4](../README.md#264-state-changes) item 5 and [§2.7.4](../README.md#274-state-changes) item 4. The source's `OwnerCount` decreases by the owner count of the `Escrow`, not by 1 ([XLS-100 §3.5.4](../../XLS-0100-smart-escrows/README.md#354-state-changes)). For a sponsored `Escrow`, the source's `SponsoredOwnerCount` and the sponsor's `SponsoringOwnerCount` also decrease by that count.
 
 ## 4. Rationale
 

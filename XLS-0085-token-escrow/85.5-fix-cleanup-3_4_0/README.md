@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-12-05
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 85.5 Escrow Reserve Release and MPT Fee Rounding
@@ -80,4 +80,4 @@ Rounding the delivered amount down gives any fraction of a unit to the fee, so t
 
 ## 5. Security Considerations
 
-The reserve change does not let an account own an entry it cannot pay for, because the `Escrow` is deleted in the same transaction. The rounding change can deliver at most one unit less than the decimal rule for the same amount. Under `fixTokenEscrowV1` ([XLS-85.1](../85.1-fix-token-escrow-v1/README.md)), that unit is part of the fee that is removed from `OutstandingAmount`, so the MPT balance invariant holds.
+The reserve change does not let an account own an entry it cannot pay for, because the `Escrow` is deleted in the same transaction. The rounding change can deliver at most one unit less than the `TokenEscrow` rule for the same amount. The `fixCleanup3_5_0` rule of [XLS-85.6](../85.6-fix-cleanup-3_5_0/README.md) keeps 16 significant digits, so for an `Amount` with more than 16 digits the difference from that rule can be more than one unit. Under `fixTokenEscrowV1` ([XLS-85.1](../85.1-fix-token-escrow-v1/README.md)), that unit is part of the fee that is removed from `OutstandingAmount`, so the MPT balance invariant holds.
