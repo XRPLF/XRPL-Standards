@@ -88,9 +88,10 @@ The Deep-freeze feature is a setting on a trust line. When an issuer enacts Deep
 - The counterparty's offers to buy or sell the tokens in the deep-frozen trustline are considered **unfunded**.
 - The balance of a deep-frozen trust line counts as zero when the protocol reads the funds that an account can spend, for example for offers, checks, and NFT buy offers. The `book_offers` RPC also reports these funds as zero (`owner_funds`, `taker_gets_funded`).
 - Checks: `CheckCreate` and `CheckCash` use the regular freeze checks. Because a deep freeze needs a regular freeze of the same side, these checks also apply to a deep freeze:
-  - `CheckCreate` fails with `tecFROZEN` if the issuer has frozen the trust line of the check owner, or if the destination has frozen its own trust line.
+  - `CheckCreate` fails with `tecFROZEN` if the issuer has a global freeze, if the issuer has frozen the trust line of the check owner, or if the destination has frozen its own trust line. The check owner is not checked if it is the issuer, and the destination is not checked if it is the issuer. A trust line that does not exist passes. `CheckCreate` does not check whether the issuer has frozen or deep frozen the trust line of the destination.
   - `CheckCash` fails with `tecPATH_PARTIAL` if the trust line of the check owner for the check amount has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`, because the funds of the owner count as zero.
-  - `CheckCash` fails with `tecFROZEN` if the issuer has frozen the trust line of the destination. This check runs after the funds check.
+  - `CheckCash` fails with `tecFROZEN` if the issuer has a global freeze or has frozen the trust line of the destination. The check does not apply if the destination is the issuer. This check runs after the funds check.
+  - `CheckCash` delivers the funds with the payment engine, so the rippling rule of [§3.4.3](#343-failure-conditions) also stops a delivery to a trust line that the destination has deep frozen. The result is the result of the payment engine.
 
 An individual address can deep-freeze its trust line to an issuer or financial institution. This has no effect on transactions between the institution and other users. However it does the following:
 
@@ -158,7 +159,7 @@ These checks apply when `DeepFreeze` is enabled, whether or not the trust line e
 
 1. If `tfSetDeepFreeze` is set, the trust line is deep-frozen: `lsfLowDeepFreeze` is set when the low account deep-freezes the trust line, and `lsfHighDeepFreeze` when the high account does.
 2. If `tfClearDeepFreeze` is set, the deep-freeze on the trust line is cleared.
-3. If the trust line does not exist and the transaction creates it, the new trust line gets the freeze and deep-freeze flags that the transaction sets, on the side of the account. The freeze flags alone do not create a trust line: if `LimitAmount` is zero, no quality is set, and `tfSetfAuth` is not set, the transaction fails with `tecNO_LINE_REDUNDANT`.
+3. If the trust line does not exist and the transaction creates it, the new trust line gets the freeze and deep-freeze flags that the transaction sets, on the side of the account. The freeze flags alone do not create a trust line: if `LimitAmount` is zero, no quality is set, and `tfSetfAuth` is not set, the transaction fails with `tecNO_LINE_REDUNDANT`. If the account cannot pay the reserve of the new trust line, the transaction fails with `tecNO_LINE_INSUF_RESERVE`.
 
 #### 3.2.6. Example JSON
 
@@ -177,6 +178,8 @@ The fee for this transaction does not change.
 #### 3.3.3. Failure Conditions
 
 ##### 3.3.3.1. Protocol-Level Failures
+
+Both checks run after the global-freeze checks of the two assets. Check 2 runs after the checks of the issuer of `TakerPays` that are not specific to deep freeze: the issuer must exist (`tecNO_ISSUER`), and the trust line authorization checks must pass.
 
 1. The trust line of the account for `TakerGets` is deep frozen. The funds of the account for `TakerGets` count as zero, so the offer is unfunded. (`tecUNFUNDED_OFFER`)
 2. `TakerPays` is not XRP, the account is not the issuer of `TakerPays`, and the trust line of the account for `TakerPays` has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
@@ -309,7 +312,7 @@ The AMM step of the payment engine does not require any changes because, current
 
 ### 4.4. `AMMWithdraw` Transaction
 
-This proposal does not change the `AMMWithdraw` transaction. Before `fixCleanup3_3_0`, `AMMWithdraw` fails with `tecFROZEN` if the issuer has frozen the trust line of the account, so a deep freeze that the issuer set stops the withdrawal. A deep freeze that the holder set on its own trust line does not. With `fixCleanup3_3_0`, a regular freeze does not stop a withdrawal to the account itself, but a withdrawal to an account that is deep frozen for the asset fails with `tecFROZEN` ([XLS-64.1 §3.1.1.2](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3112-withdrawal-failure-conditions)).
+This proposal does not change the `AMMWithdraw` transaction. Before `fixCleanup3_3_0`, `AMMWithdraw` fails with `tecFROZEN` if the issuer has frozen the trust line of the account, so a deep freeze that the issuer set stops the withdrawal. A deep freeze that the holder set on its own trust line does not. With `fixCleanup3_3_0`, a regular freeze does not stop a withdrawal to the account itself, but a withdrawal to an account that is deep frozen for the asset fails with `tecFROZEN`, and a global freeze or a freeze of the AMM account for the asset still fails the withdrawal. A withdrawal to the issuer of the asset passes these checks ([XLS-64.1 §3.1.1.2](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3112-withdrawal-failure-conditions)).
 
 ### 4.5. Why does a deep freeze have the same effect from either side?
 
