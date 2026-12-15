@@ -78,15 +78,13 @@ The integer types that the XRPL supports are as follows:
 
 _The `sf` in the above table stands for "Serialized Field"._
 
-`Int64`, `UInt96`, `UInt384` and `UInt512` are reserved type codes. rippled 3.5.0 cannot serialize or parse a field of these types: `STVar.cpp` has no case for them and `STParsedJSON.cpp` does not parse them.
-
 ### 3.2. Permissions
 
 A permission is represented by a `UInt32`. In a transaction or ledger entry, a permission is stored in the `PermissionValue` field (`UInt32`).
 
 In JSON, a `PermissionValue` is a string or a number:
 
-- As input, a string is the name of a granular permission (see [Granular Permissions](#35-permission-granular-permissions)) or the name of a transaction type. A transaction type name gives the transaction type permission for that type. A number is the permission value. A string that is not one of these names, for example a number in a string (`"65537"`), is not accepted. The JSON parser returns an `invalidParams` error ("Field '...' has invalid data.").
+- As input, a string is the name of a granular permission (see [Granular Permissions](#35-permission-granular-permissions)) or the name of a transaction type. A transaction type name gives the transaction type permission for that type. A number is the permission value. A string that is not one of these names, for example a number in a string (`"65537"`), is not accepted. The JSON parser returns an `invalidParams` error.
 - As output, a value that names a granular permission or an existing transaction type is shown as that name. Other values are shown as a number.
 
 ### 3.3. Permission: Global Permission
@@ -119,9 +117,9 @@ These permissions would support control over some smaller portion of a transacti
 
 We are able to include these permissions because of the gap between the size of the `UInt16` and the `UInt32` (the size of the `PermissionValue` and `SignerListID` fields).
 
-Each granular permission applies to one transaction type. It allows only the flags and fields listed below. In addition, each granular permission allows the universal flags (`tfFullyCanonicalSig` and `tfInnerBatchTxn`) and all the common transaction fields: `TransactionType`, `Flags`, `SourceTag`, `Account`, `Sequence`, `PreviousTxnID`, `LastLedgerSequence`, `AccountTxnID`, `Fee`, `OperationLimit`, `Memos`, `SigningPubKey`, `TicketSequence`, `TxnSignature`, `Signers`, `NetworkID`, `Delegate`, `Sponsor`, `SponsorFlags`, and `SponsorSignature`. A transaction that uses granular permissions can include only these fields and the fields in the table. A field that is required for the transaction type is required here too.
+Each granular permission applies to one transaction type. It allows only the flags and fields listed below. In addition, each granular permission allows the universal flags (`tfFullyCanonicalSig` and `tfInnerBatchTxn`) and all the common transaction fields. A transaction that uses granular permissions can include only these fields and the fields in the table. A field that is required for the transaction type is required here too.
 
-Each granular permission value must be larger than 65536, the highest transaction type permission value. The values in use start at `65537`, so they do not overlap a transaction type permission. `rippled` rejects only values of 65535 or lower at startup, so a new value must be chosen with this rule in mind.
+Each granular permission value must be larger than 65536, the highest transaction type permission value. The values in use start at `65537`, so they do not overlap a transaction type permission.
 
 A feature can accept a granular permission for a transaction type even if it does not accept the transaction type permission for that type. For example, [XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions) does not accept `AccountSet`, but it accepts `AccountDomainSet`.
 
