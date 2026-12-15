@@ -434,8 +434,8 @@ The `MPTokenIssuance` identifier.
 
 An unsigned 64-bit number that specifies a positive amount of tokens currently held by the owner. This value can be
 stored on ledger as a `default` type so that when its value is 0, it takes up less space on ledger. The maximum value of
-this field is `0x7FFF'FFFF'FFFF'FFFF`, because the sum of all `MPTAmount` values of an MPT is equal to its
-`OutstandingAmount`.
+this field is `0x7FFF'FFFF'FFFF'FFFF`, because the sum of all `MPTAmount` values of an MPT is not greater than its
+`OutstandingAmount`. The sum is equal to `OutstandingAmount` when no tokens are escrowed (`LockedAmount`) and none are held as confidential balances.
 
 ##### 3.2.2.5. `PreviousTxnID`
 
@@ -881,7 +881,7 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 1. When an issuer pays MPTs to a non-issuer account, the `OutstandingAmount` of the `MPTokenIssuance` increases.
 2. When a non-issuer pays MPTs into the issuing account, the `OutstandingAmount` decreases. The payment "redeems" the MPT and removes it from circulation.
 3. When neither account is the issuer, the destination's `MPTAmount` increases by the delivered amount, and the sender's `MPTAmount` decreases by the delivered amount plus the transfer fee (see [`TransferFee`](#3126-transferfee)). The issuer redeems the fee, so `OutstandingAmount` decreases by the fee.
-4. If `tfPartialPayment` is set and `SendMax` does not cover `Amount` plus the transfer fee, the delivered amount is the amount that `SendMax` pays for after the transfer fee. The rounding of this amount depends on the amendment, as described in [`TransferFee`](#3126-transferfee).
+4. If `tfPartialPayment` is set and `SendMax` does not cover `Amount` plus the transfer fee, the delivered amount is the amount that `SendMax` pays for after the transfer fee. If `SendMax` is absent, `Amount` is the amount that the sender can pay, so the delivered amount is the amount that `Amount` pays for after the transfer fee. The rounding of this amount depends on the amendment, as described in [`TransferFee`](#3126-transferfee).
 5. If the delivered amount is less than `Amount`, the transaction metadata records it in `DeliveredAmount` only under `fixMPTDeliveredAmount` ([XLS-33.2](./33.2-fix-mpt-delivered-amount/README.md)).
 
 #### 3.6.5. Example JSON
@@ -1318,7 +1318,7 @@ The issuer has these powers over holders, and each one is visible on the `MPToke
 - With `lsfMPTCanClawback`, the issuer can take back a holder's balance, also when the balance is locked.
 - With `lsfMPTRequireAuth`, the issuer can unauthorize a holder, which stops the holder from sending or receiving the MPT. If the issuance has a `DomainID`, a holder with a valid credential for the domain stays authorized ([XLS-33.4](./33.4-permissioned-domains/README.md)).
 
-`MaximumAmount` is enforced on every issue of new MPTs, and the invariants check that `OutstandingAmount` is always equal to the sum of the holder balances. For the confidential MPT transaction types, the rules in [XLS-96 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants) apply instead. Under `MPTokensV1`, a violation of these invariants is only logged. Under `fixCleanup3_4_0`, it fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+`MaximumAmount` is enforced on every issue of new MPTs, and the invariants check that `OutstandingAmount` is always equal to the sum of the holder balances. Under `TokenEscrow`, the holder balances include `LockedAmount`. For the confidential MPT transaction types, the rules in [XLS-96 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants) apply instead. Under `MPTokensV1`, a violation of these invariants is only logged. Under `fixCleanup3_4_0`, it fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 
 # Appendix
 

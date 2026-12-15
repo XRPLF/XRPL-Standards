@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-Under the `fixMPTDeliveredAmount` amendment, a direct MPT `Payment` that delivers less than `Amount` records the delivered amount in the `DeliveredAmount` field of the transaction metadata. A direct MPT payment delivers less than `Amount` when `tfPartialPayment` is set and `SendMax` does not cover `Amount` plus the transfer fee.
+Under the `fixMPTDeliveredAmount` amendment, a direct MPT `Payment` that delivers less than `Amount` records the delivered amount in the `DeliveredAmount` field of the transaction metadata. A direct MPT payment delivers less than `Amount` when `tfPartialPayment` is set and `SendMax` (or `Amount`, if `SendMax` is absent) does not cover `Amount` plus the transfer fee.
 
 This patch changes the parent [XLS-33](../README.md) §3.6.4 State Changes of `Payment` only. All other parent behavior is unchanged.
 
