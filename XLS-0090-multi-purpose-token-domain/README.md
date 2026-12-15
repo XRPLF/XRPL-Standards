@@ -43,13 +43,7 @@ The authorization check does not change the ledger. It does not delete expired c
 - **The account has an `MPToken`.** If the domain check passes, the account is authorized. If not (the domain does not exist, or the account has no valid credential), the domain error is ignored, and the account is authorized only if its `MPToken` has `lsfMPTAuthorized` set. If not, the result is `tecNO_AUTH`.
 - **The account has no `MPToken`.** A check that requires an `MPToken`, for example the check of a direct MPT `Payment` (§3.4), fails with `tecNO_AUTH` before the domain is checked. A check that does not require an `MPToken` returns the result of the domain check: `tesSUCCESS` for a valid credential, `tecOBJECT_NOT_FOUND` if the domain does not exist, `tecEXPIRED` if a matching credential (accepted or not) is expired and no matching credential is valid, and `tecNO_AUTH` otherwise.
 
-These checks do not require an `MPToken`:
-
-- `EscrowCreate` (source and destination), `EscrowFinish` (destination) and `EscrowCancel` (source), under `TokenEscrow` ([XLS-85 §2.5.3.2](../XLS-0085-token-escrow/README.md#2532-protocol-level-failures), [§2.6.3.2](../XLS-0085-token-escrow/README.md#2632-protocol-level-failures), [§2.7.3.2](../XLS-0085-token-escrow/README.md#2732-protocol-level-failures)).
-- `VaultWithdraw` and `LoanBrokerCoverWithdraw` when the destination is the submitter ([XLS-65 §3.6.3.2](../XLS-0065-single-asset-vault/README.md#3632-protocol-level-failures), [XLS-66 §3.6.3.2](../XLS-0066-lending-protocol/README.md#3632-protocol-level-failures)).
-- The cover payout of `LoanBrokerDelete` to the broker owner, under `fixCleanup3_5_0` ([XLS-66 §3.4.3.2](../XLS-0066-lending-protocol/README.md#3432-protocol-level-failures)).
-- `CheckCash` for an MPT, for the destination, under `MPTokensV2` ([XLS-82 §2.8](../XLS-0082-mpt-dex/README.md#28-transaction-checkcash)). The check is a weak authorization check: a destination that passes a domain credential check has no `MPToken` yet, and the transaction creates one.
-- The MPT checks of the DEX and AMM ([XLS-82](../XLS-0082-mpt-dex/README.md)): `AMMDeposit` and `AMMWithdraw` for an MPT pool asset, `OfferCreate` for an MPT asset, the owner of an offer that the payment engine consumes, and the LP token authorization check for the MPT assets of a pool.
+Other specifications define which of their checks do not require an `MPToken`. For example, `CheckCash` for an MPT, for the destination, under `MPTokensV2` ([XLS-82 §2.8](../XLS-0082-mpt-dex/README.md#28-transaction-checkcash)): a destination that passes a domain credential check has no `MPToken` yet, and the transaction creates one.
 
 All other checks of MPT authorization require an `MPToken`. Other specifications define the cases where a _pseudo-account_ or a vault share changes the check. See [XLS-65 §3.1.10](../XLS-0065-single-asset-vault/README.md#3110-vault-shares) for vault shares, [XLS-65 §3.5.3.2](../XLS-0065-single-asset-vault/README.md#3532-protocol-level-failures) for the `VaultDeposit` check that deletes expired credentials and creates the depositor's `MPToken`, and [XLS-64 §3.2.3](../XLS-0064-pseudo-account/README.md#323-authorization) for pseudo-accounts.
 
@@ -101,9 +95,9 @@ The deletion rules of this ledger entry do not change.
 
 1. If `<MPTokenIssuance>.DomainID` is present, `<MPTokenIssuance>.Flags & lsfMPTRequireAuth != 0`.
 
-No invariant checker tests this rule. The transactor checks enforce it: `MPTokenIssuanceCreate` and `MPTokenIssuanceSet` (§3.2.3, §3.3.3), `VaultCreate`, and `VaultSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. Under `fixCleanup3_5_0`, the `MPTokenIssuance` invariant fails a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked` ([XLS-33.8 §3.2.2](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_5_0/README.md#322-invariants)). This also keeps `lsfMPTRequireAuth` set.
+`MPTokenIssuanceCreate` and `MPTokenIssuanceSet` (§3.2.3, §3.3.3), `VaultCreate`, and `VaultSet` add a `DomainID` only to an issuance with `lsfMPTRequireAuth`, and no transaction clears `lsfMPTRequireAuth`. Under `fixCleanup3_5_0`, the `MPTokenIssuance` invariant fails a transaction that clears an `MPTokenIssuance` flag other than `lsfMPTLocked` ([XLS-33.8 §3.2.2](../XLS-0033-multi-purpose-tokens/33.8-fix-cleanup-3_5_0/README.md#322-invariants)).
 
-The MPT transfer invariant of [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants) (invariant 4) uses the authorization check of §3 for each holder whose balance changes. A holder that is authorized only through the domain therefore passes it. That invariant fails the transaction only under `fixCleanup3_4_0` ([XLS-33.7 §3.1.3](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md#313-invariants)). Before it, a violation is only logged.
+The MPT transfer invariant of [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants) (invariant 4) uses the authorization check of §3 for each holder whose balance changes. A holder that is authorized only through the domain therefore passes it. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7 §3.1.3](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md#313-invariants)).
 
 #### 3.1.8. RPC Name
 
@@ -267,7 +261,7 @@ For a direct MPT payment whose issuance has `DomainID`, authorization (§3) is c
 
 #### 3.4.4. State Changes
 
-This proposal adds no state changes to `Payment`. The authorization check does not delete expired credentials and does not create an `MPToken`.
+This proposal adds no state changes to `Payment`.
 
 #### 3.4.5. Example JSON
 
