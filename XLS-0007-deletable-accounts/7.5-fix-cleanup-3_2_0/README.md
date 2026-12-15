@@ -18,7 +18,7 @@ The `fixCleanup3_2_0` amendment makes three changes to [XLS-7](../README.md):
 
 - **Deleted-account invariant.** The `AccountRootsDeletedClean` invariant fails the transaction if it finds an error.
 - **Channel expiration.** A `PaymentChannelClaim` or `PaymentChannelFund` closes an expired channel only if the close time of the previous ledger is later than the `Expiration` or `CancelAfter` time.
-- **`SettleDelay` sum.** When the source closes a channel with `tfClose`, the sum of the close time of the previous ledger and `SettleDelay` stops at the largest 32-bit value.
+- **`SettleDelay` sum.** The sum of the close time of the previous ledger and `SettleDelay` stops at the largest 32-bit value. This applies when the source closes a channel with `tfClose` in `PaymentChannelClaim`, and to the minimum `Expiration` of `PaymentChannelFund`.
 
 ## 2. Motivation
 
@@ -51,6 +51,8 @@ Changes [XLS-7 §3.4.4](../README.md#344-state-changes) rule 1: the new `Expirat
 #### 3.3.1. Failure Conditions
 
 The time test in [XLS-7 §3.5.3.1](../README.md#3531-protocol-level-failures) is the same as in [§3.2.1](#321-state-changes) of this patch.
+
+A `PaymentChannelFund` with an `Expiration` field fails if `Expiration` is less than the minimum expiration. The minimum is the close time of the previous ledger plus `SettleDelay`, or the current `Expiration` of the channel if that is less. With the amendment, the sum stops at `4294967295`, and the result is `tecNO_PERMISSION`. Without the amendment, the sum is computed modulo 2^32, and the result is `temBAD_EXPIRATION`.
 
 ## 4. Rationale
 

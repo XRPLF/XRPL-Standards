@@ -377,7 +377,7 @@ The fee for this transaction does not change.
 
 ##### 3.5.3.1. Protocol-Level Failures
 
-1. The destination is not in the ledger. (`tecNO_DST`) The `PayChannel` does not change. If the channel has expired, the transaction closes it before this check, as in [`PaymentChannelClaim`](#344-state-changes) rule 4.
+1. The destination is not in the ledger. (`tecNO_DST`) The `PayChannel` does not change. If the channel has expired, the transaction closes it before this check, as in [`PaymentChannelClaim`](#344-state-changes) rule 4. With `fixCleanup3_2_0`, the minimum `Expiration` of `PaymentChannelFund` uses the same limit on the sum as `PaymentChannelClaim` rule 1 (see [XLS-7.5](./7.5-fix-cleanup-3_2_0/README.md)).
 
 #### 3.5.4. State Changes
 
