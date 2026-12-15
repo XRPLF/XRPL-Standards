@@ -270,7 +270,7 @@ Here is the example response for this section:
 
 #### 3.1.3. Failure Conditions
 
-The RPC returns the `invalidParams` error (error code `31`, message `Invalid field 'hash'.`) if the request contains a `hash` field that is not a string, or is not a 256-bit hexadecimal value (64 hexadecimal characters). The string `"0"` is valid and does not match any server hash, so the server returns the full response.
+The RPC returns the `invalidParams` error (error code `31`, message `Invalid field 'hash'.`) if the request contains a `hash` field that is not a string, or is not a 256-bit hexadecimal value (64 hexadecimal characters). The string `"0"` is valid and does not match any server hash, so the server returns the full response. The server accepts upper-case and lower-case hexadecimal digits. The `hash` in a response has upper-case digits.
 
 There are no changes to the failure conditions of the `server_definitions` RPC. There are no new reasons for the RPC to return failure codes.
 
