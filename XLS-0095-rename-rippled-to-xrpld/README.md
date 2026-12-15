@@ -51,7 +51,7 @@ If the `--conf` option does not give a configuration file, the server looks in t
 | `$XDG_CONFIG_HOME/xrpld` | `$XDG_DATA_HOME/xrpld` |
 | `/etc/xrpld`             | `/var/lib/xrpld`       |
 
-If `XDG_CONFIG_HOME` or `XDG_DATA_HOME` is not set, the server uses `$HOME/.config` or `$HOME/.local/share`. If `HOME` is not set, the server does not look in the `$XDG_CONFIG_HOME/xrpld` directory. The server does not look in directories named `ripple`, such as `$HOME/.config/ripple` or `/etc/opt/ripple`. If no directory contains a configuration file, the server reports that it cannot read `/etc/xrpld/rippled.cfg`. If `--conf` gives a file, the server uses only that file, and the default data directory is `db` in the directory of that file. A `[database_path]` section in the configuration file overrides the default data directory. The `.deb` and `.rpm` packages install the configuration file as `/etc/xrpld/xrpld.cfg`, and their `xrpld.service` unit starts the server with `--conf /etc/xrpld/xrpld.cfg`. The packaged configuration file uses `/var/lib/xrpld/db` for the databases and `/var/log/xrpld/debug.log` for the log.
+If `XDG_CONFIG_HOME` or `XDG_DATA_HOME` is not set, the server uses `$HOME/.config` or `$HOME/.local/share`. If `HOME` is not set, the server does not look in the `$XDG_CONFIG_HOME/xrpld` directory. The server does not look in directories named `ripple`, such as `$HOME/.config/ripple` or `/etc/opt/ripple`. If no directory contains a configuration file, the server reports that it cannot read `/etc/xrpld/rippled.cfg`. If `--conf` gives a file, the server uses only that file, and the default data directory is `db` in the directory of that file. A `[database_path]` section in the configuration file overrides the default data directory. In standalone mode without `[database_path]`, the server has no data directory. The `.deb` and `.rpm` packages install the configuration file as `/etc/xrpld/xrpld.cfg`, and their `xrpld.service` unit starts the server with `--conf /etc/xrpld/xrpld.cfg`. The packaged configuration file uses `/var/lib/xrpld/db` for the databases and `/var/log/xrpld/debug.log` for the log.
 
 #### 3.1.4. Namespace
 
@@ -83,7 +83,7 @@ The system name of the server is `xrpld`. The server puts it in these HTTP heade
 | JSON-RPC request from the `xrpld` command-line client                 | `User-Agent` | `xrpld-json-rpc/v1`              |
 | Validator list request                                                | `User-Agent` | `xrpld-<version>`                |
 
-A server reads the version of a peer from the `User-Agent` or `Server` header of the peer handshake. Tools that read these headers must accept the `xrpld-` prefix.
+A server reads the version of an inbound peer from the `User-Agent` header of its handshake request, and the version of an outbound peer from the `Server` header of its handshake response. Tools that read these headers must accept the `xrpld-` prefix.
 
 #### 3.1.8. Artifacts
 
