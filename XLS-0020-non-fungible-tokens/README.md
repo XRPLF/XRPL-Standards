@@ -713,7 +713,7 @@ This transaction uses the standard transaction fee.
 
 With `fixEnforceNFTokenTrustlineV2`, `fixCleanup3_4_0` and `fixCleanup3_5_0`, more checks apply, see [XLS-20.8](./20.8-fix-enforce-nftoken-trustline-v2/README.md), [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md) and [XLS-20.12](./20.12-fix-cleanup-3_5_0/README.md).
 
-In the funds checks of this section and of §3.8.3.2, the funds of an account for an asset are: for XRP, the balance above the reserve of the account (a pseudo-account has no reserve); for an IOU, the balance of the trust line, or zero if the account has no trust line, if the IOU is frozen or deep frozen for the account, or if the IOU is an LP token and its pool assets are frozen for the account or an MPT pool asset forbids the transfer; and, if the account is the IOU issuer, always enough for the offer `Amount`.
+In the funds checks of this section and of §3.8.3.2, the funds of an account for an asset are: for XRP, the balance above the reserve of the account (a pseudo-account has no reserve); for an IOU, the balance of the trust line, or zero if the account has no trust line, if the IOU is frozen or deep frozen for the account, or if the IOU is an LP token and, with `fixFrozenLPTokenTransfer`, its pool assets are frozen for the account, or an MPT pool asset forbids the transfer; and, if the account is the IOU issuer, always enough for the offer `Amount`.
 
 #### 3.6.5. State Changes
 
