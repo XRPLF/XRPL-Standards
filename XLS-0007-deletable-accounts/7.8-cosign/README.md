@@ -21,8 +21,6 @@ The `Cosign` amendment adds the `TransactionProposal` ledger entry ([XLS-103](..
 - When `AccountDelete` deletes a `Ticket` of the account, it also deletes the `TransactionProposal` that is keyed to that `Ticket`.
 - `account_objects` with `deletion_blockers_only` returns `TransactionProposal` entries.
 
-`Cosign` is not supported in rippled 3.5.0 (`Supported::No`), so these rules are a draft.
-
 ## 2. Motivation
 
 A `TransactionProposal` holds a reserve of 5 or 10 owner-reserve increments. If its owner is deleted, the entry has no account to release the reserve to.

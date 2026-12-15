@@ -38,7 +38,7 @@ An issuer that is deleted and created again starts with a new `Sequence`. If its
 Adds these conditions to [XLS-7 §3.1.5](../README.md#315-deletion):
 
 - `MintedNFTokens` is equal to `BurnedNFTokens`. A missing field counts as `0`.
-- No `NFTokenPage` of the account is in the ledger. The check reads the key range of the `NFTokenPage` entries of the account.
+- No `NFTokenPage` of the account is in the ledger.
 - `FirstNFTokenSequence + MintedNFTokens + 255` is not greater than the `LedgerSequence`. A missing field counts as `0`.
 
 `NFTokenOffer` is a type that `AccountDelete` deletes. `AccountDelete` also removes the offer from the buy or sell offer directory of its `NFToken`.

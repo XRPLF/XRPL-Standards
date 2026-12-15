@@ -23,7 +23,7 @@ The `fixCleanup3_2_0` amendment makes four changes to [XLS-7](../README.md):
 
 ## 2. Motivation
 
-Without the amendment, `AccountRootsDeletedClean` only writes a log message when a deleted account leaves objects or a balance in the ledger. The invariant must stop the transaction.
+Without the amendment, a violation of `AccountRootsDeletedClean` does not fail the transaction. The invariant must fail it.
 
 Without the amendment, a channel closes at the same second as its expiration time. Other time checks in the ledger treat the time as exclusive. The amendment makes the channel checks agree with them.
 
@@ -39,7 +39,7 @@ No fields are added or removed.
 
 #### 3.1.1. Invariants
 
-Replaces the last sentence of [XLS-7 §3.1.6](../README.md#316-invariants) rule 3: the invariant fails the transaction if `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled. Without any of these amendments, a failed check only writes a log message, and the transaction is not changed.
+Replaces the last sentence of [XLS-7 §3.1.6](../README.md#316-invariants) rule 3: the invariant fails the transaction if `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol` is enabled. Without any of these amendments, a failed check does not fail the transaction.
 
 ### 3.2. Transaction: `PaymentChannelClaim`
 

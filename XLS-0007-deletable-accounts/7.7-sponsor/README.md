@@ -38,8 +38,6 @@ Adds to [XLS-7 §3.1.5](../README.md#315-deletion):
 
 #### 3.1.2. Invariants
 
-The `AccountRootsDeletedClean` invariant ([XLS-7 §3.1.6](../README.md#316-invariants)) also checks that a deleted account has no `SponsoredOwnerCount`, `SponsoringOwnerCount`, `SponsoringAccountCount`, or `Sponsor` field. If `Sponsor` is enabled, a failed check fails the transaction.
-
 Two invariants check sponsor counts for every transaction, `AccountDelete` included:
 
 - **SponsorshipOwnerCountsMatch.** The net change of `SponsoredOwnerCount` over all accounts is equal to the net change of `SponsoringOwnerCount`, and to the net change of the reserve count of the sponsored objects. After the transaction, no `OwnerCount` is less than the `SponsoredOwnerCount` of the same account.

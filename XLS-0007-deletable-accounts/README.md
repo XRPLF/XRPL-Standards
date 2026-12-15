@@ -107,7 +107,7 @@ The upshot is that, as long as legacy `PayChannel` or `Escrow` objects are in th
   - deletes the `Delegate` entries that the account granted or received
 - `Sponsor`, as described in [XLS-7.7](./7.7-sponsor/README.md) and [XLS-68 §3.10](../XLS-0068-sponsored-fees-and-reserves/README.md#310-transaction-accountdelete):
   - requires a sponsored account to send its XRP to its sponsor, blocks deletion of a sponsor, and makes `Sponsorship` a blocking entry
-- `Cosign` (Draft, not supported in rippled 3.5.0), as described in [XLS-7.8](./7.8-cosign/README.md) and [XLS-103 §3.2.5](../XLS-0103-onchain-cosigner/README.md#325-deletion):
+- `Cosign` (Draft), as described in [XLS-7.8](./7.8-cosign/README.md) and [XLS-103 §3.2.5](../XLS-0103-onchain-cosigner/README.md#325-deletion):
   - makes `TransactionProposal` a blocking entry, and deletes the `TransactionProposal` keyed to each `Ticket` that `AccountDelete` deletes
 
 Other features add ledger entry types that block deletion and do not change the rules in this specification: `XChainBridge` ([XLS-38 §3.2.5](../XLS-0038-cross-chain-bridge/README.md#325-deletion)), `MPTokensV1` ([XLS-33 §3.8](../XLS-0033-multi-purpose-tokens/README.md#38-transaction-accountdelete)), `PermissionedDomains` ([XLS-80 §3.1.5](../XLS-0080-permissioned-domains/README.md#315-deletion)), `SingleAssetVault` ([XLS-65 §3.1.6](../XLS-0065-single-asset-vault/README.md#316-deletion)), `LendingProtocol` ([XLS-66 §3.1.5](../XLS-0066-lending-protocol/README.md#315-deletion)), and `TokenEscrow` ([XLS-85 §2.1.3](../XLS-0085-token-escrow/README.md#213-ownership)). [Deletion](#315-deletion) lists them.
@@ -274,7 +274,7 @@ The checks are in this order:
 
 Checks 1 and 2 are the common fee checks. Checks 3 to 13 run before the transaction is applied. Checks 14 and 15 run when the transaction is applied.
 
-Checks 12 and 13 run together, one owner directory entry at a time, in directory order. For each entry, check 12 runs first, and then the entry is counted. The first entry that fails decides the result. Thus an account that has a blocking entry and more than 1000 entries fails with `tecHAS_OBLIGATIONS` if the first blocking entry is one of the first 1001 entries, and with `tefTOO_BIG` if it is not.
+An account that has a blocking entry and more than 1000 entries fails with `tecHAS_OBLIGATIONS` if a blocking entry is among the first 1001 owner directory entries, and with `tefTOO_BIG` if it is not.
 
 #### 3.2.4. State Changes
 
