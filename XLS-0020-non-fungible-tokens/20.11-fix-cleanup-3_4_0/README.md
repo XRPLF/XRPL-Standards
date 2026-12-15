@@ -24,7 +24,7 @@ Under the `fixCleanup3_4_0` amendment:
 
 An IOU with the currency code `XRP` is not valid, and other transactions reject it. Before the amendment, the NFT offer transactions accept it.
 
-An IOU issuer has no trust line for its own IOU. Before the amendment, a global freeze of the issuer makes the issuer fail its own freeze check, so it cannot create an offer in its own IOU, for example to receive its transfer fee.
+An IOU issuer has no trust line for its own IOU. Before the amendment, a global freeze of the issuer makes the issuer fail its own freeze check, so it cannot create an offer in its own IOU.
 
 ## 3. Specification
 
@@ -45,6 +45,8 @@ This adds a check to parent [§3.6.4.1 Data Verification](../README.md#3641-data
 This changes check 7 of parent [§3.6.4.2 Protocol-Level Failures](../README.md#3642-protocol-level-failures):
 
 7. The `Amount` asset is frozen for `Account`. `fixCleanup3_4_0`: This check does not apply if `Account` is the issuer of the `Amount`. (`tecFROZEN`)
+
+The exemption applies to check 7 only. Check 5 has no exemption: a global freeze of the IOU issuer still fails it when the **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`.
 
 Both changes also apply to `NFTokenMint` when it creates an offer (see [XLS-20.5](../20.5-nftoken-mint-offer/README.md)).
 

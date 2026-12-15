@@ -700,7 +700,7 @@ This transaction uses the standard transaction fee.
 2. The offer is to sell a token and `Account` does not hold the **`NFToken`**, or the offer is to buy a token and `Owner` does not hold the **`NFToken`**. Only the current owner of an **`NFToken`** can create an offer to sell it (see [`Owner`](#3221-owner)). (`tecNO_ENTRY`)
 3. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the issuer of the **`NFToken`** does not exist. (`tecNO_ISSUER`)
 4. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the issuer of the **`NFToken`** has no trust line for the `Amount` currency and issuer. With `NFTokenMintOffer`, this check does not apply when the issuer of the **`NFToken`** is the issuer of the `Amount`. (`tecNO_LINE`)
-5. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the `Amount` is frozen for the issuer of the **`NFToken`** (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of the **`NFToken`** issuer). (`tecFROZEN`)
+5. The **`NFToken`** has a non-zero transfer fee and does not have `lsfTrustLine`, the `Amount` is not XRP, and the `Amount` is frozen for the issuer of the **`NFToken`** (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of the **`NFToken`** issuer). This check has no exemption for the IOU issuer: a global freeze fails it even when the **`NFToken`** issuer is the issuer of the `Amount`. (`tecFROZEN`)
 6. `Account` is not the issuer of the **`NFToken`** or its `NFTokenMinter`, and the **`NFToken`** does not have `lsfTransferable`. (`tefNFTOKEN_IS_NOT_TRANSFERABLE`)
 7. The `Amount` asset is frozen for `Account` (a global freeze of the IOU issuer, or a freeze by the IOU issuer of the trust line of `Account`). With `fixCleanup3_4_0`, this check does not apply if `Account` is the issuer of the `Amount`, see [XLS-20.11](./20.11-fix-cleanup-3_4_0/README.md). (`tecFROZEN`)
 8. The offer is to buy a token and `Account` has no funds of the `Amount` asset. (`tecUNFUNDED_OFFER`)
@@ -918,7 +918,7 @@ If the transaction is executed successfully then:
 
 If both offers are for the same asset, it is possible that the order in which funds are transferred might cause a transaction that would succeed to fail due to an apparent lack of funds. To ensure deterministic transaction execution and maximize the chances of successful execution, this proposal requires that, after both offers are deleted:
 
-1. The buyer pays the full `Amount` of the buy offer. Funds due to the broker are paid _before_ crediting the seller or issuer: the buyer pays `NFTokenBrokerFee` to the broker, if present and not zero.
+1. The buyer pays the full `Amount` of the buy offer, split into the payments below (see [IOU Payments](#3843-iou-payments)). Funds due to the broker are paid _before_ crediting the seller or issuer: the buyer pays `NFTokenBrokerFee` to the broker, if present and not zero.
 2. If the **`NFToken`** has a `TransferFee`, the remaining amount is not zero, and neither the buyer nor the seller is the issuer of the **`NFToken`**, the buyer pays `remaining * TransferFee / 100000` to the issuer. The issuer fee is computed after the broker fee is removed.
 3. The buyer pays what remains to the seller, if it is greater than zero.
 4. The **`NFToken`** moves from the seller to the buyer.
@@ -927,7 +927,7 @@ The broker does not hold the **`NFToken`** or the funds at any point.
 
 ##### 3.8.4.3. IOU Payments
 
-Each payment in [Direct Mode](#3841-direct-mode) and [Brokered Mode](#3842-brokered-mode) goes from the buyer to the receiver. If the `Amount` is an IOU and neither the buyer nor the receiver is the IOU issuer, the `TransferRate` of the IOU issuer applies: the receiver gets the stated amount, and the buyer pays that amount multiplied by the rate. If the receiver has no trust line for the IOU (for example, the **`NFToken`** issuer of an NFT with `lsfTrustLine`), the payment creates one, and the owner count of the receiver increases by one.
+Each payment in [Direct Mode](#3841-direct-mode) and [Brokered Mode](#3842-brokered-mode) goes from the buyer to the receiver. The amounts in those sections are the amounts that the receivers get. If the `Amount` is an IOU and neither the buyer nor the receiver is the IOU issuer, the `TransferRate` of the IOU issuer applies to the payment: the receiver gets the stated amount, and the buyer pays that amount multiplied by the rate. The amounts that the receivers get add up to the `Amount` of the buyer offer, so the buyer pays more than the `Amount` in total when the rate is more than 1. The funds check of the buyer uses the `Amount` only. If the payments make the balance of the buyer negative, the transaction fails (see [Both Modes](#38323-both-modes) check 1). If the receiver has no trust line for the IOU (for example, the **`NFToken`** issuer of an NFT with `lsfTrustLine`), the payment creates one, and the owner count of the receiver increases by one.
 
 #### 3.8.5. Metadata Fields
 
@@ -1323,8 +1323,11 @@ Compute the **`NFTokenPageID`** using the account of the owner and the **`NFToke
 An **`NFToken`** object can be added by using the same approach to find the **`NFTokenPage`** it should be in and adding it to that page. If no page is found, a new page is created with the last page ID of the owner. If the page already holds 32 **`NFToken`** objects, it is split in two:
 
 1. The split point is the middle of the page. If tokens with the same low 96 bits are on both sides of the split point, the split point moves up until the first token with different low 96 bits. If it reaches the end of the page, the split point moves to the first token with the same low 96 bits as the token before the middle.
-2. If all 32 tokens have the same low 96 bits, and the new token also has them, the transaction fails (`tecNO_SUITABLE_NFTOKEN_PAGE`). If all 32 tokens have the same low 96 bits and the new token does not, the 32 tokens stay together on one page, and the new token goes on the other page.
-3. The tokens below the split point move to a new page, which is linked before the old page. The ID of the new page is described in [Object Identifier](#311-object-identifier). The owner count of the owner increases by one.
+2. If all 32 tokens have the same low 96 bits, the split point of step 1 is the start of the page. Then:
+   - If the new token also has these low 96 bits, the transaction fails (`tecNO_SUITABLE_NFTOKEN_PAGE`).
+   - If the low 96 bits of the new token are greater, the split point moves to the end of the page.
+   - If the low 96 bits of the new token are smaller, the split point stays at the start of the page.
+3. The tokens below the split point move to a new page, which is linked before the old page. In both cases of step 2, one page holds the 32 tokens and the other page holds only the new token. The ID of the new page is described in [Object Identifier](#311-object-identifier). The owner count of the owner increases by one.
 4. The new token is added to the page that it belongs in.
 
 ### D.4. Removing an `NFToken` object

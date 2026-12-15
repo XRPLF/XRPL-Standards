@@ -35,10 +35,13 @@ No fields are added or removed. The same change applies to `NFTokenCreateOffer`,
 
 ##### 3.1.1.1. Protocol-Level Failures
 
-This extends the authorization check of [XLS-20.8](../20.8-fix-enforce-nftoken-trustline-v2/README.md) §3.1, which `NFTokenCreateOffer`, `NFTokenMint` and `NFTokenAcceptOffer` use. With the amendment, after the trust-line checks, if the IOU issuer is an AMM account and the IOU is the LP token of that AMM, the check also fails as follows, for each pool asset that is not XRP:
+This extends the authorization check of [XLS-20.8](../20.8-fix-enforce-nftoken-trustline-v2/README.md) §3.1, which `NFTokenCreateOffer`, `NFTokenMint` and `NFTokenAcceptOffer` use. With the amendment, after the trust-line checks, if the IOU issuer is an AMM account and the IOU is the LP token of that AMM, the check also fails as follows. The conditions apply to the first pool asset, then to the second pool asset. They do not apply to XRP. The authorization conditions are the same as for `AMMDeposit`.
 
 1. `fixCleanup3_5_0`: The pool asset is an IOU and its issuer does not exist. (`tecNO_ISSUER`)
-2. `fixCleanup3_5_0`: The account is not authorized to hold the pool asset, as for `AMMDeposit`. (`tecNO_LINE`, `tecNO_AUTH` or `tecOBJECT_NOT_FOUND`)
+2. `fixCleanup3_5_0`: The pool asset is an IOU, its issuer has `lsfRequireAuth`, and the account is not the issuer and has no trust line for the pool asset. (`tecNO_LINE`)
+3. `fixCleanup3_5_0`: The pool asset is an IOU, its issuer has `lsfRequireAuth`, and the trust line of the account for the pool asset is not authorized by the issuer. (`tecNO_AUTH`)
+4. `fixCleanup3_5_0`: The pool asset is an MPT and its `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
+5. `fixCleanup3_5_0`: The pool asset is an MPT, the account is not authorized to hold it, and the account is not the issuer. (`tecNO_AUTH`)
 
 This check applies only with `fixEnforceNFTokenTrustlineV2`, because only that amendment calls the authorization check.
 

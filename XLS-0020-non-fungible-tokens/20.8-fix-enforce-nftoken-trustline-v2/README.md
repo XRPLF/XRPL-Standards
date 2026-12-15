@@ -42,6 +42,8 @@ The deep-freeze check of an account `A` for an IOU passes if the `DeepFreeze` am
 2. If `A` is the IOU issuer, or `A` has no trust line for the IOU, the check passes.
 3. The trust line of `A` for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
 
+Each failure condition below that uses the deep-freeze check also uses the authorization check of the same account and IOU first. Step 1 of the deep-freeze check cannot fail after step 1 of the authorization check has passed, so the conditions list only step 3 of the deep-freeze check.
+
 ### 3.2. Transaction: `NFTokenCreateOffer`
 
 No fields are added or removed.
@@ -50,9 +52,11 @@ No fields are added or removed.
 
 ##### 3.2.1.1. Protocol-Level Failures
 
-This adds check 15 to parent [§3.6.4.2 Protocol-Level Failures](../README.md#3642-protocol-level-failures). It runs after check 12 and before check 13:
+This adds checks 15 to 17 to parent [§3.6.4.2 Protocol-Level Failures](../README.md#3642-protocol-level-failures). They run in this order after check 12 and before check 13:
 
-15. `fixEnforceNFTokenTrustlineV2`: The `Amount` is not XRP, and the authorization check of `Account` for the `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE` or `tecNO_AUTH`)
+15. `fixEnforceNFTokenTrustlineV2`: The `Amount` is not XRP, and step 1 of the authorization check of `Account` for the `Amount` fails. (`tecNO_ISSUER`)
+16. `fixEnforceNFTokenTrustlineV2`: The `Amount` is not XRP, and step 3 of the authorization check of `Account` for the `Amount` fails. (`tecNO_LINE`)
+17. `fixEnforceNFTokenTrustlineV2`: The `Amount` is not XRP, and step 4 of the authorization check of `Account` for the `Amount` fails. (`tecNO_AUTH`)
 
 The same check applies to `NFTokenMint` when it creates an offer (see [XLS-20.5](../20.5-nftoken-mint-offer/README.md)).
 
@@ -68,21 +72,36 @@ These checks are added to parent [§3.8.3.2 Protocol-Level Failures](../README.m
 
 In brokered mode, after parent [§3.8.3.2.2 Brokered Mode](../README.md#38322-brokered-mode) check 9:
 
-1. `fixEnforceNFTokenTrustlineV2`: `NFTokenBrokerFee` is present, and the authorization check or the deep-freeze check of the broker (`Account`) for the fee fails. (`tecNO_ISSUER`, `tecNO_LINE`, `tecNO_AUTH` or `tecFROZEN`)
+1. `fixEnforceNFTokenTrustlineV2`: `NFTokenBrokerFee` is present, and step 1 of the authorization check of the broker (`Account`) for the fee fails. (`tecNO_ISSUER`)
+2. `fixEnforceNFTokenTrustlineV2`: `NFTokenBrokerFee` is present, and step 3 of the authorization check of the broker (`Account`) for the fee fails. (`tecNO_LINE`)
+3. `fixEnforceNFTokenTrustlineV2`: `NFTokenBrokerFee` is present, and step 4 of the authorization check of the broker (`Account`) for the fee fails. (`tecNO_AUTH`)
+4. `fixEnforceNFTokenTrustlineV2`: `NFTokenBrokerFee` is present, and step 3 of the deep-freeze check of the broker (`Account`) for the fee fails. (`tecFROZEN`)
 
 For a buy offer, after the funds check of the buyer:
 
-2. `fixEnforceNFTokenTrustlineV2`: The authorization check of the buy offer owner for the buy offer `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE` or `tecNO_AUTH`)
-3. `fixEnforceNFTokenTrustlineV2`: In direct mode, the authorization check or the deep-freeze check of `Account` (the seller) for the buy offer `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE`, `tecNO_AUTH` or `tecFROZEN`)
+5. `fixEnforceNFTokenTrustlineV2`: Step 1 of the authorization check of the buy offer owner for the buy offer `Amount` fails. (`tecNO_ISSUER`)
+6. `fixEnforceNFTokenTrustlineV2`: Step 3 of the authorization check of the buy offer owner for the buy offer `Amount` fails. (`tecNO_LINE`)
+7. `fixEnforceNFTokenTrustlineV2`: Step 4 of the authorization check of the buy offer owner for the buy offer `Amount` fails. (`tecNO_AUTH`)
+8. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 1 of the authorization check of `Account` (the seller) for the buy offer `Amount` fails. (`tecNO_ISSUER`)
+9. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 3 of the authorization check of `Account` (the seller) for the buy offer `Amount` fails. (`tecNO_LINE`)
+10. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 4 of the authorization check of `Account` (the seller) for the buy offer `Amount` fails. (`tecNO_AUTH`)
+11. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 3 of the deep-freeze check of `Account` (the seller) for the buy offer `Amount` fails. (`tecFROZEN`)
 
 For a sell offer, after the funds check of the buyer:
 
-4. `fixEnforceNFTokenTrustlineV2`: The authorization check of the sell offer owner for the sell offer `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE` or `tecNO_AUTH`)
-5. `fixEnforceNFTokenTrustlineV2`: In direct mode, the authorization check of `Account` (the buyer) for the sell offer `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE` or `tecNO_AUTH`)
+12. `fixEnforceNFTokenTrustlineV2`: Step 1 of the authorization check of the sell offer owner for the sell offer `Amount` fails. (`tecNO_ISSUER`)
+13. `fixEnforceNFTokenTrustlineV2`: Step 3 of the authorization check of the sell offer owner for the sell offer `Amount` fails. (`tecNO_LINE`)
+14. `fixEnforceNFTokenTrustlineV2`: Step 4 of the authorization check of the sell offer owner for the sell offer `Amount` fails. (`tecNO_AUTH`)
+15. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 1 of the authorization check of `Account` (the buyer) for the sell offer `Amount` fails. (`tecNO_ISSUER`)
+16. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 3 of the authorization check of `Account` (the buyer) for the sell offer `Amount` fails. (`tecNO_LINE`)
+17. `fixEnforceNFTokenTrustlineV2`: In direct mode, step 4 of the authorization check of `Account` (the buyer) for the sell offer `Amount` fails. (`tecNO_AUTH`)
 
 After the `fixEnforceNFTokenTrustline` check (see [XLS-20.3](../20.3-fix-enforce-nftoken-trustline/README.md)), when the **`NFToken`** has a non-zero transfer fee:
 
-6. `fixEnforceNFTokenTrustlineV2`: The authorization check or the deep-freeze check of the **`NFToken`** issuer for the offer `Amount` fails. (`tecNO_ISSUER`, `tecNO_LINE`, `tecNO_AUTH` or `tecFROZEN`)
+18. `fixEnforceNFTokenTrustlineV2`: Step 1 of the authorization check of the **`NFToken`** issuer for the offer `Amount` fails. (`tecNO_ISSUER`)
+19. `fixEnforceNFTokenTrustlineV2`: Step 3 of the authorization check of the **`NFToken`** issuer for the offer `Amount` fails. (`tecNO_LINE`)
+20. `fixEnforceNFTokenTrustlineV2`: Step 4 of the authorization check of the **`NFToken`** issuer for the offer `Amount` fails. (`tecNO_AUTH`)
+21. `fixEnforceNFTokenTrustlineV2`: Step 3 of the deep-freeze check of the **`NFToken`** issuer for the offer `Amount` fails. (`tecFROZEN`)
 
 The deep-freeze check of the sell offer owner is part of the `DeepFreeze` amendment, see [XLS-20.7](../20.7-deep-freeze/README.md).
 
