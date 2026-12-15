@@ -137,7 +137,7 @@ The `PermissionedDomain` object is a [deletion blocker](https://xrpl.org/docs/co
 
 #### 3.1.6. Invariants
 
-Under `PermissionedDomains`, the `ValidPermissionedDomain` invariant checker checks the first `PermissionedDomain` object that a successful `PermissionedDomainSet` creates or modifies. It does not check other `PermissionedDomain` objects that the transaction changes. If a check fails, the transaction fails with `tecINVARIANT_FAILED`:
+Under `PermissionedDomains`, the first `PermissionedDomain` object that a successful `PermissionedDomainSet` creates or modifies must pass these checks. Other `PermissionedDomain` objects that the transaction changes are not checked. If a check fails, the transaction fails with `tecINVARIANT_FAILED`:
 
 1. You cannot have a domain with no rules: `AcceptedCredentials` has at least 1 entry.
 2. `AcceptedCredentials` has at most 10 entries.
@@ -146,18 +146,7 @@ Under `PermissionedDomains`, the `ValidPermissionedDomain` invariant checker che
 
 `fixCleanup3_1_3` applies the invariant to every transaction (see [XLS-80.2](./80.2-fix-cleanup-3_1_3/README.md)).
 
-The `PermissionedDomainSet` and `PermissionedDomainDelete` transactors have no transaction-specific invariant checks.
-
-These general invariant checkers also apply to `PermissionedDomain` objects:
-
-| Checker                       | What it checks                                                                                                                                                                                            | Gate                                                                                                           |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `LedgerEntryTypesMatch`       | A transaction does not change the type of an entry, and adds only known entry types.                                                                                                                      | None                                                                                                           |
-| `AccountRootsDeletedClean`    | A deleted account has a zero owner count and leaves no owner directory behind.                                                                                                                            | Enforced with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`; before them, logged only |
-| `ValidPermissionedDEX`        | A successful `Payment` or `OfferCreate` with a `DomainID` names a domain that exists after the transaction. See [XLS-81 §3.1.7](../XLS-0081-permissioned-dex/README.md#317-invariants).                   | `PermissionedDEX` (the field cannot be used before it)                                                         |
-| `SponsorshipOwnerCountsMatch` | The change in the reserve that sponsors carry matches the change in the `Sponsor` fields of objects. A `PermissionedDomain` object never has a `Sponsor` field. See [XLS-80.3](./80.3-sponsor/README.md). | `Sponsor` (the field cannot be set before it)                                                                  |
-
-No invariant checker tests that `Owner` and `Sequence` do not change after creation, or that the object ID matches `Owner` and `Sequence`. The transactors never change these fields.
+With `PermissionedDEX`, an `OfferCreate` or `Payment` with a `DomainID` fails with `tecINVARIANT_FAILED` if the domain does not exist after the transaction (see [XLS-81 §3.1.7](../XLS-0081-permissioned-dex/README.md#317-invariants)). A `PermissionedDomain` object never has a `Sponsor` field (see [XLS-80.3](./80.3-sponsor/README.md)).
 
 #### 3.1.7. RPC Name
 
@@ -165,7 +154,7 @@ No invariant checker tests that `Owner` and `Sequence` do not change after creat
 
 The `account_objects` and `ledger_data` methods accept `permissioned_domain` (or `PermissionedDomain`, not case-sensitive) as a type filter. `account_objects` with `deletion_blockers_only` includes `PermissionedDomain` objects.
 
-The `ledger_entry` method accepts `permissioned_domain` as an object ID (64-character hex string), or as an object with `account` (the owner) and `seq` (the `Sequence`) fields. `seq` is an unsigned integer, or a string that holds a decimal unsigned 32-bit integer. The method fails with `malformedRequest` if the value is a string that is not a valid object ID, or is not a string or an object. With an object, it fails with `malformedRequest` if `account` or `seq` is missing or null, or if `seq` is not valid. It fails with `malformedAddress` if `account` is not a valid, nonzero account. If no ledger entry has the ID, the method fails with `entryNotFound`. If the entry with that ID is not a `PermissionedDomain`, it fails with `unexpectedLedgerType`.
+The `ledger_entry` method accepts `permissioned_domain` as an object ID (64-character hex string), or as an object with `account` (the owner) and `seq` (the `Sequence`) fields. `seq` is an unsigned integer, or a string that holds a decimal unsigned 32-bit integer. The method fails with `malformedRequest` if a value has the wrong type or is missing, `malformedAddress` if `account` is not a valid nonzero account, `entryNotFound` if no ledger entry has the ID, and `unexpectedLedgerType` if the entry is not a `PermissionedDomain`.
 
 #### 3.1.8. Example JSON
 
@@ -312,7 +301,7 @@ A domain can be deleted while other objects hold its ID in a `DomainID` field. T
 
 If the transaction is successful:
 
-1. It deletes the `PermissionedDomain` object, and removes it from the owner's owner directory. If that directory becomes empty, its root page stays.
+1. It deletes the `PermissionedDomain` object, and removes it from the owner's owner directory.
 2. The owner's `OwnerCount` goes down by 1.
 3. Objects that hold the domain's ID in a `DomainID` field do not change.
 
@@ -371,9 +360,3 @@ No, unless they are also the issuer of said credential.
 ### A.4: Does the domain owner need to hold the credentials?
 
 No, not to own the domain. To be a member of the domain, the owner needs a valid credential, the same as any other account. The transactions in [XLS-81 §3](../XLS-0081-permissioned-dex/README.md#3-specification) are an exception (see [XLS-80.1](./80.1-permissioned-dex/README.md)).
-
-## Appendix B: Changelog
-
-- [XLS-80.1](./80.1-permissioned-dex/README.md): `PermissionedDEX` ([XLS-81 §3](../XLS-0081-permissioned-dex/README.md#3-specification)). The domain owner is a member of its own domain for offers and payments.
-- [XLS-80.2](./80.2-fix-cleanup-3_1_3/README.md): `fixCleanup3_1_3`. Ticket sequence for new domains and an invariant for every transaction.
-- [XLS-80.3](./80.3-sponsor/README.md): `Sponsor` ([XLS-68 §3.2.3.1](../XLS-0068-sponsored-fees-and-reserves/README.md#3231-allowed-ledger-entry-types)). A sponsor can pay the fee of the domain transactions, but cannot carry the reserve of a domain.
