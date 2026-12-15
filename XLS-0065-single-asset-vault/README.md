@@ -846,9 +846,9 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
    2. The `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
    3. The depositor is not a valid member of the permissioned domain. (`tecNO_AUTH`) An expired credential does not fail this check. The transaction deletes each expired credential of the depositor that the domain accepts. If no accepted credential remains, the transaction then fails with `tecEXPIRED`.
 
-7. The depositor is not authorized to hold the vault asset:
+7. The depositor is not authorized to hold the vault asset. The check passes if the depositor is the asset issuer.
    - For an `IOU` whose issuer has `lsfRequireAuth` set: the depositor has no trust line to the issuer (`tecNO_LINE`), or the trust line is not authorized (`tecNO_AUTH`).
-   - For an `MPT`: the depositor has no `MPToken`, or the issuance has `lsfMPTRequireAuth` set and the `MPToken` is not authorized. (`tecNO_AUTH`)
+   - For an `MPT`: the depositor has no `MPToken`, or the issuance has `lsfMPTRequireAuth` set and the `MPToken` is not authorized. (`tecNO_AUTH`) If the issuance has a `DomainID` and the depositor has a valid credential for that domain, the depositor is authorized without `lsfMPTAuthorized`, but still needs an `MPToken`.
 8. - `SingleAssetVault`: The check does not apply.
    - `fixCleanup3_2_0`: The `Amount`, rounded toward zero at the posterior `Vault.AssetsTotal` scale, is zero ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). (`tecPRECISION_LOSS`)
 9. The depositor has insufficient balance to cover the deposit (the rounded amount under `fixCleanup3_2_0`). (`tecINSUFFICIENT_FUNDS`)
@@ -970,7 +970,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 2. - `SingleAssetVault`: The check does not apply.
    - `LendingProtocolV1_1`: The Vault is closed-ended and `SubscriptionDate < parent ledger close time < RedemptionDate`. (`tecTOO_SOON`)
 3. The `Amount` asset is neither `Vault.Asset` nor the vault share (`Vault.ShareMPTID`). (`tecWRONG_ASSET`)
-4. The asset cannot be transferred from the _pseudo-account_ to the destination:
+4. The asset cannot be transferred from the _pseudo-account_ to the destination. The check passes if the destination is the asset issuer.
    - For an `MPT`:
      1. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
      2. `lsfMPTCanTransfer` is not set. (`tecNO_AUTH`)
@@ -985,9 +985,9 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 10. `Vault.Asset` is an `IOU`, the destination is neither the submitter nor the issuer, and the amount exceeds the room left under the destination's trust-line limit to the issuer. A destination with no trust line has no room. (`tecNO_LINE`) For `XRP` and `MPT` this check always passes.
     - `SingleAssetVault`: The check uses the transaction's `Amount`. When `Amount` is in shares it is an `MPT` amount, so the check always passes.
     - `fixCleanup3_1_3`: When `Amount` is in shares, the check uses the asset amount the shares convert to ([XLS-65.1](./65.1-fix-cleanup-3_1_3/README.md)).
-11. The destination is not authorized to hold the vault asset:
+11. The destination is not authorized to hold the vault asset. The check passes if the destination is the asset issuer.
     - For an `IOU`: the issuer has `lsfRequireAuth` set and the destination's trust line is not authorized (`tecNO_AUTH`). The destination has no trust line, and either it is not the submitter or the issuer has `lsfRequireAuth` set (`tecNO_LINE`).
-    - For an `MPT`: the destination has no `MPToken` and is not the submitter, or the issuance has `lsfMPTRequireAuth` set and the destination's `MPToken` is absent or not authorized. (`tecNO_AUTH`)
+    - For an `MPT`: the destination has no `MPToken` and is not the submitter, or the issuance has `lsfMPTRequireAuth` set and the destination's `MPToken` is absent or not authorized. (`tecNO_AUTH`) If the issuance has a `DomainID` and the destination has a valid credential for that domain, the destination is authorized without `lsfMPTAuthorized`. If the issuance has a `DomainID`, the destination is the submitter, it has no `MPToken` and has no valid credential, the code is the one of the credential check (`tecNO_AUTH`, `tecOBJECT_NOT_FOUND` or `tecEXPIRED`).
 12. `fixCleanup3_4_0`: The destination is the submitter, it has no holding of the asset, and a holding cannot be added ([XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md)):
     1. For an `IOU`, the issuer account does not exist. (`terNO_ACCOUNT`)
     2. For an `IOU`, the issuer lacks `lsfDefaultRipple`. (`terNO_RIPPLE`)
@@ -1247,7 +1247,7 @@ The result codes for a direct share `Payment` are:
 
 - Item 1 (domain membership): `tecNO_AUTH`. The same check applies to the payer. An account that holds no share `MPToken` fails with `tecNO_AUTH` before the domain check, even if it is a member of the domain. An account that holds a share `MPToken` passes if it is a member of the domain, or if its `MPToken` is authorized.
 - Item 2 (non-transferable shares): `tecNO_AUTH`. This check does not apply when the payer or the destination is the share issuer.
-- Item 3.1 (`MPT` asset not transferable): `tecNO_AUTH`. An `IOU` asset with rippling disabled on both trust lines also fails, with `terNO_RIPPLE`. Both checks apply only with `fixCleanup3_2_0`, and only if the share `MPTokenIssuance` has `ReferenceHolding` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). A Vault created before `fixCleanup3_2_0` has no `ReferenceHolding`, so it skips both checks, also after the amendment is enabled.
+- Item 3.1 (`MPT` asset not transferable): `tecNO_AUTH`. An `IOU` asset with rippling disabled on both trust lines also fails, with `terNO_RIPPLE`. Both checks pass if the payer or the destination is the asset issuer, and a missing `MPTokenIssuance` of an `MPT` asset fails with `tecOBJECT_NOT_FOUND`. Both checks apply only with `fixCleanup3_2_0`, and only if the share `MPTokenIssuance` has `ReferenceHolding` ([XLS-65.2](./65.2-fix-cleanup-3_2_0/README.md)). A Vault created before `fixCleanup3_2_0` has no `ReferenceHolding`, so it skips both checks, also after the amendment is enabled.
 - Item 5 (authorization for `Vault.Asset`): `tecNO_AUTH`, or `tecNO_LINE` for an `IOU` trust line that does not exist. This check runs before item 1.
 - Items 3.2 to 3.5 and 4 (asset frozen or locked): `tecLOCKED`. These checks apply only to a payment between two holders. A payment to or from the share issuer passes them.
 
