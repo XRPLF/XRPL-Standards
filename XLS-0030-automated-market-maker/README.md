@@ -450,7 +450,7 @@ The minimum `Fee` for `AMMCreate` is one owner reserve increment, in drops of XR
 The checks run in this order:
 
 1. An AMM for the asset pair already exists. (`tecDUPLICATE`)
-2. The account is not authorized to hold `Amount` or `Amount2`. (`tecNO_AUTH` or `tecNO_LINE`)
+2. The account is not the issuer of `Amount` or `Amount2`, and is not authorized to hold it. (`tecNO_AUTH` or `tecNO_LINE`)
 3. `Amount` or `Amount2` is frozen for the account, globally or on its trust line. (`tecFROZEN`)
 4. The issuer of a token asset does not have the `lsfDefaultRipple` flag. (`terNO_RIPPLE`)
 5. The account does not have enough XRP for the reserve of one more owned object (the LP token trust line). (`tecINSUF_RESERVE_LINE`)
@@ -647,11 +647,11 @@ The checks in `preclaim` run in this order:
 1. No AMM exists for `Asset` and `Asset2`. (`terNO_AMM`)
 2. With `tfTwoAssetIfEmpty`, the AMM is not in the empty state. (`tecAMM_NOT_EMPTY`) With another flag, the AMM is in the empty state. (`tecAMM_EMPTY`)
 3. Authorization and freeze checks for the two pool assets. These depend on the amendments:
-   - `fixCleanup3_3_0`: for each pool asset, the account is not authorized to hold it (`tecNO_AUTH` or `tecNO_LINE`), or the deposit freeze rules of [XLS-64.1 §3.1.1.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3111-deposit-failure-conditions) reject it (`tecFROZEN`). See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
-   - `AMMClawback`, without `fixCleanup3_3_0`: for each pool asset, the account is not authorized to hold it, or the asset is frozen for the account. See [XLS-30.4](./30.4-amm-clawback/README.md).
+   - `fixCleanup3_3_0`: for each pool asset, the account is not the asset issuer and is not authorized to hold it (`tecNO_AUTH` or `tecNO_LINE`), or the deposit freeze rules of [XLS-64.1 §3.1.1.1](../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3111-deposit-failure-conditions) reject it (`tecFROZEN`). See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
+   - `AMMClawback`, without `fixCleanup3_3_0`: for each pool asset, the account is not the asset issuer and is not authorized to hold it, or the asset is frozen for the account. See [XLS-30.4](./30.4-amm-clawback/README.md).
    - Without either amendment: no check of both pool assets.
 4. For each asset that the account deposits (with `tfLPToken`, each pool asset):
-   - The account is not authorized to hold it. (`tecNO_AUTH` or `tecNO_LINE`)
+   - The account is not the asset issuer and is not authorized to hold it. (`tecNO_AUTH` or `tecNO_LINE`)
    - Without `fixCleanup3_3_0`: the asset is frozen for the AMM account, or globally (`tecFROZEN`); or the account's own trust line is frozen (`tecFROZEN`).
    - Except with `tfLPToken`, the account does not hold the amount (`tecUNFUNDED_AMM`). For XRP, the balance must also leave the reserve, including one more object if the account has no LP token trust line. For XRP and an account with no LP token trust line, the failure is `tecINSUF_RESERVE_LINE`.
 5. `LPTokenOut` is not the AMM's LP token. (`temBAD_AMM_TOKENS`)

@@ -50,6 +50,7 @@ Entries that are already in the owner directory are not checked. When the amendm
 An account is _authorized for the LP token_ when, for each of the two pool assets of the AMM:
 
 - for an IOU, the issuer exists (else `tecNO_ISSUER`), and the account is the issuer of the asset or passes the weak authorization check: if the issuer has `lsfRequireAuth`, the account has a trust line that the issuer authorized (else `tecNO_AUTH`, or `tecNO_LINE` if the account has no trust line). With `fixCleanup3_4_0`, a _pseudo-account_ with a trust line that the issuer did not authorize also passes;
+- for an MPT (with `MPTokensV2`), the issuer passes, and so does a _pseudo-account_ (with `SingleAssetVault` or `MPTokensV2`). Otherwise the issuance must exist (else `tecOBJECT_NOT_FOUND`), and if it has `lsfMPTRequireAuth`, the account needs an authorized `MPToken` or a valid domain credential (else `tecNO_AUTH`, or `tecEXPIRED` for an expired domain credential);
 - XRP needs no check.
 
 With the amendment, these transactions check that the account is authorized for the LP token:
