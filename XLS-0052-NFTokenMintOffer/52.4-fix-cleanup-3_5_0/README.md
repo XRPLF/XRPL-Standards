@@ -36,6 +36,8 @@ This extends the authorization check of [XLS-52.2](../52.2-fix-enforce-nftoken-t
 2. `fixCleanup3_5_0`: `Account` is not the issuer of the pool asset, the issuer has `lsfRequireAuth`, and `Account` has no trust line for the pool asset. (`tecNO_LINE`)
 3. `fixCleanup3_5_0`: `Account` is not the issuer of the pool asset, the issuer has `lsfRequireAuth`, and the trust line of `Account` is not authorized by the issuer. (`tecNO_AUTH`)
 
+The LP token checks do not run if `Account` is the issuer of the `Amount`, because the authorization check of [XLS-52.2](../52.2-fix-enforce-nftoken-trustline-v2/README.md) returns success first. If the AMM ledger entry of the issuer does not exist, the result is `tecINTERNAL`. This cannot happen in a consistent ledger.
+
 A pool asset can be an MPT only with the `MPTokensV2` amendment, which rippled 3.5.0 does not support. This patch does not cover MPT pool assets.
 
 This check applies only with `fixEnforceNFTokenTrustlineV2`, because only that amendment calls the authorization check.

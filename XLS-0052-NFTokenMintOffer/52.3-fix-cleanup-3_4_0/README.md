@@ -25,7 +25,7 @@ The same changes apply to `NFTokenCreateOffer`, see [XLS-20.11 §3.1.1](../../XL
 
 An IOU with the reserved currency code `0000000000000000000000005852500000000000` (the standard-format encoding of `XRP`) is not valid, and other transactions reject it. Before the amendment, `NFTokenMint` accepts it in the `Amount`.
 
-An IOU issuer has no trust line for its own IOU. Before the amendment, a global freeze of the issuer makes the issuer fail its own freeze check, so it cannot mint an NFT with a sell offer in its own IOU.
+An IOU issuer has no trust line for its own IOU. Before the amendment, a global freeze of the issuer makes the issuer fail its own freeze check (check 6 of the parent), so it cannot mint an NFT with a sell offer in its own IOU.
 
 ## 3. Specification
 
@@ -48,6 +48,8 @@ In JSON, the currency `"XRP"` is native XRP, and an IOU object with the currency
 This changes check 6 of parent [§3.1.3.2 Protocol-Level Failures](../README.md#3132-protocol-level-failures):
 
 6. The `Amount` is an IOU, and it is frozen for `Account`. `fixCleanup3_4_0`: This check does not apply if `Account` is the issuer of the `Amount`. (`tecFROZEN`)
+
+The exemption applies only to check 6. Check 4 of the parent (the freeze check for the issuer of the NFT) has no exemption: if the transfer fee of the NFT is not zero, the NFT does not have `tfTrustLine`, and the issuer of the `Amount` has `lsfGlobalFreeze`, check 4 returns `tecFROZEN` even when the issuer of the NFT is the issuer of the `Amount`.
 
 ## 4. Rationale
 
