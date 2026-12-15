@@ -42,8 +42,6 @@ The deep-freeze check of an account `A` for an IOU passes if the `DeepFreeze` am
 2. If `A` is the IOU issuer, or `A` has no trust line for the IOU, the check passes.
 3. The trust line of `A` for the IOU has `lsfLowDeepFreeze` or `lsfHighDeepFreeze`. (`tecFROZEN`)
 
-Each failure condition below that uses the deep-freeze check also uses the authorization check of the same account and IOU first. Step 1 of the deep-freeze check cannot fail after step 1 of the authorization check has passed, so the conditions list only step 3 of the deep-freeze check.
-
 ### 3.2. Transaction: `NFTokenCreateOffer`
 
 No fields are added or removed.

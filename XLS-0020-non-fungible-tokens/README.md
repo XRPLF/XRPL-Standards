@@ -33,7 +33,7 @@ Non-fungible tokens serve to encode ownership of physical, non-physical or purel
 
 ### 2.1. Amendments
 
-- `NonFungibleTokensV1_1`: the live base amendment. It enables the ledger entries and transactions in this specification. It replaced `NonFungibleTokensV1`, and it includes the behavior of `fixNFTokenDirV1` and `fixNFTokenNegOffer`. The code no longer contains `NonFungibleTokensV1`, `fixNFTokenDirV1` or `fixNFTokenNegOffer`. `NonFungibleTokensV1_1` is retired, so the behavior in this specification applies on every ledger.
+- `NonFungibleTokensV1_1`: the live base amendment. It enables the ledger entries and transactions in this specification. It replaced `NonFungibleTokensV1`, and it includes the behavior of `fixNFTokenDirV1` and `fixNFTokenNegOffer`. `NonFungibleTokensV1_1` is retired, so the behavior in this specification applies on every ledger.
 - Retired fixes that are part of the base behavior in this specification: `fixNonFungibleTokensV1_2` (offer and brokered-mode checks, and burning an NFT that has more than 500 offers), `fixNFTokenRemint` (`FirstNFTokenSequence` and the `AccountDelete` sequence check), `fixNFTokenReserve` (the reserve check when the owner count increases), and `fixDisallowIncomingV1` with the retired `DisallowIncoming` amendment (`lsfDisallowIncomingNFTokenOffer`).
 - `fixRemoveNFTokenAutoTrustLine`, as described in [XLS-20.1](./20.1-fix-remove-nftoken-auto-trust-line/README.md):
   - `NFTokenMint` rejects the `tfTrustLine` flag.
@@ -59,8 +59,6 @@ Non-fungible tokens serve to encode ownership of physical, non-physical or purel
   - rejects the non-native currency code `XRP` in an offer `Amount` and in `NFTokenBrokerFee`, and exempts the IOU issuer from its own freeze check in `NFTokenCreateOffer`.
 - `fixCleanup3_5_0`, as described in [XLS-20.12](./20.12-fix-cleanup-3_5_0/README.md):
   - the trust-line authorization check of `fixEnforceNFTokenTrustlineV2` also checks authorization for the two pool assets of an AMM LP token, and the `LedgerStateFix` page-link repair also finds a page whose ID is one more than the ID of the current page.
-
-`NFTokenMint` always builds each `NFToken` object from the `NFToken` inner object template, so `fixInnerObjTemplate2` does not change `NFToken` objects. No patch describes it here.
 
 ## 3. Specification
 
@@ -234,11 +232,11 @@ Also, after each transaction, over all `AccountRoot` entries that the transactio
 8. A successful `NFTokenMint` increases the sum of `MintedNFTokens`. A failed `NFTokenMint` does not change it. `NFTokenMint` does not change the sum of `BurnedNFTokens`.
 9. A successful `NFTokenBurn` increases the sum of `BurnedNFTokens`. A failed `NFTokenBurn` does not change it. `NFTokenBurn` does not change the sum of `MintedNFTokens`.
 
-The `ValidNFTokenPage` invariant checker enforces invariants 1 to 6 on every ledger, with no amendment gate. The `NFTokenCountTracking` invariant checker enforces invariants 7 to 9 on every ledger, with no amendment gate. `NFTokenMint` and `NFTokenBurn` are the only transactions with the `ChangeNftCounts` privilege.
+Invariants 1 to 9 apply on every ledger, with no amendment gate.
 
 With `fixNFTokenPageLinks`, two more invariants apply, see [XLS-20.4](./20.4-fix-nftoken-page-links/README.md).
 
-The general `AccountRootsDeletedClean` invariant checker also checks that a deleted `AccountRoot` leaves no **`NFTokenPage`** behind. It logs a failure on every ledger, and it fails the invariant check only when `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault` or `LendingProtocol` is enabled. The `AccountDelete` checks in [Transaction: `AccountDelete`](#310-transaction-accountdelete) prevent this case.
+A deleted `AccountRoot` leaves no **`NFTokenPage`** behind. The `AccountDelete` checks in [Transaction: `AccountDelete`](#310-transaction-accountdelete) prevent this case.
 
 #### 3.1.7. RPC Name
 
@@ -364,7 +362,7 @@ When an offer is deleted, it is removed from the owner directory and from the bu
 
 #### 3.2.7. Invariants
 
-No invariant checker is specific to the **`NFTokenOffer`** entry. The rules in this section are enforced by the transactor checks. The invariant checkers that apply to all ledger entries also check **`NFTokenOffer`** entries. For example, the general `ValidAmounts` checker logs a failure for a non-canonical XRP or MPT amount in any entry, and fails the invariant check only with `fixCleanup3_2_0`.
+No invariant is specific to the **`NFTokenOffer`** entry.
 
 #### 3.2.8. RPC Name
 
@@ -564,10 +562,10 @@ The token is added to its page as described in [Appendix D](#appendix-d-nftokenp
 
 The JSON metadata of a successful transaction has these synthetic fields. They are not in the binary metadata. The `tx`, `account_tx`, `ledger`, `simulate` and `subscribe` outputs include them.
 
-| Field Name   | Validated | Always Present? | Type   | Description                                                                                                              |
-| ------------ | --------- | --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `nftoken_id` | No        | Yes             | string | The `NFTokenID` of the new **`NFToken`**, found by a comparison of the `NFTokens` of the changed pages before and after. |
-| `offer_id`   | No        | Conditional     | string | With `NFTokenMintOffer`, present when the transaction has `Amount`: the ID of the new **`NFTokenOffer`**.                |
+| Field Name   | Validated | Always Present? | Type   | Description                                                                                               |
+| ------------ | --------- | --------------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| `nftoken_id` | No        | Yes             | string | The `NFTokenID` of the new **`NFToken`**.                                                                 |
+| `offer_id`   | No        | Conditional     | string | With `NFTokenMintOffer`, present when the transaction has `Amount`: the ID of the new **`NFTokenOffer`**. |
 
 #### 3.4.7. Example JSON
 
@@ -1026,7 +1024,7 @@ The JSON format of this transaction does not change.
 
 ### 3.11. RPC: `account_nfts`
 
-`account_nfts` returns the **`NFToken`** objects that an account holds. It walks the pages of the account from the lowest page ID, in `NextPageMin` order.
+`account_nfts` returns the **`NFToken`** objects that an account holds. It returns them in page order.
 
 #### 3.11.1. Request Fields
 
