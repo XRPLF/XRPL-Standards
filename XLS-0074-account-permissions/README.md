@@ -78,7 +78,7 @@ The integer types that the XRPL supports are as follows:
 
 _The `sf` in the above table stands for "Serialized Field"._
 
-`Int64` is a reserved type code. rippled 3.5.0 cannot serialize or parse an `Int64` field.
+`Int64`, `UInt96`, `UInt384` and `UInt512` are reserved type codes. rippled 3.5.0 cannot serialize or parse a field of these types: `STVar.cpp` has no case for them and `STParsedJSON.cpp` does not parse them.
 
 ### 3.2. Permissions
 
