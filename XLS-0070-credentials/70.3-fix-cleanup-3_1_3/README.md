@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-Under the `fixCleanup3_1_3` amendment, a transaction that deletes expired credentials stops and returns the error if a deletion fails. This applies to the credentials in `CredentialIDs` and to the credentials that a permissioned-domain check deletes. Without this amendment, the transaction ignores the error and continues.
+Under the `fixCleanup3_1_3` amendment, a transaction that deletes expired credentials stops and returns the error if a deletion fails. This applies to the credentials in `CredentialIDs` and to the credentials that a permissioned-domain check deletes. For a domain check, the check returns the error of the failed deletion, and the calling transaction sets the final result (a private `VaultDeposit` returns `tecNO_AUTH`). Without this amendment, the transaction ignores the error and continues.
 
 ## 2. Motivation
 
@@ -35,7 +35,7 @@ Changes check 4 in [XLS-70 §3.7.3.2](../README.md#3732-protocol-level-failures)
 - With `fixCleanup3_1_3`: if the deletion of an expired credential fails, the transaction stops and fails with the result of the deletion (for example `tefBAD_LEDGER` or `tecINTERNAL`). No credential deletion stays in the ledger, because only a `tecEXPIRED` result keeps them.
 - Without `fixCleanup3_1_3`: the error is ignored, and the transaction fails with `tecEXPIRED`.
 
-The same rule applies when a domain check deletes expired credentials ([XLS-70.2](../70.2-permissioned-domains/README.md)).
+The same rule applies when a domain check deletes expired credentials ([XLS-70.2](../70.2-permissioned-domains/README.md)). The domain check returns the error of the failed deletion. The calling transaction sets the final result: a private `VaultDeposit` returns `tecNO_AUTH`.
 
 `CredentialAccept` and `CredentialDelete` return the result of a failed deletion with or without this amendment.
 
