@@ -2,13 +2,13 @@
   xls: 22
   title: rippled API Versioning
   description: The API version number allows for evolving the `rippled` API while maintaining backward compatibility
+  implementation: https://github.com/XRPLF/rippled/commit/2aa11fa41d4a7849ae6a5d7a11df6f367191e3ef; https://github.com/XRPLF/rippled/commit/2eb1c6a396440d2f2692166f3d89c6190918b7e9
   author: Elliot Lee (@intelliot), Peng Wang (@pwang200)
   category: System
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/54
   created: 2021-08-11
   updated: 2026-12-07
-  implementation: https://github.com/XRPLF/rippled/commit/2aa11fa41d4a7849ae6a5d7a11df6f367191e3ef; https://github.com/XRPLF/rippled/commit/2eb1c6a396440d2f2692166f3d89c6190918b7e9
 </pre>
 
 # rippled API Versioning
@@ -37,7 +37,7 @@ rippled offers an API (application programming interface) that apps use to integ
 
 **When a client sends multiple requests over a persistent connection (e.g. WebSockets), each request may use a different API version number.** Subscription streams are an exception: a `subscribe` or `path_find` request sets the API version of all stream messages that rippled sends on that connection, and a later `subscribe` or `path_find` request replaces it. A `subscribe` request with `url` sets the API version of the subscription for that URL, not of the connection.
 
-**The rippled command line interface uses a fixed API version, which is API version 1.** The command line version is in the supported range, and it is not always the maximum supported version. The commands in the `[rpc_startup]` configuration section are different: they use the maximum supported version, which is API version 2.
+**The rippled command line interface uses API version 1 by default.** The `json` command keeps an `api_version` that the request JSON contains. The command line version is in the supported range, and it is not always the maximum supported version. The commands in the `[rpc_startup]` configuration section are different: they use the maximum supported version, which is API version 2.
 
 **An API version that is available in a stable release of rippled is considered "ready".**
 
@@ -78,7 +78,7 @@ Following the [WebSocket request format](https://xrpl.org/request-formatting.htm
 
 ### 3.3. rippled command line
 
-The RPC command and its parameters are parsed first. Then, a JSON-RPC request is created. rippled shall not support multiple versions of the command-parameter parsers, so the JSON-RPC requests will have one API version number. The command line API version (API version 1) is used.
+The RPC command and its parameters are parsed first. Then, a JSON-RPC request is created. rippled shall not support multiple versions of the command-parameter parsers, so the JSON-RPC requests will have one API version number. The command line API version (API version 1) is used, unless the request JSON contains `api_version`, as it can for the `json` command.
 
 ### 3.4. gRPC
 
