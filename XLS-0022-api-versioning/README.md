@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/54
   created: 2021-08-11
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # rippled API Versioning
@@ -31,7 +31,7 @@ rippled offers an API (application programming interface) that apps use to integ
 
 **Client targeting APIs with versions 2 and above shall specify the version number in their requests.** The WebSocket and JSON-RPC (HTTP) requests shall include the version number in the request payloads.
 
-**Requests without a version number shall be handled as version 1 requests.** The version if unspecified is fixed at 1. When rippled stops support for API version 1, the minimum supported version becomes higher than 1, and rippled rejects requests without a version number as out of range.
+**Requests without a version number shall be handled as version 1 requests.** The version if unspecified is fixed at 1.
 
 **JSON-RPC responses do not include the API version number.** A WebSocket response includes the `api_version` field of the request, if the request has that field.
 
@@ -41,7 +41,7 @@ rippled offers an API (application programming interface) that apps use to integ
 
 **An API version that is available in a stable release of rippled is considered "ready".**
 
-**rippled can also have one beta API version, which is API version 3.** The beta version contains breaking changes that are not ready for public use. It is disabled by default. When the `[beta_rpc_api]` configuration section is set to `1` (or `true`), the supported range for JSON-RPC and WebSocket requests extends to the beta version, which is [1, 3]. When the section is `0` (or `false`) or absent, a request for the beta version is rejected as out of range. Any other value stops rippled at startup with a configuration error.
+**rippled can also have one beta API version, which is API version 3.** The beta version contains breaking changes that are not ready for public use. It is disabled by default. When the `[beta_rpc_api]` configuration section is set to `1` or `true` (not case-sensitive), the supported range for JSON-RPC and WebSocket requests extends to the beta version, which is [1, 3]. When the section is `0` or `false` (not case-sensitive) or absent, a request for the beta version is rejected as out of range. Any other value stops rippled at startup with a configuration error.
 
 For JSON-RPC and WebSocket (the most commonly-used interfaces), the API version number field is called `"api_version"`.
 
@@ -142,7 +142,7 @@ gRPC only:
 
 **No forward compatibility.** For safety and ease of understanding, rippled does not lower a version number that is higher than the supported range to the maximum supported version. Most clients know in advance which rippled servers they connect to (the XRPL security model requires this). Thus, it is unlikely that a client sends a request to a server that does not support the API version that the client requires. If this occurs, an error is better: the client can then handle the error in a way that is applicable to its use case.
 
-**Version 1 if unspecified.** Requests that were written before API version numbers existed have no `api_version` field. Version 1 for these requests keeps them backward compatible. Because the version if unspecified does not change when version 1 support ends, a client that does not specify a version gets an error, not a silent change to a different version with breaking changes.
+**Version 1 if unspecified.** Requests that were written before API version numbers existed have no `api_version` field. Version 1 for these requests keeps them backward compatible. The version if unspecified does not change, so a client that does not specify a version never gets a silent change to a different version with breaking changes.
 
 **No version in JSON-RPC responses.** This decreases the bandwidth, and it encourages clients to track their requests with the `id` field.
 
