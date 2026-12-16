@@ -209,7 +209,7 @@ These rules apply to the arguments of all host functions:
   2. The checks of the function itself.
   3. The output buffer: a negative pointer or length, then the end of the WASM memory, then `BufferTooSmall`.
 
-  For example, a 2000-byte account gives `DataFieldTooLarge`, not `InvalidParams`. A 2000-byte input with an invalid output pointer also gives `DataFieldTooLarge`. Exception: `ldgr_index`, `parent_ldgr_time`, `parent_ldgr_hash`, `base_fee`, `get_tx_field`, `get_current_ledger_obj_field`, `get_ledger_obj_field`, `float_from_int`, and `float_from_mant_exp` check the output buffer (negative pointer or length, then the end of the WASM memory) before the function itself runs.
+  For example, a 2000-byte account gives `DataFieldTooLarge`, not `InvalidParams`. A 2000-byte input with an invalid output pointer also gives `DataFieldTooLarge`. Exception: `ldgr_index`, `parent_ldgr_time`, `parent_ldgr_hash`, `base_fee`, `tx_field`, `home_le_field`, `le_field`, `float_from_int`, and `float_from_mant_exp` check the output buffer (negative pointer or length, then the end of the WASM memory) before the function itself runs.
 
 - If the output buffer is too small for the value, the function returns `BufferTooSmall` and writes nothing.
 - An account (for example `account_ptr`, `issuer_ptr`, or `holder_ptr`) MUST be 20 bytes, else `InvalidParams`. An account of all zeros gives `InvalidAccount`.
