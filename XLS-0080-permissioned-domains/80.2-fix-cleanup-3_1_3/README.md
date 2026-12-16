@@ -2,12 +2,12 @@
   xls: 80.2
   title: Permissioned Domain Ticket Sequence and Invariants
   description: Uses the ticket sequence for new domains and applies the domain invariant to every transaction
-  implementation: https://github.com/XRPLF/rippled/pull/7129; https://github.com/XRPLF/rippled/pull/6134; https://github.com/XRPLF/rippled/pull/6962
+  implementation: https://github.com/XRPLF/rippled/pull/7129; https://github.com/XRPLF/rippled/pull/6134
   author: Oleksandr Pidskopnyi (@oleks-rip)
   category: Amendment
   status: Final
   created: 2026-12-04
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 80.2 Permissioned Domain Ticket Sequence and Invariants
@@ -21,7 +21,7 @@ The `fixCleanup3_1_3` amendment makes two changes to [XLS-80](../README.md):
 
 ## 2. Motivation
 
-A transaction that uses a ticket has a `Sequence` of 0. Without this amendment, every domain that an account creates with a ticket has the same ID, so the second such transaction fails (`tefEXCEPTION`).
+A transaction that uses a ticket has a `Sequence` of 0. Without this amendment, a domain that an account creates with a ticket gets the ID for `Sequence` 0. The transaction fails (`tefEXCEPTION`) if an earlier ticket-created domain of that account still exists.
 
 Without this amendment, the invariant does not check failed transactions, `PermissionedDomainDelete`, or other transaction types. A defect in one of them could change a domain without an invariant failure.
 

@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 80.3 Sponsored Fees and Reserves
@@ -43,7 +43,7 @@ Adds to XLS-80 §3.2.3.1:
 
 The other common sponsorship checks of [XLS-68 §3.6.3](../../XLS-0068-sponsored-fees-and-reserves/README.md#363-failure-conditions) also apply.
 
-Changes the `tecINSUFFICIENT_RESERVE` check (check 4) of XLS-80 §3.2.3.2: the check uses the account reserve calculation of [XLS-68 §3.4.5](../../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation), which counts the objects that `Account` sponsors and the objects that are sponsored for it. If a sponsor pays the fee, the fee does not reduce the balance of `Account`.
+Changes the `tecINSUFFICIENT_RESERVE` check (check 4) of XLS-80 §3.2.3.2: the check uses the account reserve calculation of [XLS-68 §3.4.5](../../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation), which counts the objects that `Account` sponsors and the objects that are sponsored for it. It also counts the accounts that `Account` sponsors, and it leaves out the account reserve of `Account` if `Account` is itself sponsored. If a sponsor pays the fee, the fee does not reduce the balance of `Account`.
 
 ### 3.3. Transaction: `PermissionedDomainDelete`
 

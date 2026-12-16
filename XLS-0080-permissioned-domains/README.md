@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/228
   requires: XLS-70
   created: 2024-09-12
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Permissioned Domains
@@ -67,7 +67,7 @@ This value will be used wherever a `DomainID` is required. The `DomainID` field 
 | Field Name          | Constant | Required | Internal Type | Default Value                   | Description                                                                                                                                                                                                                                                                                      |
 | ------------------- | -------- | -------- | ------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | LedgerIndex         | Yes      | Yes      | HASH256       | N/A                             | The unique ID of the ledger object.                                                                                                                                                                                                                                                              |
-| Flags               | No       | Yes      | UINT32        | `0`                             | Flag values associated with this object.                                                                                                                                                                                                                                                         |
+| Flags               | Yes      | Yes      | UINT32        | `0`                             | Flag values associated with this object.                                                                                                                                                                                                                                                         |
 | LedgerEntryType     | Yes      | Yes      | UINT16        | `PermissionedDomain` (`0x0082`) | The ledger object's type (`PermissionedDomain`).                                                                                                                                                                                                                                                 |
 | Owner               | Yes      | Yes      | ACCOUNT       | N/A                             | The account that controls the settings of the domain.                                                                                                                                                                                                                                            |
 | OwnerNode           | No       | Yes      | UINT64        | N/A                             | A hint indicating which page of the sender's owner directory links to this object, in case the directory consists of multiple pages.                                                                                                                                                             |
@@ -102,7 +102,7 @@ An account is a member of a domain if it has a valid credential for the domain. 
 
 One valid credential is enough. The domain owner is not a member unless it has a valid credential. `PermissionedDEX` changes this for its transactions (see [XLS-80.1](./80.1-permissioned-dex/README.md)).
 
-A transaction that uses a domain checks membership in one of two ways:
+XLS-80 defines two membership checks. The permissioned DEX adds a third (see [XLS-80.1](./80.1-permissioned-dex/README.md)). A transaction that uses a domain checks membership in one of the two XLS-80 ways:
 
 1. A check that does not change the ledger (for example, in preclaim) does not count an expired credential as a match. If the domain does not exist, the result is `tecOBJECT_NOT_FOUND`. If no match is valid, the result is `tecEXPIRED` if a matching credential is expired, and `tecNO_AUTH` if not.
 2. A check that is part of the state changes first deletes each expired credential of the account that matches the domain. This includes a matching credential that is not accepted. If the transaction fails with `tecEXPIRED`, the deletions stay in the ledger. If it fails with a different result, they are discarded. If the domain does not exist, the result is `tecOBJECT_NOT_FOUND`. If an accepted matching credential remains, the account is a member. If not, the result is `tecEXPIRED` if a credential was deleted, and `tecNO_PERMISSION` if not. `fixCleanup3_1_3`: if the deletion of a credential fails, the check returns that error (see [XLS-70.3](../XLS-0070-credentials/70.3-fix-cleanup-3_1_3/README.md)).
@@ -129,7 +129,7 @@ This object costs one owner reserve for the `Owner` account. The `Owner`'s `Owne
 
 1. The account that sends the `PermissionedDomainDelete` transaction is the domain owner.
 
-No other transaction deletes a `PermissionedDomain` object. A domain can be deleted while other objects (for example offers, Vaults, MPT issuances, or LoanBrokers) hold its ID in a `DomainID` field. After that, a membership check for the domain fails with `tecOBJECT_NOT_FOUND` (see [Domain Membership](#3122-domain-membership)), or with the result that the specification of that transaction defines.
+No other transaction deletes a `PermissionedDomain` object. A domain can be deleted while other objects (for example offers, order book directories, and MPT issuances, including the share issuance of a private Vault) hold its ID in a `DomainID` field. After that, a membership check for the domain fails with `tecOBJECT_NOT_FOUND` (see [Domain Membership](#3122-domain-membership)), or with the result that the specification of that transaction defines.
 
 **Account Deletion Blocker:** Yes
 
@@ -154,7 +154,7 @@ With `PermissionedDEX`, an otherwise successful `OfferCreate` or `Payment` with 
 
 The `account_objects` and `ledger_data` methods accept `permissioned_domain` (or `PermissionedDomain`, not case-sensitive) as a type filter. `account_objects` with `deletion_blockers_only` includes `PermissionedDomain` objects.
 
-The `ledger_entry` method accepts `permissioned_domain` as an object ID (64-character hex string), or as an object with `account` (the owner) and `seq` (the `Sequence`) fields. `seq` is an unsigned integer, or a string that holds a decimal unsigned 32-bit integer. The method fails with `malformedRequest` if a value has the wrong type or is missing, `malformedAddress` if `account` is not a valid nonzero account, `entryNotFound` if no ledger entry has the ID, and `unexpectedLedgerType` if the entry is not a `PermissionedDomain`.
+The `ledger_entry` method accepts `permissioned_domain` as an object ID (64-character hex string), or as an object with `account` (the owner) and `seq` (the `Sequence`) fields. `seq` is an unsigned integer, or a string that holds a decimal unsigned 32-bit integer. The method fails with `malformedAddress` if `account` is present but is not a valid nonzero account (including a value of the wrong type), `malformedRequest` if `account` or `seq` is missing or null, `seq` is not valid, or another value has the wrong type, `entryNotFound` if no ledger entry has the ID, and `unexpectedLedgerType` if the entry is not a `PermissionedDomain`.
 
 #### 3.1.8. Example JSON
 
@@ -226,7 +226,7 @@ Checks 6 to 9 run on each entry in array order, so the first entry that fails a 
 1. `Issuer` doesn't exist on one or more of the credentials in `AcceptedCredentials`. (`tecNO_ISSUER`)
 2. `DomainID` is included and that domain doesn't exist. (`tecNO_ENTRY`)
 3. `DomainID` is included and the `Account` isn't the domain owner. (`tecNO_PERMISSION`)
-4. `DomainID` is not included, and the `Account`'s XRP balance after the transaction fee is less than the reserve for its current owned objects plus one. (`tecINSUFFICIENT_RESERVE`)
+4. `DomainID` is not included, and the `Account`'s XRP balance after any part of the transaction fee that `Account` pays is less than the reserve for its current owned objects plus one. (`tecINSUFFICIENT_RESERVE`)
 5. `DomainID` is not included, and the owner directory of `Account` cannot take another entry. (`tecDIR_FULL`)
 
 Checks 1 to 3 run before the transaction is applied. Check 1 runs on each entry in array order. Checks 4 and 5 run when the transaction is applied, after the fee is paid. A modification has no reserve check.
@@ -236,7 +236,7 @@ Checks 1 to 3 run before the transaction is applied. Check 1 runs on each entry 
 If the transaction is successful:
 
 1. The `AcceptedCredentials` of the transaction are sorted by `Issuer`, and then by `CredentialType`.
-2. If `DomainID` is included, the `AcceptedCredentials` of that `PermissionedDomain` object are replaced by the sorted list. No other field changes, except `PreviousTxnID` and `PreviousTxnLgrSeq`. Objects that hold the domain's ID in a `DomainID` field do not change.
+2. If `DomainID` is included, the `AcceptedCredentials` of that `PermissionedDomain` object are replaced by the sorted list. No other field changes, except `PreviousTxnID` and `PreviousTxnLgrSeq`. If the sorted list equals the stored list, the object does not change and is not in the transaction metadata. Objects that hold the domain's ID in a `DomainID` field do not change.
 3. If `DomainID` is not included, a new `PermissionedDomain` object is created with `Owner` set to the `Account`, `Sequence` set to the transaction's `Sequence`, `Flags` set to `0`, and the sorted `AcceptedCredentials`. Its ID is computed from `Owner` and `Sequence` (see [Object Identifier](#311-object-identifier)). The object is added to the last page of the `Account`'s owner directory, and `OwnerNode` is set to that page. The `Account`'s `OwnerCount` goes up by 1. `fixCleanup3_1_3` changes the `Sequence` if the transaction uses a ticket (see [XLS-80.2](./80.2-fix-cleanup-3_1_3/README.md)).
 
 #### 3.2.5. Example JSON
