@@ -1,17 +1,17 @@
 <pre>
   xls: 30.4
-  title: AMMClawback
-  description: Amendment to enable token issuers to claw back tokens from AMM pools for regulatory compliance
+  title: AMM Changes Under AMMClawback
+  description: Lets AMMCreate accept clawback-enabled assets, changes the AMMDeposit checks, and adds AMMClawback for AMM pools
   implementation: https://github.com/XRPLF/rippled/pull/5142
   author: Shawn Xie <shawnxie@ripple.com>, Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   created: 2024-08-02
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
-# 30.4 AMMClawback
+# 30.4 AMM Changes Under AMMClawback
 
 ## 1. Abstract
 

@@ -1,17 +1,17 @@
 <pre>
   xls: 30.7
-  title: Single Asset Tokenized Vault
-  description: On-chain primitive for aggregating assets from depositors using Multi-Purpose-Tokens for ownership shares
+  title: AMM Changes Under SingleAssetVault
+  description: AMMCreate fails with terADDRESS_COLLISION if no free AMM account address exists, and a new AMM account has a Sequence of 0
   implementation: https://github.com/XRPLF/rippled/pull/5224
   author: Vytautas Vito Tumas <vtumas@ripple.com>, Aanchal Malhotra <amalhotra@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2024-04-12
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
-# 30.7 Single Asset Tokenized Vault
+# 30.7 AMM Changes Under SingleAssetVault
 
 ## 1. Abstract
 

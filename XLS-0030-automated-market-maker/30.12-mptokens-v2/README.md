@@ -1,17 +1,17 @@
 <pre>
   xls: 30.12
-  title: MPT Integration into DEX
-  description: Adds Multi-Purpose Token (MPT) support for XRPL DEX
+  title: AMM Changes Under MPTokensV2
+  description: Lets an AMM pool asset be an MPT and changes the AMMDeposit, AMMWithdraw, and invariant checks to match
   implementation: https://github.com/XRPLF/rippled/pull/5285
   author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   created: 2024-09-19
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
-# 30.12 MPT Integration into DEX
+# 30.12 AMM Changes Under MPTokensV2
 
 ## 1. Abstract
 
