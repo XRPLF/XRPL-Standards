@@ -50,7 +50,7 @@ Replaces the scope of the invariant in [XLS-80](../README.md) §3.1.6. With `fix
 
 1. If the transaction fails, no `PermissionedDomain` object is created, modified, or deleted.
 2. A successful transaction affects at most 1 `PermissionedDomain` object.
-3. A successful `PermissionedDomainSet` creates or modifies exactly 1 `PermissionedDomain` object, does not delete it, and the object passes checks 1 to 4 of XLS-80 §3.1.6.
+3. A successful `PermissionedDomainSet` creates or modifies exactly 1 `PermissionedDomain` object, does not delete it, and the object passes checks 1 to 4 of XLS-80 §3.1.6. An update that leaves `AcceptedCredentials` unchanged counts as modifying the object, although it is not in the metadata.
 4. A successful `PermissionedDomainDelete` deletes exactly 1 `PermissionedDomain` object, and does not modify one.
 5. A successful transaction of any other type does not affect a `PermissionedDomain` object.
 

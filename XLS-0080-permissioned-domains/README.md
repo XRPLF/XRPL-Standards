@@ -137,7 +137,7 @@ The `PermissionedDomain` object is a [deletion blocker](https://xrpl.org/docs/co
 
 #### 3.1.6. Invariants
 
-Under `PermissionedDomains`, the first `PermissionedDomain` object that a successful `PermissionedDomainSet` creates or modifies must pass these checks. Other `PermissionedDomain` objects that the transaction changes are not checked. If a check fails, the transaction fails with `tecINVARIANT_FAILED`:
+Under `PermissionedDomains`, the `PermissionedDomain` object with the lowest ledger ID that a successful `PermissionedDomainSet` creates or modifies must pass these checks. Other `PermissionedDomain` objects that the transaction changes are not checked. If a check fails, the transaction fails with `tecINVARIANT_FAILED`:
 
 1. You cannot have a domain with no rules: `AcceptedCredentials` has at least 1 entry.
 2. `AcceptedCredentials` has at most 10 entries.
