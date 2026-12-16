@@ -2,12 +2,13 @@
   xls: 102
   title: WASM VM
   description: WebAssembly VM integration into xrpld
+  implementation: https://github.com/XRPLF/xrpld/pull/6329
   author: Mayukha Vadari (@mvadari), Peng Wang (@pwang200), Oleksandr Pidskopnyi (@oleks_rip), David Fuelling (@sappenin)
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/303
   created: 2025-08-08
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # WASM VM Configuration
@@ -132,13 +133,13 @@ If the runtime itself fails while it checks the module, the transaction fails wi
 
 A run that completes gives the `i32` value that the entry point returns, and the gas that the run used. The extension defines what the value means. A run that does not complete gives one of these results:
 
-| Condition                                                                                                                                                                                                             | Result                 |
-| :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
-| The gas budget is used up, by WASM instructions or by the gas cost of a host function call.                                                                                                                           | `tecOUT_OF_GAS`        |
-| The WASM code traps (for example `unreachable`, division by zero, an out-of-bounds memory access, or a `memory.grow` past the limit in [§3.4.1](#341-memory-limits)).                                                 | `tecFAILED_PROCESSING` |
-| The WASM code calls a host function that uses WASM memory, and the module does not export a memory (reserved code `NoMemExported`). `tx_arr_len`, `home_le_arr_len`, and `le_arr_len` do not use WASM memory.         | `tecFAILED_PROCESSING` |
-| The module does not instantiate (see [§3.2.2](#322-module-validation)).                                                                                                                                               | `tecFAILED_PROCESSING` |
-| A host function cannot serve the call (reserved codes `InternalFatal` and `Unimplemented`), the module reaches execution without passing the checks in [§3.2.2](#322-module-validation), or the runtime itself fails. | `tecINTERNAL`          |
+| Condition                                                                                                                                                                                                                                                          | Result                 |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
+| The gas budget is used up, by WASM instructions or by the gas cost of a host function call.                                                                                                                                                                        | `tecOUT_OF_GAS`        |
+| The WASM code traps (for example `unreachable`, division by zero, an out-of-bounds memory access, or a `memory.grow` past the limit in [§3.4.1](#341-memory-limits)).                                                                                              | `tecFAILED_PROCESSING` |
+| The WASM code calls a host function that uses WASM memory, and the module does not export a memory (reserved code `NoMemExported`). `tx_arr_len`, `home_le_arr_len`, and `le_arr_len` do not use WASM memory.                                                      | `tecFAILED_PROCESSING` |
+| The module does not instantiate (see [§3.2.2](#322-module-validation)), for example because of an import that is not defined.                                                                                                                                      | `tecFAILED_PROCESSING` |
+| A host function cannot serve the call (reserved codes `InternalFatal` and `Unimplemented`), the module does not compile, exceeds a count or name limit, or does not export the entry point (all in [§3.2.2](#322-module-validation)), or the runtime itself fails. | `tecINTERNAL`          |
 
 The gas used is recorded for a completed run, for `tecOUT_OF_GAS` (as the full gas budget), and for `tecFAILED_PROCESSING`. It is not recorded for `tecINTERNAL`, because that result is a fault in `xrpld`, not in the WASM code.
 
@@ -175,7 +176,7 @@ These host functions will be accessible from extensions and smart contracts.
 
 WASM code imports all host functions from the `host_lib` module.
 
-Note: all these functions return an `i32`, unless otherwise noted (or there is no buffer parameter). If the value is positive, it's a length. If it's negative, it's an error code:
+Note: all these functions return an `i32`, unless otherwise noted (or there is no buffer parameter). If the value is not negative, it's a length. If it's negative, it's an error code:
 
 | Code  | Name                    |
 | :---- | :---------------------- |
@@ -203,6 +204,7 @@ Codes `-1` (`Unimplemented`), `-14` (`NoMemExported`), and `-2147483648` (`Inter
 These rules apply to the arguments of all host functions:
 
 - A buffer is a pointer and a length. A negative pointer or length gives `InvalidParams`. A buffer that goes past the end of the WASM memory gives `PointerOutOfBounds`. An input buffer longer than 1024 bytes gives `DataFieldTooLarge`.
+- When more than one rule applies, the first of these gives the error: a negative pointer or length, the 1024-byte limit, the end of the WASM memory, the size rules for the argument. For example, a 2000-byte account gives `DataFieldTooLarge`, not `InvalidParams`.
 - If the output buffer is too small for the value, the function returns `BufferTooSmall` and writes nothing.
 - An account (for example `account_ptr`, `issuer_ptr`, or `holder_ptr`) MUST be 20 bytes, else `InvalidParams`. An account of all zeros gives `InvalidAccount`.
 - A sequence number (`sequence_ptr`, and the `document_id_ptr` of `oracle_id`) is a buffer of exactly 4 bytes that holds a little-endian `u32`, else `InvalidParams`.
@@ -351,13 +353,13 @@ Miscellaneous utility functions.
 | `check_sig(`<br/>&emsp;`message_ptr: i32,`<br/>&emsp;`message_len: i32,`<br/>&emsp;`signature_ptr: i32,`<br/>&emsp;`signature_len: i32,`<br/>&emsp;`pubkey_ptr: i32,`<br/>&emsp;`pubkey_len: i32`<br />`)` | Check the validity of a signature. Returns a `0` for invalid and `1` for valid. Supports both `ED25519` and `SECP256K1.` | 35000    |
 | `sha512_half(`<br/>&emsp;`data_ptr: i32,`<br/>&emsp;`data_len: i32,`<br/>&emsp;`out_buff_ptr: i32,`<br/>&emsp;`out_buff_len: i32`<br />`)`                                                                 | Calculate the `sha512` half hash of provided data.                                                                       | 2000     |
 
-`check_sig` gives `InvalidParams` if the public key is not 33 bytes, or does not start with `0xED` (`ED25519`) or `0x02` or `0x03` (`SECP256K1`). A key with a valid length and prefix that is not a valid curve point gives `0`. `sha512_half` writes 32 bytes.
+`check_sig` gives `InvalidParams` if the public key is not 33 bytes, or does not start with `0xED` (`ED25519`) or `0x02` or `0x03` (`SECP256K1`). A key with a valid length and prefix that is not a valid curve point gives `0`, as does a malformed signature. For `SECP256K1` the signature is checked against `sha512Half(message)`; for `ED25519` it is checked against the message itself. `sha512_half` writes 32 bytes.
 
 #### 3.5.8. Floats
 
 Helper functions for performing floating point arithmetic via xrpld. These are used for any calculation requiring XRPL's decimal floating point format, including IOU amounts, lending protocol math, fee calculations, or arbitrary numeric operations within a smart contract.
 
-All float buffers are exactly **12 bytes** and are opaque to contracts (see [§3.5.8.1](#3581-the-xfloat-type)).
+All float input buffers are exactly **12 bytes**, and a float output buffer is at least 12 bytes (a smaller one gives `BufferTooSmall`). Float buffers are opaque to contracts (see [§3.5.8.1](#3581-the-xfloat-type)).
 
 The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1` (toward zero), `2` (downward, floor), `3` (upward, ceiling).
 
@@ -365,7 +367,7 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | `float_from_int(`<br/>&emsp;`in_int: i64,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                                                    | Create a float in xrpld format from a 64-bit signed integer.                                                                                                                                                         | 100      |
 | `float_from_uint(`<br/>&emsp;`in_uint_ptr: i32,`<br/>&emsp;`in_uint_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                | Create a float in xrpld format from a 64-bit unsigned integer with little-endian encoding.                                                                                                                           | 130      |
-| `float_from_stamount(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                      | Create a float in xrpld format from a serialized `STAmount` (XRP, IOU, or MPT). `in_buf` must hold exactly one `STAmount` with a valid XRP or MPT value, else the function returns `InvalidParams`.                  | 150      |
+| `float_from_stamount(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                      | Create a float in xrpld format from a serialized `STAmount` (XRP, IOU, or MPT). `in_buf` must hold exactly one `STAmount` that is well formed and legal (see below), else the function returns `InvalidParams`.      | 150      |
 | `float_from_stnumber(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                      | Create a float in xrpld format from a serialized `STNumber`. `in_buf` must hold exactly the 12-byte `STNumber` value (8-byte mantissa, 4-byte exponent, no field header), else the function returns `InvalidParams`. | 150      |
 | `float_from_mant_exp(`<br/>&emsp;`mantissa: i64,`<br/>&emsp;`exponent: i32,`<br/>&emsp;`out_buf: i32,`<br/>&emsp;`out_len: i32,`<br/>&emsp;`rounding_modes: i32`<br />`)`                                                  | Create a float in xrpld format from a mantissa and an exponent.                                                                                                                                                      | 100      |
 | `float_to_mant_exp(`<br/>&emsp;`in_buf: i32,`<br/>&emsp;`in_len: i32,`<br/>&emsp;`mantissa_out_buf: i32,`<br/>&emsp;`mantissa_out_len: i32,`<br/>&emsp;`exponent_out_buf: i32,`<br/>&emsp;`exponent_out_len: i32`<br />`)` | Extract the mantissa (i64) and exponent (i32) from a float, both little-endian.                                                                                                                                      | 130      |
@@ -379,8 +381,8 @@ The `rounding_modes` parameter accepts: `0` (round to nearest, ties to even), `1
 
 The float functions give these errors:
 
-- `FloatInputMalformed`: a `rounding_modes` value that is not `0` to `3`; an `XFloat` input that is not 12 bytes or does not decode; a `float_from_mant_exp` value that cannot be represented; or a `float_pow` exponent `pow` that is less than `0` or more than `32768`.
-- `InvalidParams`: a `float_from_uint` input that is not 8 bytes; a `float_from_stamount` input that is not exactly one `STAmount` with a valid XRP or MPT value; a `float_from_stnumber` input that is not exactly the 12-byte `STNumber` value; or `float_pow` of zero to the power `0`.
+- `FloatInputMalformed`: a `rounding_modes` value that is not `0` to `3`; an `XFloat` input that is not 12 bytes or does not decode; a `float_from_mant_exp` value whose exponent is too large to represent (a value too small to represent becomes zero); or a `float_pow` exponent `pow` that is less than `0` or more than `32768`.
+- `InvalidParams`: a `float_from_uint` input that is not 8 bytes; a `float_from_stamount` input that is not exactly one `STAmount` that is well formed and legal (an XRP value of at most 10^17 drops, or an MPT value that is not negative and at most the maximum MPT amount; any well-formed IOU value is legal); a `float_from_stnumber` input that is not exactly the 12-byte `STNumber` value; or `float_pow` of zero to the power `0`.
 - `FloatComputationError`: the arithmetic fails, for example on overflow or division by zero.
 
 The little-endian encoding above applies only to the raw-integer buffers of `float_from_uint`, `float_to_int`, and `float_to_mant_exp`. It does not apply to the `XFloat` buffer itself (the `in_buf`/`out_buf` arguments on every other function above), which is always big-endian per [§3.5.8.2](#3582-xfloat-serialization-format), nor to the `in_buf` of `float_from_stamount` and `float_from_stnumber`, which holds the value in its existing ledger serialization format. The `in_int` argument of `float_from_int`, the `mantissa`/`exponent` arguments of `float_from_mant_exp`, and the `pow` argument of `float_pow` are passed directly as WASM `i64`/`i32` values rather than through a memory buffer, so no byte order applies to them.
@@ -412,7 +414,7 @@ This approach uses only stable primitive types (`i32`, `i64`) and is completely 
 
 This section documents the XFloat encoding for **xrpld implementers and tooling authors**.
 
-XFloats use a binary encoding inspired by, but not identical to, XRPL's `STNumber` serialization:
+An XFloat is the value of an `STNumber` serialization, without the field header:
 
 - **Layout:** 12 bytes total — 8-byte big-endian signed mantissa followed by a 4-byte big-endian signed exponent.
 - **No type prefix:** The buffer contains only the 12 payload bytes
@@ -432,11 +434,11 @@ XFloats use a binary encoding inspired by, but not identical to, XRPL's `STNumbe
 
 **Special Values:**
 
-- **Zero:** Exponent and mantissa both `0` — all 12 bytes are `0x00`.
+- **Zero:** Mantissa `0` and exponent `-2147483648` (`INT32_MIN`), so the 12 bytes are `00 00 00 00 00 00 00 00 80 00 00 00`. An input of 12 bytes of `0x00` also decodes to zero.
 
 **Relationship to On-Ledger Formats:**
 
-The on-ledger wire format of any floating point numbers is unchanged. However, the byte layout is frequently incompatible with XFloat numbers accepted by float-prefixed host functions. For example, a fungible token amount in an `STAmount` field is not an XFloat. In particular:
+The on-ledger wire format of any floating point numbers is unchanged. However, the byte layout of an `STAmount` is not compatible with an XFloat. For example, a fungible token amount in an `STAmount` field is not an XFloat. In particular:
 
 ```
 [STAmount amount field: 8 bytes][Currency: 20 bytes][Issuer: 20 bytes] = 48 bytes total
@@ -689,7 +691,7 @@ The 4 extra bytes per value are negligible given the `no_std` stack-only model.
 
 **Compared to `STNumber` (14 bytes):** `XFloat` is 2 bytes shorter because it omits the type prefix — the host functions already know they're working with an `XFloat`, so the prefix is unnecessary.
 
-An alternative considered was adopting `STNumber`'s 14-byte layout directly as the `XFloat` format. This was rejected in favor of the unpacked 12-byte layout: the 2 extra bytes from the type prefix are wasted since the host functions already know the type from context, and keeping `XFloat` independent of `STNumber`'s wire format avoids coupling the in-memory buffer convention to a ledger serialization format that could itself change.
+An alternative considered was adopting `STNumber`'s 14-byte layout directly as the `XFloat` format. This was rejected in favor of the unpacked 12-byte layout: the 2 extra bytes from the type prefix are wasted since the host functions already know the type from context. The 12 bytes of an `XFloat` are the `STNumber` value without the type prefix.
 
 ### C.8: Why are ledger serialization formats unchanged by XFloat?
 
@@ -780,9 +782,9 @@ This example shows the calls only. It leaves out the `host_lib` import declarati
 #![no_main]
 
 #[unsafe(no_mangle)]
-pub extern "C" fn finish() -> i32 {
+pub extern "C" fn escrow_finish() -> i32 {
   // Load an XFloat from a serialized STAmount (IOU: amount, currency, issuer)
-  let amount_bytes = [0u8; 48]; // obtained from transaction or ledger object
+  let amount_bytes = [0u8; 48]; // placeholder: in a real contract, a serialized IOU `STAmount` from the transaction or a ledger object
   let mut xfloat_a = [0u8; 12];
   if float_from_stamount(
     amount_bytes.as_ptr(), 48,
@@ -844,14 +846,14 @@ Offset  Size  Type   Description
 
 ```
 00 00 00 00 00 00 00 00   <- mantissa: 0
-00 00 00 00   <- exponent: 0
+80 00 00 00   <- exponent: -2147483648 (INT32_MIN)
 ```
 
-**Example: positive value with exponent -15, mantissa 10^15:**
+**Example: the value `1` in the large mantissa scale (mantissa 10^18, exponent -18):**
 
 ```
-00 03 8D 7E A4 C6 80 00   <- mantissa: 1,000,000,000,000,000 (10^15)
-FF FF FF F1   <- exponent: -15 (i32 big-endian: 0xFFFFFFF1)
+0D E0 B6 B3 A7 64 00 00   <- mantissa: 1,000,000,000,000,000,000 (10^18)
+FF FF FF EE   <- exponent: -18 (i32 big-endian: 0xFFFFFFEE)
 ```
 
 ## Appendix E: Amendment Gating Example
