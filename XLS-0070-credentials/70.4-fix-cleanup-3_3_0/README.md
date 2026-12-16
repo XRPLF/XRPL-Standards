@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-12-04
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 70.4 Pseudo-Account Credential Checks
@@ -21,7 +21,7 @@ Under the `fixCleanup3_3_0` amendment:
 
 ## 2. Motivation
 
-A pseudo-account cannot sign a transaction. It can never accept a credential, and it can never send a payment that a preauthorization allows. Without this amendment, an issuer can create credentials for a pseudo-account. These credentials put objects in the pseudo-account's owner directory that only the issuer can remove.
+A pseudo-account cannot sign a transaction. It can never accept a credential, and it can never send a payment that a preauthorization allows. Without this amendment, an issuer can create credentials for a pseudo-account. These credentials put objects in the pseudo-account's owner directory. The pseudo-account cannot use or remove them itself.
 
 ## 3. Specification
 

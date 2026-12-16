@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/202
   created: 2024-06-04
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # On-Chain Credentials
@@ -173,7 +173,7 @@ The following rules hold for every `Credential` object.
 
 These rules also apply:
 
-- A `Credential` with a pseudo-account subject is rejected (`fixCleanup3_5_0`). `CredentialCreate` already rejects such a subject under `fixCleanup3_3_0`.
+- A `Credential` with a pseudo-account subject is rejected (`fixCleanup3_5_0`, `tecINVARIANT_FAILED`). `CredentialCreate` already rejects such a subject under `fixCleanup3_3_0`.
 - The `AcceptedCredentials` of a domain have 1 to 10 entries, with no duplicates, in sorted order (`PermissionedDomains`; see [XLS-70.2](./70.2-permissioned-domains/README.md)).
 - Under `Sponsor`, the change in the reserve that sponsors carry matches the change in the `Sponsor` fields of objects, including `Credential` and `DepositPreauth` (see [XLS-70.5](./70.5-sponsor/README.md)).
 
