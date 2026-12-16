@@ -18,6 +18,8 @@
 
 This amendment extends [XLS-0096](../XLS-0096-confidential-mpt/README.md) (Confidential Transfers for Multi-Purpose Tokens) with ElGamal key rotation for all three participant roles: issuer, auditor, and holder. It introduces 3 new transaction types (`ConfidentialMPTMirrorUpdate`, `ConfidentialMPTHolderKeyUpdate`, `ConfidentialMPTRecoverBalance`), extends `MPTokenIssuanceSet` to permit replacement of already-registered encryption keys, adds mirror staleness validation to three existing XLS-0096 transaction types (`ConfidentialMPTSend`, `ConfidentialMPTConvert`, `ConfidentialMPTConvertBack`) together with mirror resets and epoch rewrites on `ConfidentialMPTClawback`, and adds new fields to the `MPTokenIssuance` and `MPToken` ledger objects. Key rotation is supported for both voluntary and loss-recovery scenarios. All new cryptographic constructions reuse existing primitives from XLS-0096 (compact Chaum-Pedersen equality proofs, Schnorr proofs of knowledge) and introduce no new cryptographic assumptions.
 
+The changes that this amendment makes to XLS-33 are in [XLS-33.10](../XLS-0033-multi-purpose-tokens/33.10-confidential-mpt-key-rotation/README.md).
+
 ## 2. Motivation
 
 XLS-0096 encrypts MPT balances using ElGamal keys held by issuers, holders, and auditors. This amendment adds rotation for these keys, allowing participants to rotate keys as part of routine key management, respond to organizational or auditor changes, and recover from key loss.
