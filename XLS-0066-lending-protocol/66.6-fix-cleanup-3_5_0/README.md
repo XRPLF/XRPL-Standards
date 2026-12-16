@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-11-25
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 66.6 Lending Protocol Cleanup 3.5.0
@@ -99,7 +99,7 @@ When `fixCleanup3_5_0` is enabled, the following change parent §3.4.5:
 
 #### 3.5.1. Invariants
 
-When both `fixCleanup3_4_0` and `fixCleanup3_5_0` are enabled, the MPT transfer invariant does not require `lsfMPTCanTransfer` for the `Vault.Asset` of a `LoanManage` with `tfLoanDefault`. The waiver does not apply to another MPT. When either amendment is not enabled, an MPT without `lsfMPTCanTransfer` fails the invariant. This changes parent §3.10.6.
+When both `fixCleanup3_4_0` and `fixCleanup3_5_0` are enabled, the MPT transfer invariant does not require `lsfMPTCanTransfer` for the `Vault.Asset` of a `LoanManage` with `tfLoanDefault`. The waiver does not apply to another MPT. When either amendment is not enabled, the waiver does not apply. This changes parent §3.10.6.
 
 ## 4. Rationale
 
