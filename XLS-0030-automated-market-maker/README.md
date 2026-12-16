@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/78
   created: 2022-06-30
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Automated Market Maker on XRP Ledger
@@ -99,7 +99,7 @@ As slot holder will have significant advantages for arbitrage, it’s expected t
 - `fixPreviousTxnID`, as described in [XLS-30.1](./30.1-fix-previous-txn-id/README.md):
   - the `AMM` entry gets the `PreviousTxnID` and `PreviousTxnLgrSeq` fields.
 - `fixAMMv1_2`, as described in [XLS-30.2](./30.2-fix-amm-v1_2/README.md):
-  - `AMMWithdraw` checks the reserve when it must create a trust line; a single-path AMM offer falls back to the maximum offer.
+  - `AMMWithdraw` checks the reserve when the account has no trust line for a withdrawn token; a single-path AMM offer falls back to the maximum offer.
 - `fixReducedOffersV2`, as described in [XLS-30.3](./30.3-fix-reduced-offers-v2/README.md):
   - a multi-path AMM offer limited by its input is reduced with strict rounding.
 - `AMMClawback`, as described in [XLS-30.4](./30.4-amm-clawback/README.md) and [XLS-73](../XLS-0073-amm-clawback/README.md):
@@ -133,7 +133,7 @@ We propose the existing **`AccountRoot`** object together with a new ledger obje
 
 Note that in this version, only equal-weighted two asset pools are supported. However, differing weighted pools could be supported in future versions.
 
-A pool asset is XRP or a trust line token. A transaction in this specification that has an MPT as an asset or an amount fails with `temDISABLED`. `MPTokensV2` changes this rule; see [XLS-30.12](./30.12-mptokens-v2/README.md).
+A pool asset is XRP or a trust line token. An AMM transaction fails with `temDISABLED` if its `Asset`, `Asset2`, `Amount`, or `Amount2` is an MPT. Other fields, such as `BidMin` and `BidMax`, are not covered by this rule. `MPTokensV2` changes this rule; see [XLS-30.12](./30.12-mptokens-v2/README.md).
 
 Each AMM transaction can be sent by a delegate, as described in [XLS-75 §3.3](../XLS-0075-permission-delegation/README.md#33-transaction-common-fields).
 
@@ -314,7 +314,7 @@ The `AuctionSlot` object has the following fields:
 | Account       | Yes      | string    | AccountID     | The account that holds the auction slot.                                                                                                                             |
 | Expiration    | Yes      | number    | UINT32        | The time, in seconds since the [Ripple Epoch](https://xrpl.org/basic-data-types.html#specifying-time), when the slot ends. It is 24 hours after the slot was bought. |
 | DiscountedFee | No       | number    | UINT16        | The trading fee for the slot holder and its `AuthAccounts`: `TradingFee`/10, rounded down. The field is absent when the value is 0.                                  |
-| Price         | Yes      | string    | AMOUNT        | The price that was paid for the slot, in LP tokens.                                                                                                                  |
+| Price         | Yes      | object    | AMOUNT        | The price that was paid for the slot, in LP tokens.                                                                                                                  |
 | AuthAccounts  | No       | array     | Array         | Up to four accounts that also trade at the `DiscountedFee`. Each member is an `AuthAccount` object with one field, `Account`.                                        |
 
 #### 3.3.3. Ownership
@@ -374,8 +374,8 @@ The `ledger_entry` method finds an `AMM` entry with the `amm` field. Its value i
   "Account": "rp9E3FN3gNmvePGhYnf414T2TkUuoxu8vM",
   "Asset": { "currency": "XRP" },
   "Asset2": {
-    "currency": "USD",
-    "issuer": "rhub8VRN55s94qWKDv6jmDy1pUykJzF3wq"
+    "currency": "TST",
+    "issuer": "rP9jPyP5kyvFRb6ZiRghAGw5u8SGAmU4bd"
   },
   "AuctionSlot": {
     "Account": "rJVUeRqDFNs2xqA7ncVE6ZoAhPUoaJJSQm",
@@ -441,8 +441,8 @@ The minimum `Fee` for `AMMCreate` is one owner reserve increment, in drops of XR
 ##### 3.4.3.1. Data Verification
 
 1. `Amount` and `Amount2` are the same asset. (`temBAD_AMM_TOKENS`)
-2. `Amount` or `Amount2` has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
-3. `Amount` or `Amount2` is zero or negative. (`temBAD_AMOUNT`)
+2. `Amount` has an invalid currency code (`temBAD_CURRENCY`), is XRP with an issuer (`temBAD_ISSUER`), or is zero or negative (`temBAD_AMOUNT`), checked in this order.
+3. `Amount2` fails the checks of check 2, which run after all checks of `Amount`.
 4. `TradingFee` is greater than 1000. (`temBAD_FEE`)
 
 ##### 3.4.3.2. Protocol-Level Failures
@@ -453,7 +453,7 @@ The checks run in this order:
 2. The account is not the issuer of `Amount` or `Amount2`, and is not authorized to hold it. (`tecNO_AUTH` or `tecNO_LINE`)
 3. `Amount` or `Amount2` is frozen for the account, globally or on its trust line. (`tecFROZEN`)
 4. The issuer of a token asset does not have the `lsfDefaultRipple` flag. (`terNO_RIPPLE`)
-5. The account does not have enough XRP for the reserve of one more owned object (the LP token trust line). (`tecINSUF_RESERVE_LINE`)
+5. The XRP of the account is not more than the reserve for one more owned object (the LP token trust line). An XRP balance equal to that reserve fails. (`tecINSUF_RESERVE_LINE`)
 6. The account does not hold `Amount` or `Amount2`. For XRP, the balance is what is left after the reserve for one more object. Frozen and unauthorized token balances count as zero. (`tecUNFUNDED_AMM`)
 7. `Amount` or `Amount2` is an LP token. (`tecAMM_INVALID_TOKENS`)
 8. `SingleAssetVault`: no free AMM account address exists. (`terADDRESS_COLLISION`) See [XLS-30.7](./30.7-single-asset-vault/README.md).
@@ -631,7 +631,7 @@ The fee for this transaction does not change.
 
 ##### 3.6.4.1. Data Verification
 
-1. A flag other than those in [Flags](#362-flags) is set. (`temINVALID_FLAG`)
+1. A flag other than those in [Flags](#362-flags) and the universal flags is set. (`temINVALID_FLAG`)
 2. The number of deposit flags set is not exactly one, or a field is present or absent against the rules in [Flags](#362-flags). (`temMALFORMED`)
 3. `Asset` and `Asset2` are the same asset (`temBAD_AMM_TOKENS`), or one of them has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
 4. `Amount` and `Amount2` are the same asset. (`temBAD_AMM_TOKENS`)
@@ -655,7 +655,7 @@ The checks in `preclaim` run in this order:
    - Without `fixCleanup3_3_0`: the asset is frozen for the AMM account, or globally (`tecFROZEN`); or the account's own trust line is frozen (`tecFROZEN`).
    - Except with `tfLPToken`, the account does not hold the amount (`tecUNFUNDED_AMM`). For XRP, the balance must also leave the reserve, including one more object if the account has no LP token trust line. For XRP and an account with no LP token trust line, the failure is `tecINSUF_RESERVE_LINE`.
 5. `LPTokenOut` is not the AMM's LP token. (`temBAD_AMM_TOKENS`)
-6. The account holds no LP tokens and does not have enough XRP for the reserve of one more object. (`tecINSUF_RESERVE_LINE`)
+6. The account holds no LP tokens, and its XRP is not more than the reserve for one more object. (`tecINSUF_RESERVE_LINE`)
 
 During `doApply`:
 
@@ -821,7 +821,7 @@ The fee for this transaction does not change.
 
 ##### 3.7.4.1. Data Verification
 
-1. A flag other than those in [Flags](#372-flags) is set. (`temINVALID_FLAG`)
+1. A flag other than those in [Flags](#372-flags) and the universal flags is set. (`temINVALID_FLAG`)
 2. The number of withdrawal flags set is not exactly one, or a field is present or absent against the rules in [Flags](#372-flags). (`temMALFORMED`)
 3. `Asset` and `Asset2` are the same asset (`temBAD_AMM_TOKENS`), or one of them has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
 4. `Amount` and `Amount2` are the same asset. (`temBAD_AMM_TOKENS`)
@@ -853,7 +853,7 @@ During `doApply`:
 10. The withdrawal takes all of one pool asset but not all of the other, takes all LP tokens but not all of both assets, or takes more than the pool holds. (`tecAMM_BALANCE`)
 11. An equal withdrawal by LP tokens rounds one side to zero. (`tecAMM_FAILED`)
 12. A minimum in the transaction is not met (`Amount` with `tfOneAssetLPToken`, `tfOneAssetWithdrawAll`, or `tfLimitLPToken`). (`tecAMM_FAILED`)
-13. `fixAMMv1_2`: the withdrawal must create a trust line for the account, and the account does not have the reserve for it. (`tecINSUFFICIENT_RESERVE`) See [XLS-30.2](./30.2-fix-amm-v1_2/README.md).
+13. `fixAMMv1_2`: the account has no trust line for a withdrawn token, and does not have the reserve for one more object. This includes the issuer of the token, for which no trust line is created. (`tecINSUFFICIENT_RESERVE`) See [XLS-30.2](./30.2-fix-amm-v1_2/README.md).
 14. `fixCleanup3_3_0`: with `tfLimitLPToken`, `EPrice` gives a zero denominator in the effective price formula. (`tecAMM_FAILED`)
 15. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`) See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
 16. `fixCleanup3_3_0` and `fixAMMv1_3`: the new LP token balance is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`)
