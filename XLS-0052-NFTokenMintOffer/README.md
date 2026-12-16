@@ -127,7 +127,7 @@ With an `Amount`, the JSON metadata of a successful transaction has the syntheti
 
 #### 3.1.6. Invariants
 
-No invariant is specific to the offer that `NFTokenMint` creates. If an offer check fails, the transaction fails with a `tec` code and the NFT is not minted.
+No invariant is specific to the offer that `NFTokenMint` creates. If an offer check fails, the transaction fails and the NFT is not minted.
 
 #### 3.1.7. Example JSON
 
