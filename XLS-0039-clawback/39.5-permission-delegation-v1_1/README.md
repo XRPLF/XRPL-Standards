@@ -40,7 +40,7 @@ This adds to parent [§3.2.4](../README.md#324-failure-conditions). An `AccountS
 
 #### 3.2.1. Fields
 
-`Clawback` can have the common `Delegate` field ([XLS-75 §3.3.1.1](../../XLS-0075-permission-delegation/README.md#3311-delegate)). `Account` is the issuer, and the delegate signs the transaction and pays the fee.
+`Clawback` can have the common `Delegate` field ([XLS-75 §3.3.1.1](../../XLS-0075-permission-delegation/README.md#3311-delegate)). `Account` is the issuer, and the delegate signs the transaction. The delegate pays the fee, unless a sponsor pays it ([XLS-39.4](../39.4-sponsor/README.md)).
 
 #### 3.2.2. Failure Conditions
 

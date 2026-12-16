@@ -30,8 +30,8 @@ Without the amendment, some invariants of `Clawback` do not fail the transaction
 This changes parent [§3.3.6](../README.md#336-invariants). When `Clawback` succeeds:
 
 1. A change to both a `RippleState` entry and an `MPToken` entry fails the transaction.
-2. For a trust-line token, when exactly one `RippleState` entry changes, the transaction fails if the changed entry is not the trustline between the holder and `Account`, or if the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance.
-3. For an MPT, when exactly one `MPToken` entry changes, the transaction fails if one of these is true:
+2. For a trust-line token, the transaction fails if no `RippleState` entry changes, or if `Amount` is zero or negative. When exactly one `RippleState` entry changes, the transaction also fails if the changed entry is not the trustline between the holder and `Account`, or if the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance.
+3. For an MPT, the transaction fails if no `MPToken` entry changes. When exactly one `MPToken` entry changes, the transaction also fails if one of these is true:
    - `Holder` is not present.
    - The changed `MPToken` is not the `MPToken` of `Holder` for the MPT of `Amount`.
    - `Amount` is zero or negative.

@@ -136,12 +136,12 @@ The **`Clawback`** transaction modifies a trustline object, or under `MPTokensV1
 
 #### 3.3.1. Fields
 
-| Field Name      | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                          |
-| --------------- | ----------- | --------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------------- |
-| TransactionType | Yes         | string    | UINT16        | `Clawback`    | Indicates the new transaction type **`Clawback`**. The integer value is `30`. The recommended name is `ttCLAWBACK`.  |
-| Account         | Yes         | string    | ACCOUNT       | N/A           | Indicates the account which is executing this transaction.                                                           |
-| Amount          | Yes         | object    | AMOUNT        | N/A           | Indicates the amount being clawed back, as well as the counterparty from which the amount is being clawed back from. |
-| Holder          | Conditional | string    | ACCOUNT       | N/A           | `MPTokensV1`: the MPT holder to claw back from. Required for an MPT `Amount`. Must be absent otherwise.              |
+| Field Name      | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                              |
+| --------------- | ----------- | --------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType | Yes         | string    | UINT16        | `Clawback`    | Indicates the new transaction type **`Clawback`**. The integer value is `30`. The recommended name is `ttCLAWBACK`.                      |
+| Account         | Yes         | string    | ACCOUNT       | N/A           | Indicates the account which is executing this transaction.                                                                               |
+| Amount          | Yes         | object    | AMOUNT        | N/A           | The amount to claw back. For a trust-line token, `issuer` is the counterparty (the holder). For an MPT, `Holder` names the counterparty. |
+| Holder          | Conditional | string    | ACCOUNT       | N/A           | Required for an MPT `Amount`. Must be absent otherwise. `MPTokensV1`: the MPT holder to claw back from.                                  |
 
 ##### 3.3.1.1. `Account`
 
@@ -226,13 +226,13 @@ These invariants apply to `Clawback`. They have no amendment gate.
 
 A violation of rules 1 to 3 fails the transaction.
 
-`MPTokensV2` (Draft): the transaction also fails when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance. The amendment also adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
+`MPTokensV2` (Draft): the transaction also fails when a `RippleState` entry and an `MPToken` entry both change, when no entry of the `Amount` type changes, and, for a trust-line token, when `Amount` is zero or negative, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or when the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance. The amendment also adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
 
 These general invariants also apply to `Clawback`:
 
 - The freeze invariant ([XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants)) does not block `Clawback`. The funds go only to the issuer, and a transfer to the issuer is not checked for freezes.
 - MPT issuance and `MPToken` ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 6, and [XLS-33 §3.2.7](../XLS-0033-multi-purpose-tokens/README.md#327-invariants), rule 5): `Clawback` creates and deletes no `MPTokenIssuance` and no `MPToken`. A violation fails the transaction.
-- MPT balance ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the decrease of `OutstandingAmount` is equal to the decrease of the holder's `MPTAmount`. Under `MPTokensV2` or `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md)).
+- MPT balance ([XLS-33 §3.1.8](../XLS-0033-multi-purpose-tokens/README.md#318-invariants), rule 2): the change in `OutstandingAmount` equals the sum of the changes in `MPTAmount` and `LockedAmount` of all `MPToken` entries of the MPT. Under `MPTokensV2` or `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](../XLS-0033-multi-purpose-tokens/33.7-fix-cleanup-3_4_0/README.md)).
 
 #### 3.3.7. Example JSON
 
@@ -295,7 +295,7 @@ The Automated Market Maker (AMM) gives an account the ability to deposit issued 
 
 ### 5.3. Compatibility with Cross-Chain Bridges (XLS-38)
 
-`XChainCreateBridge` fails with `tecNO_PERMISSION` when the bridge asset on the chain of the transaction is a trust-line token whose issuer has `lsfAllowTrustLineClawback` ([XLS-38 §3.5.3.2](../XLS-0038-cross-chain-bridge/README.md#3532-protocol-level-failures)). A clawback would break the rule that the locked funds back the wrapped funds.
+`XChainCreateBridge` fails with `tecNO_PERMISSION` when the bridge asset on the chain of the transaction is a trust-line token whose issuer has `lsfAllowTrustLineClawback` ([XLS-38 §3.5.3.2](../XLS-0038-cross-chain-bridge/README.md#3532-protocol-level-failures)). A clawback would break the rule that the locked funds back the wrapped funds. `XChainBridge` is obsolete in rippled 3.5.0: validators cannot vote for it.
 
 ### 5.4. Other Clawback Transactions
 
@@ -321,7 +321,7 @@ Test cases need to ensure the following:
 Clawback gives an issuer power over balances that holders consider their own. These rules limit that power:
 
 - An issuer can enable clawback only while its owner directory is empty. Thus no trustline to the issuer exists when the flag is set, and every holder can see the flag before they create a trustline.
-- The flag cannot be cleared. An issuer without the flag cannot claw back trust-line tokens until it deletes every entry it owns and sets the flag.
+- The flag cannot be cleared. An issuer without the flag cannot claw back trust-line tokens until its owner directory is empty and it sets the flag.
 - `lsfAllowTrustLineClawback` and `lsfNoFreeze` exclude each other. An issuer that has given up the ability to freeze cannot claw back trust-line tokens. MPT clawback depends only on `lsfMPTCanClawback`.
 - Only the issuer side of a trustline can claw back, and only up to the holder's balance. A clawback cannot make a balance negative or create a trustline.
 - `Clawback` cannot take funds from an AMM account. A partial removal of an AMM pool asset outside the AMM transactions would break the pool's accounting. `AMMClawback` handles that case.
