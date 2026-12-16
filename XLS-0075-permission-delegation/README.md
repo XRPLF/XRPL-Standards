@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/218
   created: 2024-08-21
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Permission Delegation
@@ -403,6 +403,7 @@ All response fields of `account_tx` do not change. When the request has a `deleg
 ```json
 {
   "command": "account_tx",
+  "api_version": 2,
   "account": "r3XDjrSkrgWm18CuPL5hk4968rNo52BiDf",
   "delegate": {
     "delegate_filter": "actor",
