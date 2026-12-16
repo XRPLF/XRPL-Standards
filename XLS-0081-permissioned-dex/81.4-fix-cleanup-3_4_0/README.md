@@ -36,7 +36,7 @@ No fields are added or removed.
 
 #### 3.1.1. Deletion
 
-Adds to [XLS-81](../README.md) §3.1.6: with `fixCleanup3_4_0`, before the payment engine checks the domain membership of an offer in a domain order book, it checks that the offer has a `DomainID` and that it is the `DomainID` of the book. If not, the payment engine does not use the offer and does not remove it. If no other liquidity is available, a `Payment` fails with a dry-path result, for example `tecPATH_DRY` or `tecPATH_PARTIAL`, and an `OfferCreate` places its offer without crossing.
+Adds to [XLS-81](../README.md) §3.1.6: with `fixCleanup3_4_0`, before the payment engine checks the domain membership of an offer in a domain order book, it checks that the offer has a `DomainID` and that it is the `DomainID` of the book. If not, the payment engine does not use the offer and does not remove it. The whole strand fails, so valid offers later in the same book are not used. Liquidity on other strands is still available. If no other liquidity is available, a `Payment` fails with a dry-path result, for example `tecPATH_DRY` or `tecPATH_PARTIAL`, and an `OfferCreate` places its offer without crossing.
 
 #### 3.1.2. Invariants
 

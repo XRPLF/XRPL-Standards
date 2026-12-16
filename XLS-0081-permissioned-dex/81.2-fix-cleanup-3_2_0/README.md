@@ -27,7 +27,7 @@ The ID of a `PermissionedDomain` object is its `DomainID`. A zero `DomainID` can
 
 Without this amendment, `OfferCreate` computes the quality of the open book directory of a hybrid offer from the amounts that remain after crossing. Rounding can make that quality differ from the original quality. The offer then is in an open directory whose `ExchangeRate` does not match its key, and it can be at the wrong position in the open order book.
 
-A domain transaction can delete an open offer, for example an unfunded hybrid offer that it finds in the domain book. Without this amendment, the invariant counts the deleted open offer, and the transaction fails with `tecINVARIANT_FAILED`.
+A domain transaction can delete an open offer, for example an `OfferCreate` with a `DomainID` and an `OfferSequence` that cancels an open offer of the same account. Without this amendment, the invariant counts the deleted open offer, and the transaction fails with `tecINVARIANT_FAILED`.
 
 ## 3. Specification
 
