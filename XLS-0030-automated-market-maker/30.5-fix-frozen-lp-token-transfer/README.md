@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-Under the `fixFrozenLPTokenTransfer` amendment, LP tokens are frozen for an account that is frozen for either pool asset of the AMM. Such an account cannot send its LP tokens to the AMM account in a `Payment`. Where a transaction reads the LP token balance with freeze handling, the balance counts as zero. These transactions are `OfferCreate` and the offers it crosses, `CheckCash`, and NFT offers in LP tokens. This patch changes the parent [XLS-30](../README.md) `Payment` rules and adds rules for those transactions. All other parent behavior is unchanged.
+Under the `fixFrozenLPTokenTransfer` amendment, LP tokens are frozen for an account that is frozen for either pool asset of the AMM. Such an account cannot send its LP tokens to any other account, including the AMM account, in a `Payment`. Where a transaction reads the LP token balance with freeze handling, the balance counts as zero. These transactions are `OfferCreate` and the offers it crosses, `CheckCash`, and NFT offers in LP tokens. This patch changes the parent [XLS-30](../README.md) `Payment` rules and adds rules for those transactions. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
@@ -28,7 +28,7 @@ No fields are added or removed.
 
 #### 3.1.1. Failure Conditions
 
-Adds to parent [§3.8.4](../README.md#384-failure-conditions): a payment step that sends an LP token from an account to the AMM account fails if the account is frozen for either pool asset. A frozen account is one whose trust line for the asset is frozen by the issuer, or whose asset is globally frozen or locked. The `Payment` fails with `tecPATH_DRY`.
+Adds to parent [§3.8.4](../README.md#384-failure-conditions): a `Payment` that sends LP tokens from an account to any other account fails if the sender is frozen for either pool asset. This includes a payment to the AMM account. A frozen account is one whose trust line for the asset is frozen by the issuer, or whose asset is globally frozen or locked. The `Payment` fails with `tecPATH_DRY`.
 
 A plain LP token `Payment` does not use the zero balance of §3.2. The step check above stops it.
 
@@ -38,12 +38,14 @@ A plain LP token `Payment` does not use the zero balance of §3.2. The step chec
 
 A transaction that reads the LP token balance of an account with freeze handling uses a balance of zero if the account is frozen for either pool asset. The balance is zero for these transactions:
 
-| Transaction                                       | Result when the balance is zero |
-| ------------------------------------------------- | ------------------------------- |
-| `OfferCreate` that sells the LP token             | `tecUNFUNDED_OFFER`             |
-| `CheckCash` of an amount in the LP token          | `tecPATH_PARTIAL`               |
-| `NFTokenCreateOffer` priced in the LP token       | `tecUNFUNDED_OFFER`             |
-| `NFTokenAcceptOffer` for an offer in the LP token | `tecINSUFFICIENT_FUNDS`         |
+| Transaction                                                 | Result when the balance is zero |
+| ----------------------------------------------------------- | ------------------------------- |
+| `OfferCreate` that sells the LP token                       | `tecUNFUNDED_OFFER`             |
+| `CheckCash` of an amount in the LP token                    | `tecPATH_PARTIAL`               |
+| `NFTokenCreateOffer` for a buy offer priced in the LP token | `tecUNFUNDED_OFFER`             |
+| `NFTokenAcceptOffer` for an offer in the LP token           | `tecINSUFFICIENT_FUNDS`         |
+
+For `NFTokenAcceptOffer`, the balance of the paying account is read: the owner of the buy offer, or the account that accepts a sell offer.
 
 An offer that sells the LP token of such an account is unfunded.
 

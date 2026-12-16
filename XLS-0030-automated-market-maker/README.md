@@ -660,7 +660,7 @@ The checks in `preclaim` run in this order:
 
 During `doApply`:
 
-7. The calculated LP token amount is zero or negative. (`tecAMM_INVALID_TOKENS`)
+7. The calculated LP token amount is zero or negative. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, `tecAMM_FAILED` with `tfSingleAsset`, `tfTwoAsset`, or `tfLimitLPToken` with a nonzero `Amount`.)
 8. A minimum in the transaction is not met: the deposit amounts with `tfLPToken`, `LPTokenOut` with `tfSingleAsset` or `tfTwoAsset`, or a proportional deposit that fits neither `Amount` nor `Amount2` with `tfTwoAsset`. With `tfOneAssetLPToken`, the computed deposit is more than `Amount`, which is a maximum. (`tecAMM_FAILED`)
 9. With `tfLimitLPToken`, the deposit that `EPrice` gives is zero or negative. (`tecAMM_FAILED`)
 10. A calculated deposit amount is zero or negative (`temBAD_AMOUNT`), or the account does not hold it (`tecUNFUNDED_AMM`). For XRP, the balance must leave the reserve, including one more object if the account has no LP token trust line.
@@ -850,7 +850,7 @@ The checks in `preclaim` run in this order:
 
 During `doApply`:
 
-9. The LP tokens to redeem are zero or negative, or more than the account holds. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, `AMMWithdraw` with `tfLimitLPToken` returns `tecAMM_FAILED`.)
+9. The LP tokens to redeem are zero or negative, or more than the account holds. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, `AMMWithdraw` with `tfSingleAsset` or `tfLimitLPToken` returns `tecAMM_FAILED`.)
 10. The withdrawal takes all of one pool asset but not all of the other, takes all LP tokens but not all of both assets, or takes more than the pool holds. (`tecAMM_BALANCE`)
 11. An equal withdrawal by LP tokens rounds one side to zero. (`tecAMM_FAILED`)
 12. A minimum in the transaction is not met (`Amount` with `tfOneAssetLPToken`, `tfOneAssetWithdrawAll`, or `tfLimitLPToken`). (`tecAMM_FAILED`)
@@ -990,7 +990,7 @@ The failure conditions of `Payment` do not change. An AMM is a source of liquidi
 1. A `BookStep` uses the AMM for its asset pair only if the AMM is not in the empty state.
 2. An AMM offer is not used if a pool balance is zero, for example because the AMM account is frozen for that asset.
 3. If the payment engine finds that an AMM offer is consumed for more than its amounts, or breaks the pool product rule (see [State Changes](#385-state-changes)), the payment fails with `tecINVARIANT_FAILED`.
-4. `fixFrozenLPTokenTransfer`: a payment step that sends an LP token to its AMM account fails if the sender is frozen for a pool asset. The `Payment` fails with `tecPATH_DRY`. A plain LP token `Payment` does not read a zero balance. Offers, `CheckCash` and NFT offers do. See [XLS-30.5](./30.5-fix-frozen-lp-token-transfer/README.md).
+4. `fixFrozenLPTokenTransfer`: a `Payment` that sends LP tokens from an account to any other account, including the AMM account, fails with `tecPATH_DRY` if the sender is frozen for a pool asset. A plain LP token `Payment` does not read a zero balance. Offers, `CheckCash` and NFT offers do. See [XLS-30.5](./30.5-fix-frozen-lp-token-transfer/README.md).
 5. `fixCleanup3_5_0`: a payment step that moves an LP token between an account and its AMM account fails if the account is not authorized for both pool assets. See [XLS-30.11](./30.11-fix-cleanup-3_5_0/README.md).
 
 #### 3.8.5. State Changes
@@ -1191,7 +1191,7 @@ During `doApply`:
 
 1. The bidder pays the slot price computed by the [slot pricing scheduling algorithm](#31042-slot-pricing-scheduling-algorithm), limited by `BidMin` and `BidMax`.
 2. If the slot is **Occupied** (see below), the bidder sends a refund to the current slot holder: $(1-t)*B$ LP tokens, where $B$ is the `Price` that the holder paid and $t$ is the fraction of the slot time that is used. The holder gets the refund even if it is no longer authorized for the pool assets.
-3. The rest of the price is burned: those LP tokens are redeemed from the bidder, and `LPTokenBalance` decreases by the same amount. If the slot is not occupied, all of the price is burned.
+3. The rest of the price (the price minus the refund) is burned, rounded down to the precision of `LPTokenBalance`. `LPTokenBalance` and the bidder's LP token balance decrease by that amount. If the slot is not occupied, the price, rounded down the same way, is burned.
 4. The auction slot is set: `Account` is the bidder, `Expiration` is the parent ledger close time + 86400, `Price` is the price paid, `DiscountedFee` is `TradingFee`/10, and `AuthAccounts` is the transaction's `AuthAccounts`, or is removed if the transaction has none.
 
 ##### 3.10.4.1. Slot pricing
