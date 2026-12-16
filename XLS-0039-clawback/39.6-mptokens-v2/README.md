@@ -30,8 +30,9 @@ Without the amendment, some invariants of `Clawback` do not fail the transaction
 This changes parent [§3.3.6](../README.md#336-invariants). When `Clawback` succeeds:
 
 1. A change to both a `RippleState` entry and an `MPToken` entry fails the transaction.
-2. For a trust-line token, the transaction fails if no `RippleState` entry changes, or if `Amount` is zero or negative. When exactly one `RippleState` entry changes, the transaction also fails if the changed entry is not the trustline between the holder and `Account`, or if the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance.
-3. For an MPT, the transaction fails if no `MPToken` entry changes. When exactly one `MPToken` entry changes, the transaction also fails if one of these is true:
+2. When exactly one `RippleState` entry or exactly one `MPToken` entry changes and its type does not match the type of `Amount`, the transaction fails. When no entry of either type changes, rules 3 and 4 do not apply.
+3. For a trust-line token, when exactly one `RippleState` entry changes, the transaction also fails if `Amount` is zero or negative, if the changed entry is not the trustline between the holder and `Account`, or if the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance.
+4. For an MPT, when exactly one `MPToken` entry changes, the transaction fails if one of these is true:
    - `Holder` is not present.
    - The changed `MPToken` is not the `MPToken` of `Holder` for the MPT of `Amount`.
    - `Amount` is zero or negative.
@@ -41,7 +42,7 @@ The amendment also makes a violation of the balance invariant fail the transacti
 
 ## 4. Rationale
 
-The transactor checks already give the result in rules 1 to 3. An invariant checker that fails the transaction stops a code error from changing a balance that the transaction does not name.
+The transactor checks already give the result in rules 1 to 4. An invariant checker that fails the transaction stops a code error from changing a balance that the transaction does not name.
 
 ## 5. Security Considerations
 

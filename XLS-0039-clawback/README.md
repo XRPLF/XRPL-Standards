@@ -209,7 +209,7 @@ For a trust-line token:
 For a trust-line token:
 
 1. Moves the lesser of `Amount` and the holder's balance (ignoring freezes) from the holder back to the issuer, and adjusts the balance of the trustline accordingly.
-2. If the holder's balance goes from positive to zero or less, the holder's side of the trustline is otherwise in its default state (the holder's `NoRipple` flag differs from the holder's `lsfDefaultRipple` setting, no freeze flag is set, the holder's limit is 0, and the holder's quality in and out are 0), and the holder's reserve flag is set: clears the holder's reserve flag and decreases the holder's `OwnerCount` by one. `Sponsor`: if a sponsor carries the reserve of the holder's side, the sponsor's count also decreases, and the holder's `HighSponsor` or `LowSponsor` field is removed ([XLS-39.4](./39.4-sponsor/README.md)).
+2. If the holder's balance goes from positive to zero or less, the holder's side of the trustline is otherwise in its default state (the holder's `NoRipple` flag differs from the holder's `lsfDefaultRipple` setting, the holder's freeze flag is not set (the issuer's freeze flag is not checked), the holder's limit is 0, and the holder's quality in and out are 0), and the holder's reserve flag is set: clears the holder's reserve flag and decreases the holder's `OwnerCount` by one. `Sponsor`: if a sponsor carries the reserve of the holder's side, the sponsor's count also decreases, and the holder's `HighSponsor` or `LowSponsor` field is removed ([XLS-39.4](./39.4-sponsor/README.md)).
 3. If state change 2 applies, the balance is then zero, and the issuer's reserve flag is clear, removes the trustline.
 
 `MPTokensV1`, for an MPT:
@@ -226,7 +226,7 @@ These invariants apply to `Clawback`. They have no amendment gate.
 
 A violation of rules 1 to 3 fails the transaction.
 
-`MPTokensV2` (Draft): the transaction also fails when a `RippleState` entry and an `MPToken` entry both change, when no entry of the `Amount` type changes, and, for a trust-line token, when `Amount` is zero or negative, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or when the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance. The amendment also adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
+`MPTokensV2` (Draft): the transaction also fails when a `RippleState` entry and an `MPToken` entry both change, when exactly one entry changes and it is not of the `Amount` type, and, for a trust-line token, when `Amount` is zero or negative, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or when the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance. The amendment also adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
 
 These general invariants also apply to `Clawback`:
 
