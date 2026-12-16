@@ -188,6 +188,12 @@ def find_patches(root_dir: Path, folder: str) -> List[XLSDocument]:
     return sorted(patches, key=patch_sort_key)
 
 
+def is_fix_patch(doc: XLSDocument) -> bool:
+    """Return True for a nested fix-amendment patch (folder `x.y-fix-...`)."""
+    folder = doc.source.split("/")[-2] if doc.source else doc.folder
+    return doc.is_patch and re.match(r"^\d+\.\d+-fix-", folder) is not None
+
+
 def validate_xls_preamble(doc: XLSDocument) -> List[str]:
     """Validate preamble metadata fields for a single XLS document.
 
@@ -240,8 +246,9 @@ def validate_xls_preamble(doc: XLSDocument) -> List[str]:
             "Expected YYYY-MM-DD"
         )
 
-    # proposal-from is required
-    if not doc.proposal_from:
+    # proposal-from is required, except on a fix patch (XLS-1 §4.4.4), which
+    # need not have a Proposal of its own.
+    if not doc.proposal_from and not is_fix_patch(doc):
         errors.append(f"{doc.folder}: Missing required field: proposal-from")
 
     # Conditional fields
