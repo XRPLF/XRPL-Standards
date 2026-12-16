@@ -146,7 +146,7 @@ Under `PermissionedDomains`, the first `PermissionedDomain` object that a succes
 
 `fixCleanup3_1_3` applies the invariant to every transaction (see [XLS-80.2](./80.2-fix-cleanup-3_1_3/README.md)).
 
-With `PermissionedDEX`, an `OfferCreate` or `Payment` with a `DomainID` fails with `tecINVARIANT_FAILED` if the domain does not exist after the transaction (see [XLS-81 §3.1.7](../XLS-0081-permissioned-dex/README.md#317-invariants)). A `PermissionedDomain` object never has a `Sponsor` field (see [XLS-80.3](./80.3-sponsor/README.md)).
+With `PermissionedDEX`, an otherwise successful `OfferCreate` or `Payment` with a `DomainID` fails with `tecINVARIANT_FAILED` if the domain does not exist after the transaction (see [XLS-81 §3.1.7](../XLS-0081-permissioned-dex/README.md#317-invariants)). A `PermissionedDomain` object never has a `Sponsor` field (see [XLS-80.3](./80.3-sponsor/README.md)).
 
 #### 3.1.7. RPC Name
 
