@@ -509,7 +509,7 @@ There are two additional metadata fields:
 
 #### 3.5.6. Example JSON
 
-This example finishes the `Escrow` in [§3.2.8](#328-example-json). With a base fee of 10 drops and a `GasPrice` of 1,000, the fee is $10 + \lfloor 100{,}000 \times 1{,}000 / 1{,}000{,}000 \rfloor + 1 = 111$ drops.
+This example finishes the `Escrow` in [§3.2.8](#328-example-json). With a base fee of 10 drops and a `GasPrice` of 1,000,000, the fee is $10 + \lfloor 100{,}000 \times 1{,}000{,}000 / 1{,}000{,}000 \rfloor + 1 = 100{,}011$ drops.
 
 ```json
 {
@@ -518,7 +518,7 @@ This example finishes the `Escrow` in [§3.2.8](#328-example-json). With a base 
   "Owner": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
   "OfferSequence": 5,
   "Gas": 100000,
-  "Fee": "111",
+  "Fee": "100011",
   "Sequence": 12
 }
 ```
