@@ -16,7 +16,7 @@
 
 ## 1. Abstract
 
-This amendment extends [XLS-0096](../XLS-0096-confidential-mpt/README.md) (Confidential Transfers for Multi-Purpose Tokens) with ElGamal key rotation for all three participant roles: issuer, auditor, and holder. It introduces 3 new transaction types (`ConfidentialMPTMirrorUpdate`, `ConfidentialMPTHolderKeyUpdate`, `ConfidentialMPTRecoverBalance`), extends `MPTokenIssuanceSet` to permit replacement of already-registered encryption keys, adds mirror staleness validation to three existing XLS-0096 transaction types (`ConfidentialMPTSend`, `ConfidentialMPTConvert`, `ConfidentialMPTConvertBack`) together with mirror resets and epoch rewrites on `ConfidentialMPTClawback`, and adds new fields to the `MPTokenIssuance` and `MPToken` ledger objects. Key rotation is supported for both voluntary and loss-recovery scenarios. All new cryptographic constructions reuse existing primitives from XLS-0096 (compact Chaum-Pedersen equality proofs, Schnorr proofs of knowledge) and introduce no new cryptographic assumptions.
+This amendment extends [XLS-0096](../XLS-0096-confidential-mpt/README.md) (Confidential Transfers for Multi-Purpose Tokens) with ElGamal key rotation for all three participant roles: issuer, auditor, and holder. It introduces 2 new transaction types (`ConfidentialMPTMirrorUpdate`, `ConfidentialMPTHolderKeyUpdate`), extends `MPTokenIssuanceSet` to permit replacement of already-registered encryption keys, adds mirror staleness validation to three existing XLS-0096 transaction types (`ConfidentialMPTSend`, `ConfidentialMPTConvert`, `ConfidentialMPTConvertBack`) together with mirror resets and epoch rewrites on `ConfidentialMPTClawback`, and adds new fields to the `MPTokenIssuance` and `MPToken` ledger objects. Key rotation is supported for both voluntary and loss-recovery scenarios. All new cryptographic constructions reuse existing primitives from XLS-0096 (compact Chaum-Pedersen equality proofs, Schnorr proofs of knowledge) and introduce no new cryptographic assumptions.
 
 The changes that this amendment makes to XLS-33 are in [XLS-33.10](../XLS-0033-multi-purpose-tokens/33.10-confidential-mpt-key-rotation/README.md).
 
@@ -36,9 +36,9 @@ Terms not defined here carry the same meaning as in [XLS-0096 §3.1](../XLS-0096
 - **Current Mirror**: A holder's issuer or auditor mirror ciphertext is current when the mirror ciphertext is present and its mirror epoch equals the corresponding key epoch on MPTokenIssuance. A missing auditor mirror is not current when an auditor key is configured, even if both absent epoch fields are interpreted as epoch 0. When no auditor key is configured, no auditor mirror is required.
 - **Missing Mirror**: The corresponding encryption key is configured on `MPTokenIssuance`, but the mirror ciphertext is absent from the holder's `MPToken`. This is a valid state only for an auditor mirror following late auditor registration. A missing issuer mirror on initialized confidential state is invalid.
 - **Active Re-encryption**: The process by which the issuer submits `ConfidentialMPTMirrorUpdate` for each holder after a key rotation to re-encrypt mirror ciphertexts under the new key.
-- **Recovery Key** (`sfRecoveryKey`): A field on `MPToken` set by the holder to authorize replacement of their ElGamal key when they have lost `sk_H`.
+- **Recovery Key** (`sfRecoveryKey`): A field on `MPToken` set by the holder to record the replacement ElGamal key when they have lost `sk_H`.
 - **No Recovery Pending**: `RecoveryKey` is absent. The registered `HolderEncryptionKey` remains the holder's active ElGamal key.
-- **Recovery Pending**: `RecoveryKey` is present. The existing `HolderEncryptionKey` and encrypted balances remain unchanged until recovery is completed or cancelled.
+- **Recovery Pending**: `RecoveryKey` is present. The existing `HolderEncryptionKey` and encrypted balances remain unchanged until the holder cancels the recovery key or rotates the key.
 - **Context Hash**: The 256-bit value defined in [XLS-0096 Appendix A.7](../XLS-0096-confidential-mpt/README.md#a7-what-prevents-replay-or-proof-reuse) that binds a zero-knowledge proof to a specific transaction and ledger state, providing domain separation and replay protection. For proofs over a holder's own balances it incorporates the holder's `ConfidentialBalanceVersion`, so any change to the spending balance invalidates outstanding proofs. Section 3.2.8 gives the composition used by the proofs this amendment introduces.
 
 ### 3.2. Overview
@@ -49,18 +49,17 @@ Terms not defined here carry the same meaning as in [XLS-0096 §3.1](../XLS-0096
 - `ConfidentialMPTConvert`: Rejected when an already-initialized holder's issuer or auditor mirror is stale; sets mirror epochs when a holder initializes confidential state. See Section 3.9.
 - `ConfidentialMPTSend`: Rejected when the sender's or the destination's issuer or auditor mirror is stale. See Section 3.10.
 - `ConfidentialMPTConvertBack`: Rejected when the holder's issuer or auditor mirror is stale. See Section 3.11.
-- `ConfidentialMPTClawback`: Not rejected on a stale mirror; resets both mirror ciphertexts and rewrites both mirror epochs on success. See Section 3.12.
+- `ConfidentialMPTClawback`: Verifies its proof against the currently registered issuer key, so a stale issuer mirror fails with `tecBAD_PROOF`; resets the issuer mirror and any existing auditor mirror and rewrites their epochs on success. See Section 3.12.
 
 #### 3.2.2. New Transaction Types
 
 - `ConfidentialMPTMirrorUpdate`: Re-encrypts a single holder's issuer and/or auditor mirror ciphertext under the new key. Operates in two modes selected by `Holder` field presence:
   - Issuer mode (`Holder` present): submitted by the issuer using a Chaum-Pedersen equality proof anchored to the on-ledger issuer mirror.
   - Holder mode (`Holder` absent): submitted by the holder using a cross-key equality proof anchored to `ConfidentialBalanceSpending`. Requires `ConfidentialBalanceInbox` to be canonical zero.
-- `ConfidentialMPTHolderKeyUpdate`: Rotates a holder's ElGamal key, authorizes recovery, or cancels pending recovery. Operates in three modes selected by transaction flag:
+- `ConfidentialMPTHolderKeyUpdate`: Rotates a holder's ElGamal key, records a recovery key, or cancels a pending recovery key. Operates in three modes selected by transaction flag:
   - Rotation mode (`tfHolderKeyRotation`): holder re-encrypts `ConfidentialBalanceSpending` and `ConfidentialBalanceInbox` under the new key atomically.
-  - Recovery mode (`tfHolderKeyRecovery`): holder has lost `sk_H`; registers new key as `RecoveryKey` for issuer-completed recovery.
+  - Recovery mode (`tfHolderKeyRecovery`): holder has lost `sk_H`; registers new key as `RecoveryKey`. No transaction completes the recovery (Section 3.8).
   - Cancel mode (`tfCancelRecovery`): holder clears a pending `RecoveryKey` authorization.
-- `ConfidentialMPTRecoverBalance`: Completes holder key loss recovery by re-encrypting balances under the authorized new key. Submitted by the issuer.
 
 #### 3.2.3. Modified Ledger Entries
 
@@ -93,7 +92,7 @@ Comparing the holder's mirror epoch with the corresponding issuance key epoch ma
 
 **Holder key rotation** is self-contained via `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRotation`. No issuer involvement required.
 
-**Holder key loss recovery** is a two-step process: the holder registers the new key on-chain via `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRecovery`, then the issuer completes recovery via `ConfidentialMPTRecoverBalance`.
+**Holder key loss recovery**: the holder registers the new key on-chain via `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRecovery`. This amendment defines no transaction that re-encrypts the balances under that key (Section 3.8).
 
 **Issuer key loss** is handled via holder-driven mirror reconstruction for both issuer and auditor mirrors. In the issuer key loss scenario, holder self-migration is the only path for issuer mirrors since the issuer cannot decrypt old mirrors without `sk_I`. For auditor mirrors, the issuer can still perform active re-encryption via the issuer mirror (`sk_I`) even when `sk_A` is lost - holder self-migration is an alternative but not the only path. See Section 3.18.
 
@@ -107,13 +106,13 @@ Prioritization for bulk migration:
 3. Regulatory-sensitive accounts - under specific compliance obligations.
 4. Remaining inactive accounts - lowest urgency, though each one left behind keeps the issuer dependent on the secret key for its epoch.
 
-An issuer that does not keep a history of its issuer secret keys should finish migrating every holder before discarding the key it just replaced. Nothing in the protocol requires this, but a holder left at an epoch whose secret key the issuer no longer holds can no longer be migrated or clawed back by the issuer, and recovering them depends entirely on the holder self-migrating.
+An issuer that does not keep a history of its issuer secret keys should finish migrating every holder before discarding the key it just replaced. Nothing in the protocol requires this, but a holder left at an epoch whose secret key the issuer no longer holds can no longer be migrated by the issuer, and recovering them depends entirely on the holder self-migrating.
 
 The issuer may rotate keys multiple times. Holders with stale mirrors are blocked from transacting at the per-transaction level regardless of how many epochs behind they are. See Section 3.2.6.2.
 
-**Clawback during migration**: Clawback is not blocked by a stale mirror. Its proof is verified against the key the holder's issuer mirror is encrypted under, so the issuer retains clawback authority over an unmigrated holder for as long as they hold the secret key for that holder's epoch.
+**Clawback during migration**: Clawback fails with `tecBAD_PROOF` for a holder whose issuer mirror is stale, because its proof is verified against the currently registered issuer key. The issuer migrates the holder first, or the holder self-migrates; then clawback works.
 
-**Historical key retention**: After multiple successive rotations, both migrating and clawing back from a holder still at an old epoch require the historical secret key for that epoch to decrypt their on-ledger mirror. If the issuer has destroyed a historical key before all holders at that epoch were migrated, clawback authority over those holders is lost and they must fall back to self-migration (Section 3.6.6). Issuers should retain historical secret keys until all holders at each epoch are fully migrated.
+**Historical key retention**: After multiple successive rotations, migrating a holder still at an old epoch requires the historical secret key for that epoch to decrypt their on-ledger mirror. If the issuer has destroyed a historical key before all holders at that epoch were migrated, the issuer cannot migrate them, clawback authority over them is suspended, and they must fall back to self-migration (Section 3.6.6). Issuers should retain historical secret keys until all holders at each epoch are fully migrated.
 
 #### 3.2.6. Epoch Tracking and Migration Status
 
@@ -137,7 +136,7 @@ The transactions below are rejected with `tecNO_PERMISSION` when a mirror they r
 | `ConfidentialMPTSend`        | Issuer and auditor, for both sender and destination   | Section 3.10 |
 | `ConfidentialMPTConvertBack` | Issuer and auditor, for the holder                    | Section 3.11 |
 
-`ConfidentialMPTClawback` is deliberately absent from the table. Each transaction above combines a ciphertext encrypted under the currently registered key into a mirror that already exists, which is only sound when that mirror is current. Clawback instead writes both mirrors as canonical encrypted zero under the currently registered keys, so there is no ciphertext to corrupt and no reason to require a current mirror; see Section 3.12.
+`ConfidentialMPTClawback` is absent from the table because it has no mirror epoch check. It verifies its proof against the currently registered issuer key and the holder's issuer mirror, so a stale issuer mirror makes it fail with `tecBAD_PROOF`, not `tecNO_PERMISSION`. A stale or absent auditor mirror does not affect it; see Section 3.12.
 
 ##### 3.2.6.3. Migration-Required Conditions
 
@@ -164,26 +163,25 @@ This section is an informative summary using the states defined in Section 3.1. 
 
 ##### 3.2.7.1. Mirror Lifecycle
 
-| Before                             | Trigger                                                                          | Preconditions                                                                | State Changes                                                                                                                                                                                                                                                           | After                                                                                                     | Reference                                                                                       |
-| :--------------------------------- | :------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| No auditor mirror required         | Initial auditor key registration                                                 | Issuer key is already registered                                             | `AuditorEncryptionKey` is registered; existing holder objects are unchanged                                                                                                                                                                                             | Missing auditor mirror for each initialized confidential holder                                           | Sections 3.2.4 and 3.5                                                                          |
-| No initialized confidential state  | First `ConfidentialMPTConvert`                                                   | Current issuer key and any configured auditor key are used                   | Mirror ciphertexts are created, mirror epochs are set to the current key epochs, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`                                                                                                                        | Current mirror or mirrors                                                                                 | Section 3.2.6.4 and [XLS-0096 §3.6.5](../XLS-0096-confidential-mpt/README.md#365-state-changes) |
-| Current mirror                     | Corresponding issuer or auditor key rotation                                     | A different valid key is submitted                                           | The key is replaced and its key epoch increments; a first issuer key rotation also records the replaced key as `InitialIssuerEncryptionKey`; holder mirrors are unchanged                                                                                               | Stale mirror                                                                                              | Section 3.5                                                                                     |
-| Stale mirror                       | Another rotation of the corresponding key                                        | Successive rotation is permitted                                             | The key epoch increments again; the holder mirror remains unchanged                                                                                                                                                                                                     | Stale mirror, possibly multiple epochs behind                                                             | Sections 3.2.4 and 6.9                                                                          |
-| Stale issuer mirror                | `ConfidentialMPTMirrorUpdate` updates the issuer mirror                          | Required issuer-mode or holder-mode proof succeeds                           | `IssuerEncryptedBalance` is replaced, `IssuerKeyMirrorEpoch` is set to `IssuerKeyEpoch`, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`                                                                                                                | Current issuer mirror                                                                                     | Section 3.6                                                                                     |
-| Missing or stale auditor mirror    | `ConfidentialMPTMirrorUpdate` updates the auditor mirror                         | Auditor key is configured and the required proof succeeds                    | `AuditorEncryptedBalance` is created or replaced and `AuditorKeyMirrorEpoch` is set to `AuditorKeyEpoch`                                                                                                                                                                | Current auditor mirror                                                                                    | Section 3.6                                                                                     |
-| Current mirrors                    | `ConfidentialMPTConvert`, `ConfidentialMPTSend`, or `ConfidentialMPTConvertBack` | Every required mirror is current                                             | Mirror ciphertexts change under the current keys; mirror epochs do not change                                                                                                                                                                                           | Current mirrors                                                                                           | Sections 3.9 through 3.11                                                                       |
-| Any mirror state, current or stale | `ConfidentialMPTClawback`                                                        | Clawback proof succeeds against the key the issuer mirror is encrypted under | Mirror ciphertexts are reset to canonical encrypted zero under the current keys, their epochs are set to the current key epochs, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`; an absent auditor mirror is created when an auditor key is registered | Current issuer mirror encrypting zero, and a current auditor mirror whenever an auditor key is registered | Section 3.12                                                                                    |
+| Before                                                          | Trigger                                                                          | Preconditions                                                                  | State Changes                                                                                                                                                                                                                                                                                                                                                  | After                                                                                     | Reference                                                                                       |
+| :-------------------------------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| No auditor mirror required                                      | Initial auditor key registration                                                 | Issuer key is already registered                                               | `AuditorEncryptionKey` is registered; existing holder objects are unchanged                                                                                                                                                                                                                                                                                    | Missing auditor mirror for each initialized confidential holder                           | Sections 3.2.4 and 3.5                                                                          |
+| No initialized confidential state                               | First `ConfidentialMPTConvert`                                                   | Current issuer key and any configured auditor key are used                     | Mirror ciphertexts are created, mirror epochs are set to the current key epochs, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`                                                                                                                                                                                                               | Current mirror or mirrors                                                                 | Section 3.2.6.4 and [XLS-0096 §3.6.5](../XLS-0096-confidential-mpt/README.md#365-state-changes) |
+| Current mirror                                                  | Corresponding issuer or auditor key rotation                                     | A different valid key is submitted                                             | The key is replaced and its key epoch increments; a first issuer key rotation also records the replaced key as `InitialIssuerEncryptionKey`; holder mirrors are unchanged                                                                                                                                                                                      | Stale mirror                                                                              | Section 3.5                                                                                     |
+| Stale mirror                                                    | Another rotation of the corresponding key                                        | Successive rotation is permitted                                               | The key epoch increments again; the holder mirror remains unchanged                                                                                                                                                                                                                                                                                            | Stale mirror, possibly multiple epochs behind                                             | Sections 3.2.4 and 6.9                                                                          |
+| Stale issuer mirror                                             | `ConfidentialMPTMirrorUpdate` updates the issuer mirror                          | Required issuer-mode or holder-mode proof succeeds                             | `IssuerEncryptedBalance` is replaced, `IssuerKeyMirrorEpoch` is set to `IssuerKeyEpoch`, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`                                                                                                                                                                                                       | Current issuer mirror                                                                     | Section 3.6                                                                                     |
+| Missing or stale auditor mirror                                 | `ConfidentialMPTMirrorUpdate` updates the auditor mirror                         | Auditor key is configured and the required proof succeeds                      | `AuditorEncryptedBalance` is created or replaced and `AuditorKeyMirrorEpoch` is set to `AuditorKeyEpoch`                                                                                                                                                                                                                                                       | Current auditor mirror                                                                    | Section 3.6                                                                                     |
+| Current mirrors                                                 | `ConfidentialMPTConvert`, `ConfidentialMPTSend`, or `ConfidentialMPTConvertBack` | Every required mirror is current                                               | Mirror ciphertexts change under the current keys; mirror epochs do not change                                                                                                                                                                                                                                                                                  | Current mirrors                                                                           | Sections 3.9 through 3.11                                                                       |
+| Current issuer mirror; auditor mirror current, stale, or absent | `ConfidentialMPTClawback`                                                        | Clawback proof succeeds against the currently registered `IssuerEncryptionKey` | The issuer mirror ciphertext is reset to canonical encrypted zero under the current key, its epoch is set to the current key epoch, and `IssuerMirrorEncryptionKey` is set to `IssuerEncryptionKey`; an existing auditor mirror is reset to canonical encrypted zero under the current auditor key and its epoch is set; an absent auditor mirror stays absent | Current issuer mirror encrypting zero, and a current auditor mirror if the holder had one | Section 3.12                                                                                    |
 
 ##### 3.2.7.2. Holder Key and Recovery Lifecycle
 
-| Before              | Trigger                                           | Preconditions                                                 | State Changes                                                                                                                                                     | After               | Reference                |
-| :------------------ | :------------------------------------------------ | :------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------ | :----------------------- |
-| No Recovery Pending | `ConfidentialMPTHolderKeyUpdate` in rotation mode | The rotation proof succeeds                                   | `HolderEncryptionKey`, holder balance ciphertexts, and `ConfidentialBalanceVersion` are updated                                                                   | No Recovery Pending | Sections 3.7.4 and 3.7.5 |
-| No Recovery Pending | `ConfidentialMPTHolderKeyUpdate` in recovery mode | New-key Schnorr proof succeeds                                | `RecoveryKey` is created; the existing holder key and balances are unchanged                                                                                      | Recovery Pending    | Sections 3.7.4 and 3.7.5 |
-| Recovery Pending    | `ConfidentialMPTHolderKeyUpdate` in cancel mode   | Holder authorizes the transaction with their XRPL signing key | `RecoveryKey` is removed; the existing holder key and balances are unchanged                                                                                      | No Recovery Pending | Sections 3.7.4 and 3.7.5 |
-| Recovery Pending    | `ConfidentialMPTRecoverBalance`                   | Issuer mirror is current and the recovery proof succeeds      | `HolderEncryptionKey` is replaced by `RecoveryKey`, the recovered balance is placed in spending, inbox is reset, version increments, and `RecoveryKey` is removed | No Recovery Pending | Section 3.8              |
-| Recovery Pending    | `ConfidentialMPTHolderKeyUpdate` in rotation mode | The rotation proof succeeds                                   | The holder key, holder balance ciphertexts, and version are updated; `RecoveryKey` is removed                                                                     | No Recovery Pending | Sections 3.7.4 and 3.7.5 |
+| Before              | Trigger                                           | Preconditions                                                 | State Changes                                                                                   | After               | Reference                |
+| :------------------ | :------------------------------------------------ | :------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- | :------------------ | :----------------------- |
+| No Recovery Pending | `ConfidentialMPTHolderKeyUpdate` in rotation mode | The rotation proof succeeds                                   | `HolderEncryptionKey`, holder balance ciphertexts, and `ConfidentialBalanceVersion` are updated | No Recovery Pending | Sections 3.7.4 and 3.7.5 |
+| No Recovery Pending | `ConfidentialMPTHolderKeyUpdate` in recovery mode | New-key Schnorr proof succeeds                                | `RecoveryKey` is created; the existing holder key and balances are unchanged                    | Recovery Pending    | Sections 3.7.4 and 3.7.5 |
+| Recovery Pending    | `ConfidentialMPTHolderKeyUpdate` in cancel mode   | Holder authorizes the transaction with their XRPL signing key | `RecoveryKey` is removed; the existing holder key and balances are unchanged                    | No Recovery Pending | Sections 3.7.4 and 3.7.5 |
+| Recovery Pending    | `ConfidentialMPTHolderKeyUpdate` in rotation mode | The rotation proof succeeds                                   | The holder key, holder balance ciphertexts, and version are updated; `RecoveryKey` is removed   | No Recovery Pending | Sections 3.7.4 and 3.7.5 |
 
 #### 3.2.8. Proof Context Hash
 
@@ -201,9 +199,8 @@ The last two fields carry the transaction-specific part. `Counterparty` is the o
 | `ConfidentialMPTMirrorUpdate`    | Holder self-migration | `Account`      | `ConfidentialBalanceVersion` |
 | `ConfidentialMPTHolderKeyUpdate` | Rotation              | `Account`      | `ConfidentialBalanceVersion` |
 | `ConfidentialMPTHolderKeyUpdate` | Recovery              | `Account`      | 0                            |
-| `ConfidentialMPTRecoverBalance`  |                       | `Holder`       | 0                            |
 
-A proof anchored on the issuer mirror does not bind `ConfidentialBalanceVersion`, because the issuer would otherwise see a migration or recovery it has already signed invalidated by any unrelated activity of the holder, which would make bulk migration impractical (Section 3.19.1). Staleness of the anchor itself is caught without it: the anchor ciphertext is a public input to the proof, so a proof no longer verifies once the ciphertext it was built against has changed.
+A proof anchored on the issuer mirror does not bind `ConfidentialBalanceVersion`, because the issuer would otherwise see a migration it has already signed invalidated by any unrelated activity of the holder, which would make bulk migration impractical (Section 3.19.1). Staleness of the anchor itself is caught without it: the anchor ciphertext is a public input to the proof, so a proof no longer verifies once the ciphertext it was built against has changed.
 
 `ConfidentialMPTHolderKeyUpdate` in cancel mode carries no proof and therefore no context hash.
 
@@ -338,15 +335,15 @@ Epoch equality alone does not make the auditor mirror current: `AuditorEncrypted
 
 A 33-byte compressed secp256k1 point recording which issuer key the holder's `IssuerEncryptedBalance` is encrypted under. Since the issuance retains only the current key and the epoch 0 key, this is what lets an issuer-mode migration be verified however far behind the mirror is.
 
-Three transactions write the field, each of them a transaction that writes the mirror under a key it may not already be encrypted under: the `ConfidentialMPTConvert` that initializes confidential state, `ConfidentialMPTMirrorUpdate` which migrates the mirror, and `ConfidentialMPTClawback` which resets it to encrypted zero under the currently registered key. Clawback must write the field for the same reason it advances `IssuerKeyMirrorEpoch`: it accepts a stale mirror and leaves it current, so the recorded key has to move with the epoch (I17, I19).
+Three transactions write the field, each of them a transaction that writes the mirror under a key it may not already be encrypted under: the `ConfidentialMPTConvert` that initializes confidential state, `ConfidentialMPTMirrorUpdate` which migrates the mirror, and `ConfidentialMPTClawback` which resets it to encrypted zero under the currently registered key. Clawback writes the field for the same reason it advances `IssuerKeyMirrorEpoch`: it resets the issuer mirror to encrypted zero under the currently registered key, so the recorded key has to move with the epoch (I17, I19).
 
 ##### 3.4.2.4. `RecoveryKey`
 
 A 33-byte compressed secp256k1 point. It must be a well-formed point and must differ from the holder's current `HolderEncryptionKey` (I10), and it is only meaningful on an `MPToken` that has completed confidential initialization (I11).
 
-The field is set by `ConfidentialMPTHolderKeyUpdate` in recovery mode (`tfHolderKeyRecovery`), recording the holder's consent to issuer-completed recovery under the new key.
+The field is set by `ConfidentialMPTHolderKeyUpdate` in recovery mode (`tfHolderKeyRecovery`), recording the key the holder asks to use after key loss.
 
-It is cleared by exactly three paths: `ConfidentialMPTRecoverBalance`, when the issuer completes recovery; `ConfidentialMPTHolderKeyUpdate` with `tfCancelRecovery`, when the holder revokes consent; and `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRotation`, which proves the holder still holds sk_H and so withdraws the premise of the authorization (Section 6.6). There is no automatic expiry, so an authorization persists until one of those three transactions occurs. Section 6.7 discusses the resulting liveness concern.
+It is cleared by exactly two paths: `ConfidentialMPTHolderKeyUpdate` with `tfCancelRecovery`, when the holder revokes the request; and `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRotation`, which proves the holder still holds sk_H and so withdraws the premise of the request (Section 6.6). There is no automatic expiry, so the field persists until one of those two transactions occurs. Section 6.7 discusses the consequence.
 
 #### 3.4.3. Ownership
 
@@ -651,11 +648,11 @@ Every variant proves the same thing: that the new ciphertext or ciphertexts encr
 - Auditor mirror only: proves `AuditorEncryptedAmount` encrypts the balance the mirror encodes under the _current_ issuer key. Condition 9 of Section 3.6.3.2 requires the issuer mirror to be up to date for this variant, so no historical key is involved. The same relation covers auditor late registration, which differs only in the ledger precondition - the auditor mirror is absent rather than stale.
 - Both mirrors: a single AND-composed proof covering both statements under one Fiat-Shamir challenge.
 
-**Resolving the anchor key**: `ConfidentialMPTMirrorUpdate` issuer modes need the key the existing mirror ciphertext is encrypted under for the equality proof, and `ConfidentialMPTClawback` needs the same key to verify its proof (Section 3.12.3.2). It is resolved entirely from ledger state, in this order:
+**Resolving the anchor key**: `ConfidentialMPTMirrorUpdate` issuer modes need the key the existing mirror ciphertext is encrypted under for the equality proof. It is resolved entirely from ledger state, in this order:
 
 1. `IssuerMirrorEncryptionKey` on the holder's `MPToken`, when present. It was written by whichever transaction last moved the mirror to a new epoch, so it is the key the mirror is encrypted under regardless of how many rotations have happened since.
 2. Otherwise `InitialIssuerEncryptionKey` on the `MPTokenIssuance`. An absent stamp places the mirror at epoch 0 by I17, and this field holds the epoch 0 key.
-3. Otherwise the currently registered `IssuerEncryptionKey`. For migration this case only arises when the issuer key has never been rotated, in which case the mirror is current and no issuer-mirror migration is admissible in the first place. For clawback it is the ordinary case on an issuance that has never rotated.
+3. Otherwise the currently registered `IssuerEncryptionKey`. For migration this case only arises when the issuer key has never been rotated, in which case the mirror is current and no issuer-mirror migration is admissible in the first place.
 
 **Holder mode** anchors to the holder's own `ConfidentialBalanceSpending`, decrypted with sk_H. Knowledge of sk_H both establishes key possession and decrypts the anchor, so a holder who cannot decrypt their spending balance cannot prove any claimed balance. The same three variants exist as in issuer mode, and the auditor-only variant is a separate relation rather than the issuer-mirror one re-parameterized. All three require `ConfidentialBalanceInbox` to be the canonical encrypted zero - see condition 11 of Section 3.6.3.2 - because the spending balance encodes only the spendable portion while the mirrors encode the total. Holder mode is what makes migration possible at all in the issuer key loss scenario, where the issuer cannot perform active re-encryption. See Section 3.18.
 
@@ -665,11 +662,11 @@ Two limits on what these proofs establish are worth stating. Holder-mode proofs 
 
 ### 3.7. Transaction: `ConfidentialMPTHolderKeyUpdate`
 
-Allows a holder to rotate their ElGamal key (rotation mode), authorize key replacement after key loss (recovery mode), or revoke a pending recovery authorization (cancel mode). Mode is selected by transaction flag.
+Allows a holder to rotate their ElGamal key (rotation mode), record a replacement key after key loss (recovery mode), or revoke a pending recovery authorization (cancel mode). Mode is selected by transaction flag.
 
 - **Voluntary key rotation** (`tfHolderKeyRotation`): Holder decrypts `ConfidentialBalanceSpending` and `ConfidentialBalanceInbox`, re-encrypts both under pk_H', and submits a single AND-composed proof covering the spending balance and possession of the new key. Atomic - no issuer involvement. The holder may optionally run `ConfidentialMPTMergeInbox` before rotating, so that `ConfidentialBalanceInbox` is `EncZero` under pk_H' and publicly verifiable as such. This costs an extra transaction.
-- **Key loss recovery authorization** (`tfHolderKeyRecovery`): Holder registers pk_H' as `RecoveryKey` on `MPToken`, consenting to issuer-completed recovery via `ConfidentialMPTRecoverBalance`.
-- **Recovery cancellation** (`tfCancelRecovery`): Holder clears a pending `RecoveryKey` from their `MPToken`, revoking their consent to issuer-completed recovery. No cryptographic proof is required; the holder's signing key signature is sufficient authorization to cancel their own pending authorization.
+- **Key loss recovery authorization** (`tfHolderKeyRecovery`): Holder registers pk_H' as `RecoveryKey` on `MPToken`. The balances stay encrypted under the old key.
+- **Recovery cancellation** (`tfCancelRecovery`): Holder clears a pending `RecoveryKey` from their `MPToken`. No cryptographic proof is required; the holder's signing key signature is sufficient authorization to cancel their own pending authorization.
 
 #### 3.7.1. Fields
 
@@ -689,7 +686,7 @@ Allows a holder to rotate their ElGamal key (rotation mode), authorize key repla
 | Flag Name             | Hex Value    | Decimal Value | Description                                                                                                                          |
 | :-------------------- | :----------- | :------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
 | `tfHolderKeyRotation` | `0x00010000` | 65536         | Rotation mode: re-encrypt the spending and inbox balances under the new key in this transaction, revoking any pending `RecoveryKey`. |
-| `tfHolderKeyRecovery` | `0x00020000` | 131072        | Recovery mode: register the new key as `sfRecoveryKey` for issuer-completed recovery.                                                |
+| `tfHolderKeyRecovery` | `0x00020000` | 131072        | Recovery mode: register the new key as `sfRecoveryKey`.                                                                              |
 | `tfCancelRecovery`    | `0x00040000` | 262144        | Cancel mode: clear a pending `RecoveryKey` from the holder's `MPToken`.                                                              |
 
 Exactly one of the three flags must be set.
@@ -807,83 +804,9 @@ The possession statement is what separates this proof from the mirror migrations
 
 **Recovery mode** establishes possession of the secret key for the `HolderEncryptionKey` being registered as `RecoveryKey`. No balance is read, re-encrypted, or referenced, which is why recovery mode leaves every balance field unchanged (Section 3.7.5). The recovery proof is 64 bytes.
 
-### 3.8. Transaction: `ConfidentialMPTRecoverBalance`
+### 3.8. Completion of Holder Key Recovery
 
-Completes holder key loss recovery. The issuer re-encrypts the holder's balance under the authorized `RecoveryKey` and submits a compact Chaum-Pedersen equality proof. The transaction is rejected unless `RecoveryKey` is present - the issuer cannot act without prior holder authorization.
-
-#### 3.8.1. Fields
-
-| Field Name                    | Required? | JSON Type | Internal Type | Default Value                   | Description                                                                                                                                 |
-| :---------------------------- | :-------- | :-------- | :------------ | :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| `TransactionType`             | Yes       | `string`  | `UINT16`      | `ConfidentialMPTRecoverBalance` | `ConfidentialMPTRecoverBalance`.                                                                                                            |
-| `Account`                     | Yes       | `string`  | `ACCOUNTID`   | N/A                             | The issuer account.                                                                                                                         |
-| `MPTokenIssuanceID`           | Yes       | `string`  | `UINT192`     | N/A                             | The unique identifier of the MPT issuance.                                                                                                  |
-| `Holder`                      | Yes       | `string`  | `ACCOUNTID`   | N/A                             | The holder account being recovered.                                                                                                         |
-| `ConfidentialBalanceSpending` | Yes       | `string`  | `BLOB`        | N/A                             | A 66-byte ElGamal ciphertext: the holder's total confidential balance re-encrypted under `RecoveryKey`. Becomes the new spending balance.   |
-| `ZKProof`                     | Yes       | `string`  | `BLOB`        | N/A                             | Compact Chaum-Pedersen equality proof that `ConfidentialBalanceSpending` encrypts the same value as the on-ledger `IssuerEncryptedBalance`. |
-
-**Note on** `ConfidentialBalanceInbox`: After recovery, `ConfidentialBalanceInbox` is reset to `EncZero`(pk_H'). No value is lost. The issuer mirror `IssuerEncryptedBalance` always reflects the holder's total confidential balance b = b_s + b_in - guaranteed by XLS-0096's equality proof invariant on every transaction ([XLS-0096 §5.4](../XLS-0096-confidential-mpt/README.md#54-confidential-balance-consistency)). When the issuer completes `ConfidentialMPTRecoverBalance`, they decrypt the mirror to get the full b and re-encrypt it entirely into `ConfidentialBalanceSpending` under pk_H'. The inbox is reset to zero because the full balance - including what was in the inbox - is now consolidated into spending.
-
-Additionally, any incoming confidential transfers that arrived in the inbox during the recovery window (between the holder's Step 1 authorization and the issuer's Step 2 completion) are also captured - incoming sends update `IssuerEncryptedBalance` homomorphically, so the issuer mirror at Step 2 already reflects those transfers. The holder effectively receives a free merge as part of recovery.
-
-#### 3.8.2. Transaction Fee
-
-**Fee Structure:** Custom
-
-The minimum fee is the standard transaction fee plus 9 times the base fee, the same as the XLS-0096 confidential transactions ([XLS-0096 §3.6.3](../XLS-0096-confidential-mpt/README.md#363-transaction-fee)). For a single-signed transaction, this is 10 times the base fee.
-
-#### 3.8.3. Failure Conditions
-
-##### 3.8.3.1. Data Verification
-
-1. Either the `ConfidentialMPTKeyRotation` or the `ConfidentialTransfer` amendment is not enabled. (`temDISABLED`)
-2. Account is not the issuer of `MPTokenIssuanceID`. (`temMALFORMED`)
-3. Account is the same as Holder. (`temMALFORMED`)
-4. `ConfidentialBalanceSpending` has an invalid length or represents an invalid elliptic curve point. (`temBAD_CIPHERTEXT`)
-5. `ZKProof` is absent or its length is not exactly the expected compact Chaum-Pedersen equality proof size. (128 bytes - see Section 3.20) (`temMALFORMED`)
-
-##### 3.8.3.2. Protocol-Level Failures
-
-1. The specified Holder account does not exist. (`tecNO_TARGET`)
-2. The `MPTokenIssuance` or the holder's `MPToken` object does not exist. (`tecOBJECT_NOT_FOUND`)
-3. The issuance does not have the `lsfMPTCanHoldConfidentialBalance` flag set. (`tecNO_PERMISSION`)
-4. The holder's `MPToken` has no pending `RecoveryKey` - holder has not authorized recovery. (`tecNO_PERMISSION`)
-5. `IssuerEncryptedBalance` is absent or `IssuerKeyMirrorEpoch` does not equal `IssuerKeyEpoch`; the issuer must first migrate the issuer mirror via `ConfidentialMPTMirrorUpdate` before recovery can proceed. (`tecNO_PERMISSION`)
-6. `ZKProof` fails the compact Chaum-Pedersen equality verification against `IssuerEncryptedBalance` and `RecoveryKey`. (`tecBAD_PROOF`)
-
-#### 3.8.4. State Changes
-
-**On Success (`tesSUCCESS`):**
-
-1. `HolderEncryptionKey` on `MPToken` ← `RecoveryKey`
-2. `ConfidentialBalanceSpending` on `MPToken` ← new ciphertext
-3. `ConfidentialBalanceInbox` on `MPToken` ← `EncZero` (canonical encryption of zero under pk_H')
-4. `ConfidentialBalanceVersion` on `MPToken` ← `ConfidentialBalanceVersion` + 1
-5. `RecoveryKey` on `MPToken` ← cleared (field removed)
-6. `IssuerEncryptedBalance` and `AuditorEncryptedBalance` unchanged
-
-#### 3.8.5. Example JSON
-
-```json
-{
-  "TransactionType": "ConfidentialMPTRecoverBalance",
-  "Account": "r3bmF74WayREhyVYaqbu7GqLKvqZvUF3k6",
-  "MPTokenIssuanceID": "00000001535C6F8EB511F5D966A1B0725DF92EBF27514FAB",
-  "Holder": "rBhhEdrpUzAZWtxFqamiVNGsP8GE3JBLCo",
-  "ConfidentialBalanceSpending": "0293EA37017312909DE272BF936EA29F851AE67330B5F9000AFAF66330E14E764A03BBB9A73E35E3A44C558A3A64112599FF426AB685D18DBC12BC8375BD18E06075",
-  "ZKProof": "0AA6F14C69C794E6639AFA63C6B6002C7147D4F608BE22837E0EA2D625221761D1F1F5CD087F2000B769581C4883238F2904A3E5A11835B84AE307B8F3B91B5DCA712F4A7C80F57A8359ACA2F85C7715AE048A8B82F00D73F6694233F5B69EAF79A67D0235CA74DC022CD7612CBD71D5CFE42B4082565DDC471D7C27961E805D",
-  "Fee": "100",
-  "Sequence": 45
-}
-```
-
-#### 3.8.6. Proof Constructions
-
-The proof establishes that the submitted `ConfidentialBalanceSpending` encrypts under the holder's `RecoveryKey` the same value the holder's `IssuerEncryptedBalance` encrypts under the issuance's `IssuerEncryptionKey`. It is bound to the transaction by the context hash of Section 3.2.8.
-
-The anchor is the issuer mirror, decrypted with the issuer secret key. That is what lets the issuer reconstruct a balance for a holder who can no longer read their own, and it is also why recovery cannot proceed without the issuer: no other party can decrypt that ciphertext. Condition 5 of Section 3.8.3.2 requires the mirror to be at the current issuer key epoch, so the anchor is always under the registered `IssuerEncryptionKey` and no historical key resolution arises here. An issuer holding a stale mirror migrates it with `ConfidentialMPTMirrorUpdate` first.
-
-The proof covers the spending balance only. The inbox is not proved because it is not reconstructed: the issuer mirror already encodes the holder's total balance, so writing that total into spending and setting the inbox to the canonical encrypted zero (Section 3.8.4) preserves the holder's balance without double counting. The proof is 128 bytes.
+This amendment defines no transaction that completes holder key loss recovery. `ConfidentialMPTHolderKeyUpdate` in recovery mode (Section 3.7) records `RecoveryKey` and leaves `HolderEncryptionKey` and every balance unchanged. A transaction that re-encrypts the balances under `RecoveryKey` is not part of this amendment. Until such a transaction exists, a holder who lost sk_H cannot regain access to the confidential balances. The holder can cancel the request (cancel mode) or replace it by rotating the key, which needs sk_H.
 
 ### 3.9. Transaction: `ConfidentialMPTConvert`
 
@@ -999,7 +922,7 @@ No changes from XLS-0096.
 
 ### 3.12. Transaction: `ConfidentialMPTClawback`
 
-`ConfidentialMPTClawback` is defined in [XLS-0096 §3.10](../XLS-0096-confidential-mpt/README.md#310-transaction-confidentialmptclawback). This amendment adds no mirror-staleness precondition. The key against which the clawback proof is verified is resolved from the holder's mirror rather than the currently registered key, and both mirror epochs are rewritten on success.
+`ConfidentialMPTClawback` is defined in [XLS-0096 §3.10](../XLS-0096-confidential-mpt/README.md#310-transaction-confidentialmptclawback). This amendment adds no failure code and no mirror epoch check. The proof is verified against the currently registered `IssuerEncryptionKey`, so the holder's issuer mirror must be current. The issuer mirror and any existing auditor mirror are reset on success.
 
 #### 3.12.1. Fields
 
@@ -1019,7 +942,7 @@ This amendment introduces no new data-verification (`tem`) failures.
 
 This amendment introduces no new protocol-level (`tec`) failures.
 
-Clawback is not blocked by a stale issuer mirror, nor by an auditor mirror that is stale or absent. An `IssuerEncryptedBalance` must still be present, as item 7 of [XLS-0096 §3.10.4.2](../XLS-0096-confidential-mpt/README.md#31042-protocol-level-failures) requires, since the proof has no anchor without it. The clawback proof is verified against the key that mirror is encrypted under, resolved as in Section 3.6.6 rather than taken from the transaction, so a holder who is any number of epochs behind can still be clawed back. Producing the clawed-back amount requires decrypting that mirror, so the issuer needs the secret key for the resolved key, not for the currently registered one; Section 6.9 covers historical key retention and Section 3.18 the issuer key loss case. Whichever mirrors were stale or absent are repaired by the state changes below.
+Clawback checks no mirror epoch. An `IssuerEncryptedBalance` must be present, as item 7 of [XLS-0096 §3.10.4.2](../XLS-0096-confidential-mpt/README.md#31042-protocol-level-failures) requires. The clawback proof is verified against the currently registered `IssuerEncryptionKey` and that ciphertext. If the issuer mirror is stale, it is encrypted under an older key, the proof does not verify, and the transaction fails with `tecBAD_PROOF`. The issuer must first migrate the holder with `ConfidentialMPTMirrorUpdate` (Section 3.6), which needs the secret key for the holder's epoch (Section 6.9), or the holder must self-migrate. A stale or absent auditor mirror does not block clawback.
 
 #### 3.12.4. State Changes
 
@@ -1028,12 +951,8 @@ Clawback is not blocked by a stale issuer mirror, nor by an auditor mirror that 
 All state changes specified in [XLS-0096 §3.10.5](../XLS-0096-confidential-mpt/README.md#3105-state-changes) apply unchanged. This amendment adds the following:
 
 - `IssuerEncryptedBalance` ← canonical encrypted zero under the currently registered `IssuerEncryptionKey`, `IssuerKeyMirrorEpoch` ← `IssuerKeyEpoch`, and `IssuerMirrorEncryptionKey` ← `IssuerEncryptionKey`. As elsewhere, an epoch of 0 is omitted from ledger storage rather than written explicitly, and the recorded key is omitted with it.
-- When the issuance has a registered `AuditorEncryptionKey`, `AuditorEncryptedBalance` ← canonical encrypted zero under that key, creating the field if the holder did not previously have an auditor mirror, and `AuditorKeyMirrorEpoch` ← `AuditorKeyEpoch` under the same epoch 0 omission convention. Clawback rebuilds the mirrors from a canonical zero rather than combining into them, so it can write one under the registered auditor key whatever state the holder was in. A holder whose confidential balance predates the auditor key registration therefore leaves clawback with an auditor mirror rather than still needing `ConfidentialMPTMirrorUpdate` to obtain one. When the issuance has no auditor key, no auditor mirror is written, since none is required.
-- Because the mirrors it writes are encryptions of zero under the current keys, a clawed-back holder is left current on every mirror the issuance requires, even if the issuer mirror was stale and the auditor mirror stale or absent beforehand. No `ConfidentialMPTMirrorUpdate` is required afterwards.
-
-#### 3.12.5. Example JSON
-
-No changes from XLS-0096.
+- When the holder has an `AuditorEncryptedBalance`, it ← canonical encrypted zero under the currently registered `AuditorEncryptionKey`, and `AuditorKeyMirrorEpoch` ← `AuditorKeyEpoch` under the same epoch 0 omission convention. A stale auditor mirror becomes current. A holder with no auditor mirror is left without one, so a holder whose confidential balance predates the auditor key registration still needs `ConfidentialMPTMirrorUpdate` to obtain one.
+- Because the issuer mirror it writes is an encryption of zero under the current key, a clawed-back holder has a current issuer mirror, and a current auditor mirror if the holder had one.
 
 ### 3.13. Permission: `ConfidentialMPTMirrorUpdate`
 
@@ -1065,19 +984,9 @@ Grants the ability to submit `ConfidentialMPTMirrorUpdate` on behalf of the gran
 
 94, derived from transaction type 93. The value is reserved but can never be granted: a `DelegateSet` that names it fails with `temMALFORMED` ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)).
 
-### 3.15. Permission: `ConfidentialMPTRecoverBalance`
+### 3.15. Permission: Recovery Completion
 
-#### 3.15.1. Permission Description
-
-Grants the ability to submit `ConfidentialMPTRecoverBalance` on behalf of the issuer, completing a recovery the holder has already authorized. Delegation is safe here because the delegate does not choose the destination key: the transaction is rejected unless `RecoveryKey` is already present on the holder's `MPToken` (Section 3.8.3), and only the holder can set that field. The worst a delegate can do is complete an authorized recovery, or decline to.
-
-#### 3.15.2. Transaction Types Affected
-
-`ConfidentialMPTRecoverBalance`
-
-#### 3.15.3. Permission Value
-
-95, derived from transaction type 94.
+This amendment defines no permission for recovery completion, because it defines no transaction that completes recovery (Section 3.8).
 
 ### 3.16. Permission: `MPTokenIssuanceSet`
 
@@ -1105,7 +1014,7 @@ The issuer has irrecoverably lost sk_I. They can no longer decrypt any holder's 
 
 #### 3.18.2. Impact
 
-- Clawback authority is lost for all holders. The clawback ZKP is verified against the key each holder's mirror is encrypted under, and every mirror is encrypted under the lost pk_I, so the issuer cannot produce a proof for any of them. Registering a new pk_I' does not help, because it does not change what the existing mirrors are encrypted under, and without sk_I the issuer cannot perform `ConfidentialMPTMirrorUpdate` to migrate them either. Authority returns only as holders self-migrate their mirrors under pk_I'.
+- Clawback authority is lost for all holders. The clawback proof is verified against the currently registered issuer key, and every existing issuer mirror is encrypted under the lost pk_I. Registering a new pk_I' makes those mirrors stale, so a clawback fails with `tecBAD_PROOF`, and without sk_I the issuer cannot perform `ConfidentialMPTMirrorUpdate` to migrate them. Authority returns only as holders self-migrate their mirrors under pk_I'.
 - Active re-encryption of issuer mirrors is impossible because the issuer cannot decrypt old issuer mirrors without sk_I. Auditor mirror re-encryption is also blocked until each holder self-migrates the issuer mirror under pk_I'; after that migration, the issuer can decrypt the reconstructed issuer mirror with sk_I' and use it to re-encrypt that holder's auditor mirror.
 - Auditor key rotation is blocked - the issuer re-encrypts auditor mirrors via the issuer mirror, which they can no longer decrypt.
 
@@ -1135,7 +1044,7 @@ Issuer key loss creates an asymmetric situation analogous to holder key loss - t
 - Issuer is passive for issuer mirrors - only the holder can act
 - Holders know b from decrypting `ConfidentialBalanceSpending` via sk_H and re-encrypt it under the new pk_I' using the cross-key equality proof (Section 3.6.6)
 
-This is a one-step process per holder - unlike holder key loss recovery which requires two steps (holder authorizes, issuer completes). Here the holder acts alone with no issuer involvement needed for their mirror.
+This is a one-step process per holder - unlike holder key loss recovery, which this amendment cannot complete (Section 3.8). Here the holder acts alone with no issuer involvement needed for their mirror.
 
 **How it works**:
 
@@ -1151,7 +1060,7 @@ This is a one-step process per holder - unlike holder key loss recovery which re
 
 #### 3.18.5. Counterparty Dependency and Recovery Limitations
 
-Holder key recovery is not unilateral. It requires an active issuer that retains `sk_I` and completes `ConfidentialMPTRecoverBalance`. If the issuer is inactive or unavailable, a holder's pending key recovery cannot complete even after `RecoveryKey` has been registered.
+Holder key recovery cannot complete on-chain in this amendment, because no transaction re-encrypts the balances under `RecoveryKey` (Section 3.8).
 
 Issuer key-loss recovery is likewise not unilateral. It requires an active holder that retains `sk_H` and self-migrates the issuer mirror. If the issuer loses `sk_I` while a holder is inactive or unavailable, that holder's issuer mirror cannot be reconstructed and the issuer's clawback authority over that holder remains suspended. The protocol provides no on-chain fallback without participation from a party that can decrypt an equivalent mirror.
 
@@ -1165,11 +1074,11 @@ Each `ConfidentialMPTMirrorUpdate` carries a new mirror ciphertext (66 bytes) an
 
 #### 3.19.2. Issuer Recovery Request Detection
 
-After a holder submits `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRecovery`, `RecoveryKey` is set on their `MPToken`. The issuer needs to detect this to submit `ConfidentialMPTRecoverBalance` promptly. Two complementary mechanisms are recommended:
+After a holder submits `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRecovery`, `RecoveryKey` is set on their `MPToken`. An issuer that wants to know about recovery requests can use two complementary mechanisms:
 
 **Option 1: Real-time WebSocket subscription**
 
-The issuer subscribes to the XRPL WebSocket API and listens for `ConfidentialMPTHolderKeyUpdate` transactions with `tfHolderKeyRecovery` flag set. When one arrives, the issuer is notified in real-time and can immediately prepare and submit `ConfidentialMPTRecoverBalance`.
+The issuer subscribes to the XRPL WebSocket API and listens for `ConfidentialMPTHolderKeyUpdate` transactions with `tfHolderKeyRecovery` flag set. When one arrives, the issuer is notified in real-time.
 
 **Option 2: Periodic Clio query (catch-up mechanism)**
 
@@ -1185,7 +1094,7 @@ As a reliability backstop for missed WebSocket events (e.g. connection drops), t
 
 For each returned `mptoken_index`, the issuer retrieves the corresponding `MPToken` ledger entry and checks whether `RecoveryKey` is present.
 
-**Recommended approach**: Both mechanisms together. Option 1 provides real-time processing of recovery requests; Option 2 provides periodic catch-up for events missed during WebSocket downtime. The polling interval for Option 2 can be tuned based on the issuer's SLA for recovery completion.
+**Recommended approach**: Both mechanisms together. Option 1 provides real-time notice of recovery requests; Option 2 provides periodic catch-up for events missed during WebSocket downtime.
 
 **No API changes required**. Both mechanisms use existing XRPL and Clio infrastructure exactly as it is today. This is purely an operational implementation concern for issuers.
 
@@ -1204,7 +1113,6 @@ The table below lists the zero-knowledge proof carried by each transaction.
 | `ConfidentialMPTMirrorUpdate`    | Holder self-migration, both mirrors   | AND-composed Chaum-Pedersen plaintext equality with shared randomness, anchored on the spending balance                                   | 128 bytes |
 | `ConfidentialMPTHolderKeyUpdate` | Rotation                              | AND-composed Chaum-Pedersen plaintext equality over the spending balance and the inbox, with a Schnorr proof of possession of the new key | 224 bytes |
 | `ConfidentialMPTHolderKeyUpdate` | Recovery                              | Schnorr proof of possession                                                                                                               | 64 bytes  |
-| `ConfidentialMPTRecoverBalance`  |                                       | Chaum-Pedersen cross-key plaintext equality, anchored on the issuer mirror                                                                | 128 bytes |
 
 ## 4. Rationale
 
@@ -1222,9 +1130,9 @@ Migrating a holder from an older epoch requires the key of that epoch, so an iss
 
 `ConfidentialMPTMirrorUpdate` migrates a single holder, and the issuer traverses the holders list off-chain. A single on-ledger bulk migration was rejected because it would require unbounded computational work without reducing the payload size—the issuer must still provide a fresh ciphertext and equality proof for every holder. Additionally, per-holder transactions offer better fault isolation, preventing a single failure from reverting the entire migration list.
 
-### 4.4. Issuer On-Chain Involvement in Holder Key Loss Recovery
+### 4.4. Holder Key Loss Recovery Is Not Completed
 
-A holder who has lost sk_H can no longer decrypt their own balances, so the only ciphertext left to anchor a proof on is the issuer mirror, and proving against it requires sk_I. Learning b in plaintext does not substitute for that, and it does not matter who supplies b off-chain, so the issuer cannot simply disclose the balance and let the holder act alone. Recovery therefore completes on-chain through `ConfidentialMPTRecoverBalance`.
+A holder who has lost sk_H can no longer decrypt their own balances, so the only ciphertext left to anchor a proof on is the issuer mirror, and proving against it requires sk_I. Recovery would therefore need an issuer transaction. This amendment records the holder's new key with `tfHolderKeyRecovery` and defines no completion transaction (Section 3.8).
 
 A holder who still holds sk_H needs none of this: holder self-migration anchors on their own spending balance and never touches sk_I (Section 3.6.6).
 
@@ -1238,21 +1146,19 @@ A holder who still holds sk_H needs none of this: holder self-migration anchors 
 
 `ConfidentialMPTConvert`, `ConfidentialMPTSend` and `ConfidentialMPTConvertBack` reject a stale mirror during preclaim, before running proof verification. The proof check alone is insufficient because it validates ciphertexts against issuance keys without taking the holder's on-ledger mirror as input, meaning a stale mirror passes verification just like a current one. If applied, the transaction would homomorphically add a delta encrypted under the current key to a mirror encrypted under an older key, producing a corrupted ciphertext that no key can decrypt. Downstream invariant checks will not catch this because they only verify balance conservation and field consistency, not ciphertext validity. Checking the epoch early also short-circuits heavy elliptic curve operations on invalid transactions.
 
-### 4.7. Clawback Unblocked on a Stale Mirror
+### 4.7. Clawback Requires a Current Issuer Mirror
 
-Clawback succeeds against a holder whose mirrors are stale or whose auditor mirror is missing, provided its proof is built against the key the stale mirror is encrypted under. Blocking it would only add a step, since the issuer would migrate the holder first and then claw back, and clawback rewrites both mirrors as canonical encrypted zero under the current keys, so the holder ends up current either way.
-
-What clawback depends on is not a current mirror but the secret key for the epoch the mirror sits at, which the issuer needs to decrypt it and produce the proof. An issuer that retained that key claws back directly. An issuer that discarded it can neither claw back nor migrate that holder, and the mirror has to be migrated by the holder first, after which it sits under the currently registered key and clawback works again (Section 6.9). Section 3.2.6.2 covers why a stale mirror is no obstacle mechanically.
+Clawback checks no mirror epoch. It verifies its proof against the currently registered issuer key, so a holder whose issuer mirror is stale fails with `tecBAD_PROOF`. The issuer migrates the holder first with `ConfidentialMPTMirrorUpdate`, which needs the secret key for the epoch the mirror sits at (Section 6.9), or the holder self-migrates. A stale or absent auditor mirror does not matter, because clawback does not read it.
 
 ### 4.8. Anchor Keys Stored Rather Than Submitted
 
-Rotation overwrites `IssuerEncryptionKey` in place, so the key a stale mirror is encrypted under is no longer on the ledger, and both issuer-mode migration and clawback need that key to verify their proof. Carrying it in the transaction is not viable because it would let the submitter choose the public key its own proof is checked against, which defeats the verification. Keeping a full key history on the issuance would grow without bound, and keeping only the epoch 0 key is insufficient, since a mirror can sit at epoch 3 while the issuance has reached epoch 5. `IssuerMirrorEncryptionKey` on each `MPToken` therefore records the key that holder's mirror is actually encrypted under and is rewritten whenever the mirror is, which is one field per holder and always exact. `InitialIssuerEncryptionKey` on the `MPTokenIssuance` covers the remaining case, a mirror not rewritten since this amendment activated and so carrying no per-holder stamp, where reading the absent stamp as epoch 0 requires the epoch 0 key to still be recoverable.
+Rotation overwrites `IssuerEncryptionKey` in place, so the key a stale mirror is encrypted under is no longer on the ledger, and issuer-mode migration needs that key to verify its proof. Carrying it in the transaction is not viable because it would let the submitter choose the public key its own proof is checked against, which defeats the verification. Keeping a full key history on the issuance would grow without bound, and keeping only the epoch 0 key is insufficient, since a mirror can sit at epoch 3 while the issuance has reached epoch 5. `IssuerMirrorEncryptionKey` on each `MPToken` therefore records the key that holder's mirror is actually encrypted under and is rewritten whenever the mirror is, which is one field per holder and always exact. `InitialIssuerEncryptionKey` on the `MPTokenIssuance` covers the remaining case, a mirror not rewritten since this amendment activated and so carrying no per-holder stamp, where reading the absent stamp as epoch 0 requires the epoch 0 key to still be recoverable.
 
 ### 4.9. In-flight Proofs Left to Fail
 
 A rotation replaces the holder's encryption key and re-encrypts both balances under it, so any in-flight transaction built against the old key or the old balances fails once the rotation lands, and the rotation itself fails if the holder's state changes first. The holder cannot avoid this by waiting for their own transactions to clear, because an incoming transfer changes their inbox, and the rotation proof covers the inbox too.
 
-The protocol does not try to prevent it. The rejected transaction costs a fee and has to be rebuilt and resubmitted, and nothing else happens: no funds move and no field is left half updated. Clawback keeps working throughout, because it reads the issuer mirror rather than the holder's balances.
+The protocol does not try to prevent it. The rejected transaction costs a fee and has to be rebuilt and resubmitted, and nothing else happens: no funds move and no field is left half updated. Clawback does not read the holder's balances, so a holder's activity does not invalidate it.
 
 ### 4.10. No Rotation Cooldown
 
@@ -1262,7 +1168,7 @@ Key rotation is deliberately unconstrained by rate limits, even though a malicio
 
 All new fields and transaction types are gated on the `ConfidentialMPTKeyRotation` amendment. Every new field is optional and an epoch of 0 is omitted from storage, so existing `MPTokenIssuance` and `MPToken` objects are unchanged and no state migration is required.
 
-No transaction that is valid under the current rules becomes invalid when the amendment activates. The staleness failures added to three of the existing confidential transactions (Sections 3.9 through 3.11) cannot trigger on pre-amendment state, because rotation is impossible before activation and every mirror is therefore current. `ConfidentialMPTClawback` gains no staleness failure at all (Section 3.2.6.2).
+No transaction that is valid under the current rules becomes invalid when the amendment activates. The staleness failures added to three of the existing confidential transactions (Sections 3.9 through 3.11) cannot trigger on pre-amendment state, because rotation is impossible before activation and every mirror is therefore current. `ConfidentialMPTClawback` gains no mirror epoch check, and every mirror is current before the first rotation (Section 3.2.6.2).
 
 Two changes are visible to existing clients:
 
@@ -1295,29 +1201,29 @@ Neither rotation carries a proof of possession, matching XLS-0096 when these key
 
 ### 6.5. `ConfidentialBalanceVersion` Increments
 
-A transaction increments a holder's `ConfidentialBalanceVersion` when it changes that holder's existing `ConfidentialBalanceSpending`, and leaves it alone otherwise. Of the transactions this amendment introduces, `ConfidentialMPTHolderKeyUpdate` in rotation mode and `ConfidentialMPTRecoverBalance` increment it, because both rewrite the spending balance; `ConfidentialMPTMirrorUpdate` and the recovery and cancel modes of `ConfidentialMPTHolderKeyUpdate` do not, because they rewrite mirrors or recovery state and leave the holder's own balances untouched.
+A transaction increments a holder's `ConfidentialBalanceVersion` when it changes that holder's existing `ConfidentialBalanceSpending`, and leaves it alone otherwise. Of the transactions this amendment introduces, `ConfidentialMPTHolderKeyUpdate` in rotation mode increments it, because it rewrites the spending balance; `ConfidentialMPTMirrorUpdate` and the recovery and cancel modes of `ConfidentialMPTHolderKeyUpdate` do not, because they rewrite mirrors or recovery state and leave the holder's own balances untouched.
 
 The counter exists to stop proof replay. Without it, a holder could bring their spending balance back to a ciphertext it held earlier, and an old proof would verify a second time. Rotation invalidates any in-flight `ConfidentialMPTSend` proof; Section 4.9 covers why that is left to fail.
 
-### 6.6. Two-Step Recovery Authorization
+### 6.6. Recovery Key Registration
 
-The holder's authorization (`tfHolderKeyRecovery`) is signed by the holder's XRPL signing key. `ConfidentialMPTRecoverBalance` is rejected unless `RecoveryKey` is present. The issuer cannot act unilaterally.
+The holder's registration (`tfHolderKeyRecovery`) is signed by the holder's XRPL signing key. Only the holder can set `RecoveryKey`.
 
 A successful rotation clears `RecoveryKey`, because rotation proves what the recovery request denies: the prover decrypted the holder's own balances with sk_H, so the key was not lost. This also gives a holder whose XRPL signing key is compromised a remedy the attacker cannot match, since cancelling a recovery needs only that signing key while rotating needs sk_H as well.
 
-### 6.7. `RecoveryKey` Liveness Concern
+### 6.7. `RecoveryKey` Has No Completion Path
 
-If the issuer never completes recovery, the holder remains locked out indefinitely. The protocol defines no automatic expiry for `RecoveryKey` - forcing expiry would penalize a holder already in a degraded state without any ledger health benefit. Per XLS-0096, clawback burns tokens rather than returning them - this is not a viable workaround.
+No transaction in this amendment consumes `RecoveryKey`, so a holder who lost sk_H stays locked out of the confidential balances. The protocol defines no automatic expiry for `RecoveryKey`. Per XLS-0096, clawback burns tokens rather than returning them - this is not a viable workaround.
 
 ### 6.8. Issuer Key Loss and Clawback Authority
 
-The clawback ZKP is verified against the key the holder's issuer mirror is encrypted under, resolved from ledger state and not selectable by the caller. Rotation therefore does not by itself suspend clawback: an unmigrated holder can still be clawed back, provided the issuer retained the secret key for that holder's epoch (Section 6.9). What suspends clawback is losing a secret key, which suspends it for every holder whose mirror is encrypted under that key. Loss of sk_I is the extreme case and reaches all holders at once, since without sk_I the issuer can neither prove against the existing mirrors nor migrate them; authority is restored progressively as holders self-migrate under pk_I'. Discarding a superseded key has the same effect, bounded to the holders left at that epoch.
+The clawback proof is verified against the currently registered issuer key. Rotation therefore suspends clawback for every holder whose issuer mirror is stale, until the issuer migrates the holder or the holder self-migrates. Migrating needs the secret key for the holder's epoch (Section 6.9). Losing a secret key suspends clawback for every holder whose mirror is encrypted under that key. Loss of sk_I is the extreme case and reaches all holders at once, since without sk_I the issuer cannot migrate the existing mirrors; authority is restored progressively as holders self-migrate under pk_I'. Discarding a superseded key has the same effect, bounded to the holders left at that epoch.
 
 ### 6.9. Successive Rotations and Historical Issuer-Key Retention
 
 The protocol does not enforce a global gate preventing successive rotations before migration is complete. Per-transaction mirror checks enforce correctness at the point of use for each individual holder, regardless of how many epochs behind they are. The recommended practice is to update every holder after each rotation, which confines the retention question below to a single key.
 
-Historical issuer secret-key retention is optional and depends on the issuer's migration strategy. If the issuer intends to actively migrate, or to retain clawback authority over, any holder whose `IssuerEncryptedBalance` remains encrypted under an older issuer key, the issuer MUST retain the corresponding historical secret key until those holder mirrors have been migrated. Both operations decrypt the mirror as it sits on the ledger, so both are gated on the key of the holder's epoch rather than the currently registered one.
+Historical issuer secret-key retention is optional and depends on the issuer's migration strategy. If the issuer intends to actively migrate, or to retain clawback authority over, any holder whose `IssuerEncryptedBalance` remains encrypted under an older issuer key, the issuer MUST retain the corresponding historical secret key until those holder mirrors have been migrated. Migration decrypts the mirror as it sits on the ledger, so it is gated on the key of the holder's epoch rather than the currently registered one. Clawback needs a current mirror, so it follows migration.
 
 Once an issuance-wide holder traversal confirms that no issuer mirror remains at the corresponding epoch, the historical secret key is no longer required and may be destroyed. An issuer may instead destroy the old secret key earlier and rely on the remaining holders to self-migrate using `sk_H`. Doing so does not affect ledger correctness, but permanently removes the issuer-driven migration path for those holders and, until they self-migrate, the issuer's clawback authority over them.
 
@@ -1373,7 +1279,7 @@ The keys are cryptographically independent - no derivation path exists from one 
 
 ### B.2: What happens if I lose my ElGamal key?
 
-You cannot decrypt or spend your confidential balances, but your XRPL signing key is unaffected. Submit `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRecovery` to register a new key, then wait for the issuer to complete recovery. This directly addresses [XLS-0096 Appendix A.6](../XLS-0096-confidential-mpt/README.md#a6-what-happens-if-a-holder-loses-their-elgamal-private-key).
+You cannot decrypt or spend your confidential balances, but your XRPL signing key is unaffected. Submit `ConfidentialMPTHolderKeyUpdate` with `tfHolderKeyRecovery` to register a new key. This amendment defines no transaction that completes the recovery, so the balances stay locked. See Section 3.8. This relates to [XLS-0096 Appendix A.6](../XLS-0096-confidential-mpt/README.md#a6-what-happens-if-a-holder-loses-their-elgamal-private-key).
 
 ### B.3: Can I rotate my key while I have pending confidential sends?
 
@@ -1381,11 +1287,11 @@ Yes, but one of the two will be rejected and has to be rebuilt and resubmitted. 
 
 ### B.4: What happens to my inbox balance during key loss recovery?
 
-It is reset to canonical encrypted zero. Any value in the inbox is consolidated into the spending balance via the issuer mirror. No value is lost.
+Nothing changes. Recovery mode leaves the spending and inbox balances as they are.
 
 ### B.5: Can the issuer rotate my key without my consent?
 
-No. `ConfidentialMPTRecoverBalance` is rejected if `RecoveryKey` is not set on your `MPToken`. The issuer cannot act without your prior on-chain authorization.
+No. Only the holder can set `RecoveryKey`, and no issuer transaction changes `HolderEncryptionKey`.
 
 ### B.6: How long does bulk mirror re-encryption take at scale?
 
