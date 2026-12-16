@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/147
   requires: XLS-20
   created: 2023-11-21
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # NFTokenMintOffer
@@ -33,8 +33,6 @@ NFTokenMintOffer is expected to significantly improve the experience of NFT proj
 ### 2.1. Amendments
 
 - `NFTokenMintOffer`: the base amendment. It enables the behavior in this specification. [XLS-20.5](../XLS-0020-non-fungible-tokens/20.5-nftoken-mint-offer/README.md) lists the XLS-20 sections that it changes.
-- `fixPreviousTxnID`, as described in [XLS-52.1](./52.1-fix-previous-txn-id/README.md):
-  - adds `PreviousTxnID` and `PreviousTxnLgrSeq` to each `DirectoryNode` page that the transaction creates or modifies, including the pages of the owner directory of `Account` and of the sell offer directory of the new NFT.
 - `fixEnforceNFTokenTrustlineV2`, as described in [XLS-52.2](./52.2-fix-enforce-nftoken-trustline-v2/README.md):
   - `NFTokenMint` with an offer checks that `Account` is authorized to hold the IOU of the `Amount`.
 - `fixCleanup3_4_0`, as described in [XLS-52.3](./52.3-fix-cleanup-3_4_0/README.md):
@@ -120,7 +118,7 @@ The XLS-20 reserve check ([XLS-20 §3.4.4.2](../XLS-0020-non-fungible-tokens/REA
 1. In an extended `NFTokenMint` transaction, an `NFTokenOffer` is created when `Amount` field is specified.
 2. Since NFToken issuers can only create a sell offer for their NFToken, the `NFTokenOffer` created in an `NFTokenMint` transaction always has the `lsfSellNFToken` flag. Its `Owner` is `Account`, which owns the new NFT. Its `NFTokenID` is the ID of the new NFT. It has the `Amount` of the transaction, and the `Destination` and `Expiration` of the transaction if they are present.
 3. The ID of the offer is computed from `Account` and the `Sequence` (or `TicketSequence`) of the transaction, as for `NFTokenCreateOffer`.
-4. The offer is added to the owner directory of `Account` and to the sell offer directory of the new NFT. The transaction creates the sell offer directory. The `Flags` of the sell offer directory is `lsfNFTokenSellOffers` (`0x00000002`), and its `NFTokenID` is the ID of the new NFT. The `OwnerNode` and `NFTokenOfferNode` fields of the offer hold the directory pages.
+4. The offer is added to the owner directory of `Account` and to the sell offer directory of the new NFT. The transaction creates the sell offer directory. The `Flags` of the sell offer directory is `lsfNFTokenSellOffers` (`0x00000002`), and its `NFTokenID` is the ID of the new NFT. The `OwnerNode` and `NFTokenOfferNode` fields of the offer hold the directory pages. With `fixPreviousTxnID`, which is older than `NFTokenMintOffer`, each page that this step creates or modifies, including the root page and the former last page, has `PreviousTxnID` and `PreviousTxnLgrSeq`; see [XLS-20.2](../XLS-0020-non-fungible-tokens/20.2-fix-previous-txn-id/README.md).
 5. If the transaction creates an offer, the owner count of `Account` increases by one for the offer. If the mint creates an `NFTokenPage`, the owner count increases by one more. The `NFTokenPage` and `NFTokenOffer` reserves do not change, but an `NFTokenMint` transaction can add up to 2 owner reserves (NFTokenPage, NFTokenOffer).
 
 #### 3.1.5. Metadata Fields
