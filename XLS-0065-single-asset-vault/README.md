@@ -263,7 +263,7 @@ The pseudo-account rules of [XLS-64](../XLS-0064-pseudo-account/README.md) apply
 
 #### 3.1.10. Vault Shares
 
-Shares represent the portion of the Vault assets a depositor owns. Vault Owners set the currency code of the share and whether the token is transferable during the vault's creation. These two values are immutable. The share is represented by a [Multi-Purpose Token](../XLS-0033-multi-purpose-tokens/README.md). The MPT is issued by the vault's pseudo-account.
+Shares represent the portion of the Vault assets a depositor owns. Vault Owners set the currency code of the share and whether the token is transferable during the vault's creation. These two values are immutable. The share is represented by a [Multi-Purpose Token](../XLS-0033-multi-purpose-tokens/README.md). The MPT is issued by the vault's pseudo-account. The changes that `SingleAssetVault` makes to MPTs are in [XLS-33.3](../XLS-0033-multi-purpose-tokens/33.3-single-asset-vault/README.md).
 
 ##### 3.1.10.1. `Scale`
 
@@ -588,7 +588,7 @@ The sums in check 17 must be computed without 32-bit overflow.
 6. `LendingProtocolV1_1`: `VaultKind` is `ClosedEnded` and `SubscriptionDate` is not strictly after the parent ledger close time. (`tecEXPIRED`)
 7. `LendingProtocolV1_1`: `VaultKind` is `ClosedEnded` and `RedemptionDate` is not strictly after the parent ledger close time. (`tecEXPIRED`)
 8. `LendingProtocolV1_2`: When the new Vault will have `LEVersion` 2, `AssetsMaximum` is not exactly representable on the Vault's base grid ([XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md)). (`tecPRECISION_LOSS`)
-9. The owner directory of the Vault Owner cannot take another entry. (`tecDIR_FULL`)
+9. The owner directory of the Vault Owner cannot take another entry (the old page limit applies only before `fixDirectoryLimit`). (`tecDIR_FULL`)
 10. The Vault Owner's balance before the fee does not cover the reserve for the new objects (§3.1.5). (`tecINSUFFICIENT_RESERVE`)
 
 #### 3.2.5. State Changes
@@ -1001,7 +1001,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
       2. For an `MPT`. (`tecLOCKED`)
 15. The computed share amount for the withdrawal is zero. (`tecPRECISION_LOSS`)
 16. `LendingProtocolV1_2`: On a Vault with `LEVersion` 2, the withdrawal redeems every outstanding share while `Vault.AssetsDeployed` is non-zero ([XLS-65.7.1](./65.7-lending-protocol-v1_2/65.7.1-fixed-precision.md)). (`tecHAS_OBLIGATIONS`)
-17. `fixCleanup3_4_0`: The withdrawal would move shares while moving no assets: a non-zero $\Delta_{asset}$ that leaves the stored `Vault.AssetsTotal` unchanged at its precision, or that rounds down to zero at the posterior `Vault.AssetsTotal` scale, as described in [XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md). A fixed-share withdrawal is exempt when $\Gamma_{asset}$ is zero, that is `Vault.AssetsTotal == Vault.LossUnrealized`, or `Vault.AssetsTotal == 0` when the sole-shareholder waiver applies. It may redeem shares for zero assets. (`tecPRECISION_LOSS`)
+17. `fixCleanup3_4_0`: The withdrawal would move shares while moving no assets: a non-zero $\Delta_{asset}$ that leaves the stored `Vault.AssetsTotal` unchanged at its precision, or that rounds down to zero at the posterior `Vault.AssetsTotal` scale, as described in [XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md). A fixed-share withdrawal is exempt when $\Gamma_{asset}$ is zero: `Vault.AssetsTotal == Vault.LossUnrealized` without the sole-shareholder waiver, or `Vault.AssetsTotal == 0` with it. It may redeem shares for zero assets. (`tecPRECISION_LOSS`)
 18. There is insufficient liquidity to fill the request:
     1. The submitter holds fewer shares than $\Delta_{share}$. (`tecINSUFFICIENT_FUNDS`)
     2. `Vault.AssetsAvailable` is less than the computed $\Delta_{asset}$. (`tecINSUFFICIENT_FUNDS`)

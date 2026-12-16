@@ -1,17 +1,17 @@
 <pre>
   xls: 65.8
-  title: MPT Integration into DEX
-  description: Adds Multi-Purpose Token (MPT) support for XRPL DEX
-  implementation: https://github.com/XRPLF/rippled/pull/5285
+  title: MPTokensV2 Vault Changes
+  description: Rules that the MPTokensV2 amendment applies to Vault shares
+  implementation: https://github.com/XRPLF/rippled/pull/5285; https://github.com/XRPLF/rippled/pull/7077; https://github.com/XRPLF/rippled/pull/7666
   author: Gregory Tsipenyuk <gtsipenyuk@ripple.com>
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
-  created: 2024-09-19
+  created: 2026-12-15
   updated: 2026-12-15
 </pre>
 
-# 65.8 MPT Integration into DEX
+# 65.8 MPTokensV2 Vault Changes
 
 ## 1. Abstract
 
