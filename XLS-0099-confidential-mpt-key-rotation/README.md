@@ -355,7 +355,7 @@ The reserves of this ledger entry do not change.
 
 #### 3.4.5. Deletion
 
-Deletion conditions are unchanged from [XLS-0096 §3.5.5](../XLS-0096-confidential-mpt/README.md#355-deletion). The holder cannot delete the `MPToken` with `MPTokenAuthorize` while the issuance's `ConfidentialOutstandingAmount` is non-zero (`tecHAS_OBLIGATIONS`). A pending `RecoveryKey` is removed with the `MPToken`.
+Deletion conditions are unchanged from [XLS-0096 §3.5.5](../XLS-0096-confidential-mpt/README.md#355-deletion). The holder cannot delete an `MPToken` that has `ConfidentialBalanceSpending` or `ConfidentialBalanceInbox` with `MPTokenAuthorize` while the `ConfidentialOutstandingAmount` of the issuance is non-zero (`tecHAS_OBLIGATIONS`). A pending `RecoveryKey` is removed with the `MPToken`.
 
 #### 3.4.6. Freeze/Lock
 
