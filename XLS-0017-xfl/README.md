@@ -4,7 +4,7 @@
     description: Introduces developer-friendly representation of XRPL balances.
     author: RichardAH (@RichardAH)
     category: System
-    status: Final
+    status: Draft
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/39
     created: 2021-03-19
     updated: 2026-11-30
@@ -62,7 +62,7 @@ Special case:
 
 Any XFL with a negative enclosing sign bit is `invalid`. This _DOES NOT_ refer to the internal sign bit inside the XFL format. It is definitely possible to have a negative value represented in an XFL, however these always exist with a _POSITIVE_ enclosing sign bit.
 
-Invalid (negative enclosing sign bit) XFL values are reserved for propagation of error codes. If an invalid XFL is passed to an XFL processing function (for example `float_multiply`) it too should return an invalid XFL.
+Invalid (negative enclosing sign bit) XFL values are reserved for propagation of error codes. If an invalid XFL is passed to a function that returns an XFL (for example `float_multiply`), the function should return an invalid XFL. A function that does not return an XFL (for example `get_exponent`, `get_mantissa`, `is_negative` or `to_string`) can signal an error by throwing.
 
 ### 3.2. Examples
 
