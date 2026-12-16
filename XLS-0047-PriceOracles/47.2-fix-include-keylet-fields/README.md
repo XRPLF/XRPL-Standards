@@ -51,4 +51,4 @@ The same amendment adds the fields of the object ID to other ledger entries that
 
 ## 5. Security Considerations
 
-The value of the field is the same value that the object ID uses, so the field adds no new data. Because the object ID includes `OracleDocumentID`, the transaction can only set the correct value.
+The field makes `OracleDocumentID` readable from the object. Transactions and requests that name the object already show the value, so the field reveals no new data. An object that no `OracleSet` changed after the amendment does not have the field. Because the object ID includes `OracleDocumentID`, the transaction can only set the correct value.

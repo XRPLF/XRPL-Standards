@@ -29,7 +29,7 @@ A blockchain oracle is a system or service that acts as a bridge between a block
 - `fixIncludeKeyletFields`, as described in [XLS-47.2](./47.2-fix-include-keylet-fields/README.md):
   - `OracleSet` stores `OracleDocumentID` on the `PriceOracle` object when it creates or updates the object
 - `Sponsor` ([XLS-68](../XLS-0068-sponsored-fees-and-reserves/README.md)), as described in [XLS-47.3](./47.3-sponsor/README.md):
-  - a sponsor can pay the fee of `OracleSet` and `OracleDelete`, but cannot carry the reserve of a `PriceOracle` object
+  - a sponsor can pay the fee of `OracleSet` and `OracleDelete`, but cannot carry the reserve of a `PriceOracle` object; fee sponsorship is not for an inner transaction of a `Batch`
 
 Other amendments change these transactions through rules that apply to many transaction types. Their specifications hold the rules:
 
@@ -113,7 +113,7 @@ The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object an
 | Field Name        | Constant | Required    | Internal Type | Default Value | Description                                                                                                                                                                                                                                                                  |
 | ----------------- | -------- | ----------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LedgerEntryType   | Yes      | Yes         | UINT16        | `0x0080`      | Identifies the type of ledger object. The value is `0x0080` (`Oracle`).                                                                                                                                                                                                      |
-| Flags             | No       | Yes         | UINT32        | `0`           | No flags are defined for this object. The value is always `0`.                                                                                                                                                                                                               |
+| Flags             | Yes      | Yes         | UINT32        | `0`           | No flags are defined for this object. The value is always `0`.                                                                                                                                                                                                               |
 | Owner             | Yes      | Yes         | ACCOUNT       | N/A           | The account that owns this object and has the update and delete privileges. It is recommended that this account has an associated [`signer list`](https://xrpl.org/set-up-multi-signing.html).                                                                               |
 | OracleDocumentID  | Yes      | Conditional | UINT32        | N/A           | The Oracle Document ID of this object. Required if `OracleSet` created or updated the object with `fixIncludeKeyletFields` enabled; see [XLS-47.2](./47.2-fix-include-keylet-fields/README.md). An object that no `OracleSet` changed after that amendment does not have it. |
 | Provider          | Yes      | Yes         | BLOB          | N/A           | Identifies an Oracle Provider. It can be URI or any data, for instance `chainlink`. It is 1 to 256 bytes.                                                                                                                                                                    |
@@ -234,7 +234,7 @@ A `PriceData` object that does not have `BaseAsset` or `QuoteAsset`, that has an
 
 #### 3.3.2. Transaction Fee
 
-The standard transaction fee applies, except that an inner transaction of a `Batch` has a `Fee` of `"0"` (see [XLS-56 §2.2.1.1](../XLS-0056-batch/README.md#2211-rawtransactions)).
+The standard transaction fee applies, except that an inner transaction of a `Batch` has a `Fee` of `"0"` (see [XLS-56 §2.2.1.1](../XLS-0056-batch/README.md#2211-rawtransactions)). With `Sponsor`, each signer in `SponsorSignature.Signers` adds one base fee to the minimum `Fee` ([XLS-68 §3.6.2](../XLS-0068-sponsored-fees-and-reserves/README.md#362-transaction-fee)).
 
 #### 3.3.3. Failure Conditions
 
@@ -252,7 +252,9 @@ Checks 1 and 2 are the common checks of every transaction, in that order. Checks
 
 ##### 3.3.3.2. Protocol-Level Failures
 
-These checks are in this order. Some of them return a `tem` code, but they are done with the ledger state, after the `LastUpdateTime` checks.
+The common checks of every transaction run first, in this order: sequence number or ticket, `LastLedgerSequence` and `AccountTxnID`, sponsor, delegate permission, signature and authorization, fee. A failure in these checks is the result of the transaction. For example, an `OracleSet` with a past `Sequence` and a `LastUpdateTime` outside the window returns `tefPAST_SEQ`, not `tecINVALID_UPDATE_TIME`.
+
+The checks below are in this order. Some of them return a `tem` code, but they are done with the ledger state, after the `LastUpdateTime` checks.
 
 1. The `Account` account does not exist. (`terNO_ACCOUNT`)
 2. `LastUpdateTime` is less than 946,684,800 (the start of the XRPL epoch, 2000-01-01 00:00 UTC, in Unix time). (`tecINVALID_UPDATE_TIME`)
@@ -335,7 +337,7 @@ We define a new transaction **OracleDelete** for deleting an Oracle instance.
 
 #### 3.4.2. Transaction Fee
 
-The standard transaction fee applies, except that an inner transaction of a `Batch` has a `Fee` of `"0"` (see [XLS-56 §2.2.1.1](../XLS-0056-batch/README.md#2211-rawtransactions)).
+The standard transaction fee applies, except that an inner transaction of a `Batch` has a `Fee` of `"0"` (see [XLS-56 §2.2.1.1](../XLS-0056-batch/README.md#2211-rawtransactions)). With `Sponsor`, each signer in `SponsorSignature.Signers` adds one base fee to the minimum `Fee` ([XLS-68 §3.6.2](../XLS-0068-sponsored-fees-and-reserves/README.md#362-transaction-fee)).
 
 #### 3.4.3. Failure Conditions
 
@@ -347,6 +349,8 @@ The standard transaction fee applies, except that an inner transaction of a `Bat
 `OracleDelete` has no other checks before it reads the ledger.
 
 ##### 3.4.3.2. Protocol-Level Failures
+
+The common checks of every transaction run first, in this order: sequence number or ticket, `LastLedgerSequence` and `AccountTxnID`, sponsor, delegate permission, signature and authorization, fee. A failure in these checks is the result of the transaction.
 
 1. The `Account` account doesn't exist. (`terNO_ACCOUNT`)
 2. Object with the Oracle Object ID doesn't exist. (`tecNO_ENTRY`)
@@ -374,11 +378,11 @@ An Oracle object can be retrieved with the `ledger_entry` API call by specifying
 
 #### 3.5.1. Request Fields
 
-| Field Name                | Required    | JSON Type        | Description                                                                                                                   |
-| ------------------------- | ----------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| oracle                    | Yes         | object or string | Identifies the Oracle object by `account` and `oracle_document_id`, or by its object ID as a 64-character hexadecimal string. |
-| oracle.account            | Conditional | string           | The Oracle's account. Required if `oracle` is an object.                                                                      |
-| oracle.oracle_document_id | Conditional | number or string | A unique identifier of the Price Oracle for the given Account. Required if `oracle` is an object.                             |
+| Field Name                | Required    | JSON Type        | Description                                                                                                                                                                                          |
+| ------------------------- | ----------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| oracle                    | Yes         | object or string | Identifies the Oracle object by `account` and `oracle_document_id`, or by its object ID as a 64-character hexadecimal string. The string `"0"` is accepted as a zero ID and returns `entryNotFound`. |
+| oracle.account            | Conditional | string           | The Oracle's account. Required if `oracle` is an object.                                                                                                                                             |
+| oracle.oracle_document_id | Conditional | number or string | A unique identifier of the Price Oracle for the given Account. Required if `oracle` is an object.                                                                                                    |
 
 #### 3.5.2. Response Fields
 
@@ -388,12 +392,12 @@ The common `ledger_entry` response fields apply. `index` is the object ID, and `
 
 The common `ledger_entry` checks run first: the request has more than one ledger entry selector (`invalidParams`), or the ledger is not found (the common ledger lookup errors). Then:
 
-1. `oracle` is not an object, and is not a 256-bit hexadecimal string. (`malformedRequest`)
+1. `oracle` is not an object, and is not a 256-bit hexadecimal string. The string `"0"` is accepted as a zero ID (see check 6). (`malformedRequest`)
 2. `oracle.account` is missing or `null`. (`malformedRequest`)
 3. `oracle.account` is not `null` and is not a valid, nonzero account address. (`malformedAccount`)
 4. `oracle.oracle_document_id` is missing or `null`. (`malformedRequest`)
 5. `oracle.oracle_document_id` is not `null` and is not an unsigned 32-bit integer or a string that holds one. (`malformedDocumentID`)
-6. The object does not exist, or the object ID is zero. (`entryNotFound`)
+6. The object does not exist, or the object ID is zero (for example, `oracle` is `"0"`). (`entryNotFound`)
 7. The object at the given ID is not a `PriceOracle`. (`unexpectedLedgerType`)
 
 #### 3.5.4. Example Request
@@ -485,7 +489,7 @@ The price data to aggregate is selected based on specific criteria:
 2. If the object has a `PriceData` with the `base_asset`/`quote_asset` pair and an `AssetPrice`, that price and the object's `LastUpdateTime` are added to the data set.
 3. If not, the server reads the metadata of up to three transactions in the `PreviousTxnID` chain of the object, starting with the transaction in the object's `PreviousTxnID`. For each transaction, it examines the object fields after that transaction (`FinalFields`, or `NewFields` for the transaction that created the object). The first version that has the pair with an `AssetPrice` adds its price and `LastUpdateTime`. The search stops after the version that created the object, or if a transaction or ledger is not available on the server. If the object's `PreviousTxnID` transaction created the object, there is no earlier version to examine.
    A `PriceData` matches if the text form of its `BaseAsset` and `QuoteAsset` is equal to `base_asset` and `quote_asset`. The text form is the JSON output of the `CURRENCY` type ([§3.1.2](#312-json-representation)): `XRP`, a 3-character code, `1`, or 40 uppercase hexadecimal characters. Thus a request value that is valid but is not in the text form matches no `PriceData`, for example `"0"`, a lowercase hexadecimal value, or the 40-character hexadecimal form of a standard code.
-4. Each oracle adds at most one price to the data set. Each price is `AssetPrice` × 10<sup>-`Scale`</sup> (an omitted `Scale` is 0). The server holds the price as an IOU amount with a 16-digit mantissa, so an `AssetPrice` with more than 16 significant digits loses precision. An `AssetPrice` of 2<sup>63</sup> or more gives a negative price in this RPC.
+4. Each oracle adds at most one price to the data set. Each price is `AssetPrice` × 10<sup>-`Scale`</sup> (an omitted `Scale` is 0). The server holds the price as an IOU amount with a 16-digit mantissa, so an `AssetPrice` with more than 16 significant digits loses precision. The server first reads an `AssetPrice` of 2<sup>63</sup> or more as a signed 64-bit integer (`AssetPrice` − 2<sup>64</sup>), then applies `Scale`. For example, the largest `AssetPrice`, 2<sup>64</sup> − 1, gives a price of −1 × 10<sup>-`Scale`</sup>. The 16-digit rounding applies to the signed value.
 5. If `time_threshold` is greater than 0, let _latest_ be the most recent `LastUpdateTime` in the data set. Prices with a `LastUpdateTime` less than _latest_ - `time_threshold` are removed. If `time_threshold` is not less than _latest_, no prices are removed.
 
 ##### 3.6.1.3. Statistics
@@ -622,7 +626,7 @@ The 10 oracles each have an XRP/USD `PriceData` with `Scale` 1. Their `AssetPric
 - **`CURRENCY` type.** `BaseAsset` and `QuoteAsset` must hold XRP, standard currency codes, and other identifiers such as a CUSIP code. The 160-bit currency code layout of `AMOUNT` and `ISSUE` can hold all of these, so the new type uses the same layout and JSON form. A `PriceData` object does not identify an issuer, because a price applies to an asset, not to one issued token.
 - **Integer price and scale.** `AssetPrice` is an unsigned 64-bit integer and `Scale` is a power of 10. Thus the stored price has no rounding, and the price that the provider sends is the price that is stored.
 - **Outdated prices.** An update removes `AssetPrice` and `Scale` from each token pair that the transaction does not include. The token pair stays in the object, but a reader can see that the object has no current price for it. `get_aggregate_price` then uses the most recent price from the earlier versions of the object, if it can find one.
-- **Bounded `LastUpdateTime`.** `LastUpdateTime` must be within 300 seconds of the ledger close time, and each update must have a greater `LastUpdateTime` than the object. Thus the time in the object is close to the time that the ledger includes the update, and a provider cannot replace a price with an older one.
+- **Bounded `LastUpdateTime`.** `LastUpdateTime` must be within 300 seconds of the ledger close time, and each update must have a greater `LastUpdateTime` than the object. Thus the time in the object is close to the ledger time of the update and never decreases. The ledger does not check when the provider observed the price.
 - **Aggregation in an RPC.** The aggregate statistics are calculated by `get_aggregate_price`, not on the ledger. Different applications need different statistics, trim values, and time thresholds, and an RPC does not add transaction cost or ledger state. A client that needs a different method can read the objects with `ledger_entry`.
 
 ## 5. Security Considerations
@@ -648,4 +652,4 @@ Before the transaction can be submitted to create a new `PriceOracle` instance, 
 
 - [XLS-47.1](./47.1-fix-price-oracle-order/README.md): `fixPriceOracleOrder` (rippled 3.0.0). A new `PriceOracle` stores its `PriceDataSeries` sorted by token pair.
 - [XLS-47.2](./47.2-fix-include-keylet-fields/README.md): `fixIncludeKeyletFields` (rippled 3.0.0). `PriceOracle` stores `OracleDocumentID`.
-- [XLS-47.3](./47.3-sponsor/README.md): `Sponsor` (rippled 3.3.0). Fee sponsorship for the Oracle transactions; no reserve sponsorship.
+- [XLS-47.3](./47.3-sponsor/README.md): `Sponsor` (rippled 3.3.0). Fee sponsorship for the Oracle transactions; no reserve sponsorship. Not for inner `Batch` transactions.
