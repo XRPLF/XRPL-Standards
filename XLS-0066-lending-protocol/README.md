@@ -156,6 +156,7 @@ These rules apply to all nine Lending Protocol transactions:
 - The transactions are not delegable. A transaction with a `Delegate` field fails with `temINVALID` (or with `temDISABLED` if `PermissionDelegationV1_1` is not enabled).
 - Before `LendingProtocolV1_2`, a `Batch` that contains one of these transactions as an inner transaction fails with `temINVALID_INNER_BATCH`. See [XLS-66.7.3](./66.7-lending-protocol-v1_2/66.7.3-lending-transactions-in-batch.md).
 - A flag that the transaction does not define, other than the universal flags, fails with `temINVALID_FLAG`.
+- <a id="mpt-domain-authorization"></a>MPT `DomainID` authorization: for an MPT whose `MPTokenIssuance` has a `DomainID`, an account with valid credentials for the domain is authorized, even if its `MPToken` lacks `lsfMPTAuthorized`. A strong authorization check still requires an `MPToken` (`tecNO_AUTH`). A weak authorization check with no `MPToken` and no valid credentials for the domain returns the result of the domain check.
 
 ### 3.1. Ledger Entry: `LoanBroker`
 
@@ -235,7 +236,7 @@ The `LoanBroker` _pseudo-account_ can be frozen or locked by the asset Issuer. T
 
 **Freeze on the _pseudo-account_:**
 
-- Prevents withdrawing First-Loss Capital (`LoanBrokerCoverWithdraw` fails).
+- Prevents withdrawing First-Loss Capital (`LoanBrokerCoverWithdraw` fails). With `fixCleanup3_3_0`, a withdrawal to the issuer is not prevented. Before it, a withdrawal to the issuer also fails (`tecINSUFFICIENT_FUNDS`).
 - Does **not** prevent existing Loans from being paid. Borrower payments flow directly to the Vault _pseudo-account_ and do not require the LoanBroker _pseudo-account_ to send funds.
 - Does **not** prevent the LoanBroker from creating new Loans. The principal goes from the Vault _pseudo-account_ to the Borrower directly.
 - Before `fixCleanup3_3_0`: Does **not** prevent depositing additional First-Loss Capital (`LoanBrokerCoverDeposit` succeeds as long as the _pseudo-account_ is not deep frozen).
@@ -257,7 +258,7 @@ The `LoanBroker` _pseudo-account_ can be frozen or locked by the asset Issuer. T
 
 **Global Freeze:**
 
-- Prevents all Loan creation, Loan payments, and First-Loss Capital deposits/withdrawals for the affected asset, except a First-Loss Capital withdrawal to the issuer.
+- Prevents all Loan creation, Loan payments, and First-Loss Capital deposits/withdrawals for the affected asset, With `fixCleanup3_3_0`, except a First-Loss Capital withdrawal to the issuer. Before it, a withdrawal to the issuer also fails (`tecINSUFFICIENT_FUNDS`).
 
 #### 3.1.8. Invariants
 
@@ -877,7 +878,7 @@ This transaction uses the standard transaction fee.
      1. For IOUs. (`tecFROZEN`)
      2. For MPTs. (`tecLOCKED`)
    - `fixCleanup3_3_0`: Replaced; see [XLS-66.3](./66.3-fix-cleanup-3_3_0/README.md).
-7. The submitting account is not authorized for the asset. The `Issuer` is always authorized and needs no holding.
+7. The submitting account is not authorized for the asset. The `Issuer` is always authorized and needs no holding. See the MPT `DomainID` rule in [§3](#mpt-domain-authorization).
    1. For IOUs, the submitter has no trust line to the `Issuer` (`tecNO_LINE`), or the `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
    2. For MPTs, the submitter has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
 8. - Before `fixCleanup3_2_0`: The check does not apply.
@@ -963,7 +964,7 @@ This transaction uses the standard transaction fee.
 6. If `Destination` is a third party, the destination account does not exist on the ledger. (`tecNO_DST`)
 7. If `Destination` is a third party, the destination account requires a destination tag (`lsfRequireDestTag`) and no `DestinationTag` is provided. (`tecDST_TAG_NEEDED`)
 8. If `Destination` is a third party, the destination account has deposit authorization (`lsfDepositAuth`) enabled and no preauthorization exists for the submitter. (`tecNO_PERMISSION`)
-9. The destination account is not authorized for the asset. For a third-party destination, the check requires a holding (strong authorization). For a withdrawal to the submitter, a missing trust line passes unless the `Issuer` requires authorization (weak authorization). The `Issuer` is always authorized and needs no holding.
+9. The destination account is not authorized for the asset. For a third-party destination, the check requires a holding (strong authorization). For a withdrawal to the submitter, a missing trust line passes unless the `Issuer` requires authorization (weak authorization). The `Issuer` is always authorized and needs no holding. See the MPT `DomainID` rule in [§3](#mpt-domain-authorization).
    1. For IOUs, a third-party destination has no trust line, or the `Issuer` requires authorization and the destination has no trust line (`tecNO_LINE`). The `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
    2. For MPTs, a third-party destination has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is missing or not authorized. (`tecNO_AUTH`)
 10. - Before `fixCleanup3_3_0`: The broker _pseudo-account_ is frozen for the asset (unless sending to the `Issuer`).
@@ -1295,10 +1296,10 @@ The checks run in this order: 1 to 5, 25 to 27, then 6 to 12. The checks applied
     - Before `fixCleanup3_2_0`: The product is rounded up and not rounded to the asset precision.
     - `fixCleanup3_2_0`: The product is rounded up to the precision of the Vault. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 21. After the Borrower's `OwnerCount` is increased by 1, the Borrower's balance is less than its reserve. If the Borrower is the submitter, the balance before the transaction fee is used. (`tecINSUFFICIENT_RESERVE`)
-22. The Borrower's holding of the asset cannot be created (for example `tecNO_LINE_INSUF_RESERVE` or `tecINSUFFICIENT_RESERVE`), or the Borrower is not authorized for the asset after the holding is created. The `Issuer` is always authorized and needs no holding.
+22. The Borrower's holding of the asset cannot be created (for example `tecNO_LINE_INSUF_RESERVE` or `tecINSUFFICIENT_RESERVE`), or the Borrower is not authorized for the asset after the holding is created. The `Issuer` is always authorized and needs no holding. See the MPT `DomainID` rule in [§3](#mpt-domain-authorization).
     1. For IOUs, the `Issuer` requires authorization and the trust line is not authorized. (`tecNO_AUTH`)
     2. For MPTs, the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
-23. `LoanOriginationFee` is not zero and the holding of the `LoanBroker.Owner` cannot be created, or the `LoanBroker.Owner` is not authorized for the asset. The authorization check runs also if `LoanOriginationFee` is zero. The `Issuer` is always authorized and needs no holding.
+23. `LoanOriginationFee` is not zero and the holding of the `LoanBroker.Owner` cannot be created, or the `LoanBroker.Owner` is not authorized for the asset. The authorization check runs also if `LoanOriginationFee` is zero. The `Issuer` is always authorized and needs no holding. See the MPT `DomainID` rule in [§3](#mpt-domain-authorization).
     1. For IOUs, the `LoanBroker.Owner` has no trust line (`tecNO_LINE`), or the `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
     2. For MPTs, the `LoanBroker.Owner` has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
 24. The `LoanBroker.LoanSequence` has reached its maximum value. (`tecMAX_SEQUENCE_REACHED`)
@@ -1643,7 +1644,7 @@ The transaction fee depends on the number of periodic payments the `Amount` can 
 7. The Vault _pseudo-account_ is deep frozen for the asset.
    1. For IOUs. (`tecFROZEN`)
    2. For MPTs. (`tecLOCKED`)
-8. The Borrower is not authorized for the asset. The `Issuer` is always authorized and needs no holding.
+8. The Borrower is not authorized for the asset. The `Issuer` is always authorized and needs no holding. See the MPT `DomainID` rule in [§3](#mpt-domain-authorization).
    1. For IOUs, the `Issuer` requires authorization and the Borrower has no trust line (`tecNO_LINE`) or its trust line is not authorized (`tecNO_AUTH`).
    2. For MPTs, the Borrower has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
 9. The Borrower has insufficient funds to pay `Amount`. A frozen or unauthorized balance counts as zero. (`tecINSUFFICIENT_FUNDS`)
@@ -2311,7 +2312,7 @@ For example:
 - If a loan is denominated in an asset that only supports whole numbers (like an MPT) and the calculated `Loan.PeriodicPayment` is `10.12345`, the borrower is expected to pay `11`.
 - If a loan is denominated in a USD IOU with two decimal places of precision and the `Loan.PeriodicPayment` is `25.54321`, the borrower is expected to pay `25.55`.
 
-The amount due for one period is the principal, interest and management fee that `compute_payment_due` returns, plus the service fee. This is at most the rounded-up periodic payment plus the service fee.
+The amount due for one period is the principal, interest and management fee that `compute_payment_due` returns, plus the service fee. For a payment that is not the final payment, this is at most the rounded-up periodic payment plus the service fee. The final payment charges all remaining balances, plus the service fee.
 
 Each payment consists of four components:
 
@@ -2395,7 +2396,7 @@ Otherwise:
   periodicPayment = TotalValueOutstanding (the sum of all remaining balances)
 ```
 
-Example (integer-only MPT, illustrative): a Loan has `TotalValueOutstanding` = 11 MPT and 6 payments remaining. The periodic payment is 1.8 MPT, so each payment charges 2 MPT (rounded up). After 5 payments, 10 MPT is paid and 1 MPT remains. The 6th payment is the final payment and charges the remaining 1 MPT, which clears the Loan. Without the override, the 6th payment would charge 2 MPT for a balance of 1 MPT.
+Example (integer-only MPT, illustrative): a Loan has `TotalValueOutstanding` = 11 MPT, 6 payments remaining and zero interest. The periodic payment is 1.8 MPT and the rounded periodic payment is 2 MPT. The payments charge 1, 2, 2, 2, 2 and 2 MPT, because each charge is the difference between the outstanding balance and the rounded target balance. The 6th payment is the final payment and charges the remaining 2 MPT, which clears the Loan.
 
 `LoanSet` rejects a Loan whose rounded periodic payment cannot complete the Loan in exactly `PaymentTotal` payments (check 18 of [§3.8.5.2](#3852-protocol-level-failures)). For example, a total value of 11 MPT over 10 payments needs 2 MPT per payment, which completes the Loan in 6 payments, so `LoanSet` fails with `tecPRECISION_LOSS`.
 
