@@ -221,10 +221,8 @@ We extend the `AMMWithdraw` with the following failure conditions, where `MPToke
 3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`. Can withdraw another asset.
 4. `MPTLock` flag is set on `MPToken`, fail for holder with `tecLOCKED`. Can withdraw another asset.
 5. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`. Can withdraw another asset.
-6. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT, fail with `tecNO_PERMISSION`. Can withdraw another asset.
-7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
-8. `Asset`, `Asset2`, `Amount`, or `Amount2` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_MPT`.
-9. After the withdrawal, a pool balance or the `LPTokenBalance` is zero and another one is not zero, fail with `tecAMM_BALANCE`. For a withdrawal of one asset, only the balance of that asset and the `LPTokenBalance` are compared.
+6. `Asset`, `Asset2`, `Amount`, or `Amount2` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_MPT`.
+7. After the withdrawal, a pool balance or the `LPTokenBalance` is zero and another one is not zero, fail with `tecAMM_BALANCE`. For a withdrawal of one asset, only the balance of that asset and the `LPTokenBalance` are compared.
 
 #### 2.4.4. State Changes
 
@@ -389,9 +387,8 @@ We extend the `CheckCreate` with the following failure conditions, where `MPToke
 2. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`.
 3. `MPTLock` flag is set on `MPTokenIssuance`, fail for issuer and holder with `tecLOCKED`.
 4. `MPTLock` flag is set on `MPToken`, fail for holder as source and destination with `tecLOCKED`.
-5. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
-6. `MPTCanTransfer` flag is not set and neither the source nor the destination is the issuer of MPT, fail with `tecNO_AUTH`.
-7. `SendMax` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
+5. `MPTCanTransfer` flag is not set and neither the source nor the destination is the issuer of MPT, fail with `tecNO_AUTH`.
+6. `SendMax` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
 
 #### 2.7.4. State Changes
 
@@ -432,16 +429,15 @@ The fee for this transaction does not change.
 We extend the `CheckCash` with the following failure conditions, where `MPTokenIssuance` refers to the ledger object defining the specific MPT type identified in the transaction's `Amount` or `DeliverMin` fields; `MPToken` refers to the ledger object representing the specific MPT balance of the account executing the transaction (if that account is not the issuer); and flags refer to those set on the `MPTokenIssuance` object unless explicitly stated as being set on the individual `MPToken` object:
 
 1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`. A `Check` that doesn't exist fails with `tecNO_ENTRY`.
-2. The source is not the issuer of MPT and has no `MPToken` object, fail with `tecPATH_PARTIAL`. A destination without an `MPToken` object does not fail, unless `MPTRequireAuth` is set (see items 5 and 10).
+2. The source is not the issuer of MPT and has no `MPToken` object, fail with `tecPATH_PARTIAL`. A destination without an `MPToken` object does not fail, unless `MPTRequireAuth` is set (see items 5 and 9).
 3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecLOCKED` if the source is the issuer. Otherwise the source is a holder with no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
 4. `MPTLock` flag is set on `MPToken`, fail with `tecLOCKED` if the destination is the locked holder. If the source is the locked holder, it has no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
 5. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`.
 6. `MPTCanTransfer` flag is not set and neither the source nor the destination is the issuer of MPT, fail with `tecNO_AUTH`.
-7. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`.
-8. `Amount` or `DeliverMin` holds MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
-9. The account is not the issuer of MPT and the issuer account does not exist, fail with `tecNO_ISSUER`.
-10. The account must get a new `MPToken` and does not have the reserve for one more object, fail with `tecINSUFFICIENT_RESERVE`.
-11. `Amount` or `DeliverMin` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
+7. `Amount` or `DeliverMin` holds MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
+8. The account is not the issuer of MPT and the issuer account does not exist, fail with `tecNO_ISSUER`.
+9. The account must get a new `MPToken` and does not have the reserve for one more object, fail with `tecINSUFFICIENT_RESERVE`.
+10. `Amount` or `DeliverMin` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
 
 The check that the source has the requested funds runs before items 1 and 3 to 6 are checked for the destination. If the source has no funds, the transaction fails with `tecPATH_PARTIAL`. This includes a source that has no `MPToken` or whose `MPTokenIssuance` does not exist.
 
@@ -514,7 +510,7 @@ We extend the `OfferCreate` with the following failure conditions, where `MPToke
 1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND` for `TakerPays` and `tecUNFUNDED_OFFER` for `TakerGets`.
 2. `MPToken` object doesn't exist and the account is not the issuer of MPT, fail with `tecUNFUNDED_OFFER` for `TakerGets`.
 3. `MPTLock` flag is set on the `MPTokenIssuance` of `TakerPays` or `TakerGets`, fail with `tecLOCKED`. `MPTLock` flag is set on the `MPToken` of the account, fail with `tecUNFUNDED_OFFER` for `TakerGets` and with `tecLOCKED` for `TakerPays`.
-4. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecUNFUNDED_OFFER`.
+4. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecUNFUNDED_OFFER` for `TakerGets` and with `tecNO_AUTH` for `TakerPays`.
 5. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT. `OfferCreate` succeeds but doesn't cross other offers owned by holders. It crosses offers owned by an issuer. If `MPTCanTransfer` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
 6. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`. If `MPTCanTrade` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
 7. `TakerPays` or `TakerGets` holds MPT and `featureMPTokensV2` amendment is not enabled, fail with `temDISABLED`.
@@ -600,11 +596,11 @@ We extend the `Payment` with the following failure conditions, where `MPTokenIss
 
 1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`.
 2. `MPToken` object doesn't exist and the account is not the issuer of MPT, fail with `tecNO_AUTH`.
-3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecPATH_DRY`.
-4. `MPTLock` flag is set on `MPToken`, fail with `tecPATH_DRY`.
+3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecPATH_DRY` with `featureMPTokensV2`; without it, fail with `tecLOCKED`.
+4. `MPTLock` flag is set on `MPToken`, fail with `tecPATH_DRY` with `featureMPTokensV2`; without it, fail with `tecLOCKED`.
 5. `MPTRequireAuth` flag is set and the account is not authorized. Any transfer between unauthorized accounts fail with `tecNO_AUTH`.
-6. `MPTCanTransfer` flag is not set. Any transfer between unauthorized accounts fail with `tecPATH_PARTIAL`.
-7. `MPTCanTrade` is not set, fail with `tecPATH_DRY`.
+6. `MPTCanTransfer` flag is not set and a holder pays a holder directly, fail with `tecNO_AUTH`.
+7. `MPTCanTrade` flag is not set for an MPT of a cross-currency payment, fail with `tecNO_PERMISSION`.
 8. `featureMPTokensV2` amendment is not enabled, and `Amount` holds MPT with `Paths`, or with a `SendMax` in a different asset, fail with `temMALFORMED`. `featureMPTokensV2` amendment is not enabled, `Amount` does not hold MPT, and `SendMax` holds MPT, fail with `temMALFORMED`.
 9. A path element has the MPT type bit and also the currency or account type bit, fail with `temBAD_PATH`.
 10. A path element has the MPT type bit and an issuer that is not the issuer of the MPT, fail with `temBAD_PATH`.
@@ -619,7 +615,7 @@ We extend the `Payment` with the following failure conditions, where `MPTokenIss
 
 We do not introduce new state changes.
 
-The transfer fee of an MPT applies in an order book step, except when the MPT is the delivered asset and the destination is the issuer.
+An order book step charges the transfer fee of its input MPT when the previous step redeems, that is, when the MPT comes from a holder or from an earlier order book step. In a `Payment`, the step after an order book step charges the transfer fee of the output MPT to the sender. In offer crossing, the offer owner pays the transfer fee of the output MPT. No transfer fee applies when the MPT is the delivered asset and the destination is the issuer. An AMM does not pay a transfer fee on its output.
 
 The payment engine removes an order book offer, and does not use it, if:
 
