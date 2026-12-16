@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-12-05
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 73.2 AMMClawback Rounding and Invariants
@@ -36,7 +36,7 @@ No fields are added or removed.
 
 Changes parent [§3.3.5](../README.md#335-state-changes):
 
-- Without `Amount`, when $t$ is less than $T$: the asset amounts $A * t / T$ and $B * t / T$ are rounded down.
+- Without `Amount`, when $t$ is less than $T$: the ratio $r = t / T$ is first rounded to 16 significant digits. Then the asset amounts $A * r$ and $B * r$ are rounded down.
 - With `Amount`, without `fixAMMClawbackRounding`: the LP tokens $T * f$ and the amounts are used as calculated. They are not adjusted or scaled. With `fixAMMClawbackRounding`, the rules of [XLS-73.3](../73.3-fix-amm-clawback-rounding/README.md) apply.
 
 When the amendment is not enabled, the calculations use the default rounding.

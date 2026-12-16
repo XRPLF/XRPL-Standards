@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/212
   requires: XLS-39, XLS-30
   created: 2024-08-02
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # AMMClawback
@@ -223,7 +223,7 @@ By designating the holder account, asset, asset2 and amount, this transaction wi
 Let $A$ and $B$ be the pool balances of `Asset` and `Asset2`, $T$ the `LPTokenBalance`, and $t$ the holder's LP tokens. The withdrawal amounts are:
 
 - With `Amount` $a$: let $f = a / A$. If $T * f$ is greater than $t$, the withdrawal is the same as without `Amount`. Otherwise the withdrawal is $a$ of `Asset`, $B * f$ of `Asset2`, and $T * f$ LP tokens. The LP tokens are then adjusted so that taking them from $T$ gives an exact result. If the adjusted LP tokens are less than $T * f$, both amounts are scaled by the ratio of the adjusted to the calculated LP tokens.
-- Without `Amount`: the withdrawal redeems all $t$ LP tokens. If $t$ equals $T$, it takes all of $A$ and $B$. Otherwise it takes $A * t / T$ of `Asset` and $B * t / T$ of `Asset2`.
+- Without `Amount`: the withdrawal redeems all $t$ LP tokens. If $t$ equals $T$, it takes all of $A$ and $B$. Otherwise, with $r = t / T$ rounded to 16 significant digits, it takes $A * r$ of `Asset` and $B * r$ of `Asset2`.
 
 The amendments in [§2.4](#24-amendments) change these calculations.
 
@@ -240,7 +240,7 @@ After the withdrawal, the holder sends the `Asset` amount to the issuer, and als
 
 - The `AMMWithdraw` rule of [XLS-30 §3.3.6](../XLS-0030-automated-market-maker/README.md#336-invariants) applies. Before `fixAMMv1_3`, a broken rule does not fail the transaction ([XLS-73.2](./73.2-fix-amm-v1_3/README.md)). `fixCleanup3_3_0` adds deletion rules ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
 - A successful `AMMClawback` can delete at most one `AccountRoot`, the AMM account. A deleted AMM account has a zero balance, a zero owner count, and no entries left, and its `AMM` entry is also deleted. A broken rule fails the transaction only with `fixCleanup3_2_0`, `Sponsor`, `SingleAssetVault`, or `LendingProtocol`.
-- The frozen transfer rule of [XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants) applies. `AMMClawback` can move funds on a frozen or deep-frozen trust line, with one exception. If the line is an AMM trust line and its issuer does not have `lsfGlobalFreeze`, the transaction fails with `tecINVARIANT_FAILED` (with `DeepFreeze`). For example, this happens if the issuer of `Asset2` freezes the AMM account's trust line for `Asset2`, and `Asset2` goes to the holder. With `fixCleanup3_4_0`, the exception is removed ([XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md)).
+- The frozen transfer rule of [XLS-77 §3.1.8](../XLS-0077-deep-freeze/README.md#318-invariants) applies. `AMMClawback` can move funds on a frozen or deep-frozen trust line, with one exception. If the line is an AMM trust line, its issuer does not have `lsfGlobalFreeze`, and the funds do not move only to or from the issuer, the transaction fails with `tecINVARIANT_FAILED` (with `DeepFreeze`). For example, this happens if the issuer of `Asset2` freezes the AMM account's trust line for `Asset2`, and `Asset2` goes to the holder. With `fixCleanup3_4_0`, the exception is removed ([XLS-73.5](./73.5-fix-cleanup-3_4_0/README.md)).
 - With `fixCleanup3_3_0`, a deleted `AMM` entry has an `Account` field, and its AMM account is deleted in the same transaction ([XLS-73.4](./73.4-fix-cleanup-3_3_0/README.md)).
 
 #### 3.3.6. Example JSON
