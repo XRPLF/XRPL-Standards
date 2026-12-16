@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/229
   requires: XLS-70, XLS-80
   created: 2024-09-12
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Permissioned DEXes
@@ -176,7 +176,7 @@ A permissioned offer on the orderbook can become invalid if:
 2. The offer's owner is no longer a member of the domain. For example, the credential that allows the owner to be a member expires or is deleted. The domain owner is always a member.
 3. The offer is hybrid and does not have the `AdditionalBooks` field. `fixCleanup3_1_3` changes this rule (see [XLS-81.1](./81.1-fix-cleanup-3_1_3/README.md)).
 
-An invalid offer will be processed similarly to an unfunded offer: the payment engine does not use it, and marks it for removal. A `Payment` removes it only if the payment succeeds. An `OfferCreate` removes it if the transaction succeeds or fails with `tecKILLED` or `tecOVERSIZE`. The check does not change credentials: a transaction does not delete an expired credential when it finds an invalid offer.
+An invalid offer will be processed similarly to an unfunded offer: the payment engine does not use it, and marks it for removal. A `Payment` removes it if the payment succeeds or fails with `tecOVERSIZE`. An `OfferCreate` removes it if the transaction succeeds or fails with `tecKILLED` or `tecOVERSIZE`. The check does not change credentials: a transaction does not delete an expired credential when it finds an invalid offer.
 
 Under `PermissionedDEX`, the payment engine checks each offer that has a `DomainID` when it uses the offer, in any order book, including a hybrid offer in the open order book. `fixCleanup3_3_0` limits the check to domain order books (see [XLS-81.3](./81.3-fix-cleanup-3_3_0/README.md)). `fixCleanup3_4_0` adds a check of the offer's `DomainID` against the domain of the book (see [XLS-81.4](./81.4-fix-cleanup-3_4_0/README.md)).
 
@@ -552,7 +552,7 @@ There will also be the following in addition, if the `DomainID` is included. The
 
 These checks use the membership rules of [§3](#3-specification). They do not delete expired credentials.
 
-If an offer owner in the domain order book is no longer a member of the domain, the payment engine does not use the offer (see [§3.1.6](#316-deletion)). If no other liquidity is available, the payment fails with the result that the payment engine gives for a dry path, for example `tecPATH_DRY` or `tecPATH_PARTIAL`. A failed payment does not remove the offer.
+If an offer owner in the domain order book is no longer a member of the domain, the payment engine does not use the offer (see [§3.1.6](#316-deletion)). If no other liquidity is available, the payment fails with the result that the payment engine gives for a dry path, for example `tecPATH_DRY` or `tecPATH_PARTIAL`. A failed payment does not remove the offer, unless it fails with `tecOVERSIZE` (see [§3.1.6](#316-deletion)).
 
 #### 3.4.4. State Changes
 
@@ -775,7 +775,7 @@ The existing failure conditions of `ripple_path_find` continue to exist. In addi
 
 The response format does not change. `alternatives` holds only paths whose order book steps use the order books of the domain.
 
-The `sign` and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. For a `Payment` in `tx_json`, `sign`, `sign_for`, `submit`, and `submit_multisigned` fail with `domainMalformed` if `DomainID` is not a 64-character hex string. `sign_for` and `submit_multisigned` do not support `build_path` (`invalidParams`).
+The `sign` and `submit` methods with `build_path` also use the `DomainID` of `tx_json` to find paths. For a `Payment` in `tx_json`, `sign`, `sign_for`, `submit`, and `submit_multisigned` fail with `domainMalformed` if `DomainID` is not a 64-character hex string. The string `"0"` is accepted and selects the zero domain, which has no offers. `sign_for` and `submit_multisigned` do not support `build_path` (`invalidParams`).
 
 ### 3.8. RPC: `books` Subscription
 
@@ -821,6 +821,7 @@ The stream sends a transaction to the subscribers of these books:
 
 - A transaction that creates or deletes an offer with a `DomainID` goes to the subscribers of that domain book. This includes a hybrid offer that the open book consumed.
 - A transaction that modifies an offer, for example a partial cross, goes to the subscribers of the open book, also if the offer has a `DomainID`.
+- A transaction goes to the subscribers whose `taker_pays` is the `TakerGets` asset of the offer and whose `taker_gets` is its `TakerPays` asset. This is the reverse of the direction of the snapshot. A subscription with `both` set to `true` receives both directions.
 
 The stream and the snapshot do not check that the owners of the offers are domain members.
 
