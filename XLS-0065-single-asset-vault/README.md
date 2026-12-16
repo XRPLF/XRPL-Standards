@@ -847,7 +847,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 9. The depositor has insufficient balance to cover the deposit (the rounded amount under `fixCleanup3_2_0`). (`tecINSUFFICIENT_FUNDS`)
 10. - `SingleAssetVault`: The check does not apply.
     - `fixCleanup3_2_0`: `Vault.Asset` is an `IOU`, the depositor is not its issuer, and the `Amount` rounds to zero at the scale of the depositor's balance. (`tecPRECISION_LOSS`)
-11. The depositor has no share `MPToken`, and cannot meet the reserve for a new one. (`tecINSUFFICIENT_RESERVE`) As for any `MPToken`, the reserve is required only when the depositor already owns two or more objects.
+11. The depositor has no share `MPToken`, and cannot meet the reserve for a new one. (`tecINSUFFICIENT_RESERVE`) As for any `MPToken`, the reserve is required only when the depositor already owns two or more objects. The owner directory of the depositor cannot take another entry for the new `MPToken`. (`tecDIR_FULL`)
 12. The computed number of shares for the deposit is zero. (`tecPRECISION_LOSS`)
 13. `fixCleanup3_4_0`: The deposit rounds down to zero at the posterior `Vault.AssetsTotal` scale, i.e. a non-zero $\Delta_{asset}$ that would credit the vault nothing at that scale, as described in [XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md). (`tecPRECISION_LOSS`)
 14. `fixCleanup3_4_0`: `Vault.Asset` is an `IOU` and debiting $\Delta_{asset}$ would leave the depositor's stored balance unchanged. (`tecPRECISION_LOSS`)
@@ -1008,7 +1008,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
        - `fixCleanup3_4_0`: Unless the withdrawal redeems every outstanding share, this is also checked against $\Delta_{asset}$ before it is rounded at the posterior scale, so a withdrawal that is both too large and too small to represent fails with `tecINSUFFICIENT_FUNDS` rather than the rounding failure of item 17 ([XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md)).
 19. `fixCleanup3_5_0`: A transfer fee applies and reduces a non-zero $\Delta_{asset}$ to zero for the destination ([XLS-65.6](./65.6-fix-cleanup-3_5_0/README.md)). (`tecPRECISION_LOSS`)
 20. Arithmetic overflow during share/asset calculation. (`tecPATH_DRY`)
-21. The destination is the submitter, it has no holding of `Vault.Asset`, and it cannot meet the reserve for a new one. For an `IOU` (`tecNO_LINE_INSUF_RESERVE`); for an `MPT` (`tecINSUFFICIENT_RESERVE`). `fixCleanup3_4_0`: no holding is created when the amount delivered is zero.
+21. The destination is the submitter, it has no holding of `Vault.Asset`, and it cannot meet the reserve for a new one. For an `IOU` (`tecNO_LINE_INSUF_RESERVE`); for an `MPT` (`tecINSUFFICIENT_RESERVE`). The owner directory of the submitter cannot take another entry for the new holding. (`tecDIR_FULL`) For an `IOU`, the owner directory of the issuer also counts. `fixCleanup3_4_0`: no holding is created when the amount delivered is zero.
 22. `fixCleanup3_4_0`: The destination is not the submitter, `CredentialIDs` is present, and a listed credential has expired. The expired credentials are deleted, and the deletions are kept even though the transaction fails. (`tecEXPIRED`) This is checked when the assets are transferred, after the other checks ([XLS-65.5](./65.5-fix-cleanup-3_4_0/README.md)).
 
 #### 3.6.4. State Changes
