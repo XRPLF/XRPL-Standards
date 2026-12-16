@@ -134,12 +134,12 @@ Here is an excerpt of this field. The full field has one key for each ledger ent
 
 The `optionality` values are mapped to the following text <-> number combination.
 
-| Number | Optionality   |
-| :----- | :------------ |
-| `-1`   | `SoeInvalid`  |
-| `0`    | `SoeRequired` |
-| `1`    | `SoeOptional` |
-| `2`    | `SoeDefault`  |
+| Number | Optionality   | Meaning                                                                                                                    |
+| :----- | :------------ | :------------------------------------------------------------------------------------------------------------------------- |
+| `-1`   | `SoeInvalid`  | Invalid. The value is not used in a valid format.                                                                          |
+| `0`    | `SoeRequired` | The field must be present.                                                                                                 |
+| `1`    | `SoeOptional` | The field may be absent or present. A default value is valid.                                                              |
+| `2`    | `SoeDefault`  | The field may be absent. If it is present, it must not hold its default value (zero or empty), or the object is malformed. |
 
 ##### 3.1.2.2. TRANSACTION_FORMATS
 
