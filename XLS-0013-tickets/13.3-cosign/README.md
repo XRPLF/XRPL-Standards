@@ -30,7 +30,7 @@ A proposal collects signatures over time. If another transaction of the target a
 
 #### 3.1.1. Deletion
 
-Adds to [XLS-13 §3.1.5](../README.md#315-deletion): when a `Ticket` is removed from the ledger (deletion condition 1 or 2), the `TransactionProposal` whose key is computed from the `Ticket` owner and the `TicketSequence` is also deleted, if one exists. Its reserve goes back to the account that holds it ([XLS-103 §3.2.5](../../XLS-0103-onchain-cosigner/README.md#325-deletion), condition 5).
+Adds to [XLS-13 §3.1.5](../README.md#315-deletion): when a `Ticket` is removed from the ledger (deletion condition 1 or 2), the `TransactionProposal` whose key is computed from the `Ticket` owner and the `TicketSequence` is also deleted, if one exists. Its reserve goes back to the account that holds it. With `Sponsor`, if a sponsor carries the reserve of the proposal, the reserve goes back to that sponsor ([XLS-103 §3.2.5](../../XLS-0103-onchain-cosigner/README.md#325-deletion), condition 5).
 
 #### 3.1.2. Invariants
 
