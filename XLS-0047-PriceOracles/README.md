@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/129
   created: 2023-08-18
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Price Oracles on XRP Ledger
@@ -273,7 +273,7 @@ These checks are in this order. Some of them return a `tem` code, but they are d
 14. The account balance, before the fee is charged, is less than the reserve for its `OwnerCount` plus the reserve change of this transaction (see [Reserves](#324-reserves)). (`tecINSUFFICIENT_RESERVE`) With `Sponsor`, the reserve uses the account reserve calculation of [XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation); see [XLS-47.3](./47.3-sponsor/README.md).
 15. The object does not exist, and the owner directory of `Account` cannot take another entry. (`tecDIR_FULL`)
 
-Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. The transaction is signed by the `Account` account or its signers in the same manner as other transactions.
+Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. The transaction is signed by the `Account` account, its signers, or an authorized `Delegate` account (see [XLS-75](../XLS-0075-permission-delegation/README.md)), in the same manner as other transactions.
 
 #### 3.3.4. State Changes
 
@@ -351,7 +351,7 @@ The standard transaction fee applies.
 1. The `Account` account doesn't exist. (`terNO_ACCOUNT`)
 2. Object with the Oracle Object ID doesn't exist. (`tecNO_ENTRY`)
 
-Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. The transaction is signed by the `Account` account or its signers in the same manner as other transactions.
+Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. The transaction is signed by the `Account` account, its signers, or an authorized `Delegate` account (see [XLS-75](../XLS-0075-permission-delegation/README.md)), in the same manner as other transactions.
 
 #### 3.4.4. State Changes
 
@@ -389,10 +389,10 @@ The common `ledger_entry` response fields apply. `index` is the object ID, and `
 The common `ledger_entry` checks run first: the request has more than one ledger entry selector (`invalidParams`), or the ledger is not found (the common ledger lookup errors). Then:
 
 1. `oracle` is not an object, and is not a 256-bit hexadecimal string. (`malformedRequest`)
-2. `oracle.account` is missing. (`malformedRequest`)
-3. `oracle.account` is not a valid, nonzero account address. (`malformedAccount`)
-4. `oracle.oracle_document_id` is missing. (`malformedRequest`)
-5. `oracle.oracle_document_id` is not an unsigned 32-bit integer or a string that holds one. (`malformedDocumentID`)
+2. `oracle.account` is missing or `null`. (`malformedRequest`)
+3. `oracle.account` is not `null` and is not a valid, nonzero account address. (`malformedAccount`)
+4. `oracle.oracle_document_id` is missing or `null`. (`malformedRequest`)
+5. `oracle.oracle_document_id` is not `null` and is not an unsigned 32-bit integer or a string that holds one. (`malformedDocumentID`)
 6. The object does not exist, or the object ID is zero. (`entryNotFound`)
 7. The object at the given ID is not a `PriceOracle`. (`unexpectedLedgerType`)
 
@@ -627,7 +627,7 @@ The 10 oracles each have an XRP/USD `PriceData` with `Scale` 1. Their `AssetPric
 
 ## 5. Security Considerations
 
-- **Trust in the provider.** The ledger does not verify that a price is correct. It verifies only that the `Owner` signed the `OracleSet`. A dApp must decide which providers it trusts, and can use more than one oracle with `get_aggregate_price`. A provider should protect the `Owner` account, for example with a [signer list](https://xrpl.org/set-up-multi-signing.html), because a compromised key can publish false prices.
+- **Trust in the provider.** The ledger does not verify that a price is correct. It verifies only that the `Owner`, or an account the `Owner` authorized as `Delegate`, signed the `OracleSet`. A dApp must decide which providers it trusts, and can use more than one oracle with `get_aggregate_price`. A provider should protect the `Owner` account and any delegate account, for example with a [signer list](https://xrpl.org/set-up-multi-signing.html), because a compromised key can publish false prices.
 - **Outliers.** One wrong or manipulated price can move the mean. The `median` and the `trim` parameter (up to 25% from each end) decrease the effect of outliers. The `time_threshold` parameter removes prices that are much older than the most recent price.
 - **Old data.** An object can keep a price that its provider has not updated for a long time. `get_aggregate_price` returns `time`, the most recent `LastUpdateTime` in the data set, and does not check it against the current time. A client must check `time` and must not use prices that are too old for its use.
 - **Ledger validation.** The result of `get_aggregate_price` is from the ledger that the request selects. A result with `validated` set to `false` can change. A client that acts on a price should use a validated ledger.
