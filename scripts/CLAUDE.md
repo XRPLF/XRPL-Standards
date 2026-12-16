@@ -2,6 +2,8 @@
 
 `build_site.py` renders the XLS specs into a static site in `scripts/_site/`, which `.github/workflows/deploy.yml` uploads to GitHub Pages. `xls_parser.py` reads spec preambles for the site and for CI validation.
 
+`check_links.py` checks relative links and anchors across `master` and open branches, and reports which branch a link needs. It reuses `patch_map.parse_headings` for heading ids. The `spec-release-sync` skill runs it.
+
 ## Rules
 
 - **Output is plain static HTML.** Jinja templates in `templates/`, one stylesheet in `assets/style.css`. No framework, bundler, package manager, or JS build step. Deploying is "run `build_site.py`, upload `_site/`".
