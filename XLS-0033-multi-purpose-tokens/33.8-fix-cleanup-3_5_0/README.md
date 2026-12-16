@@ -49,7 +49,7 @@ This changes parent [§3.1.2.6](../README.md#3126-transferfee) and [§3.6.4](../
   1. The cost is `Amount × rate / 1,000,000,000`, rounded up. If the cost cannot be represented, it is greater than any `maxSend`.
   2. If `tfPartialPayment` is set and the cost is greater than `maxSend`, the delivered amount is `maxSend × 1,000,000,000 / rate`, rounded down.
 
-The sender pays the delivered amount plus the transfer fee on it, rounded up. The same rounding applies to every other MPT transfer that charges the transfer fee, for example a third-party `VaultWithdraw` ([XLS-65.6 §3.3.1](../../XLS-0065-single-asset-vault/65.6-fix-cleanup-3_5_0/README.md#331-transfer-fee)).
+With `fixCleanup3_5_0`, the sender pays the delivered amount plus the transfer fee on it, rounded up. Before it, the amount the sender pays is rounded to the nearest whole value.
 
 #### 3.1.3. Failure Conditions
 
@@ -79,7 +79,7 @@ No fields are added or removed.
 
 This adds an invariant to parent [§3.2.7](../README.md#327-invariants):
 
-8. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`.
+8. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`. The `MPTAmount` is checked when the entry is deleted, not at the start of the transaction.
 
 Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96 §3.5.6](../../XLS-0096-confidential-mpt/README.md#356-invariants)). With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
 

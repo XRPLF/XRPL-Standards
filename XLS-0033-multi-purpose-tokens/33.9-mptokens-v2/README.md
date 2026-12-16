@@ -36,7 +36,8 @@ The payment engine processes every `Payment` that delivers an MPT, also a paymen
 1. Parent §3.6.3.1 item 1: `tfNoRippleDirect` and `tfLimitQuality` are also allowed.
 2. Parent §3.6.3.1 items 3 and 4 do not apply: `Paths` is allowed, and `SendMax` can be a different asset from `Amount`.
 3. Parent §3.6.3.2 item 4: a _pseudo-account_, such as the AMM account, is always authorized to hold an MPT.
-4. The other failure conditions and their result codes are those of the payment engine ([XLS-82 §2.10.3](../../XLS-0082-mpt-dex/README.md#2103-failure-conditions)). For example, an issuer payment of an amount greater than `MaximumAmount` minus `OutstandingAmount` fails with `tecPATH_PARTIAL`, or, with `tfPartialPayment`, delivers only the remaining amount. If `OutstandingAmount` is already equal to `MaximumAmount`, the payment fails with `tecPATH_DRY`.
+4. Parent §3.6.3.1 item 8: `temREDUNDANT` applies only if `Destination` is `Account`, the `SendMax` asset is the same as the `Amount` asset (or `SendMax` is absent), and `Paths` is absent.
+5. The other failure conditions and their result codes are those of the payment engine ([XLS-82 §2.10.3](../../XLS-0082-mpt-dex/README.md#2103-failure-conditions)). For example, an issuer payment of an amount greater than `MaximumAmount` minus `OutstandingAmount` fails with `tecPATH_PARTIAL`, or, with `tfPartialPayment`, delivers only the remaining amount. If `OutstandingAmount` is already equal to `MaximumAmount`, the payment fails with `tecPATH_DRY`.
 
 #### 3.1.3. State Changes
 
@@ -66,7 +67,7 @@ No fields are added or removed.
 Changes parent [§3.2.7](../README.md#327-invariants):
 
 1. A violation of invariant 4 fails the transaction, also without `fixCleanup3_4_0`. In `AMMCreate`, `AMMDeposit`, `OfferCreate`, and a `Payment` whose `SendMax` is in a different asset than `Amount`, the MPT must also have `lsfMPTCanTrade` set.
-2. A transaction with the result `tecINCOMPLETE` is checked as a successful transaction for invariants 1, 2, 3 and 5.
+2. A transaction with the result `tecINCOMPLETE` is checked as a successful transaction for invariants 1, 2, 3, 5 and 7.
 3. Invariant 6: a successful `Clawback` that changes both a trust line and an `MPToken` fails. A successful MPT `Clawback` changes only the `MPToken` of `Holder` for that MPT, and its `MPTAmount` decreases by the smaller of `Amount` and the balance before the transaction.
 
 The other MPT invariants of this amendment are in [XLS-82 §2.15](../../XLS-0082-mpt-dex/README.md#215-invariants).

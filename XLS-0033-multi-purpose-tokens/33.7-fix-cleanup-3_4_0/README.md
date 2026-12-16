@@ -48,6 +48,7 @@ This changes parent [§3.2.7](../README.md#327-invariants) invariant 4 and [§3.
    1. The change in `OutstandingAmount` must be equal to the sum of the changes in the holder balances, as for a successful transaction.
    2. For each MPT, the sum of the changes in `MPTAmount` and `LockedAmount` of all `MPToken` entries is 0.
    3. No `MPToken` is deleted.
+   4. The `MPTAmount` of every `MPToken` that exists after the transaction is unchanged. A new `MPToken` has an `MPTAmount` of 0.
 
 ### 3.2. Transaction: `MPTokenAuthorize`
 

@@ -306,7 +306,7 @@ These invariants are checked after each transaction:
 5. A successful `MPTokenAuthorize` creates and deletes no `MPTokenIssuance`.
 6. A successful transaction of another type creates and deletes no `MPTokenIssuance`, unless a later amendment allows it (for example `VaultCreate` and `VaultDelete`, [XLS-65 §3.2.5](../XLS-0065-single-asset-vault/README.md#325-state-changes) and [§3.4.4](../XLS-0065-single-asset-vault/README.md#344-state-changes)).
 7. A failed transaction creates and deletes no `MPTokenIssuance`.
-8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. This invariant is checked for every transaction, also a failed one.
+8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. The sum `MPTAmount + LockedAmount` of an `MPToken` is not greater than the same limit. This invariant is checked for every transaction, also a failed one. The limit on this sum fails the transaction only under `fixCleanup3_4_0` or `MPTokensV2`, as for invariants 1 and 2.
 
 Invariants 1 and 2 fail the transaction under these amendments:
 
@@ -480,7 +480,7 @@ Each **`MPToken`** costs an incremental reserve to the owner account. As for tru
    - `MPTokensV1`: not checked.
    - `SingleAssetVault`: checked ([XLS-33.3](./33.3-single-asset-vault/README.md)).
    - `fixCleanup3_4_0`: checked only if the `MPTokenIssuance` exists ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
-4. `ConfidentialTransfer`: the `MPToken` holds no confidential balance while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-33.6](./33.6-confidential-transfer/README.md)).
+4. `ConfidentialTransfer`: the `MPToken` has neither `ConfidentialBalanceInbox` nor `ConfidentialBalanceSpending`, also if the encrypted balance is 0, while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-33.6](./33.6-confidential-transfer/README.md)).
 
 Destroying an `MPTokenIssuance` does not remove associated `MPToken` objects from accounts that have held a
 deleted token. These can instead be removed using an `MPTokenAuthorize` transaction.
@@ -494,7 +494,7 @@ These invariants are checked after each transaction:
 1. A successful transaction creates no `MPToken` for the issuer of its MPT. Under `SingleAssetVault` or `LendingProtocol`, a violation fails the transaction ([XLS-33.3](./33.3-single-asset-vault/README.md)).
 2. A successful `MPTokenAuthorize` submitted by the issuer (with `Holder`) creates and deletes no `MPToken`.
 3. A successful `MPTokenAuthorize` submitted by a holder (without `Holder`) creates or deletes exactly one `MPToken`.
-4. If a transaction moves an MPT from one holder to another, each holder whose balance changes is not locked and is authorized, and the issuance has `lsfMPTCanTransfer` set. A _pseudo-account_ is always authorized. If the `MPTokenIssuance` does not exist, no `MPTAmount` of that MPT changes. A transaction that has the override-freeze privilege is not checked. No transaction in this specification has that privilege. A holder is locked when the issuance is locked, when the holder's `MPToken` is locked, or, for the shares of a Vault, when the underlying asset is frozen for the holder. The `lsfMPTCanTransfer` check does not apply to `AMMWithdraw`. With `fixCleanup3_2_0`, it also does not apply to `VaultWithdraw`, `LoanBrokerCoverWithdraw` and `LoanPay`. With `fixCleanup3_5_0`, it also does not apply to `LoanBrokerDelete` and to the MPT asset of a Loan default. In `AMMCreate`, `AMMDeposit`, `OfferCreate` and a `Payment` whose `SendMax` is in a different asset than `Amount`, the issuance must also have `lsfMPTCanTrade` set.
+4. If a transaction moves an MPT from one holder to another, each holder whose balance changes is not locked and is authorized, and the issuance has `lsfMPTCanTransfer` set. A _pseudo-account_ is always authorized. With `fixCleanup3_4_0`, the locked check does not apply to the `LoanBroker` and `Vault` pseudo-accounts in a `LoanManage` default, for the `Vault` asset only ([XLS-66.5 §3.1.3](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#313-invariants)). If the `MPTokenIssuance` does not exist, no `MPTAmount` of that MPT changes. A transaction that has the override-freeze privilege is not checked. No transaction in this specification has that privilege. A holder is locked when the issuance is locked, when the holder's `MPToken` is locked, or, for the shares of a Vault, when the underlying asset is frozen for the holder. The `lsfMPTCanTransfer` check does not apply to `AMMWithdraw`. With `fixCleanup3_2_0`, it also does not apply to `VaultWithdraw`, `LoanBrokerCoverWithdraw` and `LoanPay`. With `fixCleanup3_5_0`, it also does not apply to `LoanBrokerDelete` and to the MPT asset of a Loan default. In `AMMCreate`, `AMMDeposit`, `OfferCreate` and a `Payment` whose `SendMax` is in a different asset than `Amount`, the issuance must also have `lsfMPTCanTrade` set.
 5. A successful `Payment` deletes no `MPToken`. A successful `MPTokenIssuanceSet`, `Clawback` or `AccountDelete` creates and deletes no `MPToken`. A failed transaction creates and deletes no `MPToken`.
 6. A successful `Clawback` changes at most one `MPToken`. A failed `Clawback` changes no `MPToken`.
 7. A successful `Payment`, `OfferCreate`, `CheckCash` or `AMMCreate` can create `MPToken`s and deletes none (`CheckCash` creates at most one, `AMMCreate` at most two). A successful `AMMDelete` deletes at most two `MPToken`s and creates none. A successful `VaultClawback` deletes at most one `MPToken` and creates none. The AMM, Vault and Lending Protocol transactions that authorize MPTs have their own limits in their specifications.
@@ -503,9 +503,9 @@ Invariant 4 fails the transaction under this amendment:
 
 - `fixCleanup3_4_0`: a violation fails the transaction. Also, a failed transaction must not delete an `MPToken` or change an `MPTAmount` ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 
-A violation of invariants 2, 3, 5 and 6 always fails the transaction.
+A violation of invariants 2, 3, 5, 6 and 7 always fails the transaction.
 
-`fixCleanup3_5_0` adds an invariant that no `MPToken` is deleted with a non-zero `MPTAmount` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)). Later amendments relax invariant 4 for the MPTs that their own transactions move, for example `VaultWithdraw` ([XLS-65.2 §3.5.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#351-failure-conditions)).
+`fixCleanup3_5_0` adds an invariant that no `MPToken` is deleted with a non-zero `MPTAmount`. The `MPTAmount` is checked when the entry is deleted, not at the start of the transaction ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)). Later amendments relax invariant 4 for the MPTs that their own transactions move, for example `VaultWithdraw` ([XLS-65.2 §3.5.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#351-failure-conditions)).
 
 #### 3.2.8. RPC Name
 
@@ -709,7 +709,7 @@ The fee for this transaction is the standard transaction fee.
 ```json
 {
   "TransactionType": "MPTokenIssuanceDestroy",
-  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "Account": "rwaYngyMnjWrWcLw3A9kzmLLQnjNAkAzvk",
   "Fee": "10",
   "MPTokenIssuanceID": "000004C463C52827307480341125DA0577DEFC38405B0E3E"
 }
@@ -739,7 +739,7 @@ Transactions of the `MPTokenIssuanceSet` type support additional values in the F
 | `tfMPTLock`   | `0x0001`   | If set, locks the balance of `Holder`, or all MPT balances for this asset if `Holder` is absent.   |
 | `tfMPTUnlock` | `0x0002`   | If set, unlocks the balance of `Holder`, or all MPT balances for this asset if `Holder` is absent. |
 
-`DynamicMPT` adds the flags `tfMPTSetCanLock` (`0x0004`) through `tfMPTSetCanClawback` (`0x0080`) ([XLS-33.5](./33.5-dynamic-mpt/README.md)). `ConfidentialTransfer` adds `tfMPTSetCanHoldConfidentialBalance` (`0x0100`) ([XLS-33.6](./33.6-confidential-transfer/README.md)).
+`DynamicMPT` adds the flags `tfMPTSetCanLock` (`0x0004`) through `tfMPTSetCanClawback` (`0x0080`) ([XLS-33.5](./33.5-dynamic-mpt/README.md)). `ConfidentialTransfer` adds `tfMPTSetCanHoldConfidentialBalance` (`0x0100`), which also needs `DynamicMPT` ([XLS-33.6](./33.6-confidential-transfer/README.md)).
 
 #### 3.5.3. Transaction Fee
 
@@ -753,7 +753,7 @@ The fee for this transaction is the standard transaction fee.
 2. `Flags` has a bit set that is not a universal flag and is not defined for this transaction. (`temINVALID_FLAG`)
 3. Both `tfMPTLock` and `tfMPTUnlock` are set. (`temINVALID_FLAG`)
 4. `Holder` is the same as `Account`. (`temMALFORMED`)
-5. `SingleAssetVault`, `DynamicMPT` or `ConfidentialTransfer`: `Flags` is 0 and the transaction has no other field that makes a change ([XLS-33.3](./33.3-single-asset-vault/README.md)). (`temMALFORMED`)
+5. `SingleAssetVault`, `DynamicMPT` or `ConfidentialTransfer`: `Flags` is 0 and none of `DomainID`, `IssuerEncryptionKey`, `AuditorEncryptionKey`, `MPTokenMetadata`, `TransferFee` and `ImmutableFlags` is present. Only the presence of a field counts, so `DomainID` with a value of 0 passes ([XLS-33.3](./33.3-single-asset-vault/README.md)). (`temMALFORMED`)
 
 [XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-33.5](./33.5-dynamic-mpt/README.md) and [XLS-33.6](./33.6-confidential-transfer/README.md) add the checks for the fields and flags they add.
 
@@ -783,7 +783,7 @@ A delegate can send this transaction with the granular permissions `MPTokenIssua
 ```json
 {
   "TransactionType": "MPTokenIssuanceSet",
-  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "Account": "rwaYngyMnjWrWcLw3A9kzmLLQnjNAkAzvk",
   "Fee": "10",
   "MPTokenIssuanceID": "000004C463C52827307480341125DA0577DEFC38405B0E3E",
   "Holder": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
@@ -868,7 +868,7 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 5. The destination is not authorized to hold the MPT, by the same rule. (`tecNO_AUTH`)
 6. The MPT does not have `lsfMPTCanTransfer` set, the sender is not the issuer, and the destination is not the issuer (see [MPTokenIssuance Flags](#313-flags)). (`tecNO_AUTH`)
 7. The destination has `lsfDepositAuth` set and has not preauthorized the sender, either directly or through `CredentialIDs`. (`tecNO_PERMISSION`)
-8. Neither the sender nor the destination is the issuer, and the MPT is locked, or the `MPToken` of the sender or the destination is locked (see [MPToken Flags](#323-flags)). (`tecLOCKED`)
+8. Neither the sender nor the destination is the issuer, and either the MPT is locked or the `MPToken` of the sender or the destination is locked (see [MPToken Flags](#323-flags)). (`tecLOCKED`)
 9. The amount the sender must pay, including the transfer fee, is greater than `SendMax` (or `Amount`, if `SendMax` is absent) and `tfPartialPayment` is not set. (`tecPATH_PARTIAL`) With `fixCleanup3_5_0`, a payment between two holders of an MPT that has a `TransferFee` therefore fails if it has neither `SendMax` nor `tfPartialPayment`. Before that amendment, the cost is rounded to the nearest whole value ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)), so such a payment can succeed when the rounded cost is not greater than `Amount`.
 10. `DeliverMin` is present and the amount delivered is less than `DeliverMin`. (`tecPATH_PARTIAL`)
 11. The sender does not hold enough of the MPT, or the issuer sends an amount that makes `OutstandingAmount` greater than `MaximumAmount`. (`tecPATH_PARTIAL`)
@@ -881,8 +881,8 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 
 **On Success (`tesSUCCESS`):**
 
-1. When an issuer pays MPTs to a non-issuer account, the `OutstandingAmount` of the `MPTokenIssuance` increases.
-2. When a non-issuer pays MPTs into the issuing account, the `OutstandingAmount` decreases. The payment "redeems" the MPT and removes it from circulation.
+1. When an issuer pays MPTs to a non-issuer account, the `OutstandingAmount` of the `MPTokenIssuance` increases, and the `MPTAmount` of the destination increases by the same amount.
+2. When a non-issuer pays MPTs into the issuing account, the `OutstandingAmount` decreases, and the `MPTAmount` of the sender decreases by the same amount. The payment "redeems" the MPT and removes it from circulation.
 3. When neither account is the issuer, the destination's `MPTAmount` increases by the delivered amount, and the sender's `MPTAmount` decreases by the delivered amount plus the transfer fee (see [`TransferFee`](#3126-transferfee)). The issuer redeems the fee, so `OutstandingAmount` decreases by the fee.
 4. If `tfPartialPayment` is set and `SendMax` does not cover `Amount` plus the transfer fee, the delivered amount is the amount that `SendMax` pays for after the transfer fee. If `SendMax` is absent, `Amount` is the amount that the sender can pay, so the delivered amount is the amount that `Amount` pays for after the transfer fee. The rounding of this amount depends on the amendment, as described in [`TransferFee`](#3126-transferfee).
 5. If the delivered amount is less than `Amount`, the transaction metadata records it in `DeliveredAmount` only under `fixMPTDeliveredAmount` ([XLS-33.2](./33.2-fix-mpt-delivered-amount/README.md)).
@@ -948,7 +948,7 @@ Submitted by a holder (`Holder` is absent) with `tfMPTUnauthorize`:
    - `MPTokensV1`: not checked.
    - `SingleAssetVault`: checked ([XLS-33.3](./33.3-single-asset-vault/README.md)).
    - `fixCleanup3_4_0`: checked only if the `MPTokenIssuance` exists ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
-5. `ConfidentialTransfer`: the `MPToken` holds a confidential balance and the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-33.6](./33.6-confidential-transfer/README.md)). (`tecHAS_OBLIGATIONS`)
+5. `ConfidentialTransfer`: the `MPToken` has `ConfidentialBalanceInbox` or `ConfidentialBalanceSpending`, also if the encrypted balance is 0, and the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-33.6](./33.6-confidential-transfer/README.md)). (`tecHAS_OBLIGATIONS`)
 
 The `MPTokenIssuance` does not need to exist for a holder to delete a zero-balance `MPToken`.
 
@@ -983,7 +983,7 @@ Submitted by the issuer (`Holder` is present):
 ```json
 {
   "TransactionType": "MPTokenAuthorize",
-  "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
+  "Account": "rwaYngyMnjWrWcLw3A9kzmLLQnjNAkAzvk",
   "MPTokenIssuanceID": "000004C463C52827307480341125DA0577DEFC38405B0E3E",
   "Holder": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
   "Fee": "10"
@@ -1071,7 +1071,7 @@ The fee for this transaction does not change.
 ```json
 {
   "TransactionType": "Clawback",
-  "Account": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn",
+  "Account": "rQ3pJx3B4e6UqHF9pJNKgFgSaKwsJRYwTn",
   "Amount": {
     "value": "10",
     "mpt_issuance_id": "0000012FFD9EE5DA93AC614B4DB94D7E0FCE415CA51BED47"
@@ -1127,7 +1127,7 @@ The response has the standard `ledger_entry` fields: `index` (the ledger entry I
 ```json
 {
   "result": {
-    "index": "36D91DEE5EFE4A93119A8B84C944A528F2B444329F3846E49FE921040DE17E65",
+    "index": "2F82ECDB8E4A3DC5B0B55208B2FCF44210A56B8A383021D9B6C530D4E58991D1",
     "ledger_index": 310,
     "node": {
       "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
@@ -1138,7 +1138,7 @@ The response has the standard `ledger_entry` fields: `index` (the ledger entry I
       "OwnerNode": "0",
       "PreviousTxnID": "BDC5ECA6B115C74BF4DA83E36325A2F55DF9E2C968A5CC15EB4D009D87D5C7CA",
       "PreviousTxnLgrSeq": 308,
-      "index": "36D91DEE5EFE4A93119A8B84C944A528F2B444329F3846E49FE921040DE17E65"
+      "index": "2F82ECDB8E4A3DC5B0B55208B2FCF44210A56B8A383021D9B6C530D4E58991D1"
     },
     "status": "success",
     "validated": true

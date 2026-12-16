@@ -47,7 +47,7 @@ Changes parent [§3.5.4.2](../README.md#3542-protocol-level-failures) item 2: an
 
 ## 4. Rationale
 
-The capability flags can only be set, not cleared, so a holder never loses a capability, such as transferability, that the MPT had when the holder acquired it. The rules are in [XLS-94 §3.3.2](../../XLS-0094-dynamic-MPT/README.md#332-flags). This patch records only where XLS-33 changes.
+The capability flags can only be set, not cleared, so the issuer cannot remove a capability, such as transferability, that the MPT had when the holder acquired it. A holder can still lose access if the issuer sets `lsfMPTRequireAuth` and does not authorize the holder, or locks the MPT. The rules are in [XLS-94 §3.3.2](../../XLS-0094-dynamic-MPT/README.md#332-flags). This patch records only where XLS-33 changes.
 
 ## 5. Security Considerations
 
