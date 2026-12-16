@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   requires: XLS-33, XLS-30
   created: 2024-09-19
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # MPT Integration into DEX
@@ -431,7 +431,7 @@ We extend the `CheckCash` with the following failure conditions, where `MPTokenI
 
 1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND`. A `Check` that doesn't exist fails with `tecNO_ENTRY`.
 2. The source is not the issuer of MPT and has no `MPToken` object, fail with `tecPATH_PARTIAL`. A destination without an `MPToken` object does not fail, unless `MPTRequireAuth` is set (see items 5 and 10).
-3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecLOCKED` if the destination is a holder. Otherwise the source has no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
+3. `MPTLock` flag is set on `MPTokenIssuance`, fail with `tecLOCKED` if the source is the issuer. Otherwise the source is a holder with no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
 4. `MPTLock` flag is set on `MPToken`, fail with `tecLOCKED` if the destination is the locked holder. If the source is the locked holder, it has no unlocked funds, and the transaction fails with `tecPATH_PARTIAL`.
 5. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecNO_AUTH`.
 6. `MPTCanTransfer` flag is not set and neither the source nor the destination is the issuer of MPT, fail with `tecNO_AUTH`.
@@ -440,6 +440,8 @@ We extend the `CheckCash` with the following failure conditions, where `MPTokenI
 9. The account is not the issuer of MPT and the issuer account does not exist, fail with `tecNO_ISSUER`.
 10. The account must get a new `MPToken` and does not have the reserve for one more object, fail with `tecINSUFFICIENT_RESERVE`.
 11. `Amount` or `DeliverMin` holds an MPT whose `mpt_issuance_id` has a zero issuer account, fail with `temBAD_CURRENCY`.
+
+The check that the source has the requested funds runs before items 1 and 3 to 6 are checked for the destination. If the source has no funds, the transaction fails with `tecPATH_PARTIAL`. This includes a source that has no `MPToken` or whose `MPTokenIssuance` does not exist.
 
 #### 2.8.4. State Changes
 
@@ -622,8 +624,8 @@ The payment engine removes an order book offer, and does not use it, if:
 1. The offer's owner is not authorized to hold the asset that the offer gets. The `MPToken` does not have to exist.
 2. `MPTCanTrade` is not set for an asset of the offer.
 3. `MPTCanTransfer` is not set for an MPT of the offer, the offer's owner is not the issuer, and the MPT does not come from or go to the issuer at the start or the end of the path. This rule does not apply to the MPT that the offer gets if the previous step is an order book step.
-4. The amounts of the offer, after the transfer fee, round to zero.
-5. A calculation with the amounts of the offer cannot be represented.
+4. The amounts of the offer, after the transfer fee, round to zero, and the funds of the offer's owner are unchanged from the start of the payment engine pass. If the funds changed, the payment engine does not use the offer and does not remove it.
+5. A calculation with the amounts of the offer cannot be represented. This does not apply to an MPT output with a transfer fee that cannot be represented: the output is limited to the funds of the offer's owner, and the payment engine uses the offer.
 
 #### 2.10.5. Example JSON
 
