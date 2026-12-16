@@ -356,7 +356,7 @@ We propose two additional fields:
 
 Some rules about what conditions must be satisfied for a valid `EscrowCreate` transaction:
 
-- Must have at least one of `CancelAfter`, `FinishAfter`, or `Bytecode`. A `Condition` may still be specified, if desired.
+- Must have at least one of `FinishAfter` or `CancelAfter`, and at least one of `FinishAfter`, `Condition`, or `Bytecode`.
 - If multiple finish conditions are included, they must _all_ be true (in other words, AND not OR).
 - If the `Bytecode` field is included, then `CancelAfter` must also be included. For at least initial release of this feature, the escrow must be cancellable, in case something goes wrong with the `Bytecode`. _Note: A function-based escrow without an expiration could be added in the future._
 
@@ -565,7 +565,7 @@ We propose three additional fields:
 | `BytecodeSizeLimit` | Conditional | `number`  | `UInt32`      | N/A           | The maximum size, in bytes, that an extension can be. The initial value is 100000 (100kb). Required when `SmartEscrow` is enabled; forbidden otherwise.        |
 | `GasPrice`          | Conditional | `number`  | `UInt32`      | N/A           | The cost of 1 gas, in micro-drops (1 millionth of a drop). The initial value is 1000000 (1 drop). Required when `SmartEscrow` is enabled; forbidden otherwise. |
 
-Validators vote on the three values in the same way as on the other fee values. When the `SmartEscrow` amendment is enabled, a validation includes each of `GasLimit`, `BytecodeSizeLimit`, and `GasPrice` whose configured value is different from the current value. The `[voting]` configuration section sets them with `gas_limit`, `bytecode_size_limit`, and `gas_price`. A vote outside the limits in [`FeeSettings`](#332-fields) counts as a vote for the current value. When the `SmartEscrow` amendment is enabled, a `SetFee` transaction includes all three fields.
+Validators vote on the three values in the same way as on the other fee values. When the `SmartEscrow` amendment is enabled, a validation includes each of `GasLimit`, `BytecodeSizeLimit`, and `GasPrice` whose configured value is different from the current value. The `[voting]` configuration section sets them with `gas_limit`, `bytecode_size_limit`, and `gas_price`. A `[voting]` value outside these limits is ignored, and the server votes for the initial value. A vote received from another validator that is outside the limits counts as a vote for the current value. When the `SmartEscrow` amendment is enabled, a `SetFee` transaction includes all three fields.
 
 #### 3.6.2. Transaction Fee
 
