@@ -19,7 +19,7 @@ The `fixCleanup3_2_0` amendment makes four changes to [XLS-7](../README.md):
 - **Deleted-account invariant.** The `AccountRootsDeletedClean` invariant fails the transaction if it finds an error.
 - **Channel expiration.** A `PaymentChannelClaim` or `PaymentChannelFund` closes an expired channel only if the close time of the previous ledger is later than the `Expiration` or `CancelAfter` time.
 - **`SettleDelay` sum.** The sum of the close time of the previous ledger and `SettleDelay` stops at the largest 32-bit value. This applies when the source closes a channel with `tfClose` in `PaymentChannelClaim`, and to the minimum `Expiration` of `PaymentChannelFund`.
-- **Channel result codes.** `PaymentChannelClaim` and `PaymentChannelFund` fail a zero `Channel` with `temMALFORMED`. A signature or public key failure of a claim, and a `PaymentChannelFund` `Expiration` that is too early, fail with `tecNO_PERMISSION`.
+- **Channel result codes.** `PaymentChannelClaim` and `PaymentChannelFund` fail a zero `Channel` with `temMALFORMED`. A claim from the destination with no `Signature`, or with a `PublicKey` that is not the channel key, and a `PaymentChannelFund` `Expiration` that is too early, fail with `tecNO_PERMISSION`. An invalid signature still fails with `temBAD_SIGNATURE`.
 
 ## 2. Motivation
 
