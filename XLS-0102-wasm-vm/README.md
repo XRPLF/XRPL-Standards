@@ -205,8 +205,8 @@ These rules apply to the arguments of all host functions:
 
 - A buffer is a pointer and a length. A negative pointer or length gives `InvalidParams`. A buffer that goes past the end of the WASM memory gives `PointerOutOfBounds`. An input buffer longer than 1024 bytes gives `DataFieldTooLarge`.
 - When more than one rule applies, the first of these gives the error:
-  1. Each input buffer, in parameter order: a negative pointer or length, then a length over 1024 bytes, then the end of the WASM memory, then the size rule of the argument.
-  2. The checks of the function itself.
+  1. Each input buffer, in parameter order: a negative pointer or length, then a length over 1024 bytes, then the end of the WASM memory, then, for a sequence number only, the width rule (exactly 4 bytes, else `InvalidParams`).
+  2. The checks of the function itself, including the width of an account (20 bytes), a ledger object ID, and an NFT ID (32 bytes each).
   3. The output buffer: a negative pointer or length, then the end of the WASM memory, then `BufferTooSmall`.
 
   For example, a 2000-byte account gives `DataFieldTooLarge`, not `InvalidParams`. A 2000-byte input with an invalid output pointer also gives `DataFieldTooLarge`. Exception: `ldgr_index`, `parent_ldgr_time`, `parent_ldgr_hash`, `base_fee`, `tx_field`, `home_le_field`, `le_field`, `float_from_int`, and `float_from_mant_exp` check the output buffer (negative pointer or length, then the end of the WASM memory) before the function itself runs.
