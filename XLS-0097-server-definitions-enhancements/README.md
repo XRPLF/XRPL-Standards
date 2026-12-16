@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/418
   created: 2025-11-25
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # System XLS: Add Formats and Flags to `server_definitions`
@@ -34,7 +34,7 @@ Some of the envisioned benefits of this proposal:
 
 The `server_definitions` RPC [already exists](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/server-info-methods/server_definitions). A sample output is available [here](https://xrpl.org/resources/dev-tools/websocket-api-tool?server=wss%3A%2F%2Fs1.ripple.com%2F&req=%7B%20%20%22command%22%3A%20%22server_definitions%22%0A%7D). This spec proposes some additions.
 
-Any client can call this RPC (role `USER`). The response comes from the protocol definitions that are compiled into the server: it lists every transaction type, ledger entry type, field, and flag that the build knows, whether or not its amendment is enabled or supported. No amendment changes the response.
+Any client can call this RPC (role `USER`). The response comes from the protocol definitions that are compiled into the server: it lists every transaction type, ledger entry type, and field that the build knows, and every flag in its flag maps (`TRANSACTION_FLAGS`, `LEDGER_ENTRY_FLAGS`, `ACCOUNT_SET_FLAGS`), whether or not its amendment is enabled or supported. It does not list the `ImmutableFlags` bits (`lsif*`) of an `MPTokenIssuance`. No amendment changes the response.
 
 The `xrpld --definitions` command-line option prints the same object to standard output and exits. It does not start the server.
 
@@ -66,7 +66,7 @@ Proposed additions:
 | :--------------------- | :-------------------------------------------------------- | :-------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LEDGER_ENTRY_FORMATS` | No, not included if `hash` matches the server's data hash | `object`  | Detailed format specifications for all ledger entry types (`AccountRoot`, `RippleState`, `Offer`, etc.) - namely, the fields and their optionality. |
 | `TRANSACTION_FORMATS`  | No, not included if `hash` matches the server's data hash | `object`  | Detailed format specifications for all transaction types (`Payment`, `OfferCreate`, `TrustSet`, etc.) - namely, the fields and their optionality.   |
-| `LEDGER_ENTRY_FLAGS`   | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all ledger entry flags with their integer values.                                                                               |
+| `LEDGER_ENTRY_FLAGS`   | No, not included if `hash` matches the server's data hash | `object`  | Mapping of all ledger entry flags with their integer values, without the `ImmutableFlags` bits.                                                     |
 | `TRANSACTION_FLAGS`    | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all transaction flags with their integer values, including the universal flags.                                                 |
 | `ACCOUNT_SET_FLAGS`    | No, not included if `hash` matches the server's data hash | `object`  | Complete mapping of all `AccountSet` flags (`asf` flags) with their integer values.                                                                 |
 
@@ -270,7 +270,7 @@ Here is the example response for this section:
 
 #### 3.1.3. Failure Conditions
 
-The RPC returns the `invalidParams` error (error code `31`) if the request contains a `hash` field that is not a 64-character hexadecimal string. The server accepts upper-case and lower-case hexadecimal digits. The `hash` in a response has upper-case digits.
+The RPC returns the `invalidParams` error (error code `31`) if the request contains a `hash` field that is neither a 64-character hexadecimal string nor the string `"0"`. The server accepts upper-case and lower-case hexadecimal digits. The `hash` in a response has upper-case digits.
 
 There are no changes to the failure conditions of the `server_definitions` RPC. There are no new reasons for the RPC to return failure codes.
 
