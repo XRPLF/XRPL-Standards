@@ -134,21 +134,20 @@ The `tx` method accepts a `ctid` field (string) as an alternative to `transactio
 
 The server returns these errors, in this order:
 
-| Condition                                                                                                          | Error               |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| The server does not keep transaction tables.                                                                       | `notEnabled`        |
-| The request contains both `transaction` and `ctid`.                                                                | `invalidParams`     |
-| The `transaction` value is not a valid 64-character hex hash.                                                      | `notImpl`           |
-| The request contains neither `transaction` nor `ctid`.                                                             | `invalidParams`     |
-| The `ctid` value does not decode (§3.4).                                                                           | `invalidParams`     |
-| The network ID in the CTID is not the network ID of the server.                                                    | `wrongNetwork`      |
-| The request contains `min_ledger` and `max_ledger`, and the server cannot convert one of them.                     | `invalidLgrRange`   |
-| `max_ledger` is less than `min_ledger`.                                                                            | `invalidLgrRange`   |
-| `max_ledger` minus `min_ledger` is more than 1000.                                                                 | `excessiveLgrRange` |
-| `ctid` requests only: the server has no validated ledgers, or the ledger index is after the last validated ledger. | `txnNotFound`       |
-| `ctid` requests only: the ledger is not available, or it has no transaction with that transaction index.           | `txnNotFound`       |
-| The server does not find the transaction. The response can contain `searched_all`.                                 | `txnNotFound`       |
-| The server cannot deserialize the stored transaction.                                                              | `dbDeserialization` |
+| Condition                                                                                                                                   | Error               |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| The server does not keep transaction tables.                                                                                                | `notEnabled`        |
+| The request contains both `transaction` and `ctid`.                                                                                         | `invalidParams`     |
+| The `transaction` value is not a valid 64-character hex hash.                                                                               | `notImpl`           |
+| The request contains neither `transaction` nor `ctid`.                                                                                      | `invalidParams`     |
+| The `ctid` value does not decode (§3.4).                                                                                                    | `invalidParams`     |
+| The network ID in the CTID is not the network ID of the server.                                                                             | `wrongNetwork`      |
+| The request contains `min_ledger` and `max_ledger`, and the server cannot convert one of them.                                              | `invalidLgrRange`   |
+| `max_ledger` is less than `min_ledger`.                                                                                                     | `invalidLgrRange`   |
+| `max_ledger` minus `min_ledger` is more than 1000.                                                                                          | `excessiveLgrRange` |
+| `ctid` requests only: the server has no validated ledgers, or the ledger index is after the last validated ledger.                          | `txnNotFound`       |
+| `ctid` requests only: the ledger is not available, or it has no transaction with that transaction index.                                    | `txnNotFound`       |
+| The server does not find the transaction, or the server cannot deserialize the stored transaction. The response can contain `searched_all`. | `txnNotFound`       |
 
 `min_ledger` and `max_ledger` must convert to unsigned 32-bit integers. A real number drops its fraction, so `min_ledger` of `1.5` and `max_ledger` of `2` give the range 1 to 2.
 
