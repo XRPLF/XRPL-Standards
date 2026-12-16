@@ -49,7 +49,7 @@ Terms not defined here carry the same meaning as in [XLS-0096 §3.1](../XLS-0096
 - `ConfidentialMPTConvert`: Rejected when an already-initialized holder's issuer or auditor mirror is stale; sets mirror epochs when a holder initializes confidential state. See Section 3.9.
 - `ConfidentialMPTSend`: Rejected when the sender's or the destination's issuer or auditor mirror is stale. See Section 3.10.
 - `ConfidentialMPTConvertBack`: Rejected when the holder's issuer or auditor mirror is stale. See Section 3.11.
-- `ConfidentialMPTClawback`: Verifies its proof against the currently registered issuer key, so a stale issuer mirror fails with `tecBAD_PROOF`; resets the issuer mirror and any existing auditor mirror and rewrites their epochs on success. See Section 3.12.
+- `ConfidentialMPTClawback`: Verifies its proof against the currently registered issuer key, so a holder whose issuer mirror is encrypted under any other key fails with `tecBAD_PROOF`; resets the issuer mirror and any existing auditor mirror and rewrites their epochs on success. See Section 3.12.
 
 #### 3.2.2. New Transaction Types
 
@@ -110,7 +110,7 @@ An issuer that does not keep a history of its issuer secret keys should finish m
 
 The issuer may rotate keys multiple times. Holders with stale mirrors are blocked from transacting at the per-transaction level regardless of how many epochs behind they are. See Section 3.2.6.2.
 
-**Clawback during migration**: Clawback fails with `tecBAD_PROOF` for a holder whose issuer mirror is stale, because its proof is verified against the currently registered issuer key. The issuer migrates the holder first, or the holder self-migrates; then clawback works.
+**Clawback during migration**: Clawback fails with `tecBAD_PROOF` for a holder whose issuer mirror is encrypted under a key other than the currently registered issuer key, because the proof is verified against the current key and that ciphertext. After a rotation, every mirror not yet migrated is in this state, unless the issuer rotated back to the key the mirror is under (I16). The issuer migrates the holder first, or the holder self-migrates; then clawback works.
 
 **Historical key retention**: After multiple successive rotations, migrating a holder still at an old epoch requires the historical secret key for that epoch to decrypt their on-ledger mirror. If the issuer has destroyed a historical key before all holders at that epoch were migrated, the issuer cannot migrate them, clawback authority over them is suspended, and they must fall back to self-migration (Section 3.6.6). Issuers should retain historical secret keys until all holders at each epoch are fully migrated.
 
@@ -136,7 +136,7 @@ The transactions below are rejected with `tecNO_PERMISSION` when a mirror they r
 | `ConfidentialMPTSend`        | Issuer and auditor, for both sender and destination   | Section 3.10 |
 | `ConfidentialMPTConvertBack` | Issuer and auditor, for the holder                    | Section 3.11 |
 
-`ConfidentialMPTClawback` is absent from the table because it has no mirror epoch check. It verifies its proof against the currently registered issuer key and the holder's issuer mirror, so a stale issuer mirror makes it fail with `tecBAD_PROOF`, not `tecNO_PERMISSION`. A stale or absent auditor mirror does not affect it; see Section 3.12.
+`ConfidentialMPTClawback` is absent from the table because it has no mirror epoch check. It verifies its proof against the currently registered issuer key and the holder's issuer mirror, so a mirror encrypted under a key other than the current issuer key makes it fail with `tecBAD_PROOF`, not `tecNO_PERMISSION`. A stale mirror that is still under the current key, after a rotation back to an earlier key, passes. A stale or absent auditor mirror does not affect it; see Section 3.12.
 
 ##### 3.2.6.3. Migration-Required Conditions
 
@@ -922,7 +922,7 @@ No changes from XLS-0096.
 
 ### 3.12. Transaction: `ConfidentialMPTClawback`
 
-`ConfidentialMPTClawback` is defined in [XLS-0096 §3.10](../XLS-0096-confidential-mpt/README.md#310-transaction-confidentialmptclawback). This amendment adds no failure code and no mirror epoch check. The proof is verified against the currently registered `IssuerEncryptionKey`, so the holder's issuer mirror must be current. The issuer mirror and any existing auditor mirror are reset on success.
+`ConfidentialMPTClawback` is defined in [XLS-0096 §3.10](../XLS-0096-confidential-mpt/README.md#310-transaction-confidentialmptclawback). This amendment adds no failure code and no mirror epoch check. The proof is verified against the currently registered `IssuerEncryptionKey`, so the holder's issuer mirror must be encrypted under that key. Its epoch is not checked. The issuer mirror and any existing auditor mirror are reset on success.
 
 #### 3.12.1. Fields
 
@@ -942,7 +942,7 @@ This amendment introduces no new data-verification (`tem`) failures.
 
 This amendment introduces no new protocol-level (`tec`) failures.
 
-Clawback checks no mirror epoch. An `IssuerEncryptedBalance` must be present, as item 7 of [XLS-0096 §3.10.4.2](../XLS-0096-confidential-mpt/README.md#31042-protocol-level-failures) requires. The clawback proof is verified against the currently registered `IssuerEncryptionKey` and that ciphertext. If the issuer mirror is stale, it is encrypted under an older key, the proof does not verify, and the transaction fails with `tecBAD_PROOF`. The issuer must first migrate the holder with `ConfidentialMPTMirrorUpdate` (Section 3.6), which needs the secret key for the holder's epoch (Section 6.9), or the holder must self-migrate. A stale or absent auditor mirror does not block clawback.
+Clawback checks no mirror epoch. An `IssuerEncryptedBalance` must be present, as item 7 of [XLS-0096 §3.10.4.2](../XLS-0096-confidential-mpt/README.md#31042-protocol-level-failures) requires. The clawback proof is verified against the currently registered `IssuerEncryptionKey` and that ciphertext. If the issuer mirror is encrypted under a key other than the registered `IssuerEncryptionKey`, the proof does not verify and the transaction fails with `tecBAD_PROOF`. The issuer must first migrate the holder with `ConfidentialMPTMirrorUpdate` (Section 3.6), which needs the secret key for the holder's epoch (Section 6.9), or the holder must self-migrate. A stale or absent auditor mirror does not block clawback. A mirror with a stale epoch that is encrypted under the registered key (the issuer rotated back to an earlier key, Section 3.5) is not blocked. The proof is bound to the `IssuerEncryptedBalance` ciphertext it was built against. If that ciphertext changes before the transaction applies (for example, an incoming or outgoing `ConfidentialMPTSend`), the transaction fails with `tecBAD_PROOF` and the issuer must rebuild the proof from the current ciphertext.
 
 #### 3.12.4. State Changes
 
@@ -1014,7 +1014,7 @@ The issuer has irrecoverably lost sk_I. They can no longer decrypt any holder's 
 
 #### 3.18.2. Impact
 
-- Clawback authority is lost for all holders. The clawback proof is verified against the currently registered issuer key, and every existing issuer mirror is encrypted under the lost pk_I. Registering a new pk_I' makes those mirrors stale, so a clawback fails with `tecBAD_PROOF`, and without sk_I the issuer cannot perform `ConfidentialMPTMirrorUpdate` to migrate them. Authority returns only as holders self-migrate their mirrors under pk_I'.
+- Clawback authority is lost for all holders. The clawback proof is verified against the currently registered issuer key, and every existing issuer mirror is encrypted under the lost pk_I. Registering a new pk_I' leaves those mirrors encrypted under a key that is no longer registered, so a clawback fails with `tecBAD_PROOF`, and without sk_I the issuer cannot perform `ConfidentialMPTMirrorUpdate` to migrate them. Authority returns only as holders self-migrate their mirrors under pk_I'.
 - Active re-encryption of issuer mirrors is impossible because the issuer cannot decrypt old issuer mirrors without sk_I. Auditor mirror re-encryption is also blocked until each holder self-migrates the issuer mirror under pk_I'; after that migration, the issuer can decrypt the reconstructed issuer mirror with sk_I' and use it to re-encrypt that holder's auditor mirror.
 - Auditor key rotation is blocked - the issuer re-encrypts auditor mirrors via the issuer mirror, which they can no longer decrypt.
 
@@ -1146,9 +1146,9 @@ A holder who still holds sk_H needs none of this: holder self-migration anchors 
 
 `ConfidentialMPTConvert`, `ConfidentialMPTSend` and `ConfidentialMPTConvertBack` reject a stale mirror during preclaim, before running proof verification. The proof check alone is insufficient because it validates ciphertexts against issuance keys without taking the holder's on-ledger mirror as input, meaning a stale mirror passes verification just like a current one. If applied, the transaction would homomorphically add a delta encrypted under the current key to a mirror encrypted under an older key, producing a corrupted ciphertext that no key can decrypt. Downstream invariant checks will not catch this because they only verify balance conservation and field consistency, not ciphertext validity. Checking the epoch early also short-circuits heavy elliptic curve operations on invalid transactions.
 
-### 4.7. Clawback Requires a Current Issuer Mirror
+### 4.7. Clawback Requires a Mirror Under the Registered Issuer Key
 
-Clawback checks no mirror epoch. It verifies its proof against the currently registered issuer key, so a holder whose issuer mirror is stale fails with `tecBAD_PROOF`. The issuer migrates the holder first with `ConfidentialMPTMirrorUpdate`, which needs the secret key for the epoch the mirror sits at (Section 6.9), or the holder self-migrates. A stale or absent auditor mirror does not matter, because clawback does not read it.
+Clawback checks no mirror epoch. It verifies its proof against the currently registered issuer key, so a holder whose issuer mirror is encrypted under a different key fails with `tecBAD_PROOF`. A stale-epoch mirror under the registered key, after a rotation back to an earlier key, passes. The proof is bound to the `IssuerEncryptedBalance` ciphertext it was built against. If that ciphertext changes before the transaction applies, the transaction fails with `tecBAD_PROOF` and the issuer must rebuild the proof from the current ciphertext. The issuer migrates the holder first with `ConfidentialMPTMirrorUpdate`, which needs the secret key for the epoch the mirror sits at (Section 6.9), or the holder self-migrates. A stale or absent auditor mirror does not matter, because clawback does not read it.
 
 ### 4.8. Anchor Keys Stored Rather Than Submitted
 
@@ -1158,7 +1158,7 @@ Rotation overwrites `IssuerEncryptionKey` in place, so the key a stale mirror is
 
 A rotation replaces the holder's encryption key and re-encrypts both balances under it, so any in-flight transaction built against the old key or the old balances fails once the rotation lands, and the rotation itself fails if the holder's state changes first. The holder cannot avoid this by waiting for their own transactions to clear, because an incoming transfer changes their inbox, and the rotation proof covers the inbox too.
 
-The protocol does not try to prevent it. The rejected transaction costs a fee and has to be rebuilt and resubmitted, and nothing else happens: no funds move and no field is left half updated. Clawback does not read the holder's balances, so a holder's activity does not invalidate it.
+The protocol does not try to prevent it. The rejected transaction costs a fee and has to be rebuilt and resubmitted, and nothing else happens: no funds move and no field is left half updated. A holder key rotation does not invalidate a clawback proof, because it leaves the issuer mirror unchanged and the proof does not use the holder key. Other holder activity does: any `ConfidentialMPTSend` to or from the holder, `ConfidentialMPTConvert`, `ConfidentialMPTConvertBack` or `ConfidentialMPTMirrorUpdate` that changes `IssuerEncryptedBalance` between proof creation and submission makes the clawback fail with `tecBAD_PROOF`. The issuer must rebuild the proof against the current `IssuerEncryptedBalance` and submit it again.
 
 ### 4.10. No Rotation Cooldown
 
@@ -1217,13 +1217,13 @@ No transaction in this amendment consumes `RecoveryKey`, so a holder who lost sk
 
 ### 6.8. Issuer Key Loss and Clawback Authority
 
-The clawback proof is verified against the currently registered issuer key. Rotation therefore suspends clawback for every holder whose issuer mirror is stale, until the issuer migrates the holder or the holder self-migrates. Migrating needs the secret key for the holder's epoch (Section 6.9). Losing a secret key suspends clawback for every holder whose mirror is encrypted under that key. Loss of sk_I is the extreme case and reaches all holders at once, since without sk_I the issuer cannot migrate the existing mirrors; authority is restored progressively as holders self-migrate under pk_I'. Discarding a superseded key has the same effect, bounded to the holders left at that epoch.
+The clawback proof is verified against the currently registered issuer key. Rotation therefore suspends clawback for every holder whose issuer mirror is encrypted under a different key, until the issuer migrates the holder or the holder self-migrates. Migrating needs the secret key for the holder's epoch (Section 6.9). Losing a secret key suspends clawback for every holder whose mirror is encrypted under that key. Loss of sk_I is the extreme case and reaches all holders at once, since without sk_I the issuer cannot migrate the existing mirrors; authority is restored progressively as holders self-migrate under pk_I'. Discarding a superseded key has the same effect, bounded to the holders left at that epoch.
 
 ### 6.9. Successive Rotations and Historical Issuer-Key Retention
 
 The protocol does not enforce a global gate preventing successive rotations before migration is complete. Per-transaction mirror checks enforce correctness at the point of use for each individual holder, regardless of how many epochs behind they are. The recommended practice is to update every holder after each rotation, which confines the retention question below to a single key.
 
-Historical issuer secret-key retention is optional and depends on the issuer's migration strategy. If the issuer intends to actively migrate, or to retain clawback authority over, any holder whose `IssuerEncryptedBalance` remains encrypted under an older issuer key, the issuer MUST retain the corresponding historical secret key until those holder mirrors have been migrated. Migration decrypts the mirror as it sits on the ledger, so it is gated on the key of the holder's epoch rather than the currently registered one. Clawback needs a current mirror, so it follows migration.
+Historical issuer secret-key retention is optional and depends on the issuer's migration strategy. If the issuer intends to actively migrate, or to retain clawback authority over, any holder whose `IssuerEncryptedBalance` remains encrypted under an older issuer key, the issuer MUST retain the corresponding historical secret key until those holder mirrors have been migrated. Migration decrypts the mirror as it sits on the ledger, so it is gated on the key of the holder's epoch rather than the currently registered one. Clawback needs a mirror encrypted under the registered key, so it follows migration.
 
 Once an issuance-wide holder traversal confirms that no issuer mirror remains at the corresponding epoch, the historical secret key is no longer required and may be destroyed. An issuer may instead destroy the old secret key earlier and rely on the remaining holders to self-migrate using `sk_H`. Doing so does not affect ledger correctness, but permanently removes the issuer-driven migration path for those holders and, until they self-migrate, the issuer's clawback authority over them.
 
