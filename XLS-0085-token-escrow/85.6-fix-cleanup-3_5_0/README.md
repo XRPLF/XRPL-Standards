@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-12-05
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 85.6 MPT Escrow Transfer Fee Overflow
@@ -20,7 +20,7 @@ This patch changes the parent [XLS-85](../README.md) §2.6.4 State Changes item 
 
 ## 2. Motivation
 
-The parent rule divides `Amount` by the rate. An MPT `Amount` can have up to 19 digits. If `Amount` is more than approximately 1.84 × 10^17 × rate / 1,000,000,000 (1.86 × 10^17 for a 1% fee), the quotient does not fit in 64 bits, and the `EscrowFinish` fails with `tefEXCEPTION`. The escrow cannot finish, and only a cancel can release the value.
+The parent rule divides `Amount` by the rate. An MPT `Amount` can have up to 19 digits. If `Amount` is more than approximately (2^64 − 1) × rate / 10^11 (1.86 × 10^17 for a 1% fee), the intermediate result of the division, which is scaled by 10^17, does not fit in 64 bits, even if the delivered amount fits. The `EscrowFinish` then fails with `tefEXCEPTION`. The escrow cannot finish, and only a cancel can release the value.
 
 A ledger can have `fixCleanup3_5_0` without `fixCleanup3_4_0`.
 
@@ -36,8 +36,8 @@ No fields are added or removed.
 
 This changes parent [§2.6.4](../README.md#264-state-changes) item 4.2, for an MPT escrow in which neither the source nor the destination is the issuer and the rate is not `1,000,000,000`, when `fixCleanup3_4_0` is not enabled:
 
-- `TokenEscrow`: the delivered amount is `Amount / (rate / 1,000,000,000)`, rounded up. If the quotient does not fit in 64 bits, the transaction fails with `tefEXCEPTION` and the `Escrow` does not change.
-- `fixCleanup3_5_0`: the delivered amount is `Amount / (rate / 1,000,000,000)`, rounded up. The computation does not overflow for any valid MPT `Amount`. The quotient is rounded up to 16 significant digits, or to 19 digits when `SingleAssetVault`, `LendingProtocol`, or `MPTokensV2` is enabled.
+- `TokenEscrow`: the delivered amount is `Amount / (rate / 1,000,000,000)`, rounded up. If `Amount` is more than approximately (2^64 − 1) × rate / 10^11, the intermediate result of the division does not fit in 64 bits, even if the delivered amount fits, and the transaction fails with `tefEXCEPTION` and the `Escrow` does not change.
+- `fixCleanup3_5_0`: the delivered amount is `Amount / (rate / 1,000,000,000)`, rounded up. The computation does not overflow for any valid MPT `Amount`. `Amount` is first rounded up to 16 significant digits, and then the quotient is rounded up to 16 significant digits. When `SingleAssetVault`, `LendingProtocol`, or `MPTokensV2` is enabled, both use 19 digits.
 
 In both rules, the fee is `Amount` minus the delivered amount.
 
