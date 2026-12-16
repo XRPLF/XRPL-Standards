@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Sponsored Fees and Reserves
@@ -949,7 +949,7 @@ This transaction uses the standard transaction fee (currently 10 drops, subject 
 
 #### 3.8.5. Failure Conditions
 
-All failure conditions mentioned in [section 3.6.3](#363-failure-conditions) still apply here. `SponsorshipTransfer` is **not delegable** ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)). A `SponsorshipTransfer` with a `Delegate` field fails with `temINVALID` (or `temDISABLED` if `PermissionDelegationV1_1` is not enabled).
+All failure conditions mentioned in [section 3.6.3](#363-failure-conditions) still apply here. `SponsorshipTransfer` is **not delegable** ([XLS-75 §3.2.3.3](../XLS-0075-permission-delegation/README.md#3233-non-delegable-transactions)). A `SponsorshipTransfer` with a `Delegate` field fails with `temDISABLED` if `PermissionDelegationV1_1` is not enabled, with `temBAD_SIGNER` if `Delegate` is the same as `Account`, and otherwise with `temINVALID`.
 
 Additional failure conditions specific to `SponsorshipTransfer`:
 
@@ -1420,7 +1420,7 @@ In other words, the sum of all accounts' `SponsoredOwnerCount`s must be equal to
 
 #### 3.15.3. Per-Object Owner-Count Cross-Check
 
-In addition to the aggregate balance in [section 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount), the transaction-level delta of `SponsoredOwnerCount` must equal the transaction-level delta of the owner-count contribution of the sponsored ledger entries actually created/deleted/modified in that transaction (computed per-ledger-entry-type: each of `HighSponsor` and `LowSponsor` on a `RippleState` contributes 1, and any other entry with `Sponsor` contributes its owner count, for example `2 + len(SignerEntries)` for a legacy `SignerList`). This cross-checks the counters against the real sponsored objects, not just against each other.
+In addition to the aggregate balance in [section 3.15.2](#3152-balancing-sponsoredownercount-and-sponsoringownercount), the transaction-level delta of `SponsoredOwnerCount` must equal the transaction-level delta of the owner-count contribution of the sponsored ledger entries actually created/deleted/modified in that transaction (computed per-ledger-entry-type: each of `HighSponsor` and `LowSponsor` on a `RippleState` contributes 1, and any other entry with `Sponsor` contributes its owner count, for example `2 + len(SignerEntries)` for a legacy `SignerList`, except an `AccountRoot`, which contributes 0 and is checked in [section 3.15.4](#3154-sponsoringaccountcount-matches-sponsor-field-presence)). This cross-checks the counters against the real sponsored objects, not just against each other.
 
 #### 3.15.4. `SponsoringAccountCount` Matches `Sponsor` Field Presence
 
