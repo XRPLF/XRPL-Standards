@@ -14,7 +14,7 @@ from build_site import (
 )
 from patch_map import amendment_name, map_patch, parse_headings, unmatched_sections
 from validate_xls_template import XLSTemplateValidator
-from xls_parser import extract_xls_metadata, find_xls_documents, parse_author
+from xls_parser import extract_xls_metadata, find_xls_documents, parse_author, validate_xls_preamble
 
 PREAMBLE = """<pre>
   xls: 65
@@ -46,6 +46,18 @@ class ParserTest(unittest.TestCase):
     def test_missing_preamble_raises(self):
         with self.assertRaises(ValueError):
             extract_xls_metadata("# No preamble", "XLS-0001-x")
+
+    def test_proposal_from_optional_only_on_fix_patch(self):
+        no_link = PREAMBLE.replace(
+            "  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/1\n", ""
+        )
+        missing = "XLS-0065-x: Missing required field: proposal-from"
+        parent = extract_xls_metadata(no_link, "XLS-0065-x")
+        self.assertIn(missing, validate_xls_preamble(parent))
+        for folder, required in (("65.2-fix-cleanup-3_4_0", False), ("65.4-lending-v1_1", True)):
+            doc = extract_xls_metadata(no_link.replace("xls: 65", "xls: 65.2"), "XLS-0065-x")
+            doc.source = f"XLS-0065-x/{folder}/README.md"
+            self.assertEqual(missing in validate_xls_preamble(doc), required, folder)
 
     def test_author_without_link(self):
         self.assertEqual(parse_author(" Satoshi "), ("Satoshi", ""))
