@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/162
   created: 2023-12-13
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 75.1 Atomic/Batch Transactions
@@ -37,7 +37,7 @@ An inner transaction of a `Batch` can include the `Delegate` field (XLS-75 §3.3
 
 #### 3.2.2. Failure Conditions
 
-The permission checks of XLS-75 §3.3.3.2 apply to a delegated inner transaction in the same way. The signature checks apply to the `BatchSigners` entry of the `Delegate`, as [XLS-56 §2.2.1.2.3](./../../XLS-0056-batch/README.md#22123-signingpubkey-and-txnsignature) and [§2.2.1.2.4](./../../XLS-0056-batch/README.md#22124-signers) specify.
+Items 1 to 5 of XLS-75 §3.3.3.2 apply to a delegated inner transaction in the same way. Items 6 to 9 do not apply, because an inner transaction has no signature of its own and no fee. An inner transaction that fails a data verification check of XLS-75 §3.3.3.1 makes the `Batch` fail with `temINVALID_INNER_BATCH`. The signature checks apply to the `BatchSigners` entry of the `Delegate`, as [XLS-56 §2.2.1.2.3](./../../XLS-0056-batch/README.md#22123-signingpubkey-and-txnsignature) and [§2.2.1.2.4](./../../XLS-0056-batch/README.md#22124-signers) specify.
 
 ## 4. Rationale
 

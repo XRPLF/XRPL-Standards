@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/196
   created: 2024-05-02
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 75.2 Sponsored Fees and Reserves
@@ -31,7 +31,7 @@ The common `Sponsor` field can be present ([XLS-68 §3.2.1](./../../XLS-0068-spo
 
 #### 3.1.2. Reserves
 
-The `Account` carries the reserve of the object (XLS-75 §3.1.4). With a sponsor, the sponsor carries that reserve in place of the `Account`.
+The `Account` carries the reserve of the object (XLS-75 §3.1.4). With a sponsor, the sponsor carries that reserve in place of the `Account`. `SponsorshipTransfer` can change the sponsor of an existing `Delegate` object ([XLS-68 §3.8](./../../XLS-0068-sponsored-fees-and-reserves/README.md#38-transaction-sponsorshiptransfer)).
 
 #### 3.1.3. Deletion
 
@@ -51,11 +51,11 @@ If the transaction is reserve-sponsored, the new `Delegate` object gets the `Spo
 
 #### 3.3.1. Transaction Fee
 
-The `Delegate` pays the fee of a delegated transaction (XLS-75 §3.3.2). If the transaction is fee-sponsored, the sponsor pays it. Without a sponsor signature, the `Sponsorship` object that applies is the one between the sponsor and the `Delegate`, not the one between the sponsor and the `Account` ([XLS-68 §3.14.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3141-permissioned-delegation)).
+The `Delegate` pays the fee of a delegated transaction (XLS-75 §3.3.2). If the transaction is fee-sponsored, the sponsor pays it. The `Sponsorship` object that applies is the one between the sponsor and the `Delegate`, not the one between the sponsor and the `Account`. If that object exists, the sponsor pays the fee from it, even when the transaction has a `SponsorSignature` ([XLS-68 §3.14.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3141-permissioned-delegation)).
 
 #### 3.3.2. Failure Conditions
 
-A transaction that has both a `Delegate` field and reserve sponsorship fails with `temINVALID` ([XLS-68 §3.6.3.3.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#36331-data-verification), item 2).
+A transaction that has both a `Delegate` field and reserve sponsorship fails with `temINVALID` ([XLS-68 §3.6.3.3.1](./../../XLS-0068-sponsored-fees-and-reserves/README.md#36331-data-verification), item 2). A transaction of a type that cannot be reserve-sponsored fails with `temINVALID_FLAG` if it has reserve sponsorship ([XLS-68 §3.6.3.4](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored)).
 
 ## 4. Rationale
 

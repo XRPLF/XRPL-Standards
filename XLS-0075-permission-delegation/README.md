@@ -39,9 +39,9 @@ The full set of available permissions is listed in [XLS-74 §3.2](../XLS-0074-ac
 
 - `PermissionDelegationV1_1` (`featurePermissionDelegationV1_1`): the amendment for this feature. It adds the `Delegate` ledger entry, the `DelegateSet` transaction, and the `Delegate` common field. It replaces the earlier `PermissionDelegation` and `fixDelegateV1_1` amendments ([rippled #5825](https://github.com/XRPLF/rippled/pull/5825)). The rules in this document apply under `PermissionDelegationV1_1` unless they name a later amendment.
 - `BatchV1_1`, as described in [XLS-75.1](./75.1-batch-v1_1/README.md):
-  - a delegated inner transaction of a `Batch` is authorized by the `Delegate` in `BatchSigners`, and `Batch` itself is not delegable
+  - a delegated inner transaction of a `Batch` is authorized by the `Delegate` in `BatchSigners` (unless the `Delegate` is the outer `Account`), and `Batch` itself is not delegable
 - `Sponsor`, as described in [XLS-75.2](./75.2-sponsor/README.md):
-  - a sponsor can carry the reserve of a `Delegate` object and can pay the fee of a delegated transaction; reserve sponsorship of a delegated transaction fails with `temINVALID`
+  - a sponsor can carry the reserve of a `Delegate` object and can pay the fee of a delegated transaction; reserve sponsorship of a delegated transaction fails with `temINVALID`, and reserve sponsorship of a transaction type that cannot be reserve-sponsored fails with `temINVALID_FLAG`
 - `fixCleanup3_4_0`, as described in [XLS-75.3](./75.3-fix-cleanup-3_4_0/README.md):
   - a delegated trust line `Payment` that uses only `PaymentBurn` fails with `terNO_DELEGATE_PERMISSION` if `Amount` is more than the balance that `Account` holds
 - `fixCleanup3_5_0`, as described in [XLS-75.4](./75.4-fix-cleanup-3_5_0/README.md):
@@ -325,7 +325,7 @@ The fee for transactions does not change. The `Delegate` account pays it (see [`
 
 1. `Delegate` is present, and the amendment for this feature is not enabled. (`temDISABLED`)
 2. `Delegate` is the same as `Account`. (`temBAD_SIGNER`)
-3. `Delegate` is present, the transaction type is not delegable (or its amendment is not enabled), and no granular permission applies to the transaction type. (`temINVALID`)
+3. `Delegate` is present, the transaction type is not delegable, and no granular permission applies to the transaction type. (`temINVALID`)
 
 ##### 3.3.3.2. Protocol-Level Failures
 
@@ -380,7 +380,9 @@ All other request fields of `account_tx` do not change.
 | `delegate.delegate_filter` | Yes      | string    | `actor`: transactions where `account` is the `Account` and another account is the `Delegate`. `authorizer`: transactions where `account` is the `Delegate` and another account is the `Account`. |
 | `delegate.counter_party`   | No       | string    | With `actor`, return only transactions with this `Delegate`. With `authorizer`, return only transactions with this `Account`.                                                                    |
 
-To get the next page of a filtered query, send the `marker` from the response and the same `delegate` object.
+To get the next page of a filtered query, send the `marker` from the response and the same `delegate` object. With the `delegate` filter, a page can have fewer than `limit` results, or none, and still have a `marker`. Keep requesting pages until the response has no `marker`.
+
+The `authorizer` filter does not return a delegated transaction if the `Delegate` is not in the transaction metadata. This happens, for example, when a co-signing sponsor pays the fee, and for a delegated inner transaction of a `Batch`.
 
 #### 3.4.2. Response Fields
 
@@ -414,6 +416,8 @@ All response fields of `account_tx` do not change. When the request has a `deleg
 ```
 
 #### 3.4.5. Example Response
+
+The example is abridged. With `api_version` 2, each entry in `transactions` also has the usual fields of `account_tx`, such as `hash`, `ledger_index`, `ledger_hash`, `meta`, and `close_time_iso`.
 
 ```json
 {
@@ -490,7 +494,9 @@ To avoid this issue, those transactions, along with `AccountDelete`, will not be
 
 On the other hand, this mechanism also offers a granular approach to authorization, allowing accounts to selectively grant specific permissions without compromising overall account control. This approach provides a balance between security and usability, empowering account holders to manage their assets and interactions more effectively.
 
-Until the `fixCleanup3_4_0` amendment is active, we recommend not delegating the `PaymentBurn` granular permission. Before the fix, a delegate with the `PaymentBurn` granular permission can also mint new trust line tokens: a `Payment` with an `Amount` larger than the balance that `Account` holds goes past zero and issues the `Account`'s own tokens (see [XLS-75.3](./75.3-fix-cleanup-3_4_0/README.md)). Other granular permissions are unaffected. Please check the amendment status [here](https://livenet.xrpl.org/amendments)
+Until the `fixCleanup3_4_0` amendment is active, we recommend not delegating the `PaymentBurn` granular permission. Before the fix, a delegate with the `PaymentBurn` granular permission can also mint new trust line tokens: a `Payment` with an `Amount` larger than the balance that `Account` holds goes past zero and issues the `Account`'s own tokens, if the `Destination` limit on the trust line is more than zero (see [XLS-75.3](./75.3-fix-cleanup-3_4_0/README.md)). Other granular permissions are unaffected. Please check the amendment status [here](https://livenet.xrpl.org/amendments)
+
+Any account can add a `Delegate` object to the owner directory of the `Authorize` account (see [§3.1.3](#313-ownership)). The `Authorize` account cannot remove the object, and each one counts toward the limit of 1000 owner directory entries that `AccountDelete` can delete. `AccountDelete` fails with `tefTOO_BIG` if the account has more than 1000 such entries.
 
 # Appendix
 

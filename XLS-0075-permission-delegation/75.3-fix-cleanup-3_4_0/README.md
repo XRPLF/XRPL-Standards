@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-12-05
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 75.3 PaymentBurn Balance Limit
@@ -18,7 +18,7 @@ Under the `fixCleanup3_4_0` amendment, a delegated `Payment` of a trust line tok
 
 ## 2. Motivation
 
-`PaymentBurn` lets a delegate send tokens back to their issuer. When the `Account` holds less than `Amount`, the payment redeems the full balance and then goes past zero. The rest of the payment issues new tokens of the `Account` to the issuer. That is a mint, which `PaymentBurn` does not permit.
+`PaymentBurn` lets a delegate send tokens back to their issuer. When the `Account` holds less than `Amount`, the payment redeems the full balance and then goes past zero. If the `Destination` limit on the trust line is more than zero, the rest of the payment issues new tokens of the `Account` to the issuer. That is a mint, which `PaymentBurn` does not permit.
 
 ## 3. Specification
 
@@ -41,4 +41,4 @@ The `PaymentBurn` template does not allow `Paths` or `tfPartialPayment`, and doe
 
 ## 5. Security Considerations
 
-Without this amendment, a delegate with only `PaymentBurn` can mint trust line tokens of `Account`. Account holders should not delegate `PaymentBurn` until this amendment is active (XLS-75 §5).
+Without this amendment, a delegate with only `PaymentBurn` can mint trust line tokens of `Account` if the `Destination` limit on the trust line is more than zero. Account holders should not delegate `PaymentBurn` until this amendment is active (XLS-75 §5).
