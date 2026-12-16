@@ -38,10 +38,10 @@ No fields are added or removed.
 
 #### 3.1.1. Failure Conditions
 
-Replaces parent [§3.6.4.2](../README.md#3642-protocol-level-failures) checks 3 and 4:
+Replaces parent [§3.6.4.2](../README.md#3642-protocol-level-failures) check 3, and the freeze bullets of check 4:
 
 - For each of the two pool assets, the account is not the asset issuer and is not authorized to hold the asset (weak check: `tecNO_AUTH`, or `tecNO_LINE` if the issuer has `lsfRequireAuth` and the account has no trust line), or the deposit freeze rules of [XLS-64.1 §3.1.1.1](../../XLS-0064-pseudo-account/64.1-fix-cleanup-3_3_0/README.md#3111-deposit-failure-conditions) reject the deposit (`tecFROZEN`). The rules reject a deposit if the asset is globally frozen, if the depositor is frozen for it (unless the depositor is the issuer), or if the AMM account is frozen for it.
-- The per-amount freeze checks of check 4 do not run.
+- In check 4, the per-amount freeze bullet ("Without `fixCleanup3_3_0`") does not apply. The authorization check and the funds check of check 4 still run.
 
 Adds, during `doApply` when `fixAMMv1_3` is also enabled: the new `LPTokenBalance` is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`)
 

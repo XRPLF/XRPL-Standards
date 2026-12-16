@@ -17,7 +17,7 @@
 The `fixCleanup3_5_0` amendment makes these changes to the parent [XLS-30](../README.md):
 
 - **Pseudo-account directory contents.** [XLS-64.4 §3.1.1](../../XLS-0064-pseudo-account/64.4-fix-cleanup-3_5_0/README.md#311-invariants) requires every entry that a transaction adds to a _pseudo-account_'s owner directory to be one that the owning object's specification allows. This patch lists the entries an AMM _pseudo-account_ may own.
-- **LP token authorization.** An account must be authorized for both pool assets of an AMM to bid with its LP tokens, to buy them with an offer, to get them from or return them to the AMM account in a payment, or to trade them for an NFT.
+- **LP token authorization.** An account must be authorized for both pool assets of an AMM to bid with its LP tokens, to buy them with an offer, to get them from or return them to the AMM account in a payment, or to pay or get them in an NFT offer (this also needs `fixEnforceNFTokenTrustlineV2`).
 - **Zero price or burn.** `AMMBid` fails if the price or the LP tokens to burn round to zero.
 - **LP token floor.** `AMMBid` fails if the burn leaves too few LP tokens for the pool.
 
@@ -40,7 +40,7 @@ In an AMM with a very small `LPTokenBalance` compared to its pool, the `AMMBid` 
 When the amendment is enabled, each entry that a transaction adds to the owner directory of the AMM _pseudo-account_ (the `AccountRoot` with `AMMID`) must be one of these:
 
 - the `AMM` entry identified by `AMMID`;
-- its holding of `AMM.Asset` or `AMM.Asset2`: the `RippleState` for an IOU. XRP has no holding entry;
+- its holding of `AMM.Asset` or `AMM.Asset2`: the `RippleState` for an IOU, or the `MPToken` for an MPT (with `MPTokensV2`). XRP has no holding entry;
 - a `RippleState` for the AMM's LP token in which the _pseudo-account_ is one side.
 
 Entries that are already in the owner directory are not checked. When the amendment is not enabled, the entries the AMM _pseudo-account_ owns are not checked.
@@ -61,7 +61,9 @@ With the amendment, these transactions check that the account is authorized for 
 | `OfferCreate` that gets an LP token            | The offer owner                                                          | The check's code, or `terNO_LINE` / `terNO_AUTH` when the transaction can be retried. |
 | Payment step from or to the AMM account        | The account that gets the LP token from, or sends it to, the AMM account | The check's code. The strand is not used.                                             |
 | Order book offer that pays or gets an LP token | The offer owner                                                          | The payment engine removes the offer.                                                 |
-| NFT offer for an amount in an LP token         | The account that gets the LP token                                       | The check's code.                                                                     |
+| NFT offer for an amount in an LP token         | Each account that pays or gets the LP token (see below)                  | The check's code.                                                                     |
+
+For an NFT offer, the check covers the offer owner of a buy or sell offer, and the account that accepts the offer. It also needs `fixEnforceNFTokenTrustlineV2`.
 
 The previous slot holder in `AMMBid` gets its refund even if it is not authorized for the LP token.
 

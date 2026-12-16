@@ -105,7 +105,7 @@ As slot holder will have significant advantages for arbitrage, it’s expected t
 - `AMMClawback`, as described in [XLS-30.4](./30.4-amm-clawback/README.md) and [XLS-73](../XLS-0073-amm-clawback/README.md):
   - `AMMCreate` accepts assets whose issuer can claw back; `AMMDeposit` checks authorization and freeze for both pool assets.
 - `fixFrozenLPTokenTransfer`, as described in [XLS-30.5](./30.5-fix-frozen-lp-token-transfer/README.md):
-  - an LP token cannot be sent by an account that is frozen for a pool asset.
+  - an LP token cannot be sent to its AMM account by an account that is frozen for a pool asset (`tecPATH_DRY`); offers, `CheckCash` and NFT offers in the LP token count that account's balance as zero.
 - `fixAMMv1_3`, as described in [XLS-30.6](./30.6-fix-amm-v1_3/README.md):
   - deposit and withdrawal amounts round in favor of the AMM; `AMMBid` rejects duplicate `AuthAccounts`; the AMM invariants are enforced.
 - `SingleAssetVault`, as described in [XLS-30.7](./30.7-single-asset-vault/README.md) and [XLS-65](../XLS-0065-single-asset-vault/README.md):
@@ -113,9 +113,9 @@ As slot holder will have significant advantages for arbitrage, it’s expected t
 - `fixCleanup3_2_0`, as described in [XLS-30.8](./30.8-fix-cleanup-3_2_0/README.md):
   - a deposit into an empty AMM removes the `AuthAccounts` of the earlier auction slot.
 - `fixCleanup3_3_0`, as described in [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md):
-  - common pseudo-account freeze checks for `AMMDeposit` and `AMMWithdraw`; a precision loss check; a guard against division by zero; AMM deletion checks; AMM offers are not used in domain books.
+  - common pseudo-account freeze checks for `AMMDeposit` and `AMMWithdraw`; a precision loss check; a guard against division by zero; AMM deletion checks; the AMM is left out of the quality estimate for a domain order book.
 - `fixCleanup3_4_0`, as described in [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md):
-  - an `AMMBid` on a zero-fee AMM pays at least the minimum price for a fee of 1; an amount overflow in `AMMDeposit` or `AMMWithdraw` fails with `tecAMM_FAILED`.
+  - an `AMMBid` on a zero-fee AMM pays at least the minimum price for a fee of 1; an amount overflow in `AMMDeposit` or `AMMWithdraw` fails with `tecAMM_FAILED` (see [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md) for the exceptions).
 - `fixCleanup3_5_0`, as described in [XLS-30.11](./30.11-fix-cleanup-3_5_0/README.md):
   - limits the entries an AMM account may own; requires authorization for both pool assets to bid with, buy, or receive LP tokens; `AMMBid` fails if its price or burn rounds to zero or the burn leaves too few LP tokens.
 - `MPTokensV2` (Draft), as described in [XLS-30.12](./30.12-mptokens-v2/README.md) and [XLS-82](../XLS-0082-mpt-dex/README.md). This document does not include its rules:
@@ -440,10 +440,11 @@ The minimum `Fee` for `AMMCreate` is one owner reserve increment, in drops of XR
 
 ##### 3.4.3.1. Data Verification
 
-1. `Amount` and `Amount2` are the same asset. (`temBAD_AMM_TOKENS`)
-2. `Amount` has an invalid currency code (`temBAD_CURRENCY`), is XRP with an issuer (`temBAD_ISSUER`), or is zero or negative (`temBAD_AMOUNT`), checked in this order.
-3. `Amount2` fails the checks of check 2, which run after all checks of `Amount`.
-4. `TradingFee` is greater than 1000. (`temBAD_FEE`)
+1. A flag other than the universal flags is set. (`temINVALID_FLAG`)
+2. `Amount` and `Amount2` are the same asset. (`temBAD_AMM_TOKENS`)
+3. `Amount` has an invalid currency code (`temBAD_CURRENCY`), is XRP with an issuer (`temBAD_ISSUER`), or is zero or negative (`temBAD_AMOUNT`), checked in this order.
+4. `Amount2` fails the checks of check 3, which run after all checks of `Amount`.
+5. `TradingFee` is greater than 1000. (`temBAD_FEE`)
 
 ##### 3.4.3.2. Protocol-Level Failures
 
@@ -536,7 +537,7 @@ The fee for this transaction does not change.
 
 ##### 3.5.3.1. Data Verification
 
-There are no transaction-specific data checks.
+1. A flag other than the universal flags is set. (`temINVALID_FLAG`)
 
 ##### 3.5.3.2. Protocol-Level Failures
 
@@ -637,7 +638,7 @@ The fee for this transaction does not change.
 4. `Amount` and `Amount2` are the same asset. (`temBAD_AMM_TOKENS`)
 5. `LPTokenOut` is zero or negative. (`temBAD_AMM_TOKENS`)
 6. `Amount` or `Amount2` is not one of `Asset` and `Asset2` (`temBAD_AMM_TOKENS`), or has an invalid asset as in check 3, or is negative or zero (`temBAD_AMOUNT`). A zero `Amount` is allowed with `EPrice`.
-7. `EPrice` is not in the `Amount` asset (`temBAD_AMM_TOKENS`), or is zero or negative (`temBAD_AMOUNT`).
+7. With `Amount` and `EPrice` both present, `EPrice` has an invalid asset as in check 3 (`temBAD_CURRENCY` or `temBAD_ISSUER`). This check runs before the asset match. `EPrice` is not in the `Amount` asset (`temBAD_AMM_TOKENS`), or is zero or negative (`temBAD_AMOUNT`).
 8. `TradingFee` is greater than 1000. (`temBAD_FEE`)
 
 ##### 3.6.4.2. Protocol-Level Failures
@@ -659,11 +660,11 @@ The checks in `preclaim` run in this order:
 
 During `doApply`:
 
-7. The calculated LP token amount is zero or negative. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, some paths return `tecAMM_FAILED`.)
+7. The calculated LP token amount is zero or negative. (`tecAMM_INVALID_TOKENS`)
 8. A minimum in the transaction is not met: the deposit amounts with `tfLPToken`, `LPTokenOut` with `tfSingleAsset` or `tfTwoAsset`, or a proportional deposit that fits neither `Amount` nor `Amount2` with `tfTwoAsset`. With `tfOneAssetLPToken`, the computed deposit is more than `Amount`, which is a maximum. (`tecAMM_FAILED`)
 9. With `tfLimitLPToken`, the deposit that `EPrice` gives is zero or negative. (`tecAMM_FAILED`)
 10. A calculated deposit amount is zero or negative (`temBAD_AMOUNT`), or the account does not hold it (`tecUNFUNDED_AMM`). For XRP, the balance must leave the reserve, including one more object if the account has no LP token trust line.
-11. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`) See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
+11. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`; `tecINTERNAL` with `tfLPToken`, with or without the amendment) See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
 12. `fixCleanup3_3_0` and `fixAMMv1_3`: the new LP token balance is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`) See [XLS-30.9](./30.9-fix-cleanup-3_3_0/README.md).
 
 The checks for each field combination are in [Appendix A](#appendix-a-specifying-different-parameters-for-ammdeposit-transaction).
@@ -736,7 +737,7 @@ $$\frac{R^2}{t_2^2} + R * \left(\frac{2d}{t_2} - \frac{1}{F_1}\right) + d^2 - F_
 
 and $\Delta_{B} = R * \Gamma_{B}$.
 
-In equations 3 to 8, $TFee$ is the fee as a fraction: the `TradingFee` value divided by 100,000.
+In equations 3 to 8, $TFee$ is the trading fee that applies to the account, as a fraction: the fee divided by 100,000. For the holder of the unexpired auction slot and its `AuthAccounts`, this is the discounted fee. For all other accounts, it is the `TradingFee` of the AMM.
 
 Following is the updated pool composition of the AMM instance after successful trade:
 
@@ -849,13 +850,13 @@ The checks in `preclaim` run in this order:
 
 During `doApply`:
 
-9. The LP tokens to redeem are zero or negative, or more than the account holds. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, some paths return `tecAMM_FAILED`.)
+9. The LP tokens to redeem are zero or negative, or more than the account holds. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, `AMMWithdraw` with `tfLimitLPToken` returns `tecAMM_FAILED`.)
 10. The withdrawal takes all of one pool asset but not all of the other, takes all LP tokens but not all of both assets, or takes more than the pool holds. (`tecAMM_BALANCE`)
 11. An equal withdrawal by LP tokens rounds one side to zero. (`tecAMM_FAILED`)
 12. A minimum in the transaction is not met (`Amount` with `tfOneAssetLPToken`, `tfOneAssetWithdrawAll`, or `tfLimitLPToken`). (`tecAMM_FAILED`)
 13. `fixAMMv1_2`: the account has no trust line for a withdrawn token, and does not have the reserve for one more object. This includes the issuer of the token, for which no trust line is created. (`tecINSUFFICIENT_RESERVE`) See [XLS-30.2](./30.2-fix-amm-v1_2/README.md).
 14. `fixCleanup3_3_0`: with `tfLimitLPToken`, `EPrice` gives a zero denominator in the effective price formula. (`tecAMM_FAILED`)
-15. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`) See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
+15. `fixCleanup3_4_0`: a calculated amount is out of range for its asset. (`tecAMM_FAILED`; `tecINTERNAL` with `tfLPToken` or `tfWithdrawAll`, with or without the amendment) See [XLS-30.10](./30.10-fix-cleanup-3_4_0/README.md).
 16. `fixCleanup3_3_0` and `fixAMMv1_3`: the new LP token balance is greater than $\sqrt{\Gamma_{A} * \Gamma_{B}}$ by more than a relative distance of $10^{-11}$. (`tecPRECISION_LOSS`)
 
 The checks for each field combination are in [Appendix B](#appendix-b-specifying-different-parameters-for-ammwithdraw-transaction).
@@ -864,7 +865,7 @@ The checks for each field combination are in [Appendix B](#appendix-b-specifying
 
 **On Success (`tesSUCCESS`):**
 
-1. If the account is the only liquidity provider and its LP token balance is within a relative distance of $10^{-3}$ of `LPTokenBalance`, `LPTokenBalance` is first set to the account's balance. This removes rounding differences before the last withdrawal. If the only liquidity provider's balance is not within that distance, the transaction fails with `tecAMM_INVALID_TOKENS`.
+1. If the account's LP token trust line is the only LP token trust line of the AMM account (a trust line of another account with a zero balance counts) and the account's LP token balance is within a relative distance of $10^{-3}$ of `LPTokenBalance`, `LPTokenBalance` is first set to the account's balance. This removes rounding differences before the last withdrawal. If the only LP token holder's balance is not within that distance, the transaction fails with `tecAMM_INVALID_TOKENS`.
 2. The AMM account sends the withdrawn assets to the account. The account's trust line is created if it does not exist. The [transfer fee](https://xrpl.org/transfer-fees.html) is not charged.
 3. The account's LP tokens are redeemed, and `LPTokenBalance` decreases by the same amount.
 4. The trading fee is the AMM's `TradingFee`, or the `DiscountedFee` if the account holds the auction slot or is in its `AuthAccounts` and the slot is not expired.
@@ -976,7 +977,7 @@ The `tfLimitQuality` flag is used to specify the **quality** of trade. This is d
 For an AMM swap, if a trader wants to buy (swap out) one unit of currency specified in `Amount` field for not more than `X` units per currency specified in `SendMax`, the trader would use the following equation:
 $$ SendMax = X \* Amount$$
 
-where `X` is equal to the `LimitSpotPrice` for the trade, i.e. the threshold on the spot-price of asset out after trade.
+where `X` is the limit on the average quality of the liquidity that the payment uses (amount in over amount out). It is not a limit on the spot price after the trade.
 
 #### 3.8.3. Transaction Fee
 
@@ -989,7 +990,7 @@ The failure conditions of `Payment` do not change. An AMM is a source of liquidi
 1. A `BookStep` uses the AMM for its asset pair only if the AMM is not in the empty state.
 2. An AMM offer is not used if a pool balance is zero, for example because the AMM account is frozen for that asset.
 3. If the payment engine finds that an AMM offer is consumed for more than its amounts, or breaks the pool product rule (see [State Changes](#385-state-changes)), the payment fails with `tecINVARIANT_FAILED`.
-4. `fixFrozenLPTokenTransfer`: a payment step that sends an LP token to its AMM account fails with `terNO_LINE` if the sender is frozen for a pool asset. See [XLS-30.5](./30.5-fix-frozen-lp-token-transfer/README.md).
+4. `fixFrozenLPTokenTransfer`: a payment step that sends an LP token to its AMM account fails if the sender is frozen for a pool asset. The `Payment` fails with `tecPATH_DRY`. A plain LP token `Payment` does not read a zero balance. Offers, `CheckCash` and NFT offers do. See [XLS-30.5](./30.5-fix-frozen-lp-token-transfer/README.md).
 5. `fixCleanup3_5_0`: a payment step that moves an LP token between an account and its AMM account fails if the account is not authorized for both pool assets. See [XLS-30.11](./30.11-fix-cleanup-3_5_0/README.md).
 
 #### 3.8.5. State Changes
@@ -1005,7 +1006,8 @@ The failure conditions of `Payment` do not change. An AMM is a source of liquidi
 The payment engine compares the AMM with the order book at each step:
 
 - **Single path:** if there are order book offers, the AMM makes one offer at the quality of the best order book offer. The offer is the smaller of two sizes: the size after which the AMM spot price quality equals that quality, and the size whose own quality equals it. If the rounded offer has a quality worse than the target, its size is reduced to 99.99% to improve the quality. If the quality is still worse, the AMM makes no offer. If there are no order book offers, the AMM offer is limited to 99% of the output pool. `fixAMMv1_2`: if the AMM cannot make an offer at the order book quality, it makes the 99% offer when that offer's quality is better than the order book. See [XLS-30.2](./30.2-fix-amm-v1_2/README.md).
-- **Multiple paths:** the AMM makes offers of a size that grows with the Fibonacci sequence. The first offer pays in 0.025% of the initial input pool. The AMM makes at most 30 offers in one payment. `fixReducedOffersV2`: when such an offer is reduced by its input, strict rounding is used. See [XLS-30.3](./30.3-fix-reduced-offers-v2/README.md).
+- **Multiple paths:** the AMM makes offers of a size that grows with the Fibonacci sequence. The first offer pays in 0.025% of the initial input pool. `fixReducedOffersV2`: when such an offer is reduced by its input, strict rounding is used. See [XLS-30.3](./30.3-fix-reduced-offers-v2/README.md).
+- The AMM offer is used in at most 30 payment engine iterations, for single and for multiple paths.
 - The AMM does not make an offer if its spot price quality is not better than the order book quality, or is within a relative distance of $10^{-7}$ of it.
 - The AMM offer of one `BookStep` is used at most once in each iteration of the payment engine.
 - The trading fee is the AMM's `TradingFee`, or the `DiscountedFee` if the account that sends the payment holds the auction slot or is in its `AuthAccounts` and the slot is not expired.
@@ -1090,8 +1092,9 @@ The fee for this transaction does not change.
 
 ##### 3.9.3.1. Data Verification
 
-1. `Asset` and `Asset2` are the same asset (`temBAD_AMM_TOKENS`), or one of them has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
-2. `TradingFee` is greater than 1000. (`temBAD_FEE`)
+1. A flag other than the universal flags is set. (`temINVALID_FLAG`)
+2. `Asset` and `Asset2` are the same asset (`temBAD_AMM_TOKENS`), or one of them has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
+3. `TradingFee` is greater than 1000. (`temBAD_FEE`)
 
 ##### 3.9.3.2. Protocol-Level Failures
 
@@ -1157,10 +1160,11 @@ The fee for this transaction does not change.
 
 ##### 3.10.3.1. Data Verification
 
-1. `Asset` and `Asset2` are the same asset (`temBAD_AMM_TOKENS`), or one of them has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
-2. `BidMin` or `BidMax` has an invalid asset as in check 1 (`temBAD_CURRENCY` or `temBAD_ISSUER`), or is zero or negative (`temBAD_AMOUNT`).
-3. `AuthAccounts` has more than four members. (`temMALFORMED`)
-4. `fixAMMv1_3`: `AuthAccounts` includes the submitting account, or an account more than one time. (`temMALFORMED`) See [XLS-30.6](./30.6-fix-amm-v1_3/README.md).
+1. A flag other than the universal flags is set. (`temINVALID_FLAG`)
+2. `Asset` and `Asset2` are the same asset (`temBAD_AMM_TOKENS`), or one of them has an invalid currency code (`temBAD_CURRENCY`), or is XRP with an issuer (`temBAD_ISSUER`).
+3. `BidMin` or `BidMax` has an invalid asset as in check 2 (`temBAD_CURRENCY` or `temBAD_ISSUER`), or is zero or negative (`temBAD_AMOUNT`).
+4. `AuthAccounts` has more than four members. (`temMALFORMED`)
+5. `fixAMMv1_3`: `AuthAccounts` includes the submitting account, or an account more than one time. (`temMALFORMED`) See [XLS-30.6](./30.6-fix-amm-v1_3/README.md).
 
 ##### 3.10.3.2. Protocol-Level Failures
 
@@ -1549,7 +1553,7 @@ Such a transaction assumes withdrawal of single asset specified in `Amount` prop
 - Check if the account that initiated the transaction holds the amount of `LPTokenIn`.
 - If not, the transaction fails with an error code. Otherwise,
   - Use equation 8 to compute the amount of asset1, given the redeemed $\Delta_{LPTokenIn}$ represented by `LPTokenIn`. Let this be `Y`.
-  - If (amount exists for `Amount` & `Y` >= amount in `Amount`) || (amount field does not exist for `Amount`):
+  - If (`Y` >= amount in `Amount`):
     - The amount of asset out is `Y`
     - The amount of `LPTokens` redeemed is `LPTokenIn`
 
@@ -1566,7 +1570,7 @@ b. The effective price of asset traded out does not exceed the amount specified 
 - Use equations 8 & `III` and amount in `EPrice`to compute the two variables, i.e.,
   - asset in as `LPTokenIn`. Let this be `X`
   - asset out as that in `Amount`. Let this be `Y`
-- If (amount exists for `Amount` & `Y` >= amount in `Amount`) || (amount field does not exist for `Amount`):
+- If (`Y` >= amount in `Amount`):
   - The amount of assetOut is given by `Y`
   - The amount of LPTokens is given by `X`
 

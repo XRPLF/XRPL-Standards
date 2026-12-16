@@ -17,7 +17,7 @@
 The `fixCleanup3_4_0` amendment makes these changes to the parent [XLS-30](../README.md):
 
 - **Zero trading fee bid.** `AMMBid` on an AMM with a `TradingFee` of 0 pays at least the minimum slot price for a `TradingFee` of 1 ([rippled#7430](https://github.com/XRPLF/rippled/pull/7430)).
-- **Out-of-range amounts.** `AMMDeposit` and `AMMWithdraw` fail with `tecAMM_FAILED` when a calculated amount is out of range for its asset ([rippled#7537](https://github.com/XRPLF/rippled/pull/7537)).
+- **Out-of-range amounts.** `AMMDeposit` and `AMMWithdraw` fail with `tecAMM_FAILED` (`tecINTERNAL` for some flags) when a calculated amount is out of range for its asset ([rippled#7537](https://github.com/XRPLF/rippled/pull/7537)).
 
 [XLS-73.5 §3.1](../../XLS-0073-amm-clawback/73.5-fix-cleanup-3_4_0/README.md#31-transaction-ammclawback) describes the `AMMClawback` changes of this amendment ([rippled#7796](https://github.com/XRPLF/rippled/pull/7796)). All other parent behavior is unchanged.
 
@@ -41,7 +41,7 @@ Adds to parent [§3.10.4.2](../README.md#31042-slot-pricing-scheduling-algorithm
 
 #### 3.2.1. Failure Conditions
 
-Adds to parent [§3.6.4.2](../README.md#3642-protocol-level-failures) and [§3.7.4.2](../README.md#3742-protocol-level-failures), during `doApply`: a calculated amount is out of range for its asset, for example more than the maximum XRP amount. (`tecAMM_FAILED`) When the amendment is not enabled, the transaction fails with `tefEXCEPTION`.
+Adds to parent [§3.6.4.2](../README.md#3642-protocol-level-failures) and [§3.7.4.2](../README.md#3742-protocol-level-failures), during `doApply`: a calculated amount is out of range for its asset, for example more than the maximum XRP amount. (`tecAMM_FAILED`) When the amendment is not enabled, the transaction fails with `tefEXCEPTION`. `AMMDeposit` with `tfLPToken`, and `AMMWithdraw` with `tfLPToken` or `tfWithdrawAll`, fail with `tecINTERNAL` instead, with or without the amendment.
 
 ## 4. Rationale
 
