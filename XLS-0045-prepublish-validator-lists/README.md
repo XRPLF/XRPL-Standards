@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/pull/124
   created: 2020-06-17
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Prepublish Validator Lists
@@ -286,9 +286,9 @@ validator `manifest` in it if the master key of that manifest is listed, and
 ignores the other validator manifests.
 
 If the `manifest` is not present in a `blobs_v2` array entry, then the
-top-level `manifest` is used when checking the signature. This allows
-a publisher to keep any old, `blob`s and their `signature`s if they ever need
-to update their manifest. Most publishers will only need to use this field
+top-level `manifest` is used when checking the signature. A per-blob
+`manifest` lets a `blob` carry a newer manifest than the top-level one. It does not keep
+`blob`s signed with an older signing key valid. Most publishers will only need to use this field
 very rarely.
 
 To prevent potential abuse and attacks,
@@ -305,12 +305,12 @@ config file). If that file exists, it MUST contain `[validators]`,
 `[validator_keys]`, or `[validator_list_keys]`. In standalone mode, the server
 does not read these sections.
 
-| Section                      | Content                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[validator_list_sites]`     | URIs from which the server downloads VL files. The schemes are `http`, `https`, and `file`. If this section has entries, `[validator_list_keys]` MUST also have entries.                                                                                                                                                                                    |
-| `[validator_list_keys]`      | Hex-encoded master public keys of the trusted VL publishers. The server rejects an invalid key at startup, and ignores a duplicate key.                                                                                                                                                                                                                     |
-| `[validator_list_threshold]` | The number of publisher lists that must contain a validator before the server trusts it. The server does not trust a validator whose manifest is revoked. It MUST NOT exceed the number of `[validator_list_keys]`. If it is absent or `0`, the value is 1 with fewer than 3 publishers, and otherwise half the number of publishers (rounded down) plus 1. |
-| `[validators]`               | Base58 node public keys of validators that the server trusts without a publisher. Each key MAY have a comment after it. These keys never expire. `[validator_keys]` entries are added to this section. The server also trusts the master key of its own validator key.                                                                                      |
+| Section                      | Content                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[validator_list_sites]`     | URIs from which the server downloads VL files. The schemes are `http`, `https`, and `file`. If this section has entries, `[validator_list_keys]` MUST also have entries.                                                                                                                                                                                                     |
+| `[validator_list_keys]`      | Hex-encoded master public keys of the trusted VL publishers. The server rejects an invalid key at startup, and ignores a duplicate key.                                                                                                                                                                                                                                      |
+| `[validator_list_threshold]` | The number of publisher lists that must contain a validator before the server trusts it. The server does not trust a validator whose manifest is revoked. It MUST NOT exceed the number of distinct keys in `[validator_list_keys]`. If it is absent or `0`, the value is 1 with fewer than 3 publishers, and otherwise half the number of publishers (rounded down) plus 1. |
+| `[validators]`               | Base58 node public keys of validators that the server trusts without a publisher. Each key MAY have a comment after it. These keys never expire. `[validator_keys]` entries are added to this section. The server also trusts the master key of its own validator key.                                                                                                       |
 
 The server follows at most 3 HTTP redirects (status 301, 302, 307, or 308) for
 one site, and a redirect MUST use `http` or `https`. After a permanent redirect
@@ -332,7 +332,7 @@ server uses the best result for the site status.
 | `expired`             | The VL is expired, but has the largest non-pending sequence seen. It is now `current`, and the publisher is not available. |
 | `pending`             | The VL becomes effective in the future, and is new. It is stored in `remaining`.                                           |
 | `same_sequence`       | The VL has the same sequence as `current`. It is ignored.                                                                  |
-| `known_sequence`      | The VL becomes effective in the future, and its sequence was already seen. It is ignored.                                  |
+| `known_sequence`      | The VL becomes effective in the future, and is not `pending` (see the criteria below). It is ignored.                      |
 | `stale`               | The publisher is trusted, but the sequence is less than the sequence of `current`. It is ignored.                          |
 | `untrusted`           | The publisher key is not trusted, or is revoked. It is ignored.                                                            |
 | `unsupported_version` | The file or message version is not supported. It is ignored.                                                               |
@@ -467,7 +467,7 @@ When computing the next expiration time, starting with `current` and continuing 
 `remaining`, find the last VL where the `effective` date overlaps with
 the `expiration` date of the previous. Use that VL's `expiration` date
 in the return value calculation. The server's expiration time is the earliest
-of these values over all publishers. If any configured publisher has no VL,
+of these values over all publishers. If any configured publisher has no `current` VL,
 the expiration time is unknown. Validators in `[validators]` never expire.
 
 #### 3.3.3. UNL-blocked state
@@ -582,8 +582,9 @@ interface. All of them report times as text in UTC, except
   - Each object has the fields of the `current` VL: `uri`, `seq`,
     `expiration`, `effective` (if the VL has an `effective` date), and `list`.
     It also has `version`, the highest VL format version received from that
-    publisher. If the server has no VL from the publisher, the object has only
-    `pubkey_publisher`, `available`, `uri`, and an empty `list`.
+    publisher. If the server has no `current` VL from the publisher, the object
+    has only `pubkey_publisher`, `available`, `uri`, an empty `list`, and
+    `remaining` if the publisher has future VLs.
   - If the publisher has future VLs, the object has a `remaining` array. Each
     entry has the same fields as `current`, with `effective`, and without
     `version`.
@@ -592,7 +593,8 @@ interface. All of them report times as text in UTC, except
     empty).
 - The site report (the admin `validator_list_sites` method)
   - `validator_sites` is an array with one object for each site in
-    `[validator_list_sites]`: `uri` (followed by `(redirects to <URI>)` after a
+    `[validator_list_sites]` and for each cache file added as a site (see
+    [Server behavior](#33-server-behavior)): `uri` (followed by `(redirects to <URI>)` after a
     permanent redirect), `next_refresh_time`, `refresh_interval_min`,
     and, after the first fetch, `last_refresh_time` and `last_refresh_status`.
     `last_refresh_status` is one of the
@@ -622,7 +624,7 @@ The endpoint returns these HTTP status codes:
 | Status | Condition                                                                                                                                                |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 200    | The publisher is available. The body is the VL file.                                                                                                     |
-| 400    | `version` is not a number, `public_key` is empty, or `version` is not 1 or 2.                                                                            |
+| 400    | `version` is not a number, or `public_key` is empty, or the publisher is available and `version` is not 1 or 2.                                          |
 | 404    | `public_key` is not a valid public key, is not in `[validator_list_keys]`, or the publisher has no available VL (for example, it is expired or revoked). |
 
 ## 4. Rationale
