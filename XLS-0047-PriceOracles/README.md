@@ -531,7 +531,7 @@ The `get_aggregate_price` fails if (in this order):
 7. `time_threshold` is not a non-negative integer or a string that holds an unsigned 32-bit integer. (`invalidParams`)
 8. `base_asset` is empty, or is not a valid `CURRENCY` JSON input ([§3.1.2](#312-json-representation)). (`invalidParams`)
 9. `quote_asset` is empty, or is not a valid `CURRENCY` JSON input. (`invalidParams`)
-10. The ledger is not found, or `ledger_index` or `ledger_hash` is not valid. (the common ledger lookup errors)
+10. Both `ledger_index` and `ledger_hash` are present, even if each is valid. (`invalidParams`) Otherwise, the ledger is not found, or `ledger_index` or `ledger_hash` is not valid. (the common ledger lookup errors)
 11. An object in `oracles` doesn't include `account` or `oracle_document_id`. (`oracleMalformed`)
 12. An object in `oracles` has an `account` that is not a valid, nonzero account address, or an `oracle_document_id` that is not valid. (`invalidParams`)
 
