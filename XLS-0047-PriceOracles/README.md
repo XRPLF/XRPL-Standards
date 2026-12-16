@@ -140,7 +140,7 @@ The `Owner` and `OracleDocumentID` uniquely identify the `PriceOracle` object an
 
 - `BaseAsset` refers to the primary asset within a trading pair. It is the asset against which the price of the quote asset is quoted. The base asset is usually considered the 'primary' asset and forms the basis for trading. Any valid `CURRENCY` value, such as a stock symbol, bond CUSIP, or currency code, is allowed and is stored as a `CURRENCY` value. The `get_aggregate_price` RPC matches it by text form (see [§3.6.1.2](#3612-data-selection)). For example, in the pair BTC/USD, BTC is the base asset; in 912810RR9/BTC, 912810RR9 is the base asset. A new type, `STI_CURRENCY`, is introduced to support the `CURRENCY` field (see [SType: `CURRENCY`](#31-stype-currency)).
 - `QuoteAsset` represents the secondary or quote asset in a trading pair. It denotes the price of one unit of the base asset. The quote asset's value is expressed in terms of the base asset. Any valid `CURRENCY` value, such as a currency or a crypto-currency code, is allowed and is stored as a `CURRENCY` value. The `get_aggregate_price` RPC matches it by text form (see [§3.6.1.2](#3612-data-selection)). For example, in the pair BTC/USD, USD is the quote asset; in 912810RR9/BTC, BTC is the quote asset. A new enum value STI_CURRENCY is introduced to support the `CURRENCY` field (see [SType: `CURRENCY`](#31-stype-currency)). The `BaseAsset` and `QuoteAsset` together form a trading pair, and their relationship determines the price at which one asset can be exchanged for another. `BaseAsset` and `QuoteAsset` must not be equal.
-- `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor. This is an optional field. It is not included if the last update transaction didn't include the `BaseAsset`/`QuoteAsset` pair. In JSON output, `AssetPrice` is a hexadecimal string, as for other `UINT64` fields. A JSON input can be a hexadecimal string or a non-negative integer.
+- `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor. This is an optional field. It is not included if the last update transaction didn't include the `BaseAsset`/`QuoteAsset` pair. In JSON output, `AssetPrice` is a hexadecimal string, as for other `UINT64` fields. A JSON input can be a hexadecimal string or a non-negative integer up to 4294967295. Use a hexadecimal string for a larger value.
 - `Scale` is the price's scaling factor. It represents the price's precision level. For instance, if `Scale` is `6` and the original price is `0.155` then the scaled price is `155000`. Formally, $scaledPrice = originalPrice*{10}^{scale}$. Valid `Scale` range is {0-20}. An omitted `Scale` field implies a value of 0, and a `Scale` field with the value 0 is not allowed. This is an optional field. It is not included if the last update transaction didn't include the `BaseAsset`/`QuoteAsset` pair.
 
 #### 3.2.3. Ownership
@@ -227,21 +227,21 @@ We define a new transaction **OracleSet** for creating or updating a `PriceOracl
 
 - `BaseAsset` is the asset to be priced.
 - `QuoteAsset` is the denomination in which the prices are expressed.
-- `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor. On update, a `PriceData` object without `AssetPrice` deletes that token pair from the object. On create, every `PriceData` object must have `AssetPrice`.
+- `AssetPrice` is the scaled asset price, which is the price value after applying the scaling factor. On update, a `PriceData` object without `AssetPrice` deletes that token pair from the object. On create, every `PriceData` object must have `AssetPrice`. A JSON input can be a hexadecimal string or a non-negative integer up to 4294967295. Use a hexadecimal string for a larger value.
 - `Scale` is the price's scaling factor, with a valid range of values {1-20}. The `Scale` field must be omitted when the `Scale` value is 0. An omitted `Scale` field implies a value of 0.
 
 A `PriceData` object that does not have `BaseAsset` or `QuoteAsset`, that has another field, or that has `Scale` set to 0 does not match the `PriceData` format. Such a transaction is rejected as malformed before the checks in [Failure Conditions](#333-failure-conditions) run.
 
 #### 3.3.2. Transaction Fee
 
-The standard transaction fee applies.
+The standard transaction fee applies, except that an inner transaction of a `Batch` has a `Fee` of `"0"` (see [XLS-56 §2.2.1.1](../XLS-0056-batch/README.md#2211-rawtransactions)).
 
 #### 3.3.3. Failure Conditions
 
 ##### 3.3.3.1. Data Verification
 
 1. The `PriceOracle` amendment is not enabled. (`temDISABLED`)
-2. The common transaction checks fail, for example `Flags` has a flag other than the universal flags (`temINVALID_FLAG`).
+2. The common transaction checks fail, for example `Flags` has a flag other than the universal flags (`temINVALID_FLAG`), `Fee` is malformed (`temBAD_FEE`), or `Account` is the zero account (`temBAD_SRC_ACCOUNT`).
 3. `PriceDataSeries` is empty. (`temARRAY_EMPTY`)
 4. `PriceDataSeries` has more than 10 objects. (`temARRAY_TOO_LARGE`)
 5. `Provider` is present and is empty or longer than 256 bytes. (`temMALFORMED`)
@@ -273,7 +273,7 @@ These checks are in this order. Some of them return a `tem` code, but they are d
 14. The account balance, before the fee is charged, is less than the reserve for its `OwnerCount` plus the reserve change of this transaction (see [Reserves](#324-reserves)). (`tecINSUFFICIENT_RESERVE`) With `Sponsor`, the reserve uses the account reserve calculation of [XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation); see [XLS-47.3](./47.3-sponsor/README.md).
 15. The object does not exist, and the owner directory of `Account` cannot take another entry. (`tecDIR_FULL`)
 
-Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. The transaction is signed by the `Account` account, its signers, or an authorized `Delegate` account (see [XLS-75](../XLS-0075-permission-delegation/README.md)), in the same manner as other transactions.
+Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. Outside a `Batch`, the transaction is signed by the `Account` account, its signers, or an authorized `Delegate` account (see [XLS-75](../XLS-0075-permission-delegation/README.md)), in the same manner as other transactions. An inner transaction of a `Batch` is unsigned; the `Batch` authorizes it.
 
 #### 3.3.4. State Changes
 
@@ -285,7 +285,7 @@ An `OracleSet` transaction uniquely identifies a `PriceOracle object` with its `
 4. On create, the `PriceDataSeries` of the transaction is copied to the object in the transaction order. `fixPriceOracleOrder` sorts it by token pair; see [XLS-47.1](./47.1-fix-price-oracle-order/README.md).
 5. On update, the `PriceDataSeries` of the object is changed like so:
    1. `PriceData` objects for (`BaseAsset`, `QuoteAsset`) token pairs that appear in the transaction but not the object are copied to the object.
-   2. `PriceData` objects for token pairs that appear in both the transaction and the object have `AssetPrice` overwritten in the object. `Scale` is overwritten if the transaction has `Scale`, and is omitted otherwise.
+   2. `PriceData` objects for token pairs that appear in both the transaction and the object, and have `AssetPrice` in the transaction, have `AssetPrice` overwritten in the object. `Scale` is overwritten if the transaction has `Scale`, and is omitted otherwise.
    3. `PriceData` objects for token pairs that appear in both the transaction and the object and have `AssetPrice` missing in the transaction are deleted from the object.
    4. `PriceData` objects for token pairs that appear only in the object have `AssetPrice` and `Scale` removed. These fields are omitted from the object to signify that the price is outdated.
    5. The resulting array is sorted by token pair (see [`PriceDataSeries`](#3221-pricedataseries)).
@@ -335,14 +335,14 @@ We define a new transaction **OracleDelete** for deleting an Oracle instance.
 
 #### 3.4.2. Transaction Fee
 
-The standard transaction fee applies.
+The standard transaction fee applies, except that an inner transaction of a `Batch` has a `Fee` of `"0"` (see [XLS-56 §2.2.1.1](../XLS-0056-batch/README.md#2211-rawtransactions)).
 
 #### 3.4.3. Failure Conditions
 
 ##### 3.4.3.1. Data Verification
 
 1. The `PriceOracle` amendment is not enabled. (`temDISABLED`)
-2. The common transaction checks fail, for example `Flags` has a flag other than the universal flags (`temINVALID_FLAG`).
+2. The common transaction checks fail, for example `Flags` has a flag other than the universal flags (`temINVALID_FLAG`), `Fee` is malformed (`temBAD_FEE`), or `Account` is the zero account (`temBAD_SRC_ACCOUNT`).
 
 `OracleDelete` has no other checks before it reads the ledger.
 
@@ -351,7 +351,7 @@ The standard transaction fee applies.
 1. The `Account` account doesn't exist. (`terNO_ACCOUNT`)
 2. Object with the Oracle Object ID doesn't exist. (`tecNO_ENTRY`)
 
-Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. The transaction is signed by the `Account` account, its signers, or an authorized `Delegate` account (see [XLS-75](../XLS-0075-permission-delegation/README.md)), in the same manner as other transactions.
+Because the object ID includes `Account`, the `Account` is always the `Owner` of an object that the transaction finds. Outside a `Batch`, the transaction is signed by the `Account` account, its signers, or an authorized `Delegate` account (see [XLS-75](../XLS-0075-permission-delegation/README.md)), in the same manner as other transactions. An inner transaction of a `Batch` is unsigned; the `Batch` authorizes it.
 
 #### 3.4.4. State Changes
 
@@ -485,7 +485,7 @@ The price data to aggregate is selected based on specific criteria:
 2. If the object has a `PriceData` with the `base_asset`/`quote_asset` pair and an `AssetPrice`, that price and the object's `LastUpdateTime` are added to the data set.
 3. If not, the server reads the metadata of up to three transactions in the `PreviousTxnID` chain of the object, starting with the transaction in the object's `PreviousTxnID`. For each transaction, it examines the object fields after that transaction (`FinalFields`, or `NewFields` for the transaction that created the object). The first version that has the pair with an `AssetPrice` adds its price and `LastUpdateTime`. The search stops after the version that created the object, or if a transaction or ledger is not available on the server. If the object's `PreviousTxnID` transaction created the object, there is no earlier version to examine.
    A `PriceData` matches if the text form of its `BaseAsset` and `QuoteAsset` is equal to `base_asset` and `quote_asset`. The text form is the JSON output of the `CURRENCY` type ([§3.1.2](#312-json-representation)): `XRP`, a 3-character code, `1`, or 40 uppercase hexadecimal characters. Thus a request value that is valid but is not in the text form matches no `PriceData`, for example `"0"`, a lowercase hexadecimal value, or the 40-character hexadecimal form of a standard code.
-4. Each oracle adds at most one price to the data set. Each price is `AssetPrice` × 10<sup>-`Scale`</sup> (an omitted `Scale` is 0). The server holds the price as an IOU amount with a 16-digit mantissa, so an `AssetPrice` with more than 16 significant digits loses precision.
+4. Each oracle adds at most one price to the data set. Each price is `AssetPrice` × 10<sup>-`Scale`</sup> (an omitted `Scale` is 0). The server holds the price as an IOU amount with a 16-digit mantissa, so an `AssetPrice` with more than 16 significant digits loses precision. An `AssetPrice` of 2<sup>63</sup> or more gives a negative price in this RPC.
 5. If `time_threshold` is greater than 0, let _latest_ be the most recent `LastUpdateTime` in the data set. Prices with a `LastUpdateTime` less than _latest_ - `time_threshold` are removed. If `time_threshold` is not less than _latest_, no prices are removed.
 
 ##### 3.6.1.3. Statistics
@@ -512,7 +512,7 @@ On success, the response data contains the following fields:
 | median                         | Yes             | string    | The median.                                                                                                                                      |
 | time                           | Yes             | number    | The most recent timestamp out of all `LastUpdateTime` values.                                                                                    |
 
-The common ledger fields (`ledger_index` or `ledger_current_index`, `ledger_hash`, and `validated`) are also in the response.
+For a closed or validated ledger, the response also has `ledger_hash`, `ledger_index`, and `validated`. For the open ledger, it has `ledger_current_index` and `validated`, and no `ledger_hash`.
 
 #### 3.6.3. Failure Conditions
 
@@ -627,9 +627,9 @@ The 10 oracles each have an XRP/USD `PriceData` with `Scale` 1. Their `AssetPric
 
 ## 5. Security Considerations
 
-- **Trust in the provider.** The ledger does not verify that a price is correct. It verifies only that the `Owner`, or an account the `Owner` authorized as `Delegate`, signed the `OracleSet`. A dApp must decide which providers it trusts, and can use more than one oracle with `get_aggregate_price`. A provider should protect the `Owner` account and any delegate account, for example with a [signer list](https://xrpl.org/set-up-multi-signing.html), because a compromised key can publish false prices.
+- **Trust in the provider.** The ledger does not verify that a price is correct. It verifies only that the `Owner`, an account the `Owner` authorized as `Delegate`, or the `Batch` that holds the `OracleSet` as an inner transaction, authorized the `OracleSet`. A dApp must decide which providers it trusts, and can use more than one oracle with `get_aggregate_price`. A provider should protect the `Owner` account and any delegate account, for example with a [signer list](https://xrpl.org/set-up-multi-signing.html), because a compromised key can publish false prices.
 - **Outliers.** One wrong or manipulated price can move the mean. The `median` and the `trim` parameter (up to 25% from each end) decrease the effect of outliers. The `time_threshold` parameter removes prices that are much older than the most recent price.
-- **Old data.** An object can keep a price that its provider has not updated for a long time. `get_aggregate_price` returns `time`, the most recent `LastUpdateTime` in the data set, and does not check it against the current time. A client must check `time` and must not use prices that are too old for its use.
+- **Old data.** An object can keep a price that its provider has not updated for a long time. `get_aggregate_price` returns `time`, the newest `LastUpdateTime` in the data set, and does not check it against the current time. Without a positive `time_threshold`, older prices stay in the data set, so `time` does not show the age of the other prices. To require all prices to be recent, send a positive `time_threshold` and check `time` against the current time. A client must not use prices that are too old for its use.
 - **Ledger validation.** The result of `get_aggregate_price` is from the ledger that the request selects. A result with `validated` set to `false` can change. A client that acts on a price should use a validated ledger.
 - **Text-form match.** `get_aggregate_price` matches `base_asset` and `quote_asset` by text form (see [§3.6.1.2](#3612-data-selection)). A client that sends a valid value in another form gets `objectNotFound`, not a wrong price.
 - **Resource use.** Each `PriceOracle` needs an owner reserve, which limits the number of objects that one account can create. `get_aggregate_price` accepts at most 200 oracles and reads at most 3 earlier transactions for each oracle, which limits the work of one request.
