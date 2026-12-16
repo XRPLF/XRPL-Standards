@@ -273,7 +273,8 @@ for one `blob` are, in order:
 9. If `expiration` is not later than the server's clock, the result is
    `expired`. The server still stores this VL as `current`, and marks the
    publisher as expired, not available. The validators of this VL are listed,
-   and count toward `[validator_list_threshold]`. This result does not put the
+   and count toward `[validator_list_threshold]`, once for each occurrence in the
+   VL. This result does not put the
    server in the [UNL-blocked state](#333-unl-blocked-state), but the server
    cannot leave that state while the publisher is not available.
 10. If `effective` is later than the server's clock, the result is `pending`
@@ -305,12 +306,12 @@ config file). If that file exists, it MUST contain `[validators]`,
 `[validator_keys]`, or `[validator_list_keys]`. In standalone mode, the server
 does not read these sections.
 
-| Section                      | Content                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[validator_list_sites]`     | URIs from which the server downloads VL files. The schemes are `http`, `https`, and `file`. If this section has entries, `[validator_list_keys]` MUST also have entries.                                                                                                                                                                                                     |
-| `[validator_list_keys]`      | Hex-encoded master public keys of the trusted VL publishers. The server rejects an invalid key at startup, and ignores a duplicate key.                                                                                                                                                                                                                                      |
-| `[validator_list_threshold]` | The number of publisher lists that must contain a validator before the server trusts it. The server does not trust a validator whose manifest is revoked. It MUST NOT exceed the number of distinct keys in `[validator_list_keys]`. If it is absent or `0`, the value is 1 with fewer than 3 publishers, and otherwise half the number of publishers (rounded down) plus 1. |
-| `[validators]`               | Base58 node public keys of validators that the server trusts without a publisher. Each key MAY have a comment after it. These keys never expire. `[validator_keys]` entries are added to this section. The server also trusts the master key of its own validator key.                                                                                                       |
+| Section                      | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[validator_list_sites]`     | URIs from which the server downloads VL files. The schemes are `http`, `https`, and `file`. If this section has entries, `[validator_list_keys]` MUST also have entries.                                                                                                                                                                                                                                                                                                |
+| `[validator_list_keys]`      | Hex-encoded master public keys of the trusted VL publishers. The server rejects an invalid key at startup, and ignores a duplicate key.                                                                                                                                                                                                                                                                                                                                 |
+| `[validator_list_threshold]` | The number of publisher lists that must contain a validator before the server trusts it. A validator listed more than once in one publisher's list counts once for each occurrence. The server does not trust a validator whose manifest is revoked. It MUST NOT exceed the number of distinct keys in `[validator_list_keys]`. If it is absent or `0`, the value is 1 with fewer than 3 publishers, and otherwise half the number of publishers (rounded down) plus 1. |
+| `[validators]`               | Base58 node public keys of validators that the server trusts without a publisher. Each key MAY have a comment after it. These keys never expire. `[validator_keys]` entries are added to this section. The server also trusts the master key of its own validator key.                                                                                                                                                                                                  |
 
 The server follows at most 3 HTTP redirects (status 301, 302, 307, or 308) for
 one site, and a redirect MUST use `http` or `https`. After a permanent redirect
@@ -462,6 +463,9 @@ the number of publishers that are not available is at least the smaller of
 value, so that no ledger can reach it. Otherwise the quorum is the larger of
 80% of the trusted validators that are not on the negative UNL and 60% of all
 trusted validators, each rounded up.
+
+A validator listed more than once in one publisher's list counts once for each
+occurrence toward `[validator_list_threshold]`.
 
 When computing the next expiration time, starting with `current` and continuing into
 `remaining`, find the last VL where the `effective` date overlaps with
