@@ -208,16 +208,16 @@ We define a new transaction **OracleSet** for creating or updating a `PriceOracl
 
 #### 3.3.1. Fields
 
-| Field Name       | Required    | JSON Type | Internal Type | Default Value | Description                                                                                                                                                                                                     |
-| ---------------- | ----------- | --------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TransactionType  | Yes         | string    | UINT16        | `OracleSet`   | Indicates a new transaction type `OracleSet`. The type code is `51`.                                                                                                                                            |
-| Account          | Yes         | string    | ACCOUNT       | N/A           | The XRPL account that has update and delete privileges on the Oracle being set. This field corresponds to the `Owner` field on the `PriceOracle` ledger object.                                                 |
-| OracleDocumentID | Yes         | number    | UINT32        | N/A           | A unique identifier of the Price Oracle for the given Account.                                                                                                                                                  |
-| Provider         | Conditional | string    | BLOB          | N/A           | Identifies an Oracle Provider. `Provider` must be included when creating a new instance of `PriceOracle`. It can be optionally included on update, in which case it has to match the current `Provider` value.  |
-| URI              | No          | string    | BLOB          | N/A           | An optional field to reference the price data off-chain.                                                                                                                                                        |
-| AssetClass       | Conditional | string    | BLOB          | N/A           | Describes the asset's type. `AssetClass` must be included when creating a new instance of `PriceOracle`. It can be optionally included on update, in which case it has to match the current `AssetClass` value. |
-| LastUpdateTime   | Yes         | number    | UINT32        | N/A           | The specific point in time when the data was last updated. `LastUpdateTime` is represented in Unix Time.                                                                                                        |
-| PriceDataSeries  | Yes         | array     | ARRAY         | N/A           | An array of 1 to 10 `PriceData` objects. See [`PriceDataSeries`](#3311-pricedataseries).                                                                                                                        |
+| Field Name       | Required    | JSON Type        | Internal Type | Default Value | Description                                                                                                                                                                                                     |
+| ---------------- | ----------- | ---------------- | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType  | Yes         | string           | UINT16        | `OracleSet`   | Indicates a new transaction type `OracleSet`. The type code is `51`.                                                                                                                                            |
+| Account          | Yes         | string           | ACCOUNT       | N/A           | The XRPL account that has update and delete privileges on the Oracle being set. This field corresponds to the `Owner` field on the `PriceOracle` ledger object.                                                 |
+| OracleDocumentID | Yes         | number or string | UINT32        | N/A           | A unique identifier of the Price Oracle for the given Account.                                                                                                                                                  |
+| Provider         | Conditional | string           | BLOB          | N/A           | Identifies an Oracle Provider. `Provider` must be included when creating a new instance of `PriceOracle`. It can be optionally included on update, in which case it has to match the current `Provider` value.  |
+| URI              | No          | string           | BLOB          | N/A           | An optional field to reference the price data off-chain.                                                                                                                                                        |
+| AssetClass       | Conditional | string           | BLOB          | N/A           | Describes the asset's type. `AssetClass` must be included when creating a new instance of `PriceOracle`. It can be optionally included on update, in which case it has to match the current `AssetClass` value. |
+| LastUpdateTime   | Yes         | number           | UINT32        | N/A           | The specific point in time when the data was last updated. `LastUpdateTime` is represented in Unix Time.                                                                                                        |
+| PriceDataSeries  | Yes         | array            | ARRAY         | N/A           | An array of 1 to 10 `PriceData` objects. See [`PriceDataSeries`](#3311-pricedataseries).                                                                                                                        |
 
 **Field Details:**
 
@@ -329,11 +329,11 @@ We define a new transaction **OracleDelete** for deleting an Oracle instance.
 
 #### 3.4.1. Fields
 
-| Field Name       | Required | JSON Type | Internal Type | Default Value  | Description                                                                                                                                   |
-| ---------------- | -------- | --------- | ------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| TransactionType  | Yes      | string    | UINT16        | `OracleDelete` | Indicates a new transaction type `OracleDelete`. The type code is `52`.                                                                       |
-| Account          | Yes      | string    | ACCOUNT       | N/A            | The account that has the Oracle update and delete privileges. This field corresponds to the `Owner` field on the `PriceOracle` ledger object. |
-| OracleDocumentID | Yes      | number    | UINT32        | N/A            | A unique identifier of the Price Oracle for the given Account.                                                                                |
+| Field Name       | Required | JSON Type        | Internal Type | Default Value  | Description                                                                                                                                   |
+| ---------------- | -------- | ---------------- | ------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| TransactionType  | Yes      | string           | UINT16        | `OracleDelete` | Indicates a new transaction type `OracleDelete`. The type code is `52`.                                                                       |
+| Account          | Yes      | string           | ACCOUNT       | N/A            | The account that has the Oracle update and delete privileges. This field corresponds to the `Owner` field on the `PriceOracle` ledger object. |
+| OracleDocumentID | Yes      | number or string | UINT32        | N/A            | A unique identifier of the Price Oracle for the given Account.                                                                                |
 
 #### 3.4.2. Transaction Fee
 
