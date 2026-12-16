@@ -104,7 +104,7 @@ This field is an array of permissions to delegate to the account, as listed in [
 
 **Owner:** `Account`
 
-**Directory Registration:** The object is in the owner directory of `Account` (`OwnerNode`) and in the owner directory of `Authorize` (`DestinationNode`). The second link lets `AccountDelete` find and delete the object when the `Authorize` account is deleted.
+**Directory Registration:** The object is in the owner directory of `Account` (`OwnerNode`) and, if the object has `DestinationNode`, in the owner directory of `Authorize`. The second link lets `AccountDelete` find and delete the object when the `Authorize` account is deleted. An object without `DestinationNode` is not deleted with the `Authorize` account.
 
 #### 3.1.4. Reserves
 
@@ -117,7 +117,7 @@ This object will cost 1 reserve, which is charged to the `Account`. The `OwnerCo
 **Deletion Transactions:**
 
 - `DelegateSet` with an empty `Permissions` list (see [State Changes](#324-state-changes)).
-- `AccountDelete` of the `Account` or of the `Authorize` account. The object is in the owner directory of both accounts, so `AccountDelete` deletes it with the other non-obligation objects of the account.
+- `AccountDelete` of the `Account`, or of the `Authorize` account if the object has `DestinationNode`. `AccountDelete` deletes the object with the other non-obligation objects of the account whose owner directory holds it.
 
 **Account Deletion Blocker:** No
 
@@ -135,7 +135,7 @@ The permission checks in [Failure Conditions](#333-failure-conditions) enforce t
 
 The `ledger_entry` RPC accepts `delegate` as the object ID, or as an object with the `account` and `authorize` fields.
 
-The object is in the owner directory of both accounts. So `account_objects` returns it for the `Account` and for the `Authorize` account, and `"type": "delegate"` filters for it.
+The object is in the owner directory of `Account`, and in the owner directory of `Authorize` if it has `DestinationNode`. So `account_objects` returns it for the `Account`, and for the `Authorize` account only if `DestinationNode` is present. `"type": "delegate"` filters for it.
 
 #### 3.1.8. Example JSON
 
@@ -301,7 +301,7 @@ If a `Delegate` has [multisign](https://xrpl.org/docs/concepts/accounts/multi-si
 
 The delegate will pay the fees on the transaction, to prevent a delegate from draining an account's XRP via fees. Only the `Account`'s sequence number is incremented, not the `Delegate`'s.
 
-A transaction with a `Delegate` field cannot be held in the transaction queue. If the open ledger does not accept it, it fails with `telCAN_NOT_QUEUE`.
+A transaction with a `Delegate` field cannot be held in the transaction queue. If the open ledger does not accept it, it fails with `telCAN_NOT_QUEUE`, unless an earlier check fails first (for example `tefPAST_SEQ`, `terPRE_SEQ`, or a preclaim result).
 
 When the `sign` and `submit` RPCs sign a delegated transaction with a single key, and the request is not `offline`, they check the key against the `Delegate` account, not the `Account`. They fail with `srcActMalformed` if `Delegate` is not a valid address, `delegateActNotFound` if the `Delegate` account does not exist in the open ledger, and `badSecret` or `masterDisabled` if the key is not the master key (if enabled) or the regular key of the `Delegate`.
 

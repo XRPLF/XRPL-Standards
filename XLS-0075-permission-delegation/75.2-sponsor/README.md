@@ -41,7 +41,7 @@ The `Account` carries the reserve of the object (XLS-75 §3.1.4). With a sponsor
 
 #### 3.2.1. State Changes
 
-If the transaction is reserve-sponsored, the new `Delegate` object gets the `Sponsor` field (XLS-75 §3.2.4). The reserve check uses that sponsor ([XLS-68 §3.6.3.3.2](./../../XLS-0068-sponsored-fees-and-reserves/README.md#36332-protocol-level-failures)). `DelegateSet` is one of the transaction types that can be reserve-sponsored ([XLS-68 §3.6.3.4](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored)), but only when it has no `Delegate` field.
+If the transaction is reserve-sponsored, the new `Delegate` object gets the `Sponsor` field (XLS-75 §3.2.4). The reserve check uses that sponsor ([XLS-68 §3.6.3.3.2](./../../XLS-0068-sponsored-fees-and-reserves/README.md#36332-protocol-level-failures)). `DelegateSet` is one of the transaction types that can be reserve-sponsored ([XLS-68 §3.6.3.4](./../../XLS-0068-sponsored-fees-and-reserves/README.md#3634-transactions-that-cannot-be-sponsored)).
 
 #### 3.2.2. Failure Conditions
 
