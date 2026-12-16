@@ -64,7 +64,7 @@ The other MPT checks are in [XLS-82 §2.6.3](../../XLS-0082-mpt-dex/README.md#26
 
 #### 3.2.3. State Changes
 
-Adds to parent [§3.3.5](../README.md#335-state-changes): if the holder has no `MPToken` for an MPT that the withdrawal sends to it, the withdrawal creates one, as described in [XLS-82 §2.6.4](../../XLS-0082-mpt-dex/README.md#264-state-changes). The new `MPToken` is authorized only if the MPT is issued by `Account`. A paired MPT of another issuer gets an unauthorized `MPToken`, and the holder still receives it. Without `fixAMMv1_2`, the withdrawal does not create the `MPToken`, and a withdrawal of the MPT to a holder that has no `MPToken` and is not the issuer fails. (`tecNO_AUTH`) The reserve check of [XLS-73.1](../73.1-fix-amm-v1_2/README.md) also applies to a new `MPToken`, and [XLS-73.5](../73.5-fix-cleanup-3_4_0/README.md) removes it.
+Adds to parent [§3.3.5](../README.md#335-state-changes): if the holder has no `MPToken` for an MPT that the withdrawal sends to it, the withdrawal creates one, as described in [XLS-82 §2.6.4](../../XLS-0082-mpt-dex/README.md#264-state-changes). If `Holder` is the issuer of a paired MPT, the withdrawal creates no `MPToken`, and the `OutstandingAmount` of the issuance decreases by the amount. The new `MPToken` is authorized only if the MPT is issued by `Account`. A paired MPT of another issuer gets an unauthorized `MPToken`, and the holder still receives it. Without `fixAMMv1_2`, the withdrawal does not create the `MPToken`, and a withdrawal of the MPT to a holder that has no `MPToken` and is not the issuer fails. (`tecNO_AUTH`) The reserve check of [XLS-73.1](../73.1-fix-amm-v1_2/README.md) also applies to a new `MPToken`, and [XLS-73.5](../73.5-fix-cleanup-3_4_0/README.md) removes it.
 
 ## 4. Rationale
 
