@@ -8,14 +8,14 @@
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/372
     requires: XLS-33
     created: 2026-01-15
-    updated: 2026-12-07
+    updated: 2026-12-15
 </pre>
 
 # Confidential Transfers for Multi-Purpose Tokens
 
 ## 1. Abstract
 
-This specification introduces **Confidential Transfers for Multi-Purpose Tokens (Confidential MPTs)** on the XRP Ledger as an extension of XLS-33 (Multi-Purpose Token). Confidential MPTs enable **confidential balances and transfers** using EC-ElGamal encryption and zero-knowledge proofs (ZKPs), while preserving the core accounting semantics and supply invariants of XLS-33.
+This specification introduces **Confidential Transfers for Multi-Purpose Tokens (Confidential MPTs)** on the XRP Ledger as an extension of XLS-33 (Multi-Purpose Token). Confidential MPTs enable **confidential balances and transfers** using EC-ElGamal encryption and zero-knowledge proofs (ZKPs), while preserving the core accounting semantics and supply invariants of XLS-33. The changes that the `ConfidentialTransfer` amendment makes to XLS-33 are in [XLS-33.6](../XLS-0033-multi-purpose-tokens/33.6-confidential-transfer/README.md).
 
 The design provides the following properties:
 

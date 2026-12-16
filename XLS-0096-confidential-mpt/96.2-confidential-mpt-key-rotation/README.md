@@ -1,20 +1,20 @@
 <pre>
   xls: 96.2
-  title: ElGamal Key Rotation for Confidential MPTs
-  description: Defines ElGamal key rotation for issuer, auditor, and holder roles in the Confidential MPT protocol, with key loss recovery mechanisms.
+  title: Key Rotation Changes to Confidential MPTs
+  description: Lists the changes that the ConfidentialMPTKeyRotation amendment makes to the XLS-96 ledger entries and transactions
   author: Aanchal Malhotra <amalhotra@ripple.com>, Yinyi Qian <yqian@ripple.com>
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/599
   created: 2026-04-01
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
-# 96.2 ElGamal Key Rotation for Confidential MPTs
+# 96.2 Key Rotation Changes to Confidential MPTs
 
 ## 1. Abstract
 
-The `ConfidentialMPTKeyRotation` amendment lets an issuer replace the `IssuerEncryptionKey` and `AuditorEncryptionKey` of an `MPTokenIssuance`, and lets a holder replace or recover its confidential key. [XLS-99](../../XLS-0099-confidential-mpt-key-rotation/README.md) is the full specification. It also adds the transactions `ConfidentialMPTMirrorUpdate`, `ConfidentialMPTHolderKeyUpdate` and `ConfidentialMPTRecoverBalance` ([XLS-99 §3.6](../../XLS-0099-confidential-mpt-key-rotation/README.md#36-transaction-confidentialmptmirrorupdate) to [§3.8](../../XLS-0099-confidential-mpt-key-rotation/README.md#38-transaction-confidentialmptrecoverbalance)). This patch lists only the parts of [XLS-96](../README.md) that the amendment changes.
+The `ConfidentialMPTKeyRotation` amendment lets an issuer replace the `IssuerEncryptionKey` and `AuditorEncryptionKey` of an `MPTokenIssuance`, and lets a holder replace or recover its confidential key. [XLS-99](../../XLS-0099-confidential-mpt-key-rotation/README.md) is the full specification. It also adds the transactions `ConfidentialMPTMirrorUpdate` and `ConfidentialMPTHolderKeyUpdate` ([XLS-99 §3.6](../../XLS-0099-confidential-mpt-key-rotation/README.md#36-transaction-confidentialmptmirrorupdate) and [§3.7](../../XLS-0099-confidential-mpt-key-rotation/README.md#37-transaction-confidentialmptholderkeyupdate)). The holder key recovery and its cancellation are flags of `ConfidentialMPTHolderKeyUpdate`. This patch lists only the parts of [XLS-96](../README.md) that the amendment changes.
 
 ## 2. Motivation
 
@@ -60,7 +60,7 @@ Adds to parent [§3.9.5.2](../README.md#3952-protocol-level-failures), after ite
 
 #### 3.6.1. State Changes
 
-Adds to parent [§3.10.5](../README.md#3105-state-changes): the mirror epochs of the holder's `MPToken` are set to the key epochs of the issuance, so the holder's mirrors are current after the clawback ([XLS-99 §3.12.4](../../XLS-0099-confidential-mpt-key-rotation/README.md#3124-state-changes)). A stale mirror does not block the clawback ([XLS-99 §3.12.3.2](../../XLS-0099-confidential-mpt-key-rotation/README.md#31232-protocol-level-failures)).
+Adds to parent [§3.10.5](../README.md#3105-state-changes): the issuer mirror and an existing auditor mirror of the holder's `MPToken` are set to an encrypted zero under the current keys, and their mirror epochs are set to the current key epochs. The clawback proof is verified against the current `IssuerEncryptionKey`. If the holder's issuer mirror is stale, the proof fails with `tecBAD_PROOF`. A holder with no auditor mirror has none after the clawback, even if the issuance has an `AuditorEncryptionKey`.
 
 ### 3.7. Transaction: `MPTokenIssuanceSet`
 
