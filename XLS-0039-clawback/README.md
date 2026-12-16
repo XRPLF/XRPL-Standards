@@ -226,7 +226,7 @@ These invariants apply to `Clawback`. They have no amendment gate.
 
 A violation of rules 1 to 3 fails the transaction.
 
-`MPTokensV2` (Draft): the transaction also fails when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance does not decrease by the rounded result of subtracting the lesser of `Amount` and the balance from the balance. The amendment also adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
+`MPTokensV2` (Draft): the transaction also fails when a `RippleState` entry and an `MPToken` entry both change, and, for a trust-line token, when the changed `RippleState` entry is not the trustline between the holder and `Account`, or the holder's balance increases or is not equal to the rounded result of subtracting the lesser of `Amount` and the balance before the transaction from that balance. The amendment also adds checks for an MPT balance change ([XLS-39.6](./39.6-mptokens-v2/README.md)).
 
 These general invariants also apply to `Clawback`:
 
