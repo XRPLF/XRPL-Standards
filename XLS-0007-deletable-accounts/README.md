@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/8
   created: 2019-10-01
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Deletable Accounts
@@ -250,7 +250,7 @@ With `BatchV1_1`, an `AccountDelete` can be an inner transaction of a `Batch` ([
 4. `fixCleanup3_4_0`: an entry of `CredentialIDs` is zero. (`temMALFORMED`) See [XLS-70.6](../XLS-0070-credentials/70.6-fix-cleanup-3_4_0/README.md).
 5. `CredentialIDs` has a duplicate entry. (`temMALFORMED`)
 
-The common checks of every transaction run after check 1 and before check 2. For example, a `Flags` value with a bit other than a universal flag fails with `temINVALID_FLAG`.
+The common checks of every transaction run after check 1 and before check 2. For example, a `Flags` value with a bit other than a universal flag fails with `temINVALID_FLAG`. The signature check of every transaction (`temINVALID`) runs after these checks.
 
 ##### 3.2.3.2. Protocol-Level Failures
 

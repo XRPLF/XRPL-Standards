@@ -8,7 +8,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/589
   created: 2026-07-14
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 7.8 On-Chain Cosigner
@@ -59,7 +59,7 @@ No check is added. A `TransactionProposal` in the owner directory of `Account` f
 
 #### 3.2.2. State Changes
 
-Adds to [XLS-7 §3.2.4](../README.md#324-state-changes) rule 1: when `AccountDelete` deletes a `Ticket`, it also deletes the `TransactionProposal` whose key is computed from `Account` and the `TicketSequence` of that `Ticket`, if one exists. It removes the proposal from the owner directory of its `Owner`, and reduces the `OwnerCount` of the `Owner` (or of the `Sponsor` of the proposal) by the proposal reserve count (5, or 10 for a `Batch`). The `Owner` is a different account from `Account`, because a `TransactionProposal` of `Account` blocks the deletion.
+Adds to [XLS-7 §3.2.4](../README.md#324-state-changes) rule 1: when `AccountDelete` deletes a `Ticket`, it also deletes the `TransactionProposal` whose key is computed from `Account` and the `TicketSequence` of that `Ticket`, if one exists. It removes the proposal from the owner directory of its `Owner`, and reduces the `OwnerCount` of the `Owner` by the proposal reserve count (5, or 10 for a `Batch`). If the proposal has a `Sponsor`, the `SponsoredOwnerCount` of the `Owner` and the `SponsoringOwnerCount` of the `Sponsor` also go down by that count. The `Owner` is a different account from `Account`, because a `TransactionProposal` of `Account` blocks the deletion.
 
 ### 3.3. RPC: `account_objects`
 
