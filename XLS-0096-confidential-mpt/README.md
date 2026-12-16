@@ -314,8 +314,8 @@ The reserves of this ledger entry do not change.
 - If a transaction creates or modifies any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`, then the corresponding `MPTokenIssuance` MUST have the `lsfMPTCanHoldConfidentialBalance` flag enabled. The converse is deliberately not required: these fields may remain on an `MPToken` after all confidential balances have returned to zero, so merely carrying them is not constrained — only changing them is.
 - If a transaction changes the value of `ConfidentialBalanceSpending` on an existing `MPToken`, then `ConfidentialBalanceVersion` MUST also change. Initial creation of `ConfidentialBalanceSpending` by the holder's first `ConfidentialMPTConvert` is exempt, since there is no prior value to invalidate.
 - While the issuance's `ConfidentialOutstandingAmount` is greater than 0, an `MPToken` may not be removed from the ledger in these cases. This holds regardless of which transaction attempts the removal (§3.5.5).
-  - `ConfidentialTransfer`: before the transaction, the `MPToken` had a non-zero `MPTAmount` or carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`.
-  - `fixCleanup3_5_0`: before the transaction, the `MPToken` carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`. A non-zero `MPTAmount` is not part of this check ([XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md)).
+  - `ConfidentialTransfer`, without `fixCleanup3_5_0`: before the transaction, the `MPToken` had a non-zero `MPTAmount` or carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`.
+  - With `fixCleanup3_5_0`: before the transaction, the `MPToken` carried any of `ConfidentialBalanceSpending`, `ConfidentialBalanceInbox`, `IssuerEncryptedBalance`, or `AuditorEncryptedBalance`. A non-zero `MPTAmount` is not part of this check ([XLS-96.1](./96.1-fix-cleanup-3_5_0/README.md)).
 
 #### 3.5.7. RPC Name
 

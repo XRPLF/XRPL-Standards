@@ -60,7 +60,7 @@ Adds to parent [§3.9.5.2](../README.md#3952-protocol-level-failures), after ite
 
 #### 3.6.1. State Changes
 
-Adds to parent [§3.10.5](../README.md#3105-state-changes): the issuer mirror and an existing auditor mirror of the holder's `MPToken` are set to an encrypted zero under the current keys, and their mirror epochs are set to the current key epochs. The clawback proof is verified against the current `IssuerEncryptionKey`. If the holder's issuer mirror is stale, the proof fails with `tecBAD_PROOF`. A holder with no auditor mirror has none after the clawback, even if the issuance has an `AuditorEncryptionKey`.
+Adds to parent [§3.10.5](../README.md#3105-state-changes): the issuer mirror and an existing auditor mirror of the holder's `MPToken` are set to an encrypted zero under the current keys, and their mirror epochs are set to the current key epochs. The clawback proof is verified against the current `IssuerEncryptionKey` and the issuer mirror. The mirror epochs are not checked. If the issuer mirror is encrypted under a different key, the proof fails with `tecBAD_PROOF`. An issuer mirror with a stale epoch that is encrypted under the current key can verify. A holder with no auditor mirror has none after the clawback, even if the issuance has an `AuditorEncryptionKey`.
 
 ### 3.7. Transaction: `MPTokenIssuanceSet`
 
