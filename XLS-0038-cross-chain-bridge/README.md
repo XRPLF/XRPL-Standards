@@ -8,7 +8,7 @@
   status: Deprecated
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/92
   created: 2023-02-22
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Cross-Chain Bridge
@@ -830,7 +830,7 @@ Normally, the public key would be equivalent to the master key of the account. H
 
 ##### 3.9.1.2. `Signature`
 
-The signature is over the binary serialization of an object with these fields, in canonical field order: `XChainClaimID`, `Amount`, `Destination` (if present), `OtherChainSource`, `AttestationRewardAccount`, `WasLockingChainSend`, and `XChainBridge`.
+The signature is over the binary serialization of an object with these fields, in canonical field order: `XChainClaimID`, `Amount`, `Destination` (if present), `OtherChainSource`, `AttestationRewardAccount`, `WasLockingChainSend`, and `XChainBridge`. A nonzero `WasLockingChainSend` is signed as `1`.
 
 #### 3.9.2. Transaction Fee
 
@@ -845,7 +845,7 @@ The standard transaction fee applies.
 3. `Signature` does not verify against `PublicKey` and the signed message (`temXCHAIN_BAD_PROOF`).
 4. `Amount` is XRP and more than the maximum XRP amount (`temXCHAIN_BAD_PROOF`).
 5. `Amount` is not positive (`temXCHAIN_BAD_PROOF`).
-6. The asset of `Amount` is not the asset of the source chain: `LockingChainIssue` if `WasLockingChainSend` is `1`, and `IssuingChainIssue` otherwise (`temXCHAIN_BAD_PROOF`).
+6. The asset of `Amount` is not the asset of the source chain: `LockingChainIssue` if `WasLockingChainSend` is nonzero, and `IssuingChainIssue` otherwise (`temXCHAIN_BAD_PROOF`).
 
 ##### 3.9.3.2. Protocol-Level Failures
 
@@ -937,12 +937,12 @@ The standard transaction fee applies.
 4. The `XChainOwnedClaimID` for this `XChainBridge` and `XChainClaimID` does not exist (`tecXCHAIN_NO_CLAIM_ID`).
 5. The account sending the transaction does not own the `XChainOwnedClaimID` ledger object referenced in the witness server's attestation (`tecXCHAIN_BAD_CLAIM_ID`).
 6. The door account of the `Bridge` has no signer list (`tecXCHAIN_NO_SIGNERS_LIST`).
-7. A quorum of signatures has not been sent from the witness servers. The transaction may only be used after a quorum of signatures have been sent. Only attestations that match `Amount` and the source chain count. Their `Destination` is not checked (`tecXCHAIN_CLAIM_NO_QUORUM`).
+7. A quorum of signatures has not been sent from the witness servers. The transaction may only be used after a quorum of signatures have been sent. Only attestations that match `Amount` count. An attestation matches when its `Amount` has the same value as the claim `Amount` and the asset of the source chain (`LockingChainIssue` or `IssuingChainIssue`) in place of the asset of the claim `Amount`. Their `Destination` is not checked (`tecXCHAIN_CLAIM_NO_QUORUM`).
 8. `Destination` is not the door account, `Destination` has `lsfRequireDestTag` set, and the transaction has no `DestinationTag` (`tecDST_TAG_NEEDED`).
 9. `Destination` is not the door account, `Destination` has `lsfDepositAuth` set, `Destination` is not the sender, and the door account is not preauthorized (`tecNO_PERMISSION`).
 10. `Amount` is XRP, `Destination` is not the door account, and the door account's XRP balance is less than `Amount` plus its reserve (`tecUNFUNDED_PAYMENT`).
 11. `Amount` is an IOU and the payment from the door account fails. The transaction returns the result of the payment if it is a `tec` or `ter` code, and `tecXCHAIN_PAYMENT_FAILED` otherwise.
-12. The owner of the `XChainOwnedClaimID` does not have enough XRP above its reserve to pay a share of the reward (`tecUNFUNDED_PAYMENT`).
+12. A reward account exists and is not the owner of the `XChainOwnedClaimID`, and the owner does not have enough XRP above its reserve to pay its share of the reward (`tecUNFUNDED_PAYMENT`).
 
 If the transaction fails, the `XChainOwnedClaimID` will not be destroyed and the transaction may be re-run with different parameters. If the transaction fails because the `Destination` does not exist, the sequence number and collected signatures will not be destroyed and the transaction may be rerun with a different destination address.
 
@@ -1079,7 +1079,7 @@ Normally, the public key would be equivalent to the master key of the account. H
 
 ##### 3.12.1.2. `Signature`
 
-The signature is over the binary serialization of an object with these fields, in canonical field order: `XChainAccountCreateCount`, `Amount`, `SignatureReward`, `Destination`, `OtherChainSource`, `AttestationRewardAccount`, `WasLockingChainSend`, and `XChainBridge`.
+The signature is over the binary serialization of an object with these fields, in canonical field order: `XChainAccountCreateCount`, `Amount`, `SignatureReward`, `Destination`, `OtherChainSource`, `AttestationRewardAccount`, `WasLockingChainSend`, and `XChainBridge`. A nonzero `WasLockingChainSend` is signed as `1`.
 
 #### 3.12.2. Transaction Fee
 
@@ -1094,7 +1094,7 @@ The standard transaction fee applies.
 3. `Signature` does not verify against `PublicKey` and the signed message (`temXCHAIN_BAD_PROOF`).
 4. `Amount` or `SignatureReward` is XRP and more than the maximum XRP amount (`temXCHAIN_BAD_PROOF`).
 5. `Amount` is not positive (`temXCHAIN_BAD_PROOF`).
-6. The asset of `Amount` is not the asset of the source chain: `LockingChainIssue` if `WasLockingChainSend` is `1`, and `IssuingChainIssue` otherwise (`temXCHAIN_BAD_PROOF`).
+6. The asset of `Amount` is not the asset of the source chain: `LockingChainIssue` if `WasLockingChainSend` is nonzero, and `IssuingChainIssue` otherwise (`temXCHAIN_BAD_PROOF`).
 
 ##### 3.12.3.2. Protocol-Level Failures
 
@@ -1107,7 +1107,7 @@ The standard transaction fee applies.
 7. `WasLockingChainSend` names this chain as the source chain (`tecXCHAIN_WRONG_CHAIN`).
 8. No `XChainOwnedCreateAccountClaimID` exists for this `XChainAccountCreateCount`, and the XRP balance of the door account is less than the reserve for its `OwnerCount` plus one (`tecINSUFFICIENT_RESERVE`). With the `Sponsor` amendment, the reserve calculation of [XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation) applies; see [XLS-38.2](./38.2-sponsor/README.md).
 9. `AttestationSignerAccount` is not on the signer list of the door account when the transaction is applied (`tecXCHAIN_PROOF_UNKNOWN_KEY`). This check runs after check 8.
-10. The attestation completes a quorum and the account create executes in order, but the door account does not have enough XRP above its reserve for the transfer, or the transfer succeeds and the door account does not have enough XRP above its reserve for a share of the reward (`tecUNFUNDED_PAYMENT`). If the transfer fails with a different code, a reward shortfall does not fail the transaction (see §3.12.4, item 6.3).
+10. The attestation completes a quorum and the account create executes in order, but the door account does not have enough XRP above its reserve for the transfer, or the transfer succeeds and the door account does not have enough XRP above its reserve for a share of the reward paid to an existing reward account other than the door account (`tecUNFUNDED_PAYMENT`). If the transfer fails with a different code, a reward shortfall does not fail the transaction (see §3.12.4, item 6.3).
 
 #### 3.12.4. State Changes
 
