@@ -75,7 +75,7 @@ If one of these fields is absent from the transaction, the server fills it in. T
 | `NetworkID`                      | The network ID of the server, if it is greater than 1024. Otherwise, the server does not add the field.                                                                                                                                                                                                                                                                    |
 | `Fee`                            | The larger of two values: the base fee of the transaction, scaled by the server's load factor, and the open-ledger fee of a reference transaction (a transaction with a base fee of one reference fee). The base fee includes one reference fee for each `Signers` entry, including the entries in `SponsorSignature`, and the extra cost of the transaction type, if any. |
 
-If the auto-filled `Fee` is more than 10 times the base fee of the transaction, the request fails with `highFee`. The `simulate` method does not accept `fee_mult_max` or `fee_div_max`, which `sign` and `submit` accept. If the open-ledger fee is high, the client must set `Fee` itself.
+If the server cannot calculate the base fee of the transaction, for example because the transaction fails the local checks, the base fee is one reference fee. This value applies to the `Fee` formula above and to the `highFee` limit. If the auto-filled `Fee` is more than 10 times the base fee of the transaction, the request fails with `highFee`. The `simulate` method does not accept `fee_mult_max` or `fee_div_max`, which `sign` and `submit` accept. If the open-ledger fee is high, the client must set `Fee` itself.
 
 The auto-filled `Fee` can be too low to apply:
 
@@ -88,7 +88,7 @@ The server fills in `Sequence` and `Fee` from the current open ledger and the tr
 
 The server applies the transaction to a copy of the current open ledger, in dry-run mode. The server does not change the open ledger, does not add the transaction to the transaction queue, and does not relay the transaction to other servers.
 
-The server runs the same checks as `submit`, except for the signature rules in §2.1.1. The server does not run the local checks that `submit` runs first. For example, `submit` rejects serialized `Memos` of more than 1024 bytes (`invalidTransaction`), but `simulate` does not. The server also runs the invariant checks, so the result can be `tecINVARIANT_FAILED` or `tefINVARIANT_FAILED`.
+The server runs the same checks as `submit`, except for the signature rules in §2.1.1. The server does not run the local checks that `submit` runs first. For example, `submit` rejects serialized `Memos` of more than 1024 bytes (`invalidTransaction`), but `simulate` does not. With `LendingProtocol`, a `LoanSet` that contains `CounterpartySignature` is an exception: the server skips the check for a zero `LoanBrokerID` (`temINVALID`) that `submit` runs. The server also runs the invariant checks, so the result can be `tecINVARIANT_FAILED` or `tefINVARIANT_FAILED`.
 
 If preflight fails, the result is the preflight result. Otherwise, if the transaction cannot go directly into the open ledger, the result is `telCAN_NOT_QUEUE`. For example, this occurs if `Account` does not exist in the open ledger, if the transaction uses `Sequence` and `Sequence` is not the current `Sequence` of `Account` (a transaction with a `TicketSequence` does not have this condition), or if `Fee` is less than the fee that the open ledger requires.
 
@@ -147,7 +147,7 @@ The RPC returns an error, and not the response shape above, in these conditions.
 16. `Sequence` is absent and `Account` is not a string. (`invalidParams`)
 17. `Sequence` is absent and `Account` is a string that is not a valid address. (`srcActMalformed`)
 18. `Sequence` and `TicketSequence` are absent, and `Account` does not exist in the current open ledger. (`srcActNotFound`)
-19. `Fee` is absent, and the auto-filled fee is more than 10 times the base fee of the transaction. (`highFee`)
+19. `Fee` is absent, and the auto-filled fee is more than 10 times the base fee of the transaction, or more than 10 reference fees if the server cannot calculate the base fee. (`highFee`)
 20. A field of the transaction is unknown (for example, `DeliverMax`), has a value that is not correct for its type, or is not allowed in its inner object. (`invalidParams`)
 21. The server cannot make a transaction from the fields, for example because a required field is missing. (`invalidTransaction`)
 22. The transaction is a `Batch` transaction. (`notImpl`)
