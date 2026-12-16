@@ -790,7 +790,7 @@ This transaction uses the standard transaction fee.
      1. For IOUs. (`tecFROZEN`)
      2. For MPTs. (`tecLOCKED`)
 7. - Before `fixCleanup3_5_0`: The check does not apply.
-   - `fixCleanup3_5_0`: `LoanBroker.CoverAvailable > 0` and the cover cannot be paid to the broker owner: the transfer check fails, the owner is not authorized for the asset, or the owner has no holding and one cannot be added. These checks run before check 5. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
+   - `fixCleanup3_5_0`: `LoanBroker.CoverAvailable > 0` and the cover cannot be paid to the broker owner: the transfer check fails, the owner is not authorized for the asset, or the owner has no holding and one cannot be added. The `Issuer` is always authorized and needs no holding. These checks run before check 5. See [XLS-66.6](./66.6-fix-cleanup-3_5_0/README.md).
 
 When the state changes are applied, the transaction fails with `tecHAS_OBLIGATIONS` if, after the cover payout and the removal of its holding, the broker _pseudo-account_ still has an XRP balance, a non-zero `OwnerCount` or an owner directory. These checks are defensive.
 
@@ -877,7 +877,7 @@ This transaction uses the standard transaction fee.
      1. For IOUs. (`tecFROZEN`)
      2. For MPTs. (`tecLOCKED`)
    - `fixCleanup3_3_0`: Replaced; see [XLS-66.3](./66.3-fix-cleanup-3_3_0/README.md).
-7. The submitting account is not authorized for the asset.
+7. The submitting account is not authorized for the asset. The `Issuer` is always authorized and needs no holding.
    1. For IOUs, the submitter has no trust line to the `Issuer` (`tecNO_LINE`), or the `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
    2. For MPTs, the submitter has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
 8. - Before `fixCleanup3_2_0`: The check does not apply.
@@ -963,7 +963,7 @@ This transaction uses the standard transaction fee.
 6. If `Destination` is a third party, the destination account does not exist on the ledger. (`tecNO_DST`)
 7. If `Destination` is a third party, the destination account requires a destination tag (`lsfRequireDestTag`) and no `DestinationTag` is provided. (`tecDST_TAG_NEEDED`)
 8. If `Destination` is a third party, the destination account has deposit authorization (`lsfDepositAuth`) enabled and no preauthorization exists for the submitter. (`tecNO_PERMISSION`)
-9. The destination account is not authorized for the asset. For a third-party destination, the check requires a holding (strong authorization). For a withdrawal to the submitter, a missing trust line passes unless the `Issuer` requires authorization (weak authorization).
+9. The destination account is not authorized for the asset. For a third-party destination, the check requires a holding (strong authorization). For a withdrawal to the submitter, a missing trust line passes unless the `Issuer` requires authorization (weak authorization). The `Issuer` is always authorized and needs no holding.
    1. For IOUs, a third-party destination has no trust line, or the `Issuer` requires authorization and the destination has no trust line (`tecNO_LINE`). The `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
    2. For MPTs, a third-party destination has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is missing or not authorized. (`tecNO_AUTH`)
 10. - Before `fixCleanup3_3_0`: The broker _pseudo-account_ is frozen for the asset (unless sending to the `Issuer`).
@@ -1295,10 +1295,10 @@ The checks run in this order: 1 to 5, 25 to 27, then 6 to 12. The checks applied
     - Before `fixCleanup3_2_0`: The product is rounded up and not rounded to the asset precision.
     - `fixCleanup3_2_0`: The product is rounded up to the precision of the Vault. See [XLS-66.2](./66.2-fix-cleanup-3_2_0/README.md).
 21. After the Borrower's `OwnerCount` is increased by 1, the Borrower's balance is less than its reserve. If the Borrower is the submitter, the balance before the transaction fee is used. (`tecINSUFFICIENT_RESERVE`)
-22. The Borrower's holding of the asset cannot be created (for example `tecNO_LINE_INSUF_RESERVE` or `tecINSUFFICIENT_RESERVE`), or the Borrower is not authorized for the asset after the holding is created.
+22. The Borrower's holding of the asset cannot be created (for example `tecNO_LINE_INSUF_RESERVE` or `tecINSUFFICIENT_RESERVE`), or the Borrower is not authorized for the asset after the holding is created. The `Issuer` is always authorized and needs no holding.
     1. For IOUs, the `Issuer` requires authorization and the trust line is not authorized. (`tecNO_AUTH`)
     2. For MPTs, the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
-23. `LoanOriginationFee` is not zero and the holding of the `LoanBroker.Owner` cannot be created, or the `LoanBroker.Owner` is not authorized for the asset. The authorization check runs also if `LoanOriginationFee` is zero.
+23. `LoanOriginationFee` is not zero and the holding of the `LoanBroker.Owner` cannot be created, or the `LoanBroker.Owner` is not authorized for the asset. The authorization check runs also if `LoanOriginationFee` is zero. The `Issuer` is always authorized and needs no holding.
     1. For IOUs, the `LoanBroker.Owner` has no trust line (`tecNO_LINE`), or the `Issuer` requires authorization and the trust line is not authorized (`tecNO_AUTH`).
     2. For MPTs, the `LoanBroker.Owner` has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
 24. The `LoanBroker.LoanSequence` has reached its maximum value. (`tecMAX_SEQUENCE_REACHED`)
@@ -1643,7 +1643,7 @@ The transaction fee depends on the number of periodic payments the `Amount` can 
 7. The Vault _pseudo-account_ is deep frozen for the asset.
    1. For IOUs. (`tecFROZEN`)
    2. For MPTs. (`tecLOCKED`)
-8. The Borrower is not authorized for the asset.
+8. The Borrower is not authorized for the asset. The `Issuer` is always authorized and needs no holding.
    1. For IOUs, the `Issuer` requires authorization and the Borrower has no trust line (`tecNO_LINE`) or its trust line is not authorized (`tecNO_AUTH`).
    2. For MPTs, the Borrower has no `MPToken`, or the `MPTokenIssuance` requires authorization and the `MPToken` is not authorized. (`tecNO_AUTH`)
 9. The Borrower has insufficient funds to pay `Amount`. A frozen or unauthorized balance counts as zero. (`tecINSUFFICIENT_FUNDS`)
