@@ -503,7 +503,7 @@ The RPC name of this ledger entry does not change.
   "LedgerEntryType": "RippleState",
   "Balance": {
     "currency": "USD",
-    "issuer": "rwi5NAb7CcfYBL15sPTJko9QJPbvbr98sv",
+    "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
     "value": "-10"
   },
   "HighLimit": {
@@ -702,7 +702,7 @@ If a `Sponsorship` object exists, the `tx.Fee` value is decremented from the `Sp
 
 If a `Sponsorship` object does not exist, the `tx.Fee` value is decremented from the sponsor's `AccountRoot.Balance`.
 
-On a `tec` result, the fee is charged again, capped: to `MaxFee` and `FeeAmount` for a `Sponsorship` object, or to `Balance - accountReserve(sponsor)` for a co-signed sponsor.
+On a `tec` result, the changes are rolled back, including the first fee debit. The fee is then debited once, capped: to `MaxFee` and `FeeAmount` for a `Sponsorship` object, or to `Balance - accountReserve(sponsor)` for a co-signed sponsor.
 
 ##### 3.6.4.2. Reserve Sponsorship State Changes
 
