@@ -2,20 +2,20 @@
   xls: 100
   title: Smart Escrows
   description: Custom release conditions for escrows written in WebAssembly (WASM)
-  implementation: https://github.com/XRPLF/rippled/pull/6329
+  implementation: https://github.com/XRPLF/xrpld/pull/6329
   author: Mayukha Vadari (@mvadari), David Fuelling (@sappenin)
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/270
   created: 2025-02-25
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Smart Escrows
 
 ## 1. Abstract
 
-This proposal introduces a new layer of programmability to XRPL Escrows, enabling conditions beyond the current time-based or crypto-conditional constraints. The idea is to allow a small piece of code to reside on the `Escrow` object itself, controlling whether the escrow can be released or canceled. By adding programmatic conditions, we can expand the XRPL’s utility, making Escrows more versatile for scenarios such as notary approvals, compliance holds, and P2P conditional transactions.
+This proposal introduces a new layer of programmability to XRPL Escrows, enabling conditions beyond the current time-based or crypto-conditional constraints. The idea is to allow a small piece of code to reside on the `Escrow` object itself, controlling whether the escrow can be released. By adding programmatic conditions, we can expand the XRPL’s utility, making Escrows more versatile for scenarios such as notary approvals, compliance holds, and P2P conditional transactions.
 
 ## 2. Motivation
 
@@ -101,7 +101,7 @@ An `Int32` will be represented as a `number` (or `int`) in JSON, in a fairly sta
 
 Alternate inputs include:
 
-- `uint` (if the value is less than `int32::max`)
+- `uint` (if the value is at most `int32::max`)
 - `string` (decimal)
 
 #### 3.1.4. Binary Encoding
@@ -165,7 +165,7 @@ Some guidelines on what you can/cannot do in the WASM code:
 
 - Execution is limited by the `Gas` field of the `EscrowFinish`, which is at most `GasLimit` in `FeeSettings`
 - Minimal data storage (each escrow has one `Data` field of at most 1 KB)
-- Simple ABI - a function that takes the transaction and returns a true/false (whether the escrow can be finished/canceled)
+- Simple ABI - a function that takes the transaction and returns a true/false (whether the escrow can be finished)
 - Read-access of ledger objects allowed
 - No write access of other ledger objects (only to the `Data` field of the `Escrow`)
 - No transaction emission / creation
@@ -198,7 +198,7 @@ The `EscrowCreate` checks enforce this rule (`temBAD_EXPIRATION`).
 
 These invariants apply to every `Escrow` entry, with or without a `Bytecode`. The `SmartEscrow` amendment does not gate them:
 
-- The XRP in an XRP escrow counts toward the net XRP change of the transaction, which must equal the fee.
+- The XRP in an XRP escrow counts toward the net XRP change of the transaction, which must equal the negative of the fee.
 - The escrow `Amount` is more than zero and within the limits of its asset. For XRP, no amendment gates this.
 - For an entry with a `Sponsor` field, which only the `Sponsor` amendment sets: a sponsored `Escrow` counts as its owner count (see [Reserves](#324-reserves)), and the change in these counts must match the change in `SponsoredOwnerCount` and `SponsoringOwnerCount`.
 
@@ -390,7 +390,7 @@ All Data Verification failures return a `tem`-level error.
 
 1. `Bytecode` or `Data` is included, and the `SmartEscrow` amendment is not enabled (`temDISABLED`).
 2. `Bytecode` is included but `CancelAfter` is not (`temBAD_EXPIRATION`).
-3. The combination of `FinishAfter`, `Condition`, `CancelAfter`, and `Bytecode` is not one of the allowed combinations in the table above — e.g., none of `FinishAfter`/`Condition`/`Bytecode` is present (`temMALFORMED`).
+3. None of `FinishAfter`, `Condition`, and `Bytecode` is present (`temMALFORMED`). The existing check that `FinishAfter` or `CancelAfter` is present (`temBAD_EXPIRATION`) runs first.
 4. `Data` is included but `Bytecode` is not (`temMALFORMED`).
 5. `Data` exceeds the maximum allowed size (`temMALFORMED`).
 6. `Bytecode` is empty, or is longer than 200,000 bytes, the maximum value of `BytecodeSizeLimit` (`temMALFORMED`).
@@ -483,11 +483,11 @@ The existing failure conditions still apply. The following failure conditions ar
 3. The referenced `Escrow` has a `Bytecode`, and `Gas` is greater than `GasLimit` (`temBAD_LIMIT`).
 4. `Gas` is included, but the referenced `Escrow` does not have a `Bytecode` (`tefNO_BYTECODE`).
 5. `Gas` was insufficient to complete execution of the `Bytecode` (`tecOUT_OF_GAS`).
-6. The WASM runtime trapped, ran out of memory, or failed to instantiate the `Bytecode` (`tecFAILED_PROCESSING`).
+6. The WASM runtime trapped (including `memory.grow` past the 128-page linear-memory limit), the `Bytecode` called a host function without an exported linear memory, or the `Bytecode` failed to instantiate (`tecFAILED_PROCESSING`).
 7. The WASM engine reported an internal fault (`tecINTERNAL`).
 8. The `escrow_finish` function returned `0` or a negative value, so the `Bytecode` did not authorize the finish (`tecBYTECODE_REJECTED`).
 
-When the `SmartEscrow` amendment is enabled, the existing check that the `Escrow` exists (`tecNO_TARGET`) runs before conditions 1 to 4. The existing destination checks (`tecNO_DST` and the deposit authorization checks) run after the time checks and before the crypto-condition checks (`tecCRYPTOCONDITION_ERROR`). Conditions 5 to 8 run after the time, destination, and crypto-condition checks, and before the existing token delivery checks.
+When the `SmartEscrow` amendment is enabled, the existing check that the `Escrow` exists (`tecNO_TARGET`) runs before conditions 1 to 4. The existing `TokenEscrow` checks (`tecNO_AUTH`, `tecFROZEN`, and `tecOBJECT_NOT_FOUND`) run after conditions 1 to 4 and before the time checks. The existing destination checks (`tecNO_DST` and the deposit authorization checks) run after the time checks and before the crypto-condition checks (`tecCRYPTOCONDITION_ERROR`). Conditions 5 to 8 run after the time, destination, and crypto-condition checks, and before the existing token delivery checks (`tecNO_LINE` and `tecLIMIT_EXCEEDED`).
 
 #### 3.5.4. State Changes
 
