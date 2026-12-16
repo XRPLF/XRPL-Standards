@@ -4,6 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -63,9 +64,10 @@ jobs:
 
       - name: Validate changed XLS files
         env:
-          # On push, compare with the commit before the push. On a new branch
-          # or workflow_dispatch, fall back to the default branch.
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # On push, compare with the commit before the push. In a merge
+          # queue, compare with the queue's base commit. On a new branch or
+          # workflow_dispatch, fall back to the default branch.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
