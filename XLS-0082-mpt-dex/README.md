@@ -64,7 +64,7 @@ These rules apply to all of the AMM transactions:
 
 #### 2.1.1. Amendments
 
-This specification describes the `MPTokensV2` amendment.
+This specification describes the `MPTokensV2` amendment. The changes that the amendment makes to other specifications are in [XLS-33.9](../XLS-0033-multi-purpose-tokens/33.9-mptokens-v2/README.md) and [XLS-65.8](../XLS-0065-single-asset-vault/65.8-mptokens-v2/README.md).
 
 These later amendments change the behavior in this specification:
 
@@ -117,11 +117,11 @@ On success `AMMCreate` creates and authorizes an `MPToken` object for each MPT t
 
 `MPToken` object is created for each asset representing `MPToken` as follows:
 
-| Field Name  | JSON Type | Internal Type | Description                                                                                                                          |
-| ----------- | --------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `Account`   | String    | ACCOUNTID     | _(Required)_ AMM Pseudo-account.                                                                                                     |
-| `MPTAmount` | String    | UINT64        | _(Required)_ AMM pool amount.                                                                                                        |
-| `Flags`     | String    | UINT32        | _(Required)_ `lsfMPTAMM`(0x00000004). If `MPTokenIssuance` requires explicit authorization then also `lsfMPTAuthorized`(0x00000002). |
+| Field Name  | JSON Type | Internal Type | Description                                                              |
+| ----------- | --------- | ------------- | ------------------------------------------------------------------------ |
+| `Account`   | String    | ACCOUNTID     | _(Required)_ AMM Pseudo-account.                                         |
+| `MPTAmount` | String    | UINT64        | _(Required)_ AMM pool amount.                                            |
+| `Flags`     | String    | UINT32        | _(Required)_ `lsfMPTAMM`(0x00000004) and `lsfMPTAuthorized`(0x00000002). |
 
 #### 2.2.6. Example JSON
 
@@ -334,6 +334,8 @@ For an MPT asset, the `lsfAllowTrustLineClawback` and `lsfNoFreeze` flags of the
 
 On success `AMMClawback` creates and authorizes `MPToken` object if Liquidity Provider doesn't own `MPToken` object for a clawbacked token.
 
+The new `MPToken` increases the `OwnerCount` of the Liquidity Provider by 1. The clawback creates the `MPToken` only with `fixAMMv1_2` ([XLS-82.1](./82.1-fix-amm-v1_2/README.md)). With `fixCleanup3_4_0`, the clawback does not check the reserve for it.
+
 `AMMClawback` does not check the authorization of the holder. If the other pool asset is an MPT of a different issuer and the holder has no `MPToken` for it, the new `MPToken` for that asset does not have `lsfMPTAuthorized`.
 
 #### 2.6.5. MPToken Ledger Object
@@ -511,7 +513,7 @@ We extend the `OfferCreate` with the following failure conditions, where `MPToke
 
 1. `MPTokenIssuance` object doesn't exist, fail with `tecOBJECT_NOT_FOUND` for `TakerPays` and `tecUNFUNDED_OFFER` for `TakerGets`.
 2. `MPToken` object doesn't exist and the account is not the issuer of MPT, fail with `tecUNFUNDED_OFFER` for `TakerGets`.
-3. `MPTLock` flag is set and the account is not the issuer of MPT, fail with `tecUNFUNDED_OFFER` for `TakerGets`. Create but not cross the offer for `TakerPays`.
+3. `MPTLock` flag is set on the `MPTokenIssuance` of `TakerPays` or `TakerGets`, fail with `tecLOCKED`. `MPTLock` flag is set on the `MPToken` of the account, fail with `tecUNFUNDED_OFFER` for `TakerGets` and with `tecLOCKED` for `TakerPays`.
 4. `MPTRequireAuth` flag is set and the account is not authorized, fail with `tecUNFUNDED_OFFER`.
 5. `MPTCanTransfer` flag is not set and the account is not the issuer of MPT. `OfferCreate` succeeds but doesn't cross other offers owned by holders. It crosses offers owned by an issuer. If `MPTCanTransfer` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
 6. `MPTCanTrade` flag is not set, fail with `tecNO_PERMISSION`. If `MPTCanTrade` is cleared after an offer is created then this offer is removed from the order book on offer crossing or cross-currency payment.
@@ -962,10 +964,10 @@ We do not introduce new fields.
 
 ### 2.15. Invariants
 
-When `featureMPTokensV2` is enabled, these invariant checks apply. A violation fails the transaction with `tecINVARIANT_FAILED`.
+When `featureMPTokensV2` is enabled, these invariant checks apply. A violation fails the transaction with `tecINVARIANT_FAILED`. Rules 1 to 3 also fail the transaction with `fixCleanup3_4_0` when `featureMPTokensV2` is not enabled.
 
 1. In `AMMCreate`, `AMMDeposit`, `OfferCreate`, and a `Payment` whose `SendMax` is in a different asset than `Amount`, an MPT moves from one holder to another only if `lsfMPTCanTrade` is set.
-2. An MPT moves from one holder to another only if `lsfMPTCanTransfer` is set, and each account that sends or gets it is authorized and not locked. A _pseudo-account_, such as the AMM account, counts as authorized. `AMMWithdraw` does not need `lsfMPTCanTransfer`. Rules 1 and 2 do not apply to `AMMClawback`.
+2. An MPT moves from one holder to another only if `lsfMPTCanTransfer` is set, and each account that sends or gets it is authorized and not locked. A _pseudo-account_, such as the AMM account, counts as authorized. These transactions do not need `lsfMPTCanTransfer`: `AMMWithdraw`; with `fixCleanup3_2_0`, `VaultWithdraw`, `LoanBrokerCoverWithdraw` and `LoanPay`; with `fixCleanup3_5_0`, `LoanBrokerDelete`, and `LoanManage` with `tfLoanDefault` for the Vault asset. With `fixCleanup3_4_0`, the lock check does not apply to the `LoanBroker` and Vault _pseudo-accounts_ in a `LoanManage` default for the Vault asset. Rules 1 and 2 do not apply to `AMMClawback`.
 3. The change in `OutstandingAmount` is equal to the sum of the changes in the holder balances, and `OutstandingAmount` does not overflow.
 4. `AMMWithdraw` and `AMMClawback` create at most two `MPToken` entries and delete at most two `MPToken` entries. These checks also apply when the transaction result is `tecINCOMPLETE`.
 5. The AMM invariants of [XLS-30 §3.3.6](../XLS-0030-automated-market-maker/README.md#336-invariants) count a change to an `MPToken` with `lsfMPTAMM` as a change to the AMM pool.
