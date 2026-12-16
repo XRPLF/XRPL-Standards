@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-12-04
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 20.2 NFToken Offer Directory Threading
@@ -36,6 +36,8 @@ With the amendment, the buy and sell offer directories of an `NFToken` have thes
 | PreviousTxnLgrSeq | No       | No       | UINT32        | N/A           | The sequence of the ledger that holds that transaction.                      |
 
 Both fields are optional in the `DirectoryNode` format, because a directory page that no transaction has modified since the amendment does not have them.
+
+The same fields are set on the owner directory pages of the offer owner. `NFTokenCreateOffer`, and `NFTokenMint` with an offer (see [XLS-52](../../XLS-0052-NFTokenMintOffer/README.md)), add the offer to that directory and to the sell or buy offer directory of the `NFToken`. When an addition creates a directory page, the root page and the former last page also change, so they get these fields too. `NFTokenMint` without an offer does not change a `DirectoryNode`. An `NFTokenPage` has these fields without the amendment.
 
 ## 4. Rationale
 

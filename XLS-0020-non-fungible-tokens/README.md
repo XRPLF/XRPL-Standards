@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/46
   created: 2021-05-24
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Non-Fungible Token Support
@@ -38,7 +38,7 @@ Non-fungible tokens serve to encode ownership of physical, non-physical or purel
 - `fixRemoveNFTokenAutoTrustLine`, as described in [XLS-20.1](./20.1-fix-remove-nftoken-auto-trust-line/README.md):
   - `NFTokenMint` rejects the `tfTrustLine` flag.
 - `fixPreviousTxnID`, as described in [XLS-20.2](./20.2-fix-previous-txn-id/README.md):
-  - adds `PreviousTxnID` and `PreviousTxnLgrSeq` to the buy and sell offer directories of an `NFToken`.
+  - adds `PreviousTxnID` and `PreviousTxnLgrSeq` to the buy and sell offer directories of an `NFToken` and to the owner directory pages that an offer creation changes.
 - `fixEnforceNFTokenTrustline`, as described in [XLS-20.3](./20.3-fix-enforce-nftoken-trustline/README.md):
   - `NFTokenAcceptOffer` fails with `tecNO_LINE` when the NFT has a transfer fee and its issuer has no trust line for the IOU of the offer.
 - `fixNFTokenPageLinks`, as described in [XLS-20.4](./20.4-fix-nftoken-page-links/README.md):
