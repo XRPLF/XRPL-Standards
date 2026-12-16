@@ -8,7 +8,7 @@
     status: Final
     proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/18
     created: 2020-09-01
-    updated: 2026-12-07
+    updated: 2026-12-15
 </pre>
 
 # Tickets
@@ -261,6 +261,8 @@ Similarly, if a transaction uses a `TicketSequence` with a number that is equal 
 1. The smaller transaction ID goes in front. There should never be equal transaction IDs.
 
 When the server applies the transactions of one account, it takes the transactions that use a `Sequence` first, in consecutive order. Then it takes the transactions that use a `TicketSequence`, from the smallest `TicketSequence` up.
+
+The canonical order is the order of the first attempt. A transaction that returns a retry result (for example, a `Sequence` that is higher than the account's next `Sequence`) is tried again on a later pass, so the order of application can differ. For example, the account's next `Sequence` is 10, and the set has a transaction with `Sequence` 12 and a `TicketCreate` that uses a ticket and has `TicketCount` 2. The `TicketCreate` advances the next `Sequence` to 12, and the transaction with `Sequence` 12 is applied after it.
 
 #### 3.3.2. Transaction Fee
 
