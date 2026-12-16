@@ -8,14 +8,14 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   created: 2024-09-19
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 65.8 MPT Integration into DEX
 
 ## 1. Abstract
 
-The `MPTokensV2` amendment lets an MPT trade on the DEX and in an AMM, and lets a `Payment` or a `Check` move an MPT across currencies. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. Vault shares are MPTs, so this patch lists the rules that the amendment applies to vault shares.
+The `MPTokensV2` amendment lets an MPT trade on the DEX and in an AMM, lets a `Payment` move an MPT across currencies, and lets a `Check` hold an MPT. A `Check` is cashed in the asset of its `SendMax`. [XLS-82](../../XLS-0082-mpt-dex/README.md) is the full specification. Vault shares are MPTs, so this patch lists the rules that the amendment applies to vault shares.
 
 ## 2. Motivation
 

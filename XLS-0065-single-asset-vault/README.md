@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   requires: XLS-33
   created: 2024-04-12
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # Single Asset Vault
@@ -989,7 +989,7 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
 13. `fixCleanup3_4_0`: The Vault has `lsfVaultPrivate` set, the destination is neither the submitter nor the asset issuer, and the submitter or the destination is not a member of the permissioned domain:
     1. The membership check fails. (`tecNO_AUTH`)
     2. The `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
-    3. The account has a matching credential, but the credential has expired. (`tecEXPIRED`)
+    3. The account has a matching credential that has expired, and no other matching credential is accepted and unexpired. (`tecEXPIRED`)
 14. Freeze checks:
     - `SingleAssetVault`:
       1. The asset is frozen for the destination, including a global freeze or lock:
@@ -1026,12 +1026,12 @@ The common checks of [§3.2.4.1](#3241-data-verification) apply.
    2. Increase the `Balance` field of the destination `AccountRoot` by $\Delta_{asset}$.
 
 6. If `Vault.Asset` is an `IOU`:
-   1. If the destination is the submitter and has no `RippleState` object for the vault asset, create one. A third-party destination must already have one (§3.6.3.2 item 11).
+   1. If the destination is the submitter and has no `RippleState` object for the vault asset, create one. A third-party destination that is not the asset issuer must already have one (§3.6.3.2 item 11).
    2. Decrease the `RippleState` balance between the _pseudo-account_ `AccountRoot` and the `Issuer` `AccountRoot` by $\Delta_{asset}$.
    3. Increase the `RippleState` balance between the destination `AccountRoot` and the `Issuer` `AccountRoot` by $\Delta_{asset}$.
 
 7. If `Vault.Asset` is an `MPT`:
-   1. If the destination is the submitter and has no `MPToken` object for the vault asset, create one. A third-party destination must already have one (§3.6.3.2 item 11).
+   1. If the destination is the submitter and has no `MPToken` object for the vault asset, create one. A third-party destination that is not the asset issuer must already have one (§3.6.3.2 item 11).
    2. Decrease the `MPToken.MPTAmount` of the _pseudo-account_ `MPToken` for `Vault.Asset` by $\Delta_{asset}$.
    3. Increase the `MPToken.MPTAmount` of the destination `MPToken` for `Vault.Asset` by $\Delta_{asset}$.
 
@@ -1233,7 +1233,7 @@ _None._
       4. The freeze flag of the Asset `Issuer` (`lsfHighFreeze` if the `Issuer` is the high account, else `lsfLowFreeze`) is set on the `RippleState` object between the Asset `Issuer` and the `pseudo-account`.
 
    5. The payer or the destination is not authorized for `Vault.Asset`, unless it is the issuer of `Vault.Asset`:
-      1. For an `MPT`: the account has no `MPToken` for `Vault.Asset`, or the issuance has `lsfMPTRequireAuth` set and the `MPToken` is not authorized.
+      1. For an `MPT`: the account has no `MPToken` for `Vault.Asset`, or the issuance has `lsfMPTRequireAuth` set and the `MPToken` is not authorized. If the issuance has a `DomainID` and the account has a valid credential for that domain, the account is authorized without `lsfMPTAuthorized`, but still needs an `MPToken`.
       2. For an `IOU` whose issuer has `lsfRequireAuth` set: the account has no trust line to the issuer, or the trust line is not authorized.
 
 The result codes for a direct share `Payment` are:

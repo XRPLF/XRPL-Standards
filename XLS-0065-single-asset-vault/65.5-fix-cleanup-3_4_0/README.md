@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-09-04
-  updated: 2026-12-07
+  updated: 2026-12-15
 </pre>
 
 # 65.5 Vault Accounting and Cap Invariants
@@ -161,7 +161,7 @@ Add to parent [§3.6.3.2](../README.md#3632-protocol-level-failures), in this or
 4. The Vault has `lsfVaultPrivate` set, the destination is neither the submitter nor the issuer of `Vault.Asset`, and either the submitter or the destination is not a member of the permissioned domain on `MPTokenIssuance(Vault.ShareMPTID)`. This is the same membership check as `VaultDeposit`, but an expired credential is a failure here, not tolerated.
    1. The membership check fails. (`tecNO_AUTH`)
    2. The `PermissionedDomain` does not exist. (`tecOBJECT_NOT_FOUND`)
-   3. The account has a matching credential, but the credential has expired. (`tecEXPIRED`)
+   3. The account has a matching credential that has expired, and no other matching credential is accepted and unexpired. (`tecEXPIRED`)
 
 When the transaction is applied and the withdrawal does not redeem every outstanding share:
 
