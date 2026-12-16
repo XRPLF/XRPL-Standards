@@ -313,7 +313,7 @@ Invariants 1 and 2 fail the transaction under these amendments:
 - `fixCleanup3_4_0`: they are also checked for a failed transaction, and a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 - `MPTokensV2`: a violation fails the transaction ([XLS-33.9](./33.9-mptokens-v2/README.md)).
 
-A violation of invariants 3 to 8 always fails the transaction.
+A violation of invariants 3 to 7 always fails the transaction. A violation of invariant 8 fails the transaction under `fixCleanup3_1_3`. Without it, an `MPTokenIssuance` entry whose `LockedAmount` is not greater than its `OutstandingAmount` clears an earlier violation of invariant 8, and the transaction does not fail.
 
 `fixCleanup3_5_0` adds an invariant that no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
