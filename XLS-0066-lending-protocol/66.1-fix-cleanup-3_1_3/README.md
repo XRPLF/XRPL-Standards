@@ -2,19 +2,25 @@
   xls: 66.1
   title: Lending Protocol Cleanup 3.1.3
   description: Lending Protocol changes of the fixCleanup3_1_3 amendment to LoanPay fees, overpayments and LoanBroker cover invariants
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/7128; https://github.com/XRPLF/rippled/pull/6678; https://github.com/XRPLF/rippled/pull/6970; https://github.com/XRPLF/rippled/pull/6967
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Ed Hennis <ed@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-12-02
+  updated: 2026-12-07
 </pre>
 
 # 66.1 Lending Protocol Cleanup 3.1.3
 
 ## 1. Abstract
 
-Under the `fixCleanup3_1_3` amendment, the `LoanPay` transaction fee is capped at 20 base fees, an overpayment on a Loan that does not allow overpayments fails with `tecNO_PERMISSION` instead of `temINVALID_FLAG`, and the payment amount is truncated to the Loan scale before an overpayment is computed. A new invariant requires `LoanBroker.CoverAvailable` not to exceed the broker _pseudo-account_ balance.
+Under the `fixCleanup3_1_3` amendment:
+
+- **Cover invariant.** A new invariant requires `LoanBroker.CoverAvailable` not to exceed the broker _pseudo-account_ balance.
+- **Fee cap.** The `LoanPay` transaction fee is capped at 20 base fees.
+- **Overpayment on a Loan that does not allow it.** The transaction fails with `tecNO_PERMISSION` instead of `temINVALID_FLAG`.
+- **Amount truncation.** The payment amount is truncated to the Loan scale before an overpayment is computed.
+- **LoanManage normalization.** Every successful `LoanManage` normalizes the stored amounts of the `Loan`, `LoanBroker` and `Vault` to the `Vault.Asset` precision.
 
 ## 2. Motivation
 
