@@ -2,12 +2,12 @@
   xls: 65.2
   title: Vault Precision and Redemption Fixes
   description: Rounds deposits to the Vault precision, completes full redemptions, waives unrealized loss for a sole shareholder, and records the share issuance's backing holding
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/7116; https://github.com/XRPLF/rippled/pull/7077; https://github.com/XRPLF/rippled/pull/7272; https://github.com/XRPLF/rippled/pull/7139; https://github.com/XRPLF/rippled/pull/7288; https://github.com/XRPLF/rippled/pull/7347
+  author: Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-12-02
+  updated: 2026-12-07
 </pre>
 
 # 65.2 Vault Precision and Redemption Fixes
@@ -71,12 +71,13 @@ This changes parent [§3.6.5](../README.md#365-invariants) items 2 and 3 for a d
 
 #### 3.2.2. Share transferability and tradability
 
-Under `fixCleanup3_2_0`, a vault share whose `MPTokenIssuance` has `ReferenceHolding` inherits the checks of the underlying asset. The underlying asset is the asset of the holding that `ReferenceHolding` names.
+Under `fixCleanup3_2_0`, a vault share whose `MPTokenIssuance` has `ReferenceHolding` inherits the transfer check of the underlying asset. The underlying asset is the asset of the holding that `ReferenceHolding` names.
 
-- **Transfer.** A share transfer between two accounts, neither of which is the share issuer, must first pass the share's own checks, including `lsfMPTCanTransfer`. It must then also pass the transferability check for the underlying asset between the same two accounts. A transfer to or from the share issuer, or a protocol path that waives `lsfMPTCanTransfer`, passes without either check. When the underlying asset's check is reached, it is never waived.
-- **Trading.** A share with `lsfMPTCanTrade` set can be traded only if the underlying asset can also be traded. An `MPT` underlying asset needs `lsfMPTCanTrade`; an `IOU` underlying asset adds no condition.
+A share transfer between two accounts, neither of which is the share issuer, must first pass the share's own checks, including `lsfMPTCanTransfer`. It must then also pass the transferability check for the underlying asset between the same two accounts. A transfer to or from the share issuer, or a protocol path that waives `lsfMPTCanTransfer`, passes without either check. When the underlying asset's check is reached, it is never waived.
 
-Before the amendment, neither check looks at the underlying asset.
+Before the amendment, the transfer check does not look at the underlying asset.
+
+An `MPT`, and so a vault share, can be traded only with `MPTokensV2`. [XLS-65.8](../65.8-mptokens-v2/README.md) gives the trade check for vault shares.
 
 #### 3.2.3. Invariants
 
@@ -142,7 +143,7 @@ Rounding the deposit to the posterior Vault precision, rather than the current o
 
 Setting the final payout to `AssetsAvailable` resolves a full redemption from the Vault's own state rather than from a rounded share price. It cannot leave a residue behind.
 
-`ReferenceHolding` lets code that holds only the share `MPTokenIssuance` find the Vault's underlying asset without reading the Vault. Share transferability and tradability checks use it to apply the underlying asset's own checks to the shares (§3.2.2). The invariants of §3.2.3 keep the pointer valid: the holding it names cannot change, and cannot be deleted while the Vault exists.
+`ReferenceHolding` lets code that holds only the share `MPTokenIssuance` find the Vault's underlying asset without reading the Vault. The share transferability check uses it to apply the underlying asset's own check to the shares (§3.2.2). The invariants of §3.2.3 keep `ReferenceHolding` valid: the holding it names cannot change, and cannot be deleted while the Vault exists.
 
 ## 5. Security Considerations
 
