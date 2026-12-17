@@ -63,7 +63,7 @@ With the amendment, these transactions check that the account is authorized for 
 | Order book offer that pays or gets an LP token | The offer owner                                                          | The payment engine removes the offer.                                                 |
 | NFT offer for an amount in an LP token         | Each account that pays or gets the LP token (see below)                  | The check's code.                                                                     |
 
-For an NFT offer, the check covers the offer owner of a buy or sell offer, and the account that accepts the offer. It also needs `fixEnforceNFTokenTrustlineV2`.
+For an NFT offer, the check covers the owner of the buy offer and the owner of the sell offer. When one offer is accepted alone, it also covers the accepting account. In brokered mode, the broker is checked only if `NFTokenBrokerFee` is present, and then for the asset of the fee. It also needs `fixEnforceNFTokenTrustlineV2`.
 
 The previous slot holder in `AMMBid` gets its refund even if it is not authorized for the LP token.
 
