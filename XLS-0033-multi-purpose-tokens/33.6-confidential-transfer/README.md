@@ -31,7 +31,7 @@ Adds `IssuerEncryptionKey`, `AuditorEncryptionKey` and `ConfidentialOutstandingA
 
 #### 3.1.2. Invariants
 
-Changes parent [§3.1.8](../README.md#318-invariants) invariant 2: it does not apply to the confidential MPT transaction types. The rules for them are in [XLS-96 §3.4.9](../../XLS-0096-confidential-mpt/README.md#349-invariants).
+Changes parent [§3.1.8](../README.md#318-invariants) invariants 1 and 2, and the `MPTAmount + LockedAmount` limit of invariant 8: they do not apply to the confidential MPT transaction types. The rules for them are in [XLS-96 §3.4.9](../../XLS-0096-confidential-mpt/README.md#349-invariants). The other limits of invariant 8 still apply.
 
 ### 3.2. Ledger Entry: `MPToken`
 
@@ -45,7 +45,7 @@ Adds parent [§3.2.6](../README.md#326-deletion) deletion condition 4: the test 
 
 ### 3.3. Transaction: `MPTokenIssuanceCreate`
 
-Adds the `tfMPTCanHoldConfidentialBalance` flag. A non-zero `TransferFee` is not allowed with it. Changes parent [§3.3.2](../README.md#332-flags) and [§3.3.4.1](../README.md#3341-data-verification). The transfer-fee rule moves from the first bullet of [XLS-96 §3.4.5](../../XLS-0096-confidential-mpt/README.md#345-transfer-fee-compatibility) (`temBAD_TRANSFER_FEE`); the flag moves from "At Creation" in [§3.4.4.2](../../XLS-0096-confidential-mpt/README.md#3442-enabling-confidentiality).
+Adds the `tfMPTCanHoldConfidentialBalance` flag. A non-zero `TransferFee` is not allowed with it. Changes parent [§3.3.2](../README.md#332-flags) and [§3.3.4.1](../README.md#3341-data-verification). The transfer-fee rule moves from the first bullet of [XLS-96 §3.4.5](../../XLS-0096-confidential-mpt/README.md#345-transfer-fee-compatibility) (`temBAD_TRANSFER_FEE`); the flag moves from "At Creation" in [§3.4.4.2](../../XLS-0096-confidential-mpt/README.md#3442-enabling-confidentiality). Without `ConfidentialTransfer`, `ImmutableFlags` with `tifMPTCanHoldConfidentialBalance` fails with `temDISABLED`, also when `DynamicMPT` is enabled ([XLS-33.5](../33.5-dynamic-mpt/README.md), [XLS-94 §3.2.3.1](../../XLS-0094-dynamic-MPT/README.md#3231-data-verification) item 2).
 
 ### 3.4. Transaction: `MPTokenIssuanceSet`
 

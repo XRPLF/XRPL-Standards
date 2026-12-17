@@ -51,6 +51,8 @@ This changes parent [§3.1.2.6](../README.md#3126-transferfee) and [§3.6.4](../
 
 With `fixCleanup3_5_0`, the sender pays the delivered amount plus the transfer fee on it, rounded up. Before it, the amount the sender pays is rounded to the nearest whole value.
 
+Under `MPTokensV1`, the formulas assume exact intermediate results. If neither `SingleAssetVault` nor `LendingProtocol` is enabled, the intermediate result has 16 digits. For very large amounts, the cost can then be larger than the formula gives, and the sender can pay more than `maxSend`. For example, a partial payment of about 1.2 × 10^17 units with a `TransferFee` of 3 costs 10 units more than `maxSend`. `MPTokensV2` also makes the intermediate result exact.
+
 #### 3.1.3. Failure Conditions
 
 This adds a condition to parent [§3.6.3.2](../README.md#3632-protocol-level-failures):
@@ -82,6 +84,8 @@ This adds an invariant to parent [§3.2.7](../README.md#327-invariants):
 8. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`. The `MPTAmount` is checked when the entry is deleted, not at the start of the transaction.
 
 Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96 §3.5.6](../../XLS-0096-confidential-mpt/README.md#356-invariants)). With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
+
+This changes parent [§3.2.7](../README.md#327-invariants) invariant 4. With `fixCleanup3_5_0`, the `lsfMPTCanTransfer` check does not apply to `LoanBrokerDelete` ([XLS-66.6 §3.4.3](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md#343-invariants)). It also does not apply to the MPT asset of the `Vault` in a `LoanManage` with `tfLoanDefault`, if `fixCleanup3_4_0` is also enabled ([XLS-66.6 §3.5.1](../../XLS-0066-lending-protocol/66.6-fix-cleanup-3_5_0/README.md#351-invariants)).
 
 ## 4. Rationale
 

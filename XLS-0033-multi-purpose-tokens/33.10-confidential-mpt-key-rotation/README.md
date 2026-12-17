@@ -44,7 +44,7 @@ No fields are added or removed. `IssuerEncryptionKey` and `AuditorEncryptionKey`
 
 Changes the `IssuerEncryptionKey` and `AuditorEncryptionKey` checks that [XLS-33.6](../33.6-confidential-transfer/README.md) adds to parent [§3.5.4](../README.md#354-failure-conditions):
 
-1. `AuditorEncryptionKey` without `IssuerEncryptionKey` does not fail with `temMALFORMED`. A first `AuditorEncryptionKey` fails with `tecNO_PERMISSION` only if the issuance has no `IssuerEncryptionKey` and the transaction does not set one.
+1. `AuditorEncryptionKey` without `IssuerEncryptionKey` does not fail with `temMALFORMED`. A first `AuditorEncryptionKey` fails with `tecNO_PERMISSION` if the issuance has no `IssuerEncryptionKey` and the transaction does not set one. The check that confidential balances are enabled (`tecNO_PERMISSION`, [XLS-33.6](../33.6-confidential-transfer/README.md)) also applies.
 2. A key that the issuance already has can be replaced. The transaction fails with `tecDUPLICATE` if the new key is equal to the current key, and with `tecNO_PERMISSION` if the key epoch is 4294967295.
 3. A key can be set while `ConfidentialOutstandingAmount` is greater than 0.
 
