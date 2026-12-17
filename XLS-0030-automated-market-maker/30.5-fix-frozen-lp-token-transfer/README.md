@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-Under the `fixFrozenLPTokenTransfer` amendment, LP tokens are frozen for an account that is frozen for either pool asset of the AMM. Such an account cannot send its LP tokens to any other account, including the AMM account, in a `Payment`. Where a transaction reads the LP token balance with freeze handling, the balance counts as zero. These transactions are `OfferCreate` and the offers it crosses, `CheckCash`, and NFT offers in LP tokens. This patch changes the parent [XLS-30](../README.md) `Payment` rules and adds rules for those transactions. All other parent behavior is unchanged.
+Under the `fixFrozenLPTokenTransfer` amendment, LP tokens are frozen for an account that is frozen for either pool asset of the AMM. Such an account cannot send its LP tokens to any other account in a `Payment`. Where a transaction reads the LP token balance with freeze handling, the balance counts as zero. These transactions are `OfferCreate` and the offers it crosses, `CheckCash`, and NFT offers in LP tokens. This patch changes the parent [XLS-30](../README.md) `Payment` rules and adds rules for those transactions. All other parent behavior is unchanged.
 
 ## 2. Motivation
 
@@ -28,7 +28,7 @@ No fields are added or removed.
 
 #### 3.1.1. Failure Conditions
 
-Adds to parent [§3.8.4](../README.md#384-failure-conditions): a `Payment` that sends LP tokens from an account to any other account fails if the sender is frozen for either pool asset. This includes a payment to the AMM account. A frozen account is one whose trust line for the asset is frozen by the issuer, or whose asset is globally frozen or locked. The `Payment` fails with `tecPATH_DRY`.
+Adds to parent [§3.8.4](../README.md#384-failure-conditions): a `Payment` that sends LP tokens from an account to any other account fails if the sender is frozen for either pool asset. A frozen account is one whose trust line for the asset is frozen by the issuer, or whose asset is globally frozen or locked. The `Payment` fails with `tecPATH_DRY`.
 
 A plain LP token `Payment` does not use the zero balance of §3.2. The step check above stops it.
 

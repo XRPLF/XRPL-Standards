@@ -105,7 +105,7 @@ As slot holder will have significant advantages for arbitrage, it’s expected t
 - `AMMClawback`, as described in [XLS-30.4](./30.4-amm-clawback/README.md) and [XLS-73](../XLS-0073-amm-clawback/README.md):
   - `AMMCreate` accepts assets whose issuer can claw back; `AMMDeposit` checks authorization and freeze for both pool assets.
 - `fixFrozenLPTokenTransfer`, as described in [XLS-30.5](./30.5-fix-frozen-lp-token-transfer/README.md):
-  - an LP token cannot be sent to its AMM account by an account that is frozen for a pool asset (`tecPATH_DRY`); offers, `CheckCash` and NFT offers in the LP token count that account's balance as zero.
+  - an account that is frozen for a pool asset cannot send its LP tokens to another account (`tecPATH_DRY`); offers, `CheckCash` and NFT offers in the LP token count that account's balance as zero.
 - `fixAMMv1_3`, as described in [XLS-30.6](./30.6-fix-amm-v1_3/README.md):
   - deposit and withdrawal amounts round in favor of the AMM; `AMMBid` rejects duplicate `AuthAccounts`; the AMM invariants are enforced.
 - `SingleAssetVault`, as described in [XLS-30.7](./30.7-single-asset-vault/README.md) and [XLS-65](../XLS-0065-single-asset-vault/README.md):
@@ -660,7 +660,7 @@ The checks in `preclaim` run in this order:
 
 During `doApply`:
 
-7. The calculated LP token amount is zero or negative. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, `tecAMM_FAILED` with `tfSingleAsset`, `tfTwoAsset`, or `tfLimitLPToken` with a nonzero `Amount`.)
+7. The calculated LP token amount is zero or negative. (`tecAMM_INVALID_TOKENS`)
 8. A minimum in the transaction is not met: the deposit amounts with `tfLPToken`, `LPTokenOut` with `tfSingleAsset` or `tfTwoAsset`, or a proportional deposit that fits neither `Amount` nor `Amount2` with `tfTwoAsset`. With `tfOneAssetLPToken`, the computed deposit is more than `Amount`, which is a maximum. (`tecAMM_FAILED`)
 9. With `tfLimitLPToken`, the deposit that `EPrice` gives is zero or negative. (`tecAMM_FAILED`)
 10. A calculated deposit amount is zero or negative (`temBAD_AMOUNT`), or the account does not hold it (`tecUNFUNDED_AMM`). For XRP, the balance must leave the reserve, including one more object if the account has no LP token trust line.
@@ -850,7 +850,7 @@ The checks in `preclaim` run in this order:
 
 During `doApply`:
 
-9. The LP tokens to redeem are zero or negative, or more than the account holds. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, `AMMWithdraw` with `tfSingleAsset` or `tfLimitLPToken` returns `tecAMM_FAILED`.)
+9. The LP tokens to redeem are zero or negative, or more than the account holds. (`tecAMM_INVALID_TOKENS`; before `fixAMMv1_3`, `AMMWithdraw` with `tfLimitLPToken` returns `tecAMM_FAILED`.)
 10. The withdrawal takes all of one pool asset but not all of the other, takes all LP tokens but not all of both assets, or takes more than the pool holds. (`tecAMM_BALANCE`)
 11. An equal withdrawal by LP tokens rounds one side to zero. (`tecAMM_FAILED`)
 12. A minimum in the transaction is not met (`Amount` with `tfOneAssetLPToken`, `tfOneAssetWithdrawAll`, or `tfLimitLPToken`). (`tecAMM_FAILED`)
@@ -990,7 +990,7 @@ The failure conditions of `Payment` do not change. An AMM is a source of liquidi
 1. A `BookStep` uses the AMM for its asset pair only if the AMM is not in the empty state.
 2. An AMM offer is not used if a pool balance is zero, for example because the AMM account is frozen for that asset.
 3. If the payment engine finds that an AMM offer is consumed for more than its amounts, or breaks the pool product rule (see [State Changes](#385-state-changes)), the payment fails with `tecINVARIANT_FAILED`.
-4. `fixFrozenLPTokenTransfer`: a `Payment` that sends LP tokens from an account to any other account, including the AMM account, fails with `tecPATH_DRY` if the sender is frozen for a pool asset. A plain LP token `Payment` does not read a zero balance. Offers, `CheckCash` and NFT offers do. See [XLS-30.5](./30.5-fix-frozen-lp-token-transfer/README.md).
+4. `fixFrozenLPTokenTransfer`: a `Payment` that sends LP tokens from an account to any other account fails with `tecPATH_DRY` if the sender is frozen for a pool asset. A plain LP token `Payment` does not read a zero balance. Offers, `CheckCash` and NFT offers do. See [XLS-30.5](./30.5-fix-frozen-lp-token-transfer/README.md).
 5. `fixCleanup3_5_0`: a payment step that moves an LP token between an account and its AMM account fails if the account is not authorized for both pool assets. See [XLS-30.11](./30.11-fix-cleanup-3_5_0/README.md).
 
 #### 3.8.5. State Changes
