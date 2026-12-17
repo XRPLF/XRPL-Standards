@@ -207,7 +207,7 @@ into the issuing account. The value of this field never exceeds `MaximumAmount`,
 
 This value specifies the fee, in tenths of a [basis point](https://en.wikipedia.org/wiki/Basis_point), charged by the issuer for secondary sales of the token, if such sales are allowed at all. Valid values for this field are between 0 and 50,000 inclusive. A value of 1 is equivalent to 1/10 of a basis point or 0.001%, allowing transfer rates between 0% and 50%. A `TransferFee` of 50,000 corresponds to 50%. The default value for this field is 0. The fee applies only to a payment between two accounts that are not the issuer. The rounding rules below apply to a direct `Payment`. In an `EscrowFinish` under `TokenEscrow`, the fee is taken from the escrowed amount, so the destination receives less than the escrowed amount ([XLS-85 §2.6.4](../XLS-0085-token-escrow/README.md#264-state-changes)). The rounding of a fee that is not a whole number of MPT units depends on the amendment:
 
-- `MPTokensV1`: the amount that the sender pays is rounded to the nearest whole value. Therefore, this fee may be rounded down to zero if the payment is very small.
+- `MPTokensV1`: the amount that the sender pays is rounded to the nearest whole value, and an exact half rounds to the even value. Therefore, this fee may be rounded down to zero if the payment is very small.
 - `fixCleanup3_5_0`: the amount that the sender pays is rounded up, and the amount that a partial payment delivers is rounded down ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
 Issuers should make sure that their MPT's `AssetScale` is large enough to properly accommodate expected fee values.
@@ -274,7 +274,7 @@ Any account may issue any number of Multi-Purpose Tokens.
 
 **Reserve Requirement:** Standard
 
-Each **`MPTokenIssuance`** costs an incremental reserve to the owner account. `MPTokenIssuanceCreate` fails with `tecINSUFFICIENT_RESERVE` if the issuer cannot pay it. Under `Sponsor`, with a reserve sponsor, the check is on the sponsor: the balance of the sponsor must cover the reserve of the sponsor for one more entry, and the `Sponsorship` must have enough `RemainingOwnerCount`. The reserve of the creator is not checked ([XLS-68 §3.6.3.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3633-reserve-sponsorship-failures)).
+Each **`MPTokenIssuance`** costs an incremental reserve to the owner account. `MPTokenIssuanceCreate` fails with `tecINSUFFICIENT_RESERVE` if the issuer cannot pay it. Under `Sponsor`, with a reserve sponsor, the check is on the sponsor: the balance of the sponsor must cover the reserve of the sponsor for one more entry, and if a `Sponsorship` exists between the sponsor and the creator, it must have enough `RemainingOwnerCount`. The reserve of the creator is not checked ([XLS-68 §3.6.3.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3633-reserve-sponsorship-failures)).
 
 #### 3.1.6. Deletion
 
@@ -466,7 +466,7 @@ A set of flags indicating properties or other options associated with this **`MP
 
 **Reserve Requirement:** Standard
 
-Each **`MPToken`** costs an incremental reserve to the owner account. As for trust lines, the reserve is not checked when the holder owns fewer than two ledger entries. `MPTokenAuthorize` fails with `tecINSUFFICIENT_RESERVE` if the holder owns two or more ledger entries and cannot pay the reserve. Under `Sponsor`, a sponsored `MPToken` always needs the reserve ([XLS-68 §3.14.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3142-reserve-carve-outs)).
+Each **`MPToken`** costs an incremental reserve to the owner account. As for trust lines, the reserve is not checked when the effective owner count of the holder is less than two. The effective owner count is `OwnerCount` minus `SponsoredOwnerCount` plus `SponsoringOwnerCount` ([XLS-68 §3.4.5](../XLS-0068-sponsored-fees-and-reserves/README.md#345-account-reserve-calculation)). `MPTokenAuthorize` fails with `tecINSUFFICIENT_RESERVE` if the effective owner count of the holder is two or more and the holder cannot pay the reserve. Under `Sponsor`, a sponsored `MPToken` always needs the reserve ([XLS-68 §3.14.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3142-reserve-carve-outs)).
 
 #### 3.2.6. Deletion
 
@@ -601,7 +601,7 @@ The fee for this transaction is the standard transaction fee.
 
 ##### 3.3.4.2. Protocol-Level Failures
 
-1. The account cannot pay the reserve for one more owned entry. Under `Sponsor`, with a reserve sponsor, the sponsor cannot pay it, or the `Sponsorship` has not enough `RemainingOwnerCount`, and the reserve of the account is not checked ([XLS-68 §3.6.3.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3633-reserve-sponsorship-failures)). (`tecINSUFFICIENT_RESERVE`)
+1. The account cannot pay the reserve for one more owned entry. Under `Sponsor`, with a reserve sponsor, the sponsor cannot pay it, or a `Sponsorship` exists and has not enough `RemainingOwnerCount`, and the reserve of the account is not checked ([XLS-68 §3.6.3.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3633-reserve-sponsorship-failures)). (`tecINSUFFICIENT_RESERVE`)
 2. The owner directory of the account cannot take another entry. (`tecDIR_FULL`)
 
 #### 3.3.5. State Changes
@@ -843,7 +843,7 @@ A delegate with the `PaymentMint` granular permission can send an MPT `Payment` 
 
 #### 3.6.3. Failure Conditions
 
-These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV1`, such a payment is direct: the sender and the destination hold the same MPT, and there are no paths. `MPTokensV2` changes these conditions ([XLS-33.9](./33.9-mptokens-v2/README.md)).
+These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV1`, such a payment is direct: the sender and the destination hold the same MPT, and there are no paths. `MPTokensV2` changes these conditions ([XLS-33.9](./33.9-mptokens-v2/README.md)). A `Payment` that has a `DomainID` also fails under the domain checks of [XLS-81 §3.4.3.2](../XLS-0081-permissioned-dex/README.md#3432-protocol-level-failures), also when `Paths` is absent. The `DomainID` of the issuance ([XLS-33.4](./33.4-permissioned-domains/README.md)) is a separate check.
 
 ##### 3.6.3.1. Data Verification
 
@@ -886,7 +886,7 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 2. When a non-issuer pays MPTs into the issuing account, the `OutstandingAmount` decreases, and the `MPTAmount` of the sender decreases by the same amount. The payment "redeems" the MPT and removes it from circulation.
 3. When neither account is the issuer, the destination's `MPTAmount` increases by the delivered amount, and the sender's `MPTAmount` decreases by the delivered amount plus the transfer fee (see [`TransferFee`](#3126-transferfee)). The issuer redeems the fee, so `OutstandingAmount` decreases by the fee.
 4. If `tfPartialPayment` is set and `SendMax` does not cover `Amount` plus the transfer fee, the delivered amount is the amount that `SendMax` pays for after the transfer fee. If `SendMax` is absent, `Amount` is the amount that the sender can pay, so the delivered amount is the amount that `Amount` pays for after the transfer fee. The rounding of this amount depends on the amendment, as described in [`TransferFee`](#3126-transferfee).
-5. If the delivered amount is less than `Amount`, the transaction metadata records it in `DeliveredAmount` only under `fixMPTDeliveredAmount` ([XLS-33.2](./33.2-fix-mpt-delivered-amount/README.md)).
+5. If the delivered amount is less than `Amount`, the transaction metadata records it in `DeliveredAmount` only under `fixMPTDeliveredAmount` ([XLS-33.2](./33.2-fix-mpt-delivered-amount/README.md)). Under `MPTokensV2`, it records it without that amendment ([XLS-33.9](./33.9-mptokens-v2/README.md)).
 
 #### 3.6.5. Example JSON
 
@@ -958,7 +958,7 @@ Submitted by a holder without `tfMPTUnauthorize`:
 6. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
 7. The account is the `Issuer` of the `MPTokenIssuance`. (`tecNO_PERMISSION`)
 8. The account already owns an `MPToken` for this MPT. (`tecDUPLICATE`)
-9. The account owns two or more ledger entries and cannot pay the reserve for one more. Under `Sponsor`, with a reserve sponsor, the sponsor cannot pay it, or the `Sponsorship` has not enough `RemainingOwnerCount`, also if the account owns fewer than two entries, and the reserve of the account is not checked ([XLS-68 §3.6.3.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3633-reserve-sponsorship-failures)). (`tecINSUFFICIENT_RESERVE`)
+9. The effective owner count of the account is two or more and it cannot pay the reserve for one more ([§3.2.5](#325-reserves)). Under `Sponsor`, with a reserve sponsor, the sponsor cannot pay it, or a `Sponsorship` exists and has not enough `RemainingOwnerCount`, also if the effective owner count of the account is less than two, and the reserve of the account is not checked ([XLS-68 §3.6.3.3](../XLS-0068-sponsored-fees-and-reserves/README.md#3633-reserve-sponsorship-failures)). (`tecINSUFFICIENT_RESERVE`)
 10. The owner directory of the account cannot take another entry. (`tecDIR_FULL`)
 
 Submitted by the issuer (`Holder` is present):
@@ -1155,14 +1155,14 @@ Clio, not rippled, implements this RPC.
 
 #### 3.11.1. Request Fields
 
-| Field Name      | Required | JSON Type                               | Description                                                                                                                                                 |
-| --------------- | -------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| command         | Yes      | string                                  | Must be `"mpt_holders"`.                                                                                                                                    |
-| mpt_issuance_id | Yes      | string                                  | Indicates the MPTokenIssuance we wish to query.                                                                                                             |
-| ledger_index    | No       | `string` or `number` (positive integer) | The ledger index of the ledger to use, or `"validated"`. If both `ledger_index` and `ledger_hash` are absent, the most recent ledger that Clio has is used. |
-| ledger_hash     | No       | string                                  | A 32-byte hex string for the ledger to use. If present, `ledger_index` is ignored.                                                                          |
-| marker          | No       | string                                  | Used to continue querying where we left off when paginating.                                                                                                |
-| limit           | No       | `number` (positive integer)             | The maximum number of holders to return. The default is 50. A value greater than 100 is changed to 100.                                                     |
+| Field Name      | Required | JSON Type                               | Description                                                                                                                                                                                                         |
+| --------------- | -------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| command         | Yes      | string                                  | Must be `"mpt_holders"`.                                                                                                                                                                                            |
+| mpt_issuance_id | Yes      | string                                  | Indicates the MPTokenIssuance we wish to query.                                                                                                                                                                     |
+| ledger_index    | No       | `string` or `number` (positive integer) | The ledger index of the ledger to use, or `"validated"`. If both `ledger_index` and `ledger_hash` are absent, the most recent ledger that Clio has is used.                                                         |
+| ledger_hash     | No       | string                                  | A 32-byte hex string for the ledger to use. If present, `ledger_index` is ignored.                                                                                                                                  |
+| marker          | No       | string                                  | Used to continue querying where we left off when paginating. The marker does not identify a ledger: send the `ledger_index` of the first response (or the same `ledger_hash`) with every request that has a marker. |
+| limit           | No       | `number` (positive integer)             | The maximum number of holders to return. The default is 50. A value greater than 100 is changed to 100.                                                                                                             |
 
 #### 3.11.2. Response Fields
 
@@ -1322,7 +1322,7 @@ The issuer has these powers over holders, and each one is visible on the `MPToke
 - With `lsfMPTCanClawback`, the issuer can take back a holder's balance, also when the balance is locked.
 - With `lsfMPTRequireAuth`, the issuer can unauthorize a holder, which stops the holder from sending or receiving the MPT. If the issuance has a `DomainID`, a holder with a valid credential for the domain stays authorized ([XLS-33.4](./33.4-permissioned-domains/README.md)).
 
-`MaximumAmount` is enforced on every issue of new MPTs, and the invariants check that `OutstandingAmount` is always equal to the sum of the holder balances. Under `TokenEscrow`, the holder balances include `LockedAmount`. For the confidential MPT transaction types, the rules in [XLS-96 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants) apply instead. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+`MaximumAmount` is enforced on every issue of new MPTs, and the invariants check that the change in `OutstandingAmount` is equal to the sum of the changes in the holder balances ([§3.1.8](#318-invariants)). Under `TokenEscrow`, the holder balances include `LockedAmount`. For the confidential MPT transaction types, the rules in [XLS-96 §3.4.9](../XLS-0096-confidential-mpt/README.md#349-invariants) apply instead. Under `fixCleanup3_4_0`, a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 
 # Appendix
 

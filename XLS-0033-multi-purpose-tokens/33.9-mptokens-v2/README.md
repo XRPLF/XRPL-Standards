@@ -41,7 +41,7 @@ The payment engine processes every `Payment` that delivers an MPT, also a paymen
 
 #### 3.1.3. State Changes
 
-Changes parent [§3.6.4](../README.md#364-state-changes) as described in [XLS-82 §2.10.4](../../XLS-0082-mpt-dex/README.md#2104-state-changes).
+Changes parent [§3.6.4](../README.md#364-state-changes) item 5: the metadata of a successful MPT payment records `DeliveredAmount` whenever the delivered amount differs from `Amount`. This holds without `fixMPTDeliveredAmount`, and also for a payment of one MPT without `Paths`. The other state changes are those of the payment engine ([XLS-82 §2.10.4](../../XLS-0082-mpt-dex/README.md#2104-state-changes)).
 
 ### 3.2. Ledger Entry: `MPTokenIssuance`
 

@@ -40,10 +40,10 @@ No fields are added or removed.
 
 #### 3.1.2. Transfer Fee
 
-This changes parent [§3.1.2.6](../README.md#3126-transferfee) and [§3.6.4](../README.md#364-state-changes) item 4, for a direct MPT payment in which neither the sender nor the destination is the issuer. Let `rate` be `1,000,000,000 + 10,000 × TransferFee`, and `maxSend` be `SendMax`, or `Amount` if `SendMax` is absent.
+This changes parent [§3.1.2.6](../README.md#3126-transferfee) and [§3.6.4](../README.md#364-state-changes) item 4, for a direct MPT payment (`MPTokensV2` not enabled) in which neither the sender nor the destination is the issuer. Let `rate` be `1,000,000,000 + 10,000 × TransferFee`, and `maxSend` be `SendMax`, or `Amount` if `SendMax` is absent.
 
 - `MPTokensV1`:
-  1. The cost is `Amount × rate / 1,000,000,000`, rounded to the nearest whole value.
+  1. The cost is `Amount × rate / 1,000,000,000`, rounded to the nearest whole value. An exact half rounds to the even value. For example, `Amount` 3 with `TransferFee` 50000 costs 4.
   2. If `tfPartialPayment` is set and the cost is greater than `maxSend`, the delivered amount is `maxSend × 1,000,000,000 / rate`, rounded to the nearest whole value.
 - `fixCleanup3_5_0`:
   1. The cost is `Amount × rate / 1,000,000,000`, rounded up. If the cost cannot be represented, it is greater than any `maxSend`.
@@ -51,7 +51,7 @@ This changes parent [§3.1.2.6](../README.md#3126-transferfee) and [§3.6.4](../
 
 With `fixCleanup3_5_0`, the sender pays the delivered amount plus the transfer fee on it, rounded up. Before it, the amount the sender pays is rounded to the nearest whole value.
 
-Under `MPTokensV1`, the formulas assume exact intermediate results. If neither `SingleAssetVault` nor `LendingProtocol` is enabled, the intermediate result has 16 digits. For very large amounts, the cost can then be larger than the formula gives, and the sender can pay more than `maxSend`. For example, a partial payment of about 1.2 × 10^17 units with a `TransferFee` of 3 costs 10 units more than `maxSend`. `MPTokensV2` also makes the intermediate result exact.
+Under `MPTokensV1`, the formulas assume exact intermediate results. If neither `SingleAssetVault` nor `LendingProtocol` is enabled, the intermediate result has 16 digits. For very large amounts, the cost can then be larger than the formula gives, and the sender can pay more than `maxSend`. For example, a partial payment of about 1.2 × 10^17 units with a `TransferFee` of 3 costs 10 units more than `maxSend`. Under `MPTokensV2`, the payment engine handles the payment, and these formulas do not apply (see [XLS-33.9](../33.9-mptokens-v2/README.md)).
 
 #### 3.1.3. Failure Conditions
 
