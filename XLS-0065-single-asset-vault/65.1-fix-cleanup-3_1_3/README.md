@@ -2,22 +2,22 @@
   xls: 65.1
   title: Vault Withdrawal Limits and Clawback Clamp
   description: Checks share-denominated withdrawals against the destination at their asset value, and clamps full clawbacks to the assets available
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/6645; https://github.com/XRPLF/rippled/pull/6646; https://github.com/XRPLF/rippled/pull/7128
+  author: Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-12-02
+  updated: 2026-12-07
 </pre>
 
 # 65.1 Vault Withdrawal Limits and Clawback Clamp
 
 ## 1. Abstract
 
-The `fixCleanup3_1_3` amendment makes two corrections to the Single Asset Vault.
+The `fixCleanup3_1_3` amendment makes two corrections to the Single Asset Vault:
 
-1. When `VaultWithdraw.Amount` is in vault shares, the destination's trust-line limit is checked against the asset amount those shares convert to. Before the amendment, a share-denominated withdrawal was never checked against that limit.
-2. A `VaultClawback` with a zero `Amount` is limited to `Vault.AssetsAvailable`, as a non-zero `Amount` already was. Before the amendment, a zero `Amount` paid out the full value of the holder's shares, even when part of that value was lent out.
+- **Share-denominated withdrawal limit.** When `VaultWithdraw.Amount` is in vault shares, the destination's trust-line limit is checked against the asset amount those shares convert to. Before the amendment, a share-denominated withdrawal was never checked against that limit.
+- **Zero-amount clawback.** A `VaultClawback` with a zero `Amount` is limited to `Vault.AssetsAvailable`, as a non-zero `Amount` already was. Before the amendment, a zero `Amount` paid out the full value of the holder's shares, even when part of that value was lent out.
 
 ## 2. Motivation
 

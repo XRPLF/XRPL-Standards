@@ -2,12 +2,13 @@
   xls: 65.7
   title: LendingProtocolV1_2 Vault Changes
   description: Index of Vault changes introduced by the LendingProtocolV1_2 amendment
+  implementation: https://github.com/XRPLF/rippled/pull/8244; https://github.com/XRPLF/rippled/pull/8257; https://github.com/XRPLF/rippled/pull/8460
   author: Vytautas Vito Tumas <vtumas@ripple.com>
   category: Amendment
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-05
 </pre>
 
 # 65.7 LendingProtocolV1_2 Vault Changes
