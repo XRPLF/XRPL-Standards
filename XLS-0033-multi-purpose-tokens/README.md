@@ -1469,7 +1469,9 @@ A trust line always has the following fields. `LowNode` and `HighNode` are optio
 |               --- |       ---        |      ---      |      ---      |                                                                                  |
 |         SUB-TOTAL |        8         |      16       |      24       |                                                                                  |
 |               --- |       ---        |      ---      |      ---      |                                                                                  |
-|           MAXIMUM |        17        |      218      |      235      | A trust line with all four quality fields.                                       |
+|      WITH QUALITY |        17        |      218      |      235      | A trust line with all four quality fields.                                       |
+
+Fields that later amendments add make the entry larger when they are present. `LowSponsor` and `HighSponsor` add 23 bytes each.
 
 The comparison in [B.1.3](#b13-size-comparison) uses the 211-byte figure, which is the smallest a trust line can be.
 
