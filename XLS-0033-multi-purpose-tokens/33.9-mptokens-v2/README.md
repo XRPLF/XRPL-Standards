@@ -8,7 +8,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   created: 2024-09-19
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # 33.9 MPT Integration into DEX
@@ -54,13 +54,13 @@ No fields are added or removed. The `lsfMPTCanTrade` flag of parent [§3.1.3](..
 Changes parent [§3.1.8](../README.md#318-invariants):
 
 1. A violation of invariants 1 and 2 fails the transaction, also without `fixCleanup3_4_0`.
-2. A transaction with the result `tecINCOMPLETE` is checked as a successful transaction for invariants 3 to 7.
+2. A transaction with the result `tecINCOMPLETE` is checked as a successful transaction for invariants 3 to 6.
 
 ### 3.3. Ledger Entry: `MPToken`
 
 #### 3.3.1. Fields
 
-No fields are added or removed.
+No fields are added or removed. Adds the `lsfMPTAMM` flag (`0x0004`) to the `MPToken` flags of parent [§3.2.3](../README.md#323-flags). `AMMCreate` sets it, with `lsfMPTAuthorized`, on the `MPToken` of the AMM account ([XLS-82 §2.2.5](../../XLS-0082-mpt-dex/README.md#225-mptoken-ledger-object)).
 
 #### 3.3.2. Invariants
 

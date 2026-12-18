@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/248
   created: 2024-11-07
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # 33.1 Token-Enabled Escrows
@@ -37,6 +37,13 @@ Adds parent [§3.1.6](../README.md#316-deletion) deletion condition 2: `LockedAm
 
 The `lsfMPTCanEscrow` flag of parent [§3.1.3](../README.md#313-flags) takes effect: an `EscrowCreate` for an MPT fails with `tecNO_PERMISSION` if the flag is not set. The check is item 3 of [XLS-85 §2.5.3.2](../../XLS-0085-token-escrow/README.md#2532-protocol-level-failures).
 
+#### 3.1.4. Invariants
+
+Changes parent [§3.1.8](../README.md#318-invariants):
+
+1. Invariant 2: the sum of holder balances includes `LockedAmount`. The rule moves from item 2 of [XLS-85 §2.2.6](../../XLS-0085-token-escrow/README.md#226-invariants).
+2. Invariant 8: the limit `0x7FFF'FFFF'FFFF'FFFF` also applies to the `LockedAmount` of an `MPTokenIssuance` and of an `MPToken`. The `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`.
+
 ### 3.2. Ledger Entry: `MPToken`
 
 #### 3.2.1. Fields
@@ -49,7 +56,7 @@ Adds parent [§3.2.6](../README.md#326-deletion) deletion condition 2: `LockedAm
 
 #### 3.2.3. Invariants
 
-Changes parent [§3.1.8](../README.md#318-invariants) invariant 2: the sum of holder balances includes `LockedAmount`. The rule moves from item 2 of [XLS-85 §2.2.6](../../XLS-0085-token-escrow/README.md#226-invariants).
+The invariants on the `LockedAmount` of an `MPToken` are in [§3.1.4](#314-invariants).
 
 ## 4. Rationale
 

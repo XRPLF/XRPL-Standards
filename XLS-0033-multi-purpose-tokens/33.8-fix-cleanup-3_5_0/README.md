@@ -7,7 +7,7 @@
   category: Amendment
   status: Final
   created: 2026-12-04
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # 33.8 MPT Transfer Fee Arithmetic and Invariants
@@ -51,7 +51,7 @@ This changes parent [§3.1.2.6](../README.md#3126-transferfee) and [§3.6.4](../
 
 With `fixCleanup3_5_0`, the sender pays the delivered amount plus the transfer fee on it, rounded up. Before it, the amount the sender pays is rounded to the nearest whole value.
 
-Under `MPTokensV1`, the formulas assume exact intermediate results. If neither `SingleAssetVault` nor `LendingProtocol` is enabled, the intermediate result has 16 digits. For very large amounts, the cost can then be larger than the formula gives, and the sender can pay more than `maxSend`. For example, a partial payment of about 1.2 × 10^17 units with a `TransferFee` of 3 costs 10 units more than `maxSend`. Under `MPTokensV2`, the payment engine handles the payment, and these formulas do not apply (see [XLS-33.9](../33.9-mptokens-v2/README.md)).
+Under `MPTokensV1`, the delivered amount and the amount the sender pays are each rounded to the nearest whole value on their own, so the sender can pay more than `maxSend`, also for small amounts. For example, with `Amount` 5, `SendMax` 5, `TransferFee` 10000 and `tfPartialPayment`, the cost is 5.5, rounded to 6, which is greater than `maxSend`. The delivered amount is 5 / 1.1 = 4.545, rounded to 5. The sender pays 5 × 1.1 = 5.5, rounded to 6, which is 1 more than `SendMax`. For very large amounts, if neither `SingleAssetVault` nor `LendingProtocol` is enabled, the intermediate result has 16 digits, and the cost can be larger than the formula gives. For example, a partial payment of about 1.2 × 10^17 units with a `TransferFee` of 3 costs 10 units more than `maxSend`. Under `MPTokensV2`, the payment engine handles the payment, and these formulas do not apply (see [XLS-33.9](../33.9-mptokens-v2/README.md)).
 
 #### 3.1.3. Failure Conditions
 

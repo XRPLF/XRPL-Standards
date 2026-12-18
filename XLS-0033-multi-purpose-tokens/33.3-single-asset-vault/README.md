@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
   created: 2024-04-12
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # 33.3 Single Asset Tokenized Vault
@@ -19,7 +19,7 @@ The `SingleAssetVault` amendment adds vaults whose shares are MPTs and whose ass
 
 ## 2. Motivation
 
-Vault shares and pseudo-account holders exposed some gaps in the MPT transactions: a no-op `MPTokenIssuanceSet` was accepted, a holder could delete a locked `MPToken`, an issuer could claw back from a pseudo-account, and a violation of the issuer-`MPToken` invariant was only logged. The amendment closes these gaps for all MPTs.
+Vault shares and pseudo-account holders exposed some gaps in the MPT transactions: an `MPTokenIssuanceSet` with `Flags` of 0 and no field to change was accepted, a holder could delete a locked `MPToken`, an issuer could claw back from a pseudo-account, and a violation of the issuer-`MPToken` invariant was only logged. The amendment closes these gaps for all MPTs.
 
 ## 3. Specification
 
@@ -27,7 +27,7 @@ Vault shares and pseudo-account holders exposed some gaps in the MPT transaction
 
 #### 3.1.1. Failure Conditions
 
-1. Adds parent [§3.5.4.1](../README.md#3541-data-verification) item 5: a transaction with `Flags` of 0 and none of `DomainID`, `IssuerEncryptionKey`, `AuditorEncryptionKey`, `MPTokenMetadata`, `TransferFee` and `ImmutableFlags` fails with `temMALFORMED`. Only the presence of a field counts. `DynamicMPT` and `ConfidentialTransfer` also turn on this check.
+1. Adds parent [§3.5.4.1](../README.md#3541-data-verification) item 5: a transaction with `Flags` of 0 (the raw value, so a universal flag such as `tfFullyCanonicalSig` makes the check pass) and none of `DomainID`, `IssuerEncryptionKey`, `AuditorEncryptionKey`, `MPTokenMetadata`, `TransferFee` and `ImmutableFlags` fails with `temMALFORMED`. Only the presence of a field counts. `DynamicMPT` and `ConfidentialTransfer` also turn on this check.
 2. Changes parent [§3.5.4.2](../README.md#3542-protocol-level-failures) item 2: an issuance without `lsfMPTCanLock` fails with `tecNO_PERMISSION` only for `tfMPTLock` or `tfMPTUnlock`. `DynamicMPT` also turns on this change.
 
 ### 3.2. Transaction: `MPTokenAuthorize`

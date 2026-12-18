@@ -2,13 +2,13 @@
   xls: 33.5
   title: Dynamic Multi-Purpose Tokens
   description: This amendment enables selected fields and flags of MPTokenIssuance to be updated after creation.
-  implementation: https://github.com/XRPLF/rippled/commit/033dca2f0e709360cc305b0e7a18615d642d114a; https://github.com/XRPLF/rippled/pull/7439; https://github.com/XRPLF/rippled/pull/5705
+  implementation: https://github.com/XRPLF/rippled/commit/033dca2f0e709360cc305b0e7a18615d642d114a, https://github.com/XRPLF/rippled/pull/7439, https://github.com/XRPLF/rippled/pull/5705
   author: Yinyi Qian <yqian@ripple.com>, Mayukha Vadari <mvadari@ripple.com>
   category: Amendment
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/289
   created: 2025-06-09
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # 33.5 Dynamic Multi-Purpose Tokens

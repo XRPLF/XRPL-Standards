@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/82
   created: 2022-08-05
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # Multi-Purpose Tokens (MPTs)
@@ -306,14 +306,14 @@ These invariants are checked after each transaction:
 5. A successful `MPTokenAuthorize` creates and deletes no `MPTokenIssuance`.
 6. A successful transaction of another type creates and deletes no `MPTokenIssuance`, unless a later amendment allows it (for example `VaultCreate` and `VaultDelete`, [XLS-65 §3.2.5](../XLS-0065-single-asset-vault/README.md#325-state-changes) and [§3.4.4](../XLS-0065-single-asset-vault/README.md#344-state-changes)).
 7. A failed transaction creates and deletes no `MPTokenIssuance`.
-8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. The sum `MPTAmount + LockedAmount` of an `MPToken` is not greater than the same limit. This invariant is checked for every transaction, also a failed one. The limit on this sum fails the transaction only under `fixCleanup3_4_0` or `MPTokensV2`, as for invariants 1 and 2.
+8. The `OutstandingAmount` of each `MPTokenIssuance` and the `MPTAmount` of each `MPToken` is not greater than `0x7FFF'FFFF'FFFF'FFFF`. Under `TokenEscrow`, the same limit applies to `LockedAmount`, and the `LockedAmount` of an `MPTokenIssuance` is not greater than its `OutstandingAmount`. The sum `MPTAmount + LockedAmount` of an `MPToken` is not greater than the same limit. The other limits are checked for every transaction, also a failed one. The sum limit is checked for a successful transaction, and for a failed transaction only under `fixCleanup3_4_0`. A violation of the sum limit fails the transaction only under `fixCleanup3_4_0` or `MPTokensV2`, as for invariants 1 and 2.
 
 Invariants 1 and 2 fail the transaction under these amendments:
 
 - `fixCleanup3_4_0`: they are also checked for a failed transaction, and a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 - `MPTokensV2`: a violation fails the transaction ([XLS-33.9](./33.9-mptokens-v2/README.md)).
 
-A violation of invariants 3 to 7 always fails the transaction. A violation of invariant 8 other than the sum limit always fails the transaction. Before `fixCleanup3_1_3`, an `MPTokenIssuance` entry whose `LockedAmount` is not greater than its `OutstandingAmount` clears an earlier violation of invariant 8 in the same transaction.
+A violation of invariants 3 to 7 always fails the transaction. A violation of invariant 8 other than the sum limit always fails the transaction, except as follows. Before `fixCleanup3_1_3`, each `MPTokenIssuance` that has a `LockedAmount` resets the result of invariant 8 to its own check that `LockedAmount` is not greater than `OutstandingAmount`. This discards the limit checks on the same entry and any violation found for an entry before it.
 
 `fixCleanup3_5_0` adds an invariant that no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
@@ -456,6 +456,8 @@ A set of flags indicating properties or other options associated with this **`MP
 | `lsfMPTLocked`     | `0x0001`   | If set, indicates that the MPT owned by this account is currently locked. The holder cannot send it to or receive it from another holder. Payments to and from the issuer, and `Clawback`, are still allowed.                                                                    |
 | `lsfMPTAuthorized` | `0x0002`   | (Only applicable for allow-listing) If set, indicates that the issuer has authorized the holder for the MPT. This flag can be set using a `MPTokenAuthorize` transaction; it can also be "un-set" using a `MPTokenAuthorize` transaction specifying the `tfMPTUnauthorize` flag. |
 
+`MPTokensV2` adds the `lsfMPTAMM` flag (`0x0004`). `AMMCreate` sets it on the `MPToken` of the AMM account ([XLS-33.9](./33.9-mptokens-v2/README.md)).
+
 #### 3.2.4. Ownership
 
 **Owner:** `Account`
@@ -497,13 +499,15 @@ These invariants are checked after each transaction:
 4. If a transaction moves an MPT from one holder to another, each holder whose balance changes is not locked and is authorized, and the issuance has `lsfMPTCanTransfer` set. A _pseudo-account_ is always authorized. With `fixCleanup3_4_0`, the locked check does not apply to the `LoanBroker` and `Vault` pseudo-accounts in a `LoanManage` default, for the `Vault` asset only ([XLS-66.5 §3.1.3](../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#313-invariants)). If the `MPTokenIssuance` does not exist, no `MPTAmount` of that MPT changes. A transaction that has the override-freeze privilege is not checked. No transaction in this specification has that privilege. A holder is locked when the issuance is locked, when the holder's `MPToken` is locked, or, for the shares of a Vault, when the underlying asset is frozen for the holder. The `lsfMPTCanTransfer` check does not apply to `AMMWithdraw`. With `fixCleanup3_2_0`, it also does not apply to `VaultWithdraw`, `LoanBrokerCoverWithdraw` and `LoanPay`. With `fixCleanup3_5_0`, it also does not apply to `LoanBrokerDelete`, and, if `fixCleanup3_4_0` is also enabled, to the MPT asset of a Loan default. In `AMMCreate`, `AMMDeposit`, `OfferCreate` and a `Payment` whose `SendMax` is in a different asset than `Amount`, the issuance must also have `lsfMPTCanTrade` set.
 5. A successful `Payment` deletes no `MPToken`. A successful `MPTokenIssuanceSet`, `Clawback` or `AccountDelete` creates and deletes no `MPToken`. A failed transaction creates and deletes no `MPToken`.
 6. A successful `Clawback` changes at most one `MPToken`. A failed `Clawback` changes no `MPToken`.
-7. A successful `Payment`, `OfferCreate`, `CheckCash` or `AMMCreate` can create `MPToken`s and deletes none (`CheckCash` creates at most one, `AMMCreate` at most two). A successful `AMMDelete` deletes at most two `MPToken`s and creates none. A successful `VaultClawback` deletes at most one `MPToken` and creates none. The AMM, Vault and Lending Protocol transactions that authorize MPTs have their own limits in their specifications.
+7. A successful `Payment`, `OfferCreate`, `CheckCash` or `AMMCreate` can create `MPToken`s and deletes none (`CheckCash` creates at most one, `AMMCreate` at most two). A successful `EscrowFinish` can create an `MPToken` for the destination. With `SingleAssetVault` or `LendingProtocol`, it creates no `MPToken` for the issuer and creates and deletes no `MPTokenIssuance`. With `LendingProtocol`, it also creates or deletes at most one `MPToken` in total ([XLS-85 §2.2.6](../XLS-0085-token-escrow/README.md#226-invariants)). A successful `AMMDelete` deletes at most two `MPToken`s and creates none. A successful `VaultClawback` deletes at most one `MPToken` and creates none. The AMM, Vault and Lending Protocol transactions that authorize MPTs have their own limits in their specifications.
+8. `ConfidentialTransfer`: a successful transaction deletes no `MPToken` that has `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, `IssuerEncryptedBalance` or `AuditorEncryptedBalance`, while the issuance has a `ConfidentialOutstandingAmount` greater than 0. Before `fixCleanup3_5_0`, the same applies to an `MPToken` whose `MPTAmount` was greater than 0 at the start of the transaction ([XLS-33.6](./33.6-confidential-transfer/README.md), [XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
-Invariant 4 fails the transaction under this amendment:
+Invariant 4 fails the transaction under these amendments:
 
 - `fixCleanup3_4_0`: a violation fails the transaction. Also, a failed transaction must not delete an `MPToken` or change an `MPTAmount` ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
+- `MPTokensV2`: a violation fails the transaction ([XLS-33.9](./33.9-mptokens-v2/README.md)).
 
-A violation of invariants 2, 3, 5, 6 and 7 always fails the transaction.
+A violation of invariants 2, 3, 5, 6, 7 and 8 always fails the transaction.
 
 `fixCleanup3_5_0` adds an invariant that no `MPToken` is deleted with a non-zero `MPTAmount`. The `MPTAmount` is checked when the entry is deleted, not at the start of the transaction ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)). Later amendments relax invariant 4 for the MPTs that their own transactions move, for example `VaultWithdraw` ([XLS-65.2 §3.5.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#351-failure-conditions)).
 
@@ -590,7 +594,7 @@ The fee for this transaction is the standard transaction fee.
 ##### 3.3.4.1. Data Verification
 
 1. `MPTokensV1` is not enabled. (`temDISABLED`)
-2. `Flags` has a bit set that is not a universal flag and is not in [Flags](#332-flags). (`temINVALID_FLAG`)
+2. `Flags` has a bit set that is not a universal flag and is not in [Flags](#332-flags). (`temINVALID_FLAG`) The `tfMPTCanHoldConfidentialBalance` flag passes this check and fails with `temDISABLED` without `ConfidentialTransfer`.
 3. `TransferFee` is greater than 50,000. (`temBAD_TRANSFER_FEE`)
 4. `TransferFee` is greater than 0 and the `tfMPTCanTransfer` flag is not set. (`temMALFORMED`)
 5. `MPTokenMetadata` is present and is empty or longer than 1024 bytes. (`temMALFORMED`)
@@ -751,10 +755,10 @@ The fee for this transaction is the standard transaction fee.
 ##### 3.5.4.1. Data Verification
 
 1. `MPTokensV1` is not enabled. (`temDISABLED`)
-2. `Flags` has a bit set that is not a universal flag and is not defined for this transaction. (`temINVALID_FLAG`)
+2. `Flags` has a bit set that is not a universal flag and is not defined for this transaction. (`temINVALID_FLAG`) The `tfMPTSet*` flags that later amendments add pass this check and fail with `temDISABLED` when their amendment is not enabled (`DynamicMPT`, and `ConfidentialTransfer` for `tfMPTSetCanHoldConfidentialBalance`).
 3. Both `tfMPTLock` and `tfMPTUnlock` are set. (`temINVALID_FLAG`)
 4. `Holder` is the same as `Account`. (`temMALFORMED`)
-5. `SingleAssetVault`, `DynamicMPT` or `ConfidentialTransfer`: `Flags` is 0 and none of `DomainID`, `IssuerEncryptionKey`, `AuditorEncryptionKey`, `MPTokenMetadata`, `TransferFee` and `ImmutableFlags` is present. Only the presence of a field counts, so `DomainID` with a value of 0 passes ([XLS-33.3](./33.3-single-asset-vault/README.md)). (`temMALFORMED`)
+5. `SingleAssetVault`, `DynamicMPT` or `ConfidentialTransfer`: `Flags` is 0 (the raw value, so a universal flag such as `tfFullyCanonicalSig` makes the check pass) and none of `DomainID`, `IssuerEncryptionKey`, `AuditorEncryptionKey`, `MPTokenMetadata`, `TransferFee` and `ImmutableFlags` is present. Only the presence of a field counts, so `DomainID` with a value of 0 passes ([XLS-33.3](./33.3-single-asset-vault/README.md)). (`temMALFORMED`)
 
 [XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-33.5](./33.5-dynamic-mpt/README.md) and [XLS-33.6](./33.6-confidential-transfer/README.md) add the checks for the fields and flags they add.
 
@@ -768,6 +772,8 @@ The fee for this transaction is the standard transaction fee.
 4. `Holder` is present and its account does not exist. (`tecNO_DST`)
 5. `Holder` is present and does not own an `MPToken` for this MPT. (`tecOBJECT_NOT_FOUND`)
 
+A delegate that holds only the granular permission `MPTokenIssuanceLock` (`tfMPTLock` only) or `MPTokenIssuanceUnlock` (`tfMPTUnlock` only) can send this transaction only with the `MPTokenIssuanceID` and `Holder` fields. Otherwise the transaction fails with `terNO_DELEGATE_PERMISSION` ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
+
 #### 3.5.5. State Changes
 
 **On Success (`tesSUCCESS`):**
@@ -776,8 +782,6 @@ The fee for this transaction is the standard transaction fee.
 2. Without `Holder`, `tfMPTLock` locks all balances of the MPT (`lsfMPTLocked` on the `MPTokenIssuance`), and `tfMPTUnlock` unlocks them.
 
 A lock does not stop a holder from sending the MPT back to the issuer, or the issuer from sending it to a holder (see [Payment](#363-failure-conditions)).
-
-A delegate can send this transaction with the granular permissions `MPTokenIssuanceLock` (`tfMPTLock` only) and `MPTokenIssuanceUnlock` (`tfMPTUnlock` only). Each one allows only the `MPTokenIssuanceID` and `Holder` fields ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
 
 #### 3.5.6. Example JSON
 
@@ -839,8 +843,6 @@ For the binary encoding of an MPT amount, see [Appendix B.2](#b2-stamount-serial
 
 The fee for this transaction does not change.
 
-A delegate with the `PaymentMint` granular permission can send an MPT `Payment` from the issuer. A delegate with `PaymentBurn` can send one to the issuer ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
-
 #### 3.6.3. Failure Conditions
 
 These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV1`, such a payment is direct: the sender and the destination hold the same MPT, and there are no paths. `MPTokensV2` changes these conditions ([XLS-33.9](./33.9-mptokens-v2/README.md)). A `Payment` that has a `DomainID` also fails under the domain checks of [XLS-81 §3.4.3.2](../XLS-0081-permissioned-dex/README.md#3432-protocol-level-failures), also when `Paths` is absent. The `DomainID` of the issuance ([XLS-33.4](./33.4-permissioned-domains/README.md)) is a separate check.
@@ -857,8 +859,8 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 8. `Destination` is the same as `Account`. (`temREDUNDANT`)
 9. `DeliverMin` is present and `tfPartialPayment` is not set. (`temBAD_AMOUNT`)
 10. `DeliverMin` is not greater than 0, is not an amount of the same MPT as `Amount`, or is greater than `Amount`. (`temBAD_AMOUNT`)
-11. `CredentialIDs` is present and the `Credentials` amendment is not enabled. (`temDISABLED`)
-12. `CredentialIDs` is present and is empty, is too long, or contains a duplicate ID. (`temMALFORMED`) With `fixCleanup3_4_0`, a zero ID also fails with `temMALFORMED`.
+11. `CredentialIDs` fails a data check of [XLS-70 §3.7.3.1](../XLS-0070-credentials/README.md#3731-data-verification). (`temDISABLED`, `temMALFORMED`)
+12. `Destination` is the zero account. (`temDST_NEEDED`)
 
 ##### 3.6.3.2. Protocol-Level Failures
 
@@ -873,10 +875,11 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 9. The amount the sender must pay, including the transfer fee, is greater than `SendMax` (or `Amount`, if `SendMax` is absent) and `tfPartialPayment` is not set. (`tecPATH_PARTIAL`) With `fixCleanup3_5_0`, a payment between two holders of an MPT that has a `TransferFee` therefore fails if it has neither `SendMax` nor `tfPartialPayment`. Before that amendment, the cost is rounded to the nearest whole value ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)), so such a payment can succeed when the rounded cost is not greater than `Amount`.
 10. `DeliverMin` is present and the amount delivered is less than `DeliverMin`. (`tecPATH_PARTIAL`)
 11. The sender does not hold enough of the MPT, or the issuer sends an amount that makes `OutstandingAmount` greater than `MaximumAmount`. (`tecPATH_PARTIAL`)
-12. `CredentialIDs` is present and a listed credential does not exist, does not have the sender as its subject, or has not been accepted. (`tecBAD_CREDENTIALS`) This check runs after items 1 and 2 and before item 3.
-13. `CredentialIDs` is present and a listed credential has expired. (`tecEXPIRED`) This check runs after items 3 to 6 and before item 7, also when the destination does not have `lsfDepositAuth` set. The transaction deletes every expired credential in the list, and the deletion stays when the payment fails.
+12. `CredentialIDs` fails a check of [XLS-70 §3.7.3.2](../XLS-0070-credentials/README.md#3732-protocol-level-failures). (`tecBAD_CREDENTIALS`, `tecEXPIRED`) The checks for the credentials that do not exist, have another subject or are not accepted run after items 1 and 2 and before item 3. The check for an expired credential runs after items 3 to 6 and before item 7, also when the destination does not have `lsfDepositAuth` set.
 
 `fixCleanup3_5_0` adds a check that a partial payment delivers more than 0 ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
+
+A delegate that holds only the `PaymentMint` or `PaymentBurn` granular permission can send an MPT `Payment` only if the issuer is `Account` (`PaymentMint`) or `Destination` (`PaymentBurn`), `Flags` has only universal flags, and the transaction has only the fields `Destination`, `Amount`, `SendMax`, `InvoiceID`, `DestinationTag` and `CredentialIDs`, with `SendMax` in the same asset as `Amount`. Otherwise the transaction fails with `terNO_DELEGATE_PERMISSION` ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
 
 #### 3.6.4. State Changes
 
@@ -1097,7 +1100,7 @@ The fee for this transaction does not change.
 
 #### 3.10.2. Response Fields
 
-The response has the standard `ledger_entry` fields: `index` (the ledger entry ID), `ledger_index` or `ledger_current_index`, `validated`, and `node` (the `MPTokenIssuance` or `MPToken` entry in JSON). If the request sets `binary` to `true`, the response has `node_binary` (the entry in hex) instead of `node`. A JSON `MPTokenIssuance` also has the `mpt_issuance_id` field (see [RPC Name](#319-rpc-name)).
+The response has the standard `ledger_entry` fields: `index` (the ledger entry ID), `ledger_hash` and `ledger_index` for a closed ledger, or `ledger_current_index` for the open ledger, `validated`, and `node` (the `MPTokenIssuance` or `MPToken` entry in JSON). If the request sets `binary` to `true`, the response has `node_binary` (the entry in hex) instead of `node`. A JSON `MPTokenIssuance` also has the `mpt_issuance_id` field (see [RPC Name](#319-rpc-name)).
 
 #### 3.10.3. Failure Conditions
 
@@ -1125,10 +1128,13 @@ The response has the standard `ledger_entry` fields: `index` (the ledger entry I
 
 #### 3.10.5. Example Response
 
+The `ledger_hash` value is an example.
+
 ```json
 {
   "result": {
     "index": "2F82ECDB8E4A3DC5B0B55208B2FCF44210A56B8A383021D9B6C530D4E58991D1",
+    "ledger_hash": "3FBE38D8CBD88A9F25133390172BFB882FAAEA30EB68C1E940870A7A847B01CA",
     "ledger_index": 310,
     "node": {
       "Account": "rajgkBmMxmz161r8bWYH7CQAFZP5bA9oSG",
@@ -1264,8 +1270,6 @@ The original design was optimized for on-ledger space savings, but it came with 
 
 After analyzing on-ledger space requirements for (a) Trustlines, (b) `MPTokenPages`, (c) and simply storing `MPToken` objects in an Owner Directory, we determined that for a typical user (i.e., one holding ~10 different MPTs), the overall space required by the simpler design strikes a nice balance between the more complicated design and Trustlines. For example, the simpler design requires ~3.2x more bytes on-ledger than more complicated design. However, the simpler design requires about 30% fewer bytes on-ledger than Trustlines.
 
-With all that said, this decision is still open for debate. For example, in early 2024 the Ripple team plans to perform limit testing around Trustlines and the simpler MPT design to see how increased numbers of both types of ledger objects affect ledger performance. Once that data is complete, we'll likely revisit this design choice to either validate it or change it.
-
 ### 4.4. Why is `MPTokenIssuanceID` constructed using `sequence` + `issuer`?
 
 There are three important motivations for this design choice.
@@ -1342,9 +1346,7 @@ No, replacing Trustlines is not the intent behind MPTs. Instead, it's likely tha
 
 ### A.3. Are MPTs targeted for Mainnet or a Sidechain?
 
-This is still being considered and debated, but is ultimately up to Validators to decide. On the one hand, MPTs on Mainnet would enable some new tokenization use-cases that could be problematic if Trustlines were to be used (see [Rationale 4.3](#43-an-early-draft-of-this-mpt-proposal-stored-mptoken-objects-in-a-paging-structure-similar-to-that-used-by-nfts-why-was-that-design-abandoned) for more details). On the other hand, adding MPTs introduces a new payment type into the payment engine, which complicates both the implementation of rippled itself, and XRPL tooling.
-
-In any event, we will first preview MPTs in a MPT-Devnet, and depending on what we learn there, revisit this issue then.
+MPTs are part of the XRP Ledger protocol. The `MPTokensV1` amendment enables them. They are not on a sidechain.
 
 ### A.4. Will MPTs be encoded into an STAmount, or is a new C++ object type required?
 
@@ -1502,9 +1504,9 @@ This enables MPT amounts to be represented in the current `STAmount` binary enco
 amount fields would be backward compatible, as follows:
 
 1. Parse off the Field ID with a type_code (`STI_AMOUNT`). This indicates the following bytes are an `STAmount`.
-2. Inspect the next bit. If its value is `1`, then continue to the next step. If not, then this `STAmount` does **not**
-   represent an MPT nor XRP (instead this is a regular IOU token amount, and can be parsed according to existing rules
-   for those amounts).
+2. Inspect the next bit. If its value is `0`, then continue to the next step. If its value is `1`, then this `STAmount`
+   does **not** represent an MPT nor XRP (instead this is a regular IOU token amount, and can be parsed according to
+   existing rules for those amounts).
 3. Ignore (for now) the 2nd bit (this is the sign-bit, and is always 1 for both XRP and MPT).
 4. Inspect the 3rd bit. If `0`, then parse as an XRP value per usual. However, if `1`, then parse the remaining
    `STAmount` bytes as an MPT.

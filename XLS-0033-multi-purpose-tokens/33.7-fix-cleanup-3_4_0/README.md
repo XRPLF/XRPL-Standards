@@ -7,17 +7,18 @@
   category: Amendment
   status: Final
   created: 2026-12-04
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # 33.7 MPT Lock and Balance Invariant Checks
 
 ## 1. Abstract
 
-The `fixCleanup3_4_0` amendment makes two changes to MPTs:
+The `fixCleanup3_4_0` amendment makes three changes to MPTs:
 
 - **Locked `MPToken` deletion.** A holder cannot delete a locked `MPToken` with `MPTokenAuthorize`, if the `MPTokenIssuance` exists.
-- **MPT invariants.** The MPT balance invariant and the MPT transfer invariant fail the transaction when they find a violation, and they also check failed transactions.
+- **MPT invariants.** The MPT balance invariant, the `MPTAmount + LockedAmount` limit and the MPT transfer invariant fail the transaction when they find a violation, and they also check failed transactions.
+- **Loan default.** The locked check of the MPT transfer invariant does not apply to the `LoanBroker` and `Vault` pseudo-accounts in a `LoanManage` default, for the `Vault` asset only ([XLS-66.5 §3.1.3](../../XLS-0066-lending-protocol/66.5-fix-cleanup-3_4_0/README.md#313-invariants)).
 
 This patch changes the parent [XLS-33](../README.md) §3.1.8 and §3.2.7 Invariants, §3.2.6 Deletion, and §3.7.4.2 Protocol-Level Failures only. All other parent behavior is unchanged.
 
@@ -41,7 +42,7 @@ This changes parent [§3.2.6](../README.md#326-deletion) deletion condition 3: w
 
 #### 3.1.3. Invariants
 
-This changes parent [§3.2.7](../README.md#327-invariants) invariant 4 and [§3.1.8](../README.md#318-invariants) invariants 1 and 2:
+This changes parent [§3.2.7](../README.md#327-invariants) invariant 4 and [§3.1.8](../README.md#318-invariants) invariants 1 and 2, and the `MPTAmount + LockedAmount` limit of invariant 8:
 
 1. A violation fails the transaction with `tecINVARIANT_FAILED`.
 2. The invariants are also checked for a transaction that fails with a `tec` code. For such a transaction:
@@ -49,6 +50,7 @@ This changes parent [§3.2.7](../README.md#327-invariants) invariant 4 and [§3.
    2. For each MPT, the sum of the changes in `MPTAmount` and `LockedAmount` of all `MPToken` entries is 0.
    3. No `MPToken` is deleted.
    4. The `MPTAmount` of every `MPToken` that exists after the transaction is unchanged. A new `MPToken` has an `MPTAmount` of 0.
+3. The loan-default exemption of parent §3.2.7 invariant 4 starts with this amendment.
 
 ### 3.2. Transaction: `MPTokenAuthorize`
 
