@@ -8,7 +8,7 @@
   status: Final
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/267
   created: 2025-02-18
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # 33.4 Permissioned Domains for MPTs
@@ -45,7 +45,7 @@ Adds the optional `DomainID` field, which sets, replaces or removes the domain. 
 
 #### 3.4.1. Failure Conditions
 
-Changes parent [§3.6.3.2](../README.md#3632-protocol-level-failures) items 4 and 5: if the issuance has a `DomainID`, an account with a valid credential of the domain is authorized. An account other than the issuer must still hold an `MPToken`: if it has none, the payment fails with `tecNO_AUTH`, and the payment does not create one. The issuer is always authorized. With an `MPToken`, a domain check failure is ignored, and the payment fails with `tecNO_AUTH` unless the `MPToken` has `lsfMPTAuthorized` or the account is a pseudo-account, which is authorized ([XLS-64 §3.2.3](../../XLS-0064-pseudo-account/README.md#323-authorization)). These two cases are items 1 and 2 of [XLS-90 §3.4.3.2](../../XLS-0090-multi-purpose-token-domain/README.md#3432-protocol-level-failures).
+Changes parent [§3.6.3.2](../README.md#3632-protocol-level-failures) items 4 and 5: if the issuance has a `DomainID`, an account with a valid credential of the domain is authorized. The issuer is always authorized. A _pseudo-account_ is also authorized, and needs neither an `MPToken` nor a credential ([XLS-64 §3.2.3](../../XLS-0064-pseudo-account/README.md#323-authorization)). Any other account must hold an `MPToken`: if it has none, the payment fails with `tecNO_AUTH`, and the payment does not create one. With an `MPToken`, a domain check failure is ignored, and the payment fails with `tecNO_AUTH` unless the `MPToken` has `lsfMPTAuthorized`. These two cases are items 1 and 2 of [XLS-90 §3.4.3.2](../../XLS-0090-multi-purpose-token-domain/README.md#3432-protocol-level-failures).
 
 ## 4. Rationale
 

@@ -45,7 +45,14 @@ No fields are added or removed. `IssuerEncryptionKey` and `AuditorEncryptionKey`
 Changes the `IssuerEncryptionKey` and `AuditorEncryptionKey` checks that [XLS-33.6](../33.6-confidential-transfer/README.md) adds to parent [§3.5.4](../README.md#354-failure-conditions):
 
 1. `AuditorEncryptionKey` without `IssuerEncryptionKey` does not fail with `temMALFORMED`. A first `AuditorEncryptionKey` fails with `tecNO_PERMISSION` if the issuance has no `IssuerEncryptionKey` and the transaction does not set one. The check that confidential balances are enabled (`tecNO_PERMISSION`, [XLS-33.6](../33.6-confidential-transfer/README.md)) also applies.
-2. A key that the issuance already has can be replaced. The transaction fails with `tecDUPLICATE` if the new key is equal to the current key, and with `tecNO_PERMISSION` if the key epoch is 4294967295.
+2. A key that the issuance already has can be replaced. These checks run in this order, after item 1:
+   1. `IssuerEncryptionKey` is equal to the current `IssuerEncryptionKey`. (`tecDUPLICATE`)
+   2. `AuditorEncryptionKey` is equal to the current `AuditorEncryptionKey`. (`tecDUPLICATE`)
+   3. `IssuerEncryptionKey` replaces a key and `IssuerKeyEpoch` is 4294967295. (`tecNO_PERMISSION`)
+   4. `AuditorEncryptionKey` replaces a key and `AuditorKeyEpoch` is 4294967295. (`tecNO_PERMISSION`)
+
+   A key that is equal to the current key at epoch 4294967295 therefore fails with `tecDUPLICATE`.
+
 3. A key can be set while `ConfidentialOutstandingAmount` is greater than 0. The `tfMPTSetCanHoldConfidentialBalance` flag still fails with `tecNO_PERMISSION` while `ConfidentialOutstandingAmount` is greater than 0, so a key rotation on a live issuance must not set it.
 
 The full list is in [XLS-99 §3.5.3](../../XLS-0099-confidential-mpt-key-rotation/README.md#353-failure-conditions).
