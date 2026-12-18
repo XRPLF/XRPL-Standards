@@ -43,6 +43,10 @@ Adds the confidential balance fields and `HolderEncryptionKey`. Changes parent [
 
 Adds parent [§3.2.6](../README.md#326-deletion) deletion condition 4: the test is whether `ConfidentialBalanceInbox` or `ConfidentialBalanceSpending` is present, also if the encrypted balance is 0. The rule moves from the "Holder-initiated deletion" bullet of [XLS-96 §3.5.5](../../XLS-0096-confidential-mpt/README.md#355-deletion).
 
+#### 3.2.3. Invariants
+
+Adds to parent [§3.2.7](../README.md#327-invariants) an invariant that applies to every successful transaction: while the issuance has a `ConfidentialOutstandingAmount` greater than 0, no `MPToken` is deleted if it has any of `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, `IssuerEncryptedBalance` or `AuditorEncryptedBalance`.
+
 ### 3.3. Transaction: `MPTokenIssuanceCreate`
 
 Adds the `tfMPTCanHoldConfidentialBalance` flag. A non-zero `TransferFee` is not allowed with it. Changes parent [§3.3.2](../README.md#332-flags) and [§3.3.4.1](../README.md#3341-data-verification). The transfer-fee rule moves from the first bullet of [XLS-96 §3.4.5](../../XLS-0096-confidential-mpt/README.md#345-transfer-fee-compatibility) (`temBAD_TRANSFER_FEE`); the flag moves from "At Creation" in [§3.4.4.2](../../XLS-0096-confidential-mpt/README.md#3442-enabling-confidentiality). Without `ConfidentialTransfer`, `ImmutableFlags` with `tifMPTCanHoldConfidentialBalance` fails with `temDISABLED`, also when `DynamicMPT` is enabled ([XLS-33.5](../33.5-dynamic-mpt/README.md), [XLS-94 §3.2.3.1](../../XLS-0094-dynamic-MPT/README.md#3231-data-verification) item 2).

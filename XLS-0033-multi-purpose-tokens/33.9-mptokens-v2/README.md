@@ -33,7 +33,7 @@ No fields are added or removed. A path element can hold an MPT ([XLS-82 §2.10.1
 
 The payment engine processes every `Payment` that delivers an MPT, also a payment of one MPT with no `Paths`. This changes parent [§3.6.3](../README.md#363-failure-conditions):
 
-1. Parent §3.6.3.1 item 1: `tfNoRippleDirect` and `tfLimitQuality` are also allowed.
+1. Parent §3.6.3.1 item 1: `tfNoRippleDirect` and `tfLimitQuality` are also allowed. With `tfNoRippleDirect`, `Paths` must be present and nonempty, or the payment fails with `temRIPPLE_EMPTY`.
 2. Parent §3.6.3.1 items 3 and 4 do not apply: `Paths` is allowed, and `SendMax` can be a different asset from `Amount`.
 3. Parent §3.6.3.2 item 4: a _pseudo-account_, such as the AMM account, is authorized to hold an MPT ([XLS-64 §3.2.3](../../XLS-0064-pseudo-account/README.md#323-authorization)). Before `fixCleanup3_3_0`, the checks on the underlying asset of Vault shares and on `DomainID` come first, so the check can still fail for the sender or the destination.
 4. Parent §3.6.3.1 item 8: `temREDUNDANT` applies only if `Destination` is `Account`, the `SendMax` asset is the same as the `Amount` asset (or `SendMax` is absent), and `Paths` is absent.
