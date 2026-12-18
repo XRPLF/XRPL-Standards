@@ -81,7 +81,7 @@ No fields are added or removed.
 
 This adds an invariant to parent [§3.2.7](../README.md#327-invariants):
 
-8. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`. The `MPTAmount` is checked when the entry is deleted, not at the start of the transaction.
+9. `fixCleanup3_5_0`: no transaction deletes an `MPToken` that has a non-zero `MPTAmount`. The `MPTAmount` is checked when the entry is deleted, not at the start of the transaction.
 
 Under `ConfidentialTransfer`, a related invariant prevents the deletion of an `MPToken` that holds confidential balances while the issuance has a non-zero `ConfidentialOutstandingAmount` ([XLS-96 §3.5.6](../../XLS-0096-confidential-mpt/README.md#356-invariants)). With `fixCleanup3_5_0`, it checks only the confidential balances, and the new invariant above checks `MPTAmount`.
 

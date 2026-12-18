@@ -7,7 +7,7 @@
   status: Draft
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/599
   created: 2026-04-01
-  updated: 2026-12-07
+  updated: 2026-12-18
 </pre>
 
 # 33.10 ElGamal Key Rotation for Confidential MPTs
@@ -46,7 +46,7 @@ Changes the `IssuerEncryptionKey` and `AuditorEncryptionKey` checks that [XLS-33
 
 1. `AuditorEncryptionKey` without `IssuerEncryptionKey` does not fail with `temMALFORMED`. A first `AuditorEncryptionKey` fails with `tecNO_PERMISSION` if the issuance has no `IssuerEncryptionKey` and the transaction does not set one. The check that confidential balances are enabled (`tecNO_PERMISSION`, [XLS-33.6](../33.6-confidential-transfer/README.md)) also applies.
 2. A key that the issuance already has can be replaced. The transaction fails with `tecDUPLICATE` if the new key is equal to the current key, and with `tecNO_PERMISSION` if the key epoch is 4294967295.
-3. A key can be set while `ConfidentialOutstandingAmount` is greater than 0.
+3. A key can be set while `ConfidentialOutstandingAmount` is greater than 0. The `tfMPTSetCanHoldConfidentialBalance` flag still fails with `tecNO_PERMISSION` while `ConfidentialOutstandingAmount` is greater than 0, so a key rotation on a live issuance must not set it.
 
 The full list is in [XLS-99 §3.5.3](../../XLS-0099-confidential-mpt-key-rotation/README.md#353-failure-conditions).
 

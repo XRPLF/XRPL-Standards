@@ -53,7 +53,7 @@ No fields are added or removed. The `lsfMPTCanTrade` flag of parent [§3.1.3](..
 
 Changes parent [§3.1.8](../README.md#318-invariants):
 
-1. A violation of invariants 1 and 2 fails the transaction, also without `fixCleanup3_4_0`.
+1. A violation of invariants 1 and 2, and of the `MPTAmount + LockedAmount` limit of invariant 8, fails the transaction, also without `fixCleanup3_4_0`.
 2. A transaction with the result `tecINCOMPLETE` is checked as a successful transaction for invariants 3 to 6.
 
 ### 3.3. Ledger Entry: `MPToken`

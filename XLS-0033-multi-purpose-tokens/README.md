@@ -315,7 +315,7 @@ Invariants 1 and 2 fail the transaction under these amendments:
 
 A violation of invariants 3 to 7 always fails the transaction. A violation of invariant 8 other than the sum limit always fails the transaction, except as follows. Before `fixCleanup3_1_3`, each `MPTokenIssuance` that has a `LockedAmount` resets the result of invariant 8 to its own check that `LockedAmount` is not greater than `OutstandingAmount`. This discards the limit checks on the same entry and any violation found for an entry before it.
 
-`fixCleanup3_5_0` adds an invariant that no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
+`fixCleanup3_5_0` adds invariant 9: no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
 #### 3.1.9. RPC Name
 
@@ -509,7 +509,7 @@ Invariant 4 fails the transaction under these amendments:
 
 A violation of invariants 2, 3, 5, 6, 7 and 8 always fails the transaction.
 
-`fixCleanup3_5_0` adds an invariant that no `MPToken` is deleted with a non-zero `MPTAmount`. The `MPTAmount` is checked when the entry is deleted, not at the start of the transaction ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)). Later amendments relax invariant 4 for the MPTs that their own transactions move, for example `VaultWithdraw` ([XLS-65.2 §3.5.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#351-failure-conditions)).
+`fixCleanup3_5_0` adds invariant 9, which also always fails the transaction: no `MPToken` is deleted with a non-zero `MPTAmount`. The `MPTAmount` is checked when the entry is deleted, not at the start of the transaction ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)). Later amendments relax invariant 4 for the MPTs that their own transactions move, for example `VaultWithdraw` ([XLS-65.2 §3.5.1](../XLS-0065-single-asset-vault/65.2-fix-cleanup-3_2_0/README.md#351-failure-conditions)).
 
 #### 3.2.8. RPC Name
 
@@ -613,7 +613,7 @@ The fee for this transaction is the standard transaction fee.
 **On Success (`tesSUCCESS`):**
 
 1. A new `MPTokenIssuance` object is created and added to the owner directory of the creator account. `Issuer` is the account, `Sequence` is the sequence number or ticket of the transaction, and `OutstandingAmount` is 0. `Flags` is the transaction `Flags` without the universal flags. `AssetScale`, `TransferFee`, `MaximumAmount` and `MPTokenMetadata` are copied from the transaction, if present.
-2. The newly created token is owned by the account (the creator account) which executed the transaction. The `OwnerCount` of the account increases by one.
+2. The newly created token is owned by the account (the creator account) which executed the transaction. The `OwnerCount` of the account increases by one. Under `Sponsor`, with a reserve sponsor, the entry has a `Sponsor` field and the owner and sponsor counters change ([XLS-68 §3.6.4.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3642-reserve-sponsorship-state-changes)).
 
 #### 3.3.6. Metadata Fields
 
@@ -706,7 +706,7 @@ The fee for this transaction is the standard transaction fee.
 **On Success (`tesSUCCESS`):**
 
 1. The corresponding **`MPTokenIssuance`** is removed from the ledger and from the owner directory of the issuer.
-2. The `OwnerCount` of the issuer decreases by one.
+2. The `OwnerCount` of the issuer decreases by one. Under `Sponsor`, the sponsor of the entry is released ([XLS-68 §3.6.4.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3642-reserve-sponsorship-state-changes) item 8).
 3. Associated `MPToken` objects are not removed (see [Deletion](#326-deletion)).
 
 #### 3.4.5. Example JSON
@@ -977,8 +977,8 @@ Submitted by the issuer (`Holder` is present):
 
 **On Success (`tesSUCCESS`):**
 
-1. Submitted by a holder without `tfMPTUnauthorize`: a new `MPToken` object is created with an initial zero balance, owned by the holder account. It is added to the owner directory of the holder, and the `OwnerCount` of the holder increases by one.
-2. Submitted by a holder with `tfMPTUnauthorize`: the holder's `MPToken` object, which has a zero balance, is deleted. It is removed from the owner directory of the holder, and the `OwnerCount` of the holder decreases by one.
+1. Submitted by a holder without `tfMPTUnauthorize`: a new `MPToken` object is created with an initial zero balance, owned by the holder account. It is added to the owner directory of the holder, and the `OwnerCount` of the holder increases by one. Under `Sponsor`, with a reserve sponsor, the entry has a `Sponsor` field and the owner and sponsor counters change ([XLS-68 §3.6.4.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3642-reserve-sponsorship-state-changes)).
+2. Submitted by a holder with `tfMPTUnauthorize`: the holder's `MPToken` object, which has a zero balance, is deleted. It is removed from the owner directory of the holder, and the `OwnerCount` of the holder decreases by one. Under `Sponsor`, the sponsor of the entry is released ([XLS-68 §3.6.4.2](../XLS-0068-sponsored-fees-and-reserves/README.md#3642-reserve-sponsorship-state-changes) item 8).
 3. Submitted by the issuer with `Holder` and without `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is set on the holder's `MPToken`.
 4. Submitted by the issuer with `Holder` and `tfMPTUnauthorize`: the `lsfMPTAuthorized` flag is unset on the holder's `MPToken`.
 
@@ -1098,6 +1098,8 @@ The fee for this transaction does not change.
 | mptoken.mpt_issuance_id | Conditional | string           | (Required if `mptoken` is specified as an object) The 192-bit `MPTokenIssuanceID` that's associated with the `MPTokenIssuance`.                                                 |
 | mptoken.account         | Conditional | string           | (Required if `mptoken` is specified as an object) The account that owns the `MPToken`.                                                                                          |
 
+Send exactly one lookup selector. A request that has `mpt_issuance` or `mptoken` together with another selector, such as `index`, fails in rippled.
+
 #### 3.10.2. Response Fields
 
 The response has the standard `ledger_entry` fields: `index` (the ledger entry ID), `ledger_hash` and `ledger_index` for a closed ledger, or `ledger_current_index` for the open ledger, `validated`, and `node` (the `MPTokenIssuance` or `MPToken` entry in JSON). If the request sets `binary` to `true`, the response has `node_binary` (the entry in hex) instead of `node`. A JSON `MPTokenIssuance` also has the `mpt_issuance_id` field (see [RPC Name](#319-rpc-name)).
@@ -1112,6 +1114,7 @@ The response has the standard `ledger_entry` fields: `index` (the ledger entry I
 6. `mptoken.account` is not a valid account. (`malformedAccount`)
 7. The ledger entry does not exist. (`entryNotFound`)
 8. The ledger entry exists, but it is not of the requested type, for example if `mptoken` is the ID of another type of entry. (`unexpectedLedgerType`)
+9. The request has more than one lookup selector. (`invalidParams`, rippled only)
 
 #### 3.10.4. Example Request
 
@@ -1205,7 +1208,9 @@ Under `ConfidentialTransfer`, an `mptoken` also has `confidential_balance_inbox`
 8. Clio does not have the ledger that `ledger_hash` or `ledger_index` selects, or `ledger_index` is greater than the most recent ledger that Clio has. (`lgrNotFound`)
 9. The `MPTokenIssuance` does not exist in that ledger. (`objectNotFound`)
 
-Send a `ledger_index` from 0 to 4294967295. Clio does not range-check a JSON integer: a larger or negative value wraps modulo 2^32 and selects the wrapped ledger, so it does not return `lgrNotFound`.
+Send a `ledger_index` from 0 to 4294967295. Clio does not range-check a JSON integer: a larger or negative value wraps modulo 2^32, and Clio looks up the wrapped value. The lookup fails with `lgrNotFound` if Clio does not have that ledger (item 8).
+
+Clio accepts a `ledger_index` string that starts with a 32-bit unsigned integer and has trailing characters, such as `"123x"`. It does not use the value: without `ledger_hash`, the request uses the most recent ledger.
 
 #### 3.11.4. Example Request
 
