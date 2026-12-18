@@ -45,7 +45,7 @@ Adds parent [§3.2.6](../README.md#326-deletion) deletion condition 4: the test 
 
 #### 3.2.3. Invariants
 
-Adds to parent [§3.2.7](../README.md#327-invariants) an invariant that applies to every successful transaction: while the issuance has a `ConfidentialOutstandingAmount` greater than 0, no `MPToken` is deleted if it has any of `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, `IssuerEncryptedBalance` or `AuditorEncryptedBalance`.
+Adds to parent [§3.2.7](../README.md#327-invariants) an invariant that applies to every successful transaction: while the issuance has a `ConfidentialOutstandingAmount` greater than 0, no `MPToken` is deleted if it has any of `ConfidentialBalanceInbox`, `ConfidentialBalanceSpending`, `IssuerEncryptedBalance` or `AuditorEncryptedBalance`, or if its `MPTAmount` was greater than 0 at the start of the transaction. This holds also if the transaction empties the `MPToken` before it deletes it.
 
 ### 3.3. Transaction: `MPTokenIssuanceCreate`
 

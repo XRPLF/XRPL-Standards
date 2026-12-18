@@ -313,7 +313,7 @@ Invariants 1 and 2 fail the transaction under these amendments:
 - `fixCleanup3_4_0`: they are also checked for a failed transaction, and a violation fails the transaction ([XLS-33.7](./33.7-fix-cleanup-3_4_0/README.md)).
 - `MPTokensV2`: a violation fails the transaction ([XLS-33.9](./33.9-mptokens-v2/README.md)).
 
-A violation of invariants 3 to 7 always fails the transaction. A violation of invariant 8 fails the transaction under `fixCleanup3_1_3`. Without it, an `MPTokenIssuance` entry whose `LockedAmount` is not greater than its `OutstandingAmount` clears an earlier violation of invariant 8, and the transaction does not fail.
+A violation of invariants 3 to 7 always fails the transaction. A violation of invariant 8 other than the sum limit always fails the transaction. Before `fixCleanup3_1_3`, an `MPTokenIssuance` entry whose `LockedAmount` is not greater than its `OutstandingAmount` clears an earlier violation of invariant 8 in the same transaction.
 
 `fixCleanup3_5_0` adds an invariant that no transaction clears a flag of an existing `MPTokenIssuance` other than `lsfMPTLocked` ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
 
@@ -549,7 +549,7 @@ The **`MPTokenIssuanceCreate`** transaction creates a **`MPTokenIssuance`** obje
 
 ##### 3.3.1.1. `AssetScale`
 
-An asset scale is the difference, in orders of magnitude, between a standard unit and a corresponding fractional unit. More formally, the asset scale is a non-negative integer (0, 1, 2, …) such that one standard unit equals 10^(-scale) of a corresponding fractional unit. If the fractional unit equals the standard unit, then the asset scale is 0. Note that this value is optional, and will default to `0` if not supplied.
+An asset scale is the difference, in orders of magnitude, between a standard unit and a corresponding fractional unit. More formally, the asset scale is a non-negative integer (0, 1, 2, …) such that one fractional unit (one MPT unit) equals 10^(-scale) of a standard unit. If the fractional unit equals the standard unit, then the asset scale is 0. Note that this value is optional, and will default to `0` if not supplied.
 
 ##### 3.3.1.2. `TransferFee`
 
@@ -867,9 +867,9 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 3. The `MPTokenIssuance` does not exist. (`tecOBJECT_NOT_FOUND`)
 4. The sender is not authorized to hold the MPT. (`tecNO_AUTH`) An account other than the issuer is authorized if it has an `MPToken` for the MPT and, if the `MPTokenIssuance` has `lsfMPTRequireAuth` set, the `MPToken` has `lsfMPTAuthorized` set. Later amendments add other ways to be authorized ([XLS-33.4](./33.4-permissioned-domains/README.md), [XLS-65 §3.8.3.2](../XLS-0065-single-asset-vault/README.md#3832-protocol-level-failures)).
 5. The destination is not authorized to hold the MPT, by the same rule. (`tecNO_AUTH`)
-6. The MPT does not have `lsfMPTCanTransfer` set, the sender is not the issuer, and the destination is not the issuer (see [MPTokenIssuance Flags](#313-flags)). (`tecNO_AUTH`)
+6. The MPT does not have `lsfMPTCanTransfer` set, the sender is not the issuer, and the destination is not the issuer (see [MPTokenIssuance Flags](#313-flags)). For the shares of a Vault, the underlying asset must also be transferable, with `fixCleanup3_2_0` and `ReferenceHolding` ([XLS-65 §3.8.3.2](../XLS-0065-single-asset-vault/README.md#3832-protocol-level-failures) item 3.1). (`tecNO_AUTH`)
 7. The destination has `lsfDepositAuth` set and has not preauthorized the sender, either directly or through `CredentialIDs`. (`tecNO_PERMISSION`)
-8. Neither the sender nor the destination is the issuer, and either the MPT is locked or the `MPToken` of the sender or the destination is locked (see [MPToken Flags](#323-flags)). (`tecLOCKED`)
+8. Neither the sender nor the destination is the issuer, and either the MPT is locked or the `MPToken` of the sender or the destination is locked (see [MPToken Flags](#323-flags)). For the shares of a Vault, the check also fails if the underlying asset is frozen or locked for the sender or the destination ([XLS-65 §3.8.3.2](../XLS-0065-single-asset-vault/README.md#3832-protocol-level-failures) items 3.2 to 3.5 and 4). (`tecLOCKED`)
 9. The amount the sender must pay, including the transfer fee, is greater than `SendMax` (or `Amount`, if `SendMax` is absent) and `tfPartialPayment` is not set. (`tecPATH_PARTIAL`) With `fixCleanup3_5_0`, a payment between two holders of an MPT that has a `TransferFee` therefore fails if it has neither `SendMax` nor `tfPartialPayment`. Before that amendment, the cost is rounded to the nearest whole value ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)), so such a payment can succeed when the rounded cost is not greater than `Amount`.
 10. `DeliverMin` is present and the amount delivered is less than `DeliverMin`. (`tecPATH_PARTIAL`)
 11. The sender does not hold enough of the MPT, or the issuer sends an amount that makes `OutstandingAmount` greater than `MaximumAmount`. (`tecPATH_PARTIAL`)
@@ -1193,11 +1193,13 @@ Under `ConfidentialTransfer`, an `mptoken` also has `confidential_balance_inbox`
 2. `mpt_issuance_id` is not a string. (`invalidParams`, `mpt_issuance_idNotString`)
 3. `mpt_issuance_id` is not a 192-bit hex value. (`invalidParams`, `mpt_issuance_idMalformed`)
 4. `ledger_hash` is not a string, or is not a 256-bit hex value. (`invalidParams`)
-5. `ledger_index` is not a number, `"validated"`, or a string that holds a 32-bit unsigned integer. (`invalidParams`, `ledgerIndexMalformed`)
+5. `ledger_index` is not an integer, `"validated"`, or a string that holds a 32-bit unsigned integer. (`invalidParams`, `ledgerIndexMalformed`)
 6. `limit` is not a positive integer. (`invalidParams`)
 7. `marker` is not a string, or is not a 160-bit hex value. (`invalidParams`)
 8. Clio does not have the ledger that `ledger_hash` or `ledger_index` selects, or `ledger_index` is greater than the most recent ledger that Clio has. (`lgrNotFound`)
 9. The `MPTokenIssuance` does not exist in that ledger. (`objectNotFound`)
+
+Send a `ledger_index` from 0 to 4294967295. Clio does not range-check a JSON integer: a larger or negative value wraps modulo 2^32 and selects the wrapped ledger, so it does not return `lgrNotFound`.
 
 #### 3.11.4. Example Request
 
