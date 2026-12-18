@@ -129,7 +129,7 @@ and `issuer` address.**
 | Issuer            | Yes         | Yes      | ACCOUNT       | N/A                     | The account that issues the MPT.                                                                     |
 | AssetScale        | Yes         | No       | UINT8         | `0`                     | The number of orders of magnitude between a standard unit and an MPT unit.                           |
 | MaximumAmount     | Yes         | No       | UINT64        | `0x7FFF'FFFF'FFFF'FFFF` | The maximum number of MPTs that can be distributed to non-issuing accounts.                          |
-| OutstandingAmount | No          | Yes      | UINT64        | `0`                     | The sum of all token amounts that have been minted to all token holders.                             |
+| OutstandingAmount | No          | Yes      | UINT64        | `0`                     | The amount of the MPT that is currently outstanding.                                                 |
 | TransferFee       | Conditional | No       | UINT16        | `0`                     | The fee, in tenths of a basis point, charged by the issuer for secondary sales.                      |
 | MPTokenMetadata   | Conditional | No       | BLOB          | N/A                     | Arbitrary metadata about this issuance, in hex format.                                               |
 | PreviousTxnID     | No          | Yes      | HASH256       | N/A                     | Identifies the transaction that most recently modified this object.                                  |
@@ -197,15 +197,16 @@ future, so issuers that require a specific limit should always specify a custom 
 
 ##### 3.1.2.5. `OutstandingAmount`
 
-An unsigned 64-bit number that specifies the sum of all token amounts that have been minted to all token holders. This
-field is always present. `MPTokenIssuanceCreate` sets it to 0. This
+An unsigned 64-bit number that specifies the amount of the MPT that is currently outstanding, not the total amount ever
+minted. This field is always present. `MPTokenIssuanceCreate` sets it to 0. This
 value is increased whenever an issuer pays MPTs to a non-issuer account, and decreased whenever a non-issuer pays MPTs
-into the issuing account. The value of this field never exceeds `MaximumAmount`, or `0x7FFF'FFFF'FFFF'FFFF` if
+into the issuing account. It also decreases when the issuer claws back an amount, and by the transfer fee of a payment
+between two holders. The value of this field never exceeds `MaximumAmount`, or `0x7FFF'FFFF'FFFF'FFFF` if
 `MaximumAmount` is absent.
 
 ##### 3.1.2.6. `TransferFee`
 
-This value specifies the fee, in tenths of a [basis point](https://en.wikipedia.org/wiki/Basis_point), charged by the issuer for secondary sales of the token, if such sales are allowed at all. Valid values for this field are between 0 and 50,000 inclusive. A value of 1 is equivalent to 1/10 of a basis point or 0.001%, allowing transfer rates between 0% and 50%. A `TransferFee` of 50,000 corresponds to 50%. The default value for this field is 0. The fee applies only to a payment between two accounts that are not the issuer. The rounding rules below apply to a direct `Payment`. In an `EscrowFinish` under `TokenEscrow`, the fee is taken from the escrowed amount, so the destination receives less than the escrowed amount ([XLS-85 §2.6.4](../XLS-0085-token-escrow/README.md#264-state-changes)). The rounding of a fee that is not a whole number of MPT units depends on the amendment:
+This value specifies the fee, in tenths of a [basis point](https://en.wikipedia.org/wiki/Basis_point), charged by the issuer for secondary sales of the token, if such sales are allowed at all. Valid values for this field are between 0 and 50,000 inclusive. A value of 1 is equivalent to 1/10 of a basis point or 0.001%, allowing transfer rates between 0% and 50%. A `TransferFee` of 50,000 corresponds to 50%. The default value for this field is 0. The fee applies only to a payment between two accounts that are not the issuer. The rounding rules below apply to a direct `Payment`. In an `EscrowFinish` under `TokenEscrow`, when a fee applies, the fee is taken from the escrowed amount, so the destination receives less than the escrowed amount ([XLS-85 §2.6.4](../XLS-0085-token-escrow/README.md#264-state-changes)). The rounding of a fee that is not a whole number of MPT units depends on the amendment:
 
 - `MPTokensV1`: the amount that the sender pays is rounded to the nearest whole value, and an exact half rounds to the even value. Therefore, this fee may be rounded down to zero if the payment is very small.
 - `fixCleanup3_5_0`: the amount that the sender pays is rounded up, and the amount that a partial payment delivers is rounded down ([XLS-33.8](./33.8-fix-cleanup-3_5_0/README.md)).
@@ -772,7 +773,7 @@ The fee for this transaction is the standard transaction fee.
 4. `Holder` is present and its account does not exist. (`tecNO_DST`)
 5. `Holder` is present and does not own an `MPToken` for this MPT. (`tecOBJECT_NOT_FOUND`)
 
-A delegate that holds only the granular permission `MPTokenIssuanceLock` (`tfMPTLock` only) or `MPTokenIssuanceUnlock` (`tfMPTUnlock` only) can send this transaction only with the `MPTokenIssuanceID` and `Holder` fields. Otherwise the transaction fails with `terNO_DELEGATE_PERMISSION` ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
+A delegate that holds only the granular permission `MPTokenIssuanceLock` (`tfMPTLock` only) or `MPTokenIssuanceUnlock` (`tfMPTUnlock` only) can send this transaction only with the `MPTokenIssuanceID` field and, optionally, the `Holder` field. Otherwise the transaction fails with `terNO_DELEGATE_PERMISSION` ([XLS-74 §3.5](../XLS-0074-account-permissions/README.md#35-permission-granular-permissions)).
 
 #### 3.5.5. State Changes
 
@@ -845,7 +846,7 @@ The fee for this transaction does not change.
 
 #### 3.6.3. Failure Conditions
 
-These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV1`, such a payment is direct: the sender and the destination hold the same MPT, and there are no paths. `MPTokensV2` changes these conditions ([XLS-33.9](./33.9-mptokens-v2/README.md)). A `Payment` that has a `DomainID` also fails under the domain checks of [XLS-81 §3.4.3.2](../XLS-0081-permissioned-dex/README.md#3432-protocol-level-failures), also when `Paths` is absent. The `DomainID` of the issuance ([XLS-33.4](./33.4-permissioned-domains/README.md)) is a separate check.
+These conditions apply to a `Payment` whose `Amount` or `SendMax` is an MPT. Under `MPTokensV1`, such a payment is direct: the sender and the destination hold the same MPT, and there are no paths. `MPTokensV2` changes these conditions ([XLS-33.9](./33.9-mptokens-v2/README.md)). A `Payment` that has a `DomainID` also fails under the domain checks of [XLS-81 §3.4.3.2](../XLS-0081-permissioned-dex/README.md#3432-protocol-level-failures), also when `Paths` is absent. The `DomainID` of the issuance ([XLS-33.4](./33.4-permissioned-domains/README.md)) is a separate check.
 
 ##### 3.6.3.1. Data Verification
 
@@ -859,8 +860,8 @@ These conditions apply to a `Payment` whose `Amount` is an MPT. Under `MPTokensV
 8. `Destination` is the same as `Account`. (`temREDUNDANT`)
 9. `DeliverMin` is present and `tfPartialPayment` is not set. (`temBAD_AMOUNT`)
 10. `DeliverMin` is not greater than 0, is not an amount of the same MPT as `Amount`, or is greater than `Amount`. (`temBAD_AMOUNT`)
-11. `CredentialIDs` fails a data check of [XLS-70 §3.7.3.1](../XLS-0070-credentials/README.md#3731-data-verification). (`temDISABLED`, `temMALFORMED`)
-12. `Destination` is the zero account. (`temDST_NEEDED`)
+11. `CredentialIDs` fails a data check of [XLS-70 §3.7.3.1](../XLS-0070-credentials/README.md#3731-data-verification). (`temDISABLED`, `temMALFORMED`) The `temDISABLED` check for the `Credentials` amendment runs before item 1.
+12. `Destination` is the zero account. (`temDST_NEEDED`) This check runs after item 5.
 
 ##### 3.6.3.2. Protocol-Level Failures
 
@@ -1049,7 +1050,7 @@ The fee for this transaction does not change.
 3. `Amount` is not an MPT and `Holder` is present. (`temMALFORMED`)
 4. `Amount` is an MPT and `Holder` is absent. (`temMALFORMED`)
 5. `Holder` is the same as `Account`. (`temMALFORMED`)
-6. `Amount` is not greater than 0, or `Amount` is an MPT and is greater than `0x7FFF'FFFF'FFFF'FFFF`. (`temBAD_AMOUNT`)
+6. `Amount` is an MPT and is not greater than 0 or is greater than `0x7FFF'FFFF'FFFF'FFFF`. (`temBAD_AMOUNT`)
 
 ##### 3.9.3.2. Protocol-Level Failures
 
@@ -1217,7 +1218,7 @@ Clio accepts a `ledger_index` string that starts with a 32-bit unsigned integer 
 ```json
 {
   "command": "mpt_holders",
-  "mpt_issuance_id": "0000012FFD9EE5DA93AC614B4DB94D7E0FCE415CA51BED47",
+  "mpt_issuance_id": "000004C463C52827307480341125DA0577DEFC38405B0E3E",
   "ledger_index": "validated"
 }
 ```

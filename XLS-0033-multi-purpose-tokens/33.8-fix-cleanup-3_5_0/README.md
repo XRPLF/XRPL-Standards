@@ -57,7 +57,7 @@ Under `MPTokensV1`, the delivered amount and the amount the sender pays are each
 
 This adds a condition to parent [§3.6.3.2](../README.md#3632-protocol-level-failures):
 
-14. `fixCleanup3_5_0`: `tfPartialPayment` is set and the delivered amount is 0. (`tecPATH_PARTIAL`)
+13. `fixCleanup3_5_0`: `tfPartialPayment` is set and the delivered amount is 0. (`tecPATH_PARTIAL`)
 
 ### 3.2. Ledger Entry: `MPTokenIssuance`
 
