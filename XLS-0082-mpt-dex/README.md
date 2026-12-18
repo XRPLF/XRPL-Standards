@@ -609,7 +609,7 @@ We extend the `Payment` with the following failure conditions, where `MPTokenIss
 13. An MPT step between two accounts is not the first or the last step, or neither account of the step is the issuer of the MPT, fail with `temBAD_PATH`.
 14. The MPT is a vault share, and the vault's asset is frozen or locked for the vault account or for the holder of the step. This check applies to the first and the last step of a path with more than one step. The payment engine does not use the path, and the payment fails with `tecPATH_DRY` if no other path can deliver.
 15. The issuer pays with its own MPT into the first order book of a path, and a later order book in the same path gets that MPT, fail with `temBAD_PATH_LOOP`.
-16. The payment makes the issuer issue more of the MPT than its `MaximumAmount`, fail with `tecPATH_DRY`.
+16. A direct payment where the issuer pays its own MPT, and `Amount` is greater than `MaximumAmount` minus `OutstandingAmount`: if `OutstandingAmount` is less than `MaximumAmount`, fail with `tecPATH_PARTIAL`, or, with `tfPartialPayment`, deliver only the remaining amount. If `OutstandingAmount` is equal to `MaximumAmount`, fail with `tecPATH_DRY`.
 
 #### 2.10.4. State Changes
 
