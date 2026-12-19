@@ -19,9 +19,9 @@
 
 This proposal introduces extensions to the XRP Ledger to support a more multi-purpose token (i.e., MPT) type, along with operations to enumerate, purchase, sell and hold such tokens.
 
-Unlike trust lines, MPTs do not represent bidirectional debt relationships. Instead, MPTs function more like a unidirectional trust line with only one balance, making it simpler to support common tokenization requirements, including even non-monetery use cases such as tracking reputation points in an online game.
+Unlike trust lines, MPTs do not represent bidirectional debt relationships. Instead, MPTs function more like a unidirectional trust line with only one balance, making it simpler to support common tokenization requirements, including even non-monetary use cases such as tracking reputation points in an online game.
 
-Perhaps as important, however, MPTs require significantly less space than trust lines: ~52 bytes for each MPT held by a token holder, as compared to _at least_ 234 bytes for every new trust line (see Appendix 1 for a more detailed comparison).
+Perhaps as important, however, MPTs require less space than trust lines: 113 bytes for each MPT held by a token holder, as compared to _at least_ 211 bytes for every trust line. Counting the owner directory entries that each one needs, an MPT saves about 135 bytes for each token held, and a trust line takes roughly 1.6x to 1.9x the space of an MPT, depending on whether the ledger's state tree is counted (see [Appendix B.1](#b1-on-ledger-storage-requirements) for a more detailed comparison).
 
 XLS-33 will only cover the addition of the new data structures for MPTs, integration with the **`Payment`** transaction such that users can make MPT to MPT payments (IE no cross currency payments), and several other incidental additions like new requirements for account deletion. Later amendments will integrate MPTs with other features of the XRPL such as the DEX.
 
@@ -1265,7 +1265,7 @@ This proposal makes a variety of assumptions, based upon observations of existin
 While it's true there are some proposals to make Trustlines more efficient (
 e.g., [optimize Trustline storage](https://github.com/XRPLF/rippled/issues/3866) and
 even [eliminate Custom Math](https://github.com/XRPLF/rippled/issues/4120) from Trustlines), both of these are
-reasonably large changes that would change important aspect of the RippleState implementation. Any time we make changes
+reasonably large changes that would change important aspects of the RippleState implementation. Any time we make changes
 like this, the risk is that these changes impact existing functionality in potentially unforeseen ways. The choice to
 build and implement MPT is ultimately a choice that balances this risk/reward tradeoff towards introducing something new
 to avoid breaking any existing functionality.
@@ -1274,7 +1274,7 @@ to avoid breaking any existing functionality.
 
 The original design was optimized for on-ledger space savings, but it came with a tradeoff of increased complexity, both in terms of this specification and the implementation. Another consideration is the datapoint that many NFT developers struggled with the mechanism used to identify NFTs, some of which is a result of the NFT paging structure.
 
-After analyzing on-ledger space requirements for (a) Trustlines, (b) `MPTokenPages`, (c) and simply storing `MPToken` objects in an Owner Directory, we determined that for a typical user (i.e., one holding ~10 different MPTs), the overall space required by the simpler design strikes a nice balance between the more complicated design and Trustlines. For example, the simpler design requires ~3.2x more bytes on-ledger than more complicated design. However, the simpler design requires about 30% fewer bytes on-ledger than Trustlines.
+After analyzing on-ledger space requirements for (a) Trustlines, (b) `MPTokenPages`, (c) and simply storing `MPToken` objects in an Owner Directory, we determined that for a typical user (i.e., one holding ~10 different MPTs), the overall space required by the simpler design strikes a nice balance between the more complicated design and Trustlines. The paged design was never implemented, so its size cannot be measured. Estimates made during the design phase put the simpler design at roughly three times the bytes of the paged design. However, the simpler design requires about 46% fewer bytes on-ledger than Trustlines: 1,555 bytes as compared to 2,895 bytes for an account holding 10 tokens (see [Appendix B.1.3](#b13-size-comparison)).
 
 ### 4.4. Why is `MPTokenIssuanceID` constructed using `sequence` + `issuer`?
 
@@ -1436,63 +1436,85 @@ The following changes have been made to the rippled codebase to accommodate this
 
 ### B.1. On-Ledger Storage Requirements
 
+This section catalogs the serialized size, in bytes, of a trust line (a `RippleState` entry) and of an `MPToken` entry, as implemented in xrpld 3.5.0. Each table was produced by serializing a sample entry with a binary codec and checking the result against the field definitions in the xrpld source.
+
+In the binary format, every field is written as a field ID followed by its value:
+
+- The field ID takes 1 byte when the type code and the field code are both below 16, 3 bytes when both are 16 or above, and 2 bytes otherwise.
+- `ACCOUNT`, `VL` and `VECTOR256` values are preceded by a length prefix. The prefix is 1 byte for values of up to 192 bytes and 2 bytes for values of up to 12,480 bytes.
+
+The sizes below are the sizes of the serialized entries. They do not include the state tree that every ledger entry is a part of. [B.1.3](#b13-size-comparison) accounts for that separately.
+
 #### B.1.1. `RippleState` Object (Size in Bytes)
 
-As described in issue [#3866](https://github.com/ripple/rippled/issues/3866#issue-919201191), the size of a [RippleState](https://xrpl.org/ripplestate.html#ripplestate) object is anywhere from 202 to 218 bytes plus a minimum of 32 bytes for object owner tracking. In addition, each trustline actually requires entries in both participant's Owner Directories, among other bytes.
+A trust line always has the following fields. `LowNode` and `HighNode` are optional in the ledger format, but xrpld sets both whenever it creates a trust line, even when the value is `0`.
 
-This section attempts to catalog expected size, in bytes, for both Trustlines and MPTs, in an effort to predict expected space savings.
+|        FIELD NAME | FIELD ID (BYTES) | VALUE (BYTES) | TOTAL (BYTES) | NOTE                                                                             |
+| ----------------: | :--------------: | :-----------: | :-----------: | :------------------------------------------------------------------------------- |
+|   LedgerEntryType |        1         |       2       |       3       |                                                                                  |
+|             Flags |        1         |       4       |       5       |                                                                                  |
+| PreviousTxnLgrSeq |        1         |       4       |       5       |                                                                                  |
+|           LowNode |        1         |       8       |       9       | Often has value `0`.                                                             |
+|          HighNode |        1         |       8       |       9       | Often has value `0`.                                                             |
+|     PreviousTxnID |        1         |      32       |      33       |                                                                                  |
+|           Balance |        1         |      48       |      49       | 8 bytes of value, 20 bytes of currency code and 20 bytes of issuer.              |
+|          LowLimit |        1         |      48       |      49       | Same layout as `Balance`.                                                        |
+|         HighLimit |        1         |      48       |      49       | Same layout as `Balance`.                                                        |
+|               --- |       ---        |      ---      |      ---      |                                                                                  |
+|             TOTAL |        9         |      202      |      211      | A trust line with no quality settings.                                           |
+|               --- |       ---        |      ---      |      ---      |                                                                                  |
+|      LowQualityIn |        2         |       4       |       6       | Optional. Present only when the low account sets a non-default inbound quality.  |
+|     LowQualityOut |        2         |       4       |       6       | Optional. Present only when the low account sets a non-default outbound quality. |
+|     HighQualityIn |        2         |       4       |       6       | Optional. As `LowQualityIn`, for the high account.                               |
+|    HighQualityOut |        2         |       4       |       6       | Optional. As `LowQualityOut`, for the high account.                              |
+|               --- |       ---        |      ---      |      ---      |                                                                                  |
+|         SUB-TOTAL |        8         |      16       |      24       |                                                                                  |
+|               --- |       ---        |      ---      |      ---      |                                                                                  |
+|      WITH QUALITY |        17        |      218      |      235      | A trust line with all four quality fields.                                       |
 
-**Required Fields**
+Fields that later amendments add make the entry larger when they are present. `LowSponsor` and `HighSponsor` add 23 bytes each.
 
-|        FIELD NAME | SIZE (BITS) | SIZE (BYTES) | NOTE                                                                                                                                                          |
-| ----------------: | :---------: | :----------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-|   LedgerEntryType |     16      |      2       |                                                                                                                                                               |
-|             Flags |     32      |      4       | ("optional" but present in > 99.99% of cases)                                                                                                                 |
-|           Balance |     384     |      48      | (160–224 wasted)                                                                                                                                              |
-|          LowLimit |     384     |      48      | (160–224 wasted)                                                                                                                                              |
-|         HighLimit |     384     |      48      | (160–224 wasted)                                                                                                                                              |
-|           LowNode |     64      |      8       | (often has value 0)                                                                                                                                           |
-|          HighNode |     64      |      8       | (often has value 0)                                                                                                                                           |
-|     PreviousTxnID |     256     |      32      |                                                                                                                                                               |
-| PreviousTxnLgrSeq |     32      |      4       |                                                                                                                                                               |
-|  Field+Type Codes |     144     |      18      | For every field, there is a `FieldCode` and a `TypeCode`, taking 2 bytes in total (e.g., if there are 4 fields, we'll use 8 bytes). Here we have nine fields. |
-|               --- |     --      |     ---      |                                                                                                                                                               |
-|         SUB-TOTAL |    1760     |     220      |                                                                                                                                                               |
-|               --- |     --      |     ---      |                                                                                                                                                               |
-|      LowQualityIn |     32      |      4       |                                                                                                                                                               |
-|     LowQualityOut |     32      |      4       | ("optional" but present in > 99.99% of cases)                                                                                                                 |
-|     HighQualityIn |     32      |      4       | (160–224 wasted)                                                                                                                                              |
-|    HighQualityOut |     32      |      4       | (160–224 wasted)                                                                                                                                              |
-|  Field+Type Codes |     64      |      8       | For every field, there is a `FieldCode` and a `TypeCode`, taking 2 bytes in total (e.g., if there are 4 fields, we'll use 8 bytes). Here we have four fields. |
-|               --- |     --      |     ---      |                                                                                                                                                               |
-|         SUB-TOTAL |     192     |      24      |                                                                                                                                                               |
-|               --- |     --      |     ---      |                                                                                                                                                               |
-|             TOTAL |    1952     |     244      |                                                                                                                                                               |
+The comparison in [B.1.3](#b13-size-comparison) uses the 211-byte figure, which is the smallest a trust line can be.
 
 #### B.1.2. `MPToken` Object (Size in Bytes)
 
-|        FIELD NAME | SIZE (BITS) | SIZE (BYTES) | NOTE                                                                                                                                                       |
-| ----------------: | :---------: | :----------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|   LedgerEntryType |     16      |      2       |                                                                                                                                                            |
-| MPTokenIssuanceID |     192     |      24      |                                                                                                                                                            |
-|         MPTAmount |     64      |      8       |                                                                                                                                                            |
-|             Flags |     32      |      4       |                                                                                                                                                            |
-|     PreviousTxnID |     256     |      32      |                                                                                                                                                            |
-| PreviousTxnLgrSeq |     32      |      4       |                                                                                                                                                            |
-|  Field+Type Codes |     112     |      14      | For every field, there is a `FieldCode` and a `TypeCode`, taking 2 bytes in total (e.g., if there are 4 fields, we'll use 8 bytes). Here we have 7 fields. |
-|               --- |     --      |     ---      |                                                                                                                                                            |
-|             TOTAL |     704     |      88      |                                                                                                                                                            |
+The following table sizes an `MPToken` that holds a non-zero balance and has only the fields that this specification defines (see [Fields](#322-fields)).
+
+|        FIELD NAME | FIELD ID (BYTES) | VALUE (BYTES) | TOTAL (BYTES) | NOTE                                                                      |
+| ----------------: | :--------------: | :-----------: | :-----------: | :------------------------------------------------------------------------ |
+|   LedgerEntryType |        1         |       2       |       3       |                                                                           |
+|             Flags |        1         |       4       |       5       |                                                                           |
+| PreviousTxnLgrSeq |        1         |       4       |       5       |                                                                           |
+|         OwnerNode |        1         |       8       |       9       | Often has value `0`.                                                      |
+|         MPTAmount |        2         |       8       |      10       | Omitted while the balance is `0`, which makes the entry 103 bytes.        |
+|     PreviousTxnID |        1         |      32       |      33       |                                                                           |
+|           Account |        1         |      21       |      22       | A 1-byte length prefix and the 20-byte account ID.                        |
+| MPTokenIssuanceID |        2         |      24       |      26       |                                                                           |
+|               --- |       ---        |      ---      |      ---      |                                                                           |
+|             TOTAL |        10        |      103      |      113      | An `MPToken` with a non-zero balance and no fields from later amendments. |
+
+Fields that later amendments add make the entry larger when they are present. `LockedAmount` adds 10 bytes and `Sponsor` adds 23 bytes. The confidential balance fields add at least 243 bytes (three 66-byte ciphertexts and a 33-byte key), which makes an `MPToken` with a confidential balance larger than a trust line.
 
 #### B.1.3. Size Comparison
 
-As can be seen from the following size comparison table, Trustlines take up approximately 2.2-2.4x as much space on ledger, in bytes, as MPTs would.
+Every held token is also referenced from an owner directory. Each reference is a 32-byte entry in the `Indexes` field of a `DirectoryNode`, and a `DirectoryNode` page holds up to 32 entries. An `MPToken` is referenced from one owner directory (the holder's). A trust line is referenced from two (the holder's and the issuer's).
 
-|                 Description | # MPT Directories | Total Bytes (MPT) | # Trustline Directories | Total Bytes (Trustline) | Trustlines are X-times Larger |
-| --------------------------: | :---------------: | :---------------: | :---------------------: | :---------------------: | :---------------------------: |
-|  Bytes for holding 1 Tokens |         1         |        218        |            2            |           488           |             2.2x              |
-| Bytes for holding 10 Tokens |         1         |       1,370       |            2            |          3,260          |             2.4x              |
-| Bytes for holding 32 Tokens |         2         |       5,300       |            4            |         12,264          |             2.3x              |
-| Bytes for holding 64 Tokens |         3         |      12,558       |            6            |         28,444          |             2.3x              |
+The following table shows the bytes needed for one account to hold a number of tokens. It was computed as follows:
+
+- Each `MPToken` is 113 bytes and each trust line is 211 bytes.
+- The holder's owner directory is counted in full, on the assumption that it contains nothing but these tokens. A single-page directory takes 104 bytes plus 32 bytes for each entry (one byte more once it has more than 6 entries). In a two-page directory, the first page takes another 18 bytes for its `IndexNext` and `IndexPrevious` fields.
+- For a trust line, the issuer's owner directory is shared with the issuer's other trust lines. Each trust line is therefore charged 36 bytes for it: a 32-byte entry plus a 1/32 share of the other 123 bytes of a full page.
+
+|                 Description | # Directory Pages (Holder) | Total Bytes (MPT) | Total Bytes (Trustline) | Trustlines are X-times Larger |
+| --------------------------: | :------------------------: | :---------------: | :---------------------: | :---------------------------: |
+|   Bytes for holding 1 Token |             1              |        249        |           383           |             1.5x              |
+| Bytes for holding 10 Tokens |             1              |       1,555       |          2,895          |             1.9x              |
+| Bytes for holding 32 Tokens |             1              |       4,745       |          9,033          |             1.9x              |
+| Bytes for holding 64 Tokens |             2              |       9,508       |         18,084          |             1.9x              |
+
+As the table shows, Trustlines take up approximately 1.5-1.9x as much space on ledger, in bytes, as MPTs. Each additional token costs 145 bytes as an MPT (113 bytes plus one directory entry) and about 279 bytes as a Trustline (211 bytes plus two directory entries and the issuer's page overhead).
+
+These figures count serialized entries only. Every ledger entry is also a leaf of the ledger's state tree, which adds 68 bytes for each entry: a 4-byte prefix and the entry's 32-byte key in the leaf, and the leaf's 32-byte hash in its parent node. Nodes further up the tree add a smaller amount, which is not counted here. This cost is the same for an `MPToken`, a trust line and a directory page, so it narrows the ratio. With it, each additional token costs about 215 bytes as an MPT and about 351 bytes as a Trustline, which makes a Trustline roughly 1.6x the size of an MPT. Either way, an MPT saves about 135 bytes for each token held.
 
 ### B.2. `STAmount` serialization
 
@@ -1503,10 +1525,10 @@ Referenced from https://gist.github.com/sappenin/2c923bb249d4e9dd153e2e5f32f96d9
 To support this idea, we first need a way to leverage the
 current [STAmount](https://xrpl.org/serialization.html#amount-fields) binary encoding. To accomplish this, we notice
 that for XRP amounts, the maximum amount of XRP (10^17 drops) only requires 57 bits. However, in the current `XRP`
-STAmount encoding, there are 62 bits available. So, so we can repurpose one of these bits to indicate if an amount is
+STAmount encoding, there are 62 bits available. So we can repurpose one of these bits to indicate if an amount is
 indeed a MPT or not (and still have 4 bits left over for future use, if needed).
 
-This enables MPT amounts to be represented in the current `STAmount` binary encoding. he rules for reading the binary
+This enables MPT amounts to be represented in the current `STAmount` binary encoding. The rules for reading the binary
 amount fields would be backward compatible, as follows:
 
 1. Parse off the Field ID with a type_code (`STI_AMOUNT`). This indicates the following bytes are an `STAmount`.
@@ -1551,7 +1573,7 @@ This encoding focuses on the rest of the bytes of a MPT (264 bits):
 ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ ┌─────────────────┐┌──────────────────┐┌──────────────────────┐┌──────────────────────────┐┌──────────────────────────┐│
 │ │    [0][1][1]    ││                  ││                      ││                          ││                          ││
-│ │                 ││     Reserved     ││   MPT Amount Value   ││      Sequence            ││     Issuer AcountID      ││
+│ │                 ││     Reserved     ││   MPT Amount Value   ││      Sequence            ││     Issuer AccountID     ││
 │ │   IsMPT=true    ││     (5 bits)     ││      (64 bits)       ││      (32 bits)           ││        (160 bits)        ││
 │ │                 ││                  ││                      ││                          ││                          ││
 │ └─────────────────┘└──────────────────┘└──────────────────────┘└──────────────────────────┘└──────────────────────────┘│
