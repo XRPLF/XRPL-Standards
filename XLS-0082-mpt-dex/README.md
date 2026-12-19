@@ -9,7 +9,7 @@
   proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/231
   requires: XLS-33, XLS-30
   created: 2024-09-19
-  updated: 2026-12-15
+  updated: 2026-12-18
 </pre>
 
 # MPT Integration into DEX
@@ -609,7 +609,7 @@ We extend the `Payment` with the following failure conditions, where `MPTokenIss
 13. An MPT step between two accounts is not the first or the last step, or neither account of the step is the issuer of the MPT, fail with `temBAD_PATH`.
 14. The MPT is a vault share, and the vault's asset is frozen or locked for the vault account or for the holder of the step. This check applies to the first and the last step of a path with more than one step. The payment engine does not use the path, and the payment fails with `tecPATH_DRY` if no other path can deliver.
 15. The issuer pays with its own MPT into the first order book of a path, and a later order book in the same path gets that MPT, fail with `temBAD_PATH_LOOP`.
-16. A direct payment where the issuer pays its own MPT, and `Amount` is greater than `MaximumAmount` minus `OutstandingAmount`: if `OutstandingAmount` is less than `MaximumAmount`, fail with `tecPATH_PARTIAL`, or, with `tfPartialPayment`, deliver only the remaining amount. If `OutstandingAmount` is equal to `MaximumAmount`, fail with `tecPATH_DRY`.
+16. A direct payment where the issuer pays its own MPT, and `Amount` is greater than `MaximumAmount` (or `0x7FFF'FFFF'FFFF'FFFF` if `MaximumAmount` is absent) minus `OutstandingAmount`. With `featureMPTokensV2`: if `OutstandingAmount` is less than the limit, fail with `tecPATH_PARTIAL`, or, with `tfPartialPayment`, deliver only the remaining amount. If `OutstandingAmount` is equal to the limit, fail with `tecPATH_DRY`, with or without `tfPartialPayment`. Without `featureMPTokensV2`, fail with `tecPATH_PARTIAL` and do not deliver a partial amount, as in [XLS-33](../XLS-0033-multi-purpose-tokens/README.md).
 
 #### 2.10.4. State Changes
 
