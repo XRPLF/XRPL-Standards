@@ -2,12 +2,12 @@
   xls: 65.3
   title: Vault Freeze Checks
   description: Replaces the VaultDeposit and VaultWithdraw freeze checks with checks on every account the asset moves through
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/192
-  status: Final
+  implementation: https://github.com/XRPLF/rippled/pull/7382
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
+  status: Final
   created: 2026-11-25
-  updated: 2026-11-25
+  updated: 2026-12-07
 </pre>
 
 # 65.3 Vault Freeze Checks
@@ -26,15 +26,15 @@ On withdrawal, the original checks treated a regular freeze on the submitter's s
 
 The checks below fail with `tecFROZEN` for an `IOU` and `tecLOCKED` for an `MPT`. For an `MPT`, "frozen" means locked, and "deep frozen" is the same as locked.
 
-### 3.1 Transaction: `VaultDeposit`
+### 3.1. Transaction: `VaultDeposit`
 
-#### 3.1.1 Fields
+#### 3.1.1. Fields
 
 No fields are added or removed.
 
-#### 3.1.2 Failure Conditions
+#### 3.1.2. Failure Conditions
 
-This replaces the freeze checks of parent [§3.5.2.2](../README.md#3522-protocol-level-failures):
+This replaces the freeze checks of parent [§3.5.3.2](../README.md#3532-protocol-level-failures):
 
 - `SingleAssetVault`:
   1. `Vault.Asset` is frozen for the depositor, including a global freeze or lock. (`tecFROZEN` / `tecLOCKED`)
@@ -46,15 +46,15 @@ This replaces the freeze checks of parent [§3.5.2.2](../README.md#3522-protocol
 
   The vault shares are not checked.
 
-### 3.2 Transaction: `VaultWithdraw`
+### 3.2. Transaction: `VaultWithdraw`
 
-#### 3.2.1 Fields
+#### 3.2.1. Fields
 
 No fields are added or removed.
 
-#### 3.2.2 Failure Conditions
+#### 3.2.2. Failure Conditions
 
-This replaces the freeze checks of parent [§3.6.2.2](../README.md#3622-protocol-level-failures). "Destination" is `Destination` if present, otherwise the submitter.
+This replaces the freeze checks of parent [§3.6.3.2](../README.md#3632-protocol-level-failures). "Destination" is `Destination` if present, otherwise the submitter.
 
 - `SingleAssetVault`:
   1. `Vault.Asset` is frozen for the destination, including a global freeze or lock. (`tecFROZEN` / `tecLOCKED`)
@@ -67,12 +67,21 @@ This replaces the freeze checks of parent [§3.6.2.2](../README.md#3622-protocol
 
   The vault shares are not checked.
 
-#### 3.2.3 State Changes
+#### 3.2.3. State Changes
 
 When `VaultWithdraw` reads the submitter's share balance to check it covers $\Delta_{share}$:
 
 - `SingleAssetVault`: a frozen share balance reads as zero, and the check fails with `tecINSUFFICIENT_FUNDS`.
-- `fixCleanup3_3_0`: the balance is read ignoring freeze. The preclaim checks above have already decided whether a freeze blocks the withdrawal.
+- `fixCleanup3_3_0`: the balance is read ignoring freeze. The freeze checks above have already decided whether a freeze blocks the withdrawal.
+
+### 3.3. Ledger Entry: `Vault`
+
+#### 3.3.1. Invariants
+
+Add to parent [§3.1.9](../README.md#319-invariants) item 10:
+
+- `SingleAssetVault`: The check does not apply.
+- `fixCleanup3_3_0`: A deleted `Vault` must have an `Account` field, and the _pseudo-account_ it names must not exist after the transaction. The same check applies to a deleted `AMM` and a deleted `LoanBroker`.
 
 ## 4. Rationale
 
@@ -81,6 +90,8 @@ Vault shares are issued by the Vault pseudo-account, which cannot submit a trans
 Withdrawals to the issuer always pass because they return the asset to its issuer, which is the path a frozen holder is expected to use. A deep freeze still blocks receipt, as it does elsewhere on the ledger.
 
 ## 5. Security Considerations
+
+The deletion invariant makes sure that a `VaultDelete` never leaves the _pseudo-account_ behind without the object that owns it.
 
 Refusing deposits into a frozen pseudo-account holding stops funds entering a Vault from which they could not be withdrawn.
 

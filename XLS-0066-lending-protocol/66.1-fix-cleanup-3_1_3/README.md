@@ -2,19 +2,25 @@
   xls: 66.1
   title: Lending Protocol Cleanup 3.1.3
   description: Lending Protocol changes of the fixCleanup3_1_3 amendment to LoanPay fees, overpayments and LoanBroker cover invariants
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
-  status: Final
+  implementation: https://github.com/XRPLF/rippled/pull/7128; https://github.com/XRPLF/rippled/pull/6678; https://github.com/XRPLF/rippled/pull/6970; https://github.com/XRPLF/rippled/pull/6967
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>, Ed Hennis <ed@ripple.com>
   category: Amendment
+  status: Final
   created: 2026-11-25
-  updated: 2026-11-25
+  updated: 2026-12-07
 </pre>
 
 # 66.1 Lending Protocol Cleanup 3.1.3
 
 ## 1. Abstract
 
-Under the `fixCleanup3_1_3` amendment, the `LoanPay` transaction fee is capped at 20 base fees, an overpayment on a Loan that does not allow overpayments fails with `tecNO_PERMISSION` instead of `temINVALID_FLAG`, and the payment amount is truncated to the Loan scale before an overpayment is computed. A new invariant requires `LoanBroker.CoverAvailable` not to exceed the broker _pseudo-account_ balance.
+Under the `fixCleanup3_1_3` amendment:
+
+- **Cover invariant.** A new invariant requires `LoanBroker.CoverAvailable` not to exceed the broker _pseudo-account_ balance.
+- **Fee cap.** The `LoanPay` transaction fee is capped at 20 base fees.
+- **Overpayment on a Loan that does not allow it.** The transaction fails with `tecNO_PERMISSION` instead of `temINVALID_FLAG`.
+- **Amount truncation.** The payment amount is truncated to the Loan scale before an overpayment is computed.
+- **LoanManage normalization.** Every successful `LoanManage` normalizes the stored amounts of the `Loan`, `LoanBroker` and `Vault` to the `Vault.Asset` precision.
 
 ## 2. Motivation
 
@@ -24,34 +30,34 @@ Under the `fixCleanup3_1_3` amendment, the `LoanPay` transaction fee is capped a
 
 No fields are added or removed.
 
-### 3.1 Transaction: `LoanPay`
+### 3.1. Ledger Entry: `LoanBroker`
 
-#### 3.1.1 Transaction Fee
+#### 3.1.1. Invariants
+
+Added to parent §3.1.8: when `fixCleanup3_1_3` is enabled, `LoanBroker.CoverAvailable` is not greater than the broker _pseudo-account_ balance of the `Vault.Asset`, except in a `LoanBrokerDelete` transaction.
+
+### 3.2. Transaction: `LoanPay`
+
+#### 3.2.1. Transaction Fee
 
 In parent §3.11.3 step 2, when `fixCleanup3_1_3` is enabled: if `Amount >= regularPayment × 100`, the fee is `20 × baseFee`. When `fixCleanup3_1_3` is not enabled, the fee is not capped.
 
-#### 3.1.2 Failure Conditions
+#### 3.2.2. Failure Conditions
 
 Parent §3.11.4.2 check 3 (`tfLoanOverpayment` is set and `lsfLoanOverpayment` is not set on the Loan) returns:
 
 - Before `fixCleanup3_1_3`: `temINVALID_FLAG`.
 - `fixCleanup3_1_3`: `tecNO_PERMISSION`.
 
-#### 3.1.3 State Changes
+#### 3.2.3. State Changes
 
-When `fixCleanup3_1_3` is enabled, after the periodic payments of a regular payment are made, `Amount` is rounded toward zero to `Loan.LoanScale` before the remaining overpayment amount is computed (Appendix A-3.3, STEP 4). When `fixCleanup3_1_3` is not enabled, the unrounded `Amount` is used.
+When `fixCleanup3_1_3` is enabled, after the periodic payments of a regular payment are made, `Amount` is rounded toward zero to `Loan.LoanScale` before the remaining overpayment amount is computed (Appendix C.3, STEP 4). When `fixCleanup3_1_3` is not enabled, the unrounded `Amount` is used.
 
-### 3.2 Transaction: `LoanManage`
+### 3.3. Transaction: `LoanManage`
 
-#### 3.2.1 State Changes
+#### 3.3.1. State Changes
 
 When `fixCleanup3_1_3` is enabled, every successful `LoanManage` normalizes the stored amounts of the `Loan`, `LoanBroker` and `Vault` to the `Vault.Asset` precision. When `fixCleanup3_1_3` is not enabled, `LoanManage` does not normalize them.
-
-### 3.3 Ledger Entry: `LoanBroker`
-
-#### 3.3.1 Invariants
-
-Added to parent §3.1.8: when `fixCleanup3_1_3` is enabled, `LoanBroker.CoverAvailable` is not greater than the broker _pseudo-account_ balance of the `Vault.Asset`, except in a `LoanBrokerDelete` transaction.
 
 ## 4. Rationale
 
