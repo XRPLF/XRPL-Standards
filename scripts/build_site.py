@@ -14,6 +14,7 @@ import markdown
 from jinja2 import Environment, FileSystemLoader
 from markupsafe import Markup
 from markdown.extensions import Extension
+from markdown.preprocessors import Preprocessor
 from markdown.treeprocessors import Treeprocessor
 
 from patch_map import amendment_name, map_patch, parse_headings
@@ -297,6 +298,28 @@ class _LinkExtension(Extension):
         md.treeprocessors.register(_AlertTreeprocessor(md), "xls_alerts", 14)
 
 
+class _DetailsPreprocessor(Preprocessor):
+    def run(self, lines):
+        text = re.sub(
+            r"^( {0,3}<details\b[^>]*>)\s*(?=<summary\b)",
+            r"\1\n",
+            "\n".join(lines),
+            flags=re.MULTILINE,
+        )
+        text = re.sub(
+            r"^ {0,3}<(?:details|summary)\b",
+            r'\g<0> markdown="1"',
+            text,
+            flags=re.MULTILINE,
+        )
+        return text.split("\n")
+
+
+class _DetailsExtension(Extension):
+    def extendMarkdown(self, md):
+        md.preprocessors.register(_DetailsPreprocessor(md), "xls_details", 22)
+
+
 def _squash(text: str) -> str:
     return re.sub(r"\W", "", text.lower())
 
@@ -332,7 +355,7 @@ def convert_markdown_to_html(
     content = re.sub(r"<pre>.*?</pre>", "", content, count=1, flags=re.DOTALL)
     content = normalize_list_indentation(content)
 
-    extensions = ["extra", "codehilite", "toc"]
+    extensions = ["extra", "codehilite", "toc", _DetailsExtension()]
     if resolver:
         extensions.append(_LinkExtension(resolver, source, page))
     if markers:
