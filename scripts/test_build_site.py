@@ -139,6 +139,27 @@ class AlertTest(unittest.TestCase):
         self.assertNotIn("[!WARNING]", html)
 
 
+class DetailsTest(unittest.TestCase):
+    def test_markdown_inside_details(self):
+        html, _ = convert_markdown_to_html(
+            "<details open>\n<summary>\n\nSee [fields](https://xrpl.org).\n\n</summary>\n\n"
+            "| Field |\n| ----- |\n| `Fee` |\n\n</details>\n\n"
+            "```html\n<details>\n```"
+        )
+        self.assertIn('<a href="https://xrpl.org">fields</a>', html)
+        self.assertIn("<td><code>Fee</code></td>", html)
+        self.assertIn("<details open", html)
+        self.assertNotIn("markdown", html)
+
+    def test_space_before_summary(self):
+        for space in ("\n    ", " "):
+            with self.subTest(space=space):
+                html, _ = convert_markdown_to_html(
+                    f"<details>{space}<summary>Title</summary>\n\nText\n\n</details>"
+                )
+                self.assertIn("<summary>Title</summary>", html)
+
+
 class TitleHeadingTest(unittest.TestCase):
     def test_strips_matching_title(self):
         self.assertEqual(strip_title_heading("# Single Asset Vault\n\n## 1", "Single Asset Vault"), "\n## 1")
