@@ -12,7 +12,7 @@ The identifier is divided into three fields.
 
 | Char Offset | Field   | Size (bits) | Explanation                                   |
 | ----------- | ------- | ----------- | --------------------------------------------- |
-| 0           | C       | 4           | Lead-in (ignore)                              |
+| 0           | C       | 4           | Lead-in (must be `C`)                         |
 | 1-7         | XXXXXXX | 28          | Ledger Sequence                               |
 | 8-11        | YYYY    | 16          | Transaction index (offset) within that ledger |
 | 12-15       | ZZZZ    | 16          | Network ID.                                   |

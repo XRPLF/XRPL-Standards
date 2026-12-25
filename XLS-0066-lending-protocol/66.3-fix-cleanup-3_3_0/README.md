@@ -2,12 +2,12 @@
   xls: 66.3
   title: Lending Protocol Cleanup 3.3.0
   description: Lending Protocol changes of the fixCleanup3_3_0 amendment to the freeze checks of first-loss capital deposits and withdrawals
-  author: Vytautas Vito Tumas <vtumas@ripple.com>
+  implementation: https://github.com/XRPLF/rippled/pull/7382
+  author: Vito Tumas <vtumas@ripple.com>, Shawn Xie <shawnxie@ripple.com>
   category: Amendment
   status: Final
-  proposal-from: https://github.com/XRPLF/XRPL-Standards/discussions/190
   created: 2026-11-25
-  updated: 2026-11-30
+  updated: 2026-12-07
 </pre>
 
 # 66.3 Lending Protocol Cleanup 3.3.0

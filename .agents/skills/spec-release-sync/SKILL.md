@@ -39,6 +39,8 @@ Keep a spec if an amendment it describes changed in `features.macro`, or if the 
 
 Without a previous ref, keep every spec that is still in scope.
 
+Before you edit any spec, list the amendments at the ref that change shared base protocol code (directory pages, the common preflight in `Transactor.cpp`, signing key checks) or a rule that one XLS owns (`spec-from-rippled` §4). Show the list to the user and agree which XLS, if any, specifies each one. A patch that is written and then removed leaves a gap in the numbers and makes the PRs change twice.
+
 ## 3. Order
 
 Process specs in dependency order: an XLS after every XLS it names in `requires:`, and a parent before its own patches. A content change to a parent can change what a dependent spec must say, for example XLS-66 depends on the XLS-65 Vault phases.
@@ -55,6 +57,14 @@ If a spec has an open PR, ask the user whether to skip it, wait, or go ahead. A 
 ## 4. Per spec
 
 Work on one branch per XLS, from an up-to-date `master`. Name it with the user's branch prefix, if they have one, and `xls-NNNN-sync-<release>`.
+
+### 4.0. No code at the ref
+
+A `Final` spec whose feature has no code in rippled at the ref (for example a feature of another network that shares the protocol) gets one change only: `status: Final` to `status: Draft`, with the reason in the PR body. Check this before 4.1, in `full` mode only. In `format-only` mode, do not change the status. For such a spec, skip 4.1 and 4.2, do not edit the text, and commit the status change alone:
+
+```
+docs(XLS-NNNN): set status to Draft
+```
 
 ### 4.1. Format commit
 
@@ -92,14 +102,34 @@ python scripts/validate_xls_template.py --strict XLS-NNNN-slug/README.md XLS-NNN
 pre-commit run --files <changed files>
 ```
 
-### 4.4. Open the PR
+Then check links across specs. A sync branch can add links to sections or patches that exist only on another sync branch, and a renumbered section or patch breaks links in other specs. Check every relative link and anchor against `master` and every sync branch together:
+
+```bash
+python scripts/check_links.py --base upstream/master '<prefix>xls-*-sync-<release>' <other open branches>
+```
+
+Fix each `missing` and `broken by` line. Each `needs <branch>` line gives a PR that this PR merges after ("merge after"). Add the open branches that the links need, for example an author's PR that adds the target section, to the command. The graph can have cycles. Then the PRs must merge as a batch, or the links stay broken until the last one merges. Say which in the run log.
+
+If the run needs a change to the validator or to XLS-1 (for example a new exception), put it in its own PR and say in each sync PR that it merges first.
+
+### 4.4. Independent review
+
+For a `Final` or `Deprecated` spec, after the content commit, a second agent checks the spec against the code at the ref. It did not write the edits. It reads only the spec at the branch head and rippled, not the report, the PR body, or earlier reviews. It reports only differences, one row per claim, each with a rippled `path:line` and a severity: `wrong`, `incomplete`, or `minor`. It spends its time on the claims most likely to be wrong: amendment gates, check order, rounding, edge cases (zero, maximum, absent field), and text that summarizes several functions.
+
+Then fix the rows with `spec-from-rippled`. A row is a claim, not a fact: read the code first, and do not edit if the code does not confirm the row. The same applies to reviewer-bot findings on the PR. Commit the fixes alone:
+
+```
+docs(XLS-NNNN): fix review findings against rippled <release>
+```
+
+### 4.5. Open the PR
 
 Ask the user before you push or open any PR. Show the list of PRs that the run will open, with titles, branches, and reviewers, and wait for approval. One approval may cover the whole list.
 
 Use `.github/pull_request_template.md`. Fill in each section:
 
 - **High Level Overview of Change:** one or two sentences.
-- **Context of Change:** the release ref and SHA, the mode, and the previous ref if any. Paste the `spec-from-rippled` report. List the `spec-only`, `code-only`, `move-to-patch`, and `question` rows first, because they need the owner's decision.
+- **Context of Change:** the release ref and SHA, the mode, and the previous ref if any. Paste the `spec-from-rippled` report. List the `spec-only`, `code-only`, `move-to-patch`, and `question` rows first, because they need the owner's decision. Then list the "Possible rippled bugs" items, one line each with `path:line`. Keep one current report: when a later commit changes the PR, edit the report in place. Do not add a section for each pass.
 - **Type of Change:** `XLS Update`.
 - State the review deadline from §5.
 
@@ -109,18 +139,21 @@ Request review from the owners (§5). Open the PR as a draft if the content repo
 
 The owners of an XLS are the people in its `author:` preamble field. Find their GitHub handles from the commit history of the spec (`git log --format='%an %ae' -- XLS-NNNN-slug/ | sort | uniq -c`) or ask the user. If the user gives an override list (for example, for authors who have left), use it instead. Record the handle you used for each owner in the run log. Never guess a handle.
 
-The review window is 2 weeks from the day the PR is opened. Write the deadline date in the PR body. After the deadline, the user decides what to do with a PR that has no owner review. This skill does not merge, approve, or change any PR after it opens it.
+The review window is 2 weeks from the day the PR is opened. Write the deadline date in the PR body. After the deadline, the user decides what to do with a PR that has no owner review. This skill does not merge or approve any PR. After it opens a PR, it changes the PR only to refresh the report (§4.5) or to apply owner answers (§6).
 
 ## 6. Run log
 
 Keep one Markdown table for the run, in a file the user names (default `release-sync-<release>.md` in the repository root, not committed):
 
-| XLS | Format | Content | Open questions | PR  | Owners | Opened | Deadline | State |
-| --- | ------ | ------- | -------------- | --- | ------ | ------ | -------- | ----- |
+| XLS | Format | Content | Status change | Open questions | PR  | Merge after | Owners | Opened | Deadline | State |
+| --- | ------ | ------- | ------------- | -------------- | --- | ----------- | ------ | ------ | -------- | ----- |
 
 - `Format` and `Content` are `changed`, `no change`, `skipped (<reason>)`, or `blocked (<reason>)`.
 - `Open questions` is the number of `spec-only`, `code-only`, `move-to-patch`, and `question` rows.
+- `Merge after` lists the PRs from §4.3 whose branches this PR's links need.
 - `State` is `open`, `approved`, `changes requested`, `merged`, or `past deadline`.
+
+Collect the `question` rows of all PRs in one file for the user (default `open-questions-<release>.md`, not committed), grouped by XLS, with stable row ids (`<PR>-N`) and an empty Answer column. Do not ask what a rule already settles, such as a spec/code difference in a Final spec. When the user answers, apply each answer to its PR, remove the row from the PR body, and remove answered rows from the file. Some answers are rules for every spec. Apply those to all PRs, not only the one that asked.
 
 To update an existing run, read the log, then refresh each PR's state:
 
@@ -132,4 +165,4 @@ At the end of a run, give the user the table and the list of dropped specs and u
 
 ## 7. Dry run
 
-For a dry run, use a small scope with one dependency chain (for example `64, 65, 66`), and stop before §4.4. Give the user the run log, both commits per spec, and the reports. List each step of this skill that was wrong, unclear, or needed a manual fix, so that the skill can be fixed before the full run.
+For a dry run, use a small scope with one dependency chain (for example `64, 65, 66`), and stop before §4.5. Give the user the run log, the commits of each spec, and the reports. List each step of this skill that was wrong, unclear, or needed a manual fix, so that the skill can be fixed before the full run.
