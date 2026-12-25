@@ -498,6 +498,8 @@ Until the `fixCleanup3_4_0` amendment is active, we recommend not delegating the
 
 Any account can add a `Delegate` object to the owner directory of the `Authorize` account (see [§3.1.3](#313-ownership)). The `Authorize` account cannot remove the object, and each one counts toward the limit of 1000 owner directory entries that `AccountDelete` can delete. `AccountDelete` fails with `tefTOO_BIG` if the account has more than 1000 such entries.
 
+Revoking a delegate with `DelegateSet` stops further transactions submitted on the account's behalf, but it does not affect ledger objects the delegate already created. Escrows, payment channels and checks created by a delegate stay in place after revocation and follow their own rules. A payment channel created with the delegate's key as its `PublicKey` stays under that key: claims the key signs after revocation can still be redeemed by the channel's destination, and while funds remain, a close request from the account takes effect only after the channel's `SettleDelay`, unless the channel's `CancelAfter` or an earlier `Expiration` comes first. An escrow without `CancelAfter` cannot be cancelled by anyone. Accounts should treat `EscrowCreate`, `PaymentChannelCreate` and `CheckCreate` as comparable to `Payment` when deciding whom to trust with them, and after revoking a delegate, review the account's objects (for example with `account_objects`) and cancel or close what they can.
+
 # Appendix
 
 ## Appendix A: FAQ
